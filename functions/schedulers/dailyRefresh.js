@@ -129,6 +129,19 @@ const runDailyDataRefresh = async (_event) => {
             console.log('✅ No stale poll records to remove');
         }
 
+        // Keep only the latest man-of-the-match ballot.
+        const motmSnapshot = await db.ref('motm').once('value');
+        const motm = motmSnapshot.val() || {};
+        const motmDeletes = {};
+        for (const motmMatchId of Object.keys(motm.matches || {})) {
+            if (motmMatchId !== String(motm.current)) {
+                motmDeletes[`motm/matches/${motmMatchId}`] = null;
+            }
+        }
+        if (Object.keys(motmDeletes).length > 0) {
+            await db.ref().update(motmDeletes);
+        }
+
         // 6. Remove sent-notification records for matches outside the active window.
         console.log('6️⃣ Cleaning up old notification records...');
         const activeMatchIds = new Set(

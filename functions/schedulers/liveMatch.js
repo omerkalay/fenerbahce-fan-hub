@@ -1,6 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { db } = require('../config');
+const { db, FENERBAHCE_ID, rapidApiKey, rapidApiHost } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
+const { MOTM_ROOT, buildMotmBallot } = require('../utils/manOfTheMatch');
 const {
     normalizeEventFlags,
     parseSummaryKeyEvent,
@@ -16,6 +17,7 @@ const { buildFinalMatchCachePlan, shouldStopFinalPolling } = require('../utils/f
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
+const { fetchFenerbahceRatings } = require('../services/sofascore');
 
 /**
  * Runs every minute. Lineup discovery starts 90 minutes before kickoff,
@@ -410,6 +412,22 @@ const runUpdateLiveMatch = async (_event) => {
             });
             await db.ref('cache/lastFinishedMatch').set(finalPlan.finalPayload);
 
+            let motmRatings = new Map();
+            try {
+                const fenerbahceSide = Number(nextMatch.homeTeam?.id) === FENERBAHCE_ID ? 'home'
+                    : Number(nextMatch.awayTeam?.id) === FENERBAHCE_ID ? 'away' : null;
+                motmRatings = await fetchFenerbahceRatings(nextMatch.id, fenerbahceSide);
+            } catch (ratingError) {
+                console.warn('Man of the match ratings unavailable:', ratingError.message);
+            }
+            const motmBallot = buildMotmBallot(finalPlan.finalPayload, { ratings: motmRatings });
+            if (motmBallot) {
+                await db.ref().update({
+                    [`${MOTM_ROOT}/matches/${motmBallot.matchId}/ballot`]: motmBallot,
+                    [`${MOTM_ROOT}/current`]: motmBallot.matchId
+                });
+            }
+
             if (finalPlan.expired) {
                 await db.ref('cache/liveMatch').remove();
             } else {
@@ -448,7 +466,8 @@ const runUpdateLiveMatch = async (_event) => {
 
 const updateLiveMatchEurope = onSchedule({
     schedule: "every 1 minutes",
-    region: PRIMARY_REGION
+    region: PRIMARY_REGION,
+    secrets: [rapidApiKey, rapidApiHost]
 }, runUpdateLiveMatch);
 
 module.exports = {

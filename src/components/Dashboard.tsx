@@ -5,6 +5,7 @@ import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
+import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
 import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
@@ -30,6 +31,7 @@ interface DashboardProps {
     onCountdownEnd: () => void;
     safeMode?: boolean;
     startingXIOverride?: PublishedMatchLineups | null;
+    motmPreview?: ManOfTheMatchPreview;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -46,6 +48,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     onCountdownEnd,
     safeMode = false,
     startingXIOverride = null,
+    motmPreview,
 }) => {
     const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
@@ -213,6 +216,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                 onOpen={openStandingsModal}
                 seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
             />
+
+            {(!safeMode || motmPreview) && (
+                <div className="mb-4">
+                    <ManOfTheMatch
+                        preview={safeMode ? motmPreview : undefined}
+                        hideAfterMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+                    />
+                </div>
+            )}
 
             <div className="mb-6">
                 <Poll opponentName={opponent.name} matchId={matchData.id} previewOnly={safeMode} />

@@ -41,6 +41,32 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
+    },
+    "motm": {
+      "current": {
+        ".read": true,
+        ".write": false
+      },
+      "matches": {
+        "$matchId": {
+          "ballot": {
+            ".read": true,
+            ".write": false
+          },
+          "ballotState": {
+            "votes": {
+              ".read": true,
+              ".write": false
+            },
+            "users": {
+              "$userId": {
+                ".read": "auth != null && auth.uid === $userId",
+                ".write": false
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

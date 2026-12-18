@@ -119,7 +119,31 @@ const fetchImage = async (type, id) => {
     return fetchSofascoreCdnImage(type, id);
 };
 
+/**
+ * Returns Fenerbahçe player ratings for a SofaScore event keyed by shirt number.
+ * An empty map means ratings are not available yet.
+ */
+const fetchFenerbahceRatings = async (eventId, fenerbahceSide) => {
+    if (!eventId || (fenerbahceSide !== 'home' && fenerbahceSide !== 'away')) return new Map();
+    const response = await fetch(
+        `https://${getApiHost()}/matches/get-lineups?matchId=${encodeURIComponent(eventId)}`,
+        { headers: getSofascoreHeaders() }
+    );
+    if (!response.ok) {
+        throw new Error(`Lineup ratings fetch failed: ${response.status}`);
+    }
+    const data = await response.json();
+    const ratings = new Map();
+    for (const entry of data?.[fenerbahceSide]?.players || []) {
+        const jersey = String(entry?.shirtNumber ?? entry?.jerseyNumber ?? entry?.player?.jerseyNumber ?? '').trim();
+        const rating = Number(entry?.statistics?.rating);
+        if (jersey && Number.isFinite(rating) && rating > 0) ratings.set(jersey, rating);
+    }
+    return ratings;
+};
+
 module.exports = {
+    fetchFenerbahceRatings,
     fetchNextMatches,
     fetchLastMatches,
     fetchSquad,
