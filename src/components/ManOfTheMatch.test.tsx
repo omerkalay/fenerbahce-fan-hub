@@ -116,4 +116,13 @@ describe('ManOfTheMatch', () => {
         renderWithBallot(closed, Date.now() - 1000);
         expect(screen.queryByText('Maçın Adamı')).not.toBeInTheDocument();
     });
+
+    it('shows the recorded winner and their season count', async () => {
+        const closed = ballot({ closesAt: Date.now() - 1000 });
+        renderWithBallot(closed, Date.now() + 2 * 24 * 60 * 60 * 1000);
+        act(() => publish('motm/matches/700001/result', {
+            winnerKey: '7', winnerName: 'Winger Seven', totalVotes: 4, seasonStartYear: 2026, seasonCount: 3
+        }));
+        expect(await screen.findByText('Maçın adamı: Winger Seven · bu sezon 3. kez')).toBeInTheDocument();
+    });
 });

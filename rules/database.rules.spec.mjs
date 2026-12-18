@@ -53,9 +53,11 @@ beforeEach(async () => {
         matches: {
           '700001': {
             ballot: { matchId: '700001', candidates: [{ key: '9', name: 'Striker Nine' }] },
-            ballotState: { votes: { 9: 1 }, users: { 'uid-a': '9' } }
+            ballotState: { votes: { 9: 1 }, users: { 'uid-a': '9' } },
+            result: { winnerKey: '9', totalVotes: 1 }
           }
-        }
+        },
+        awards: { 2026: { 'striker-nine': { name: 'Striker Nine', count: 1 } } }
       },
       users: {
         'uid-a': { displayName: 'A' },
@@ -155,4 +157,8 @@ test('man of the match ballots and totals are public while votes are owner-only 
   await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/ballotState/users/uid-a'), '7'));
   await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/ballotState/votes/9'), 99));
   await assertFails(set(ref(ownerDatabase, 'motm/current'), 'other'));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/matches/700001/result')));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/awards/2026')));
+  await assertFails(set(ref(ownerDatabase, 'motm/awards/2026/striker-nine/count'), 99));
+  await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/result/winnerKey'), '7'));
 });

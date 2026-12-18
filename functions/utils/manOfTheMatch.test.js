@@ -72,3 +72,34 @@ describe('man of the match ballot', () => {
         expect(buildMotmBallot(finalMatch({ lineups: null }))).toBeNull();
     });
 });
+
+describe('man of the match winner', () => {
+    const ballot = {
+        candidates: [
+            { key: '9', name: 'Striker Nine', rating: 8.1 },
+            { key: '7', name: 'Winger Seven', rating: 8.4 },
+            { key: '1', name: 'Keeper One' }
+        ]
+    };
+
+    it('picks the most-voted player', async () => {
+        const { selectMotmWinner } = await import('./manOfTheMatch.js');
+        expect(selectMotmWinner(ballot, { 9: 5, 7: 3 })).toMatchObject({ candidate: { key: '9' }, votes: 5, totalVotes: 8 });
+    });
+
+    it('breaks a tie with the higher rating', async () => {
+        const { selectMotmWinner } = await import('./manOfTheMatch.js');
+        expect(selectMotmWinner(ballot, { 9: 4, 7: 4 }).candidate.key).toBe('7');
+    });
+
+    it('names no winner without votes', async () => {
+        const { selectMotmWinner } = await import('./manOfTheMatch.js');
+        expect(selectMotmWinner(ballot, {})).toBeNull();
+    });
+
+    it('builds stable award keys from Turkish names', async () => {
+        const { toAwardKey } = await import('./manOfTheMatch.js');
+        expect(toAwardKey('Kerem Aktürkoğlu')).toBe('kerem-akturkoglu');
+        expect(toAwardKey('İsmail Yüksek')).toBe('ismail-yuksek');
+    });
+});

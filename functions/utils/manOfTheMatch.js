@@ -116,6 +116,44 @@ const buildMotmBallot = (finalMatch, { ratings = new Map() } = {}) => {
     };
 };
 
+const getSeasonStartYearForMs = (timestampMs) => {
+    const date = new Date(Number(timestampMs));
+    if (!Number.isFinite(date.getTime())) return null;
+    return date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+};
+
+const toAwardKey = (name) => normalizeName(name)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/**
+ * Picks the most-voted candidate. Ties go to the higher rating, then to the
+ * earlier lineup position. No votes means no winner.
+ */
+const selectMotmWinner = (ballot, votes = {}) => {
+    const candidates = Array.isArray(ballot?.candidates) ? ballot.candidates : [];
+    let winner = null;
+    candidates.forEach((candidate, order) => {
+        const count = Number(votes?.[candidate.key]) || 0;
+        if (count <= 0) return;
+        const rating = Number.isFinite(Number(candidate.rating)) ? Number(candidate.rating) : -1;
+        if (
+            !winner
+            || count > winner.count
+            || (count === winner.count && rating > winner.rating)
+        ) {
+            winner = { candidate, count, rating, order };
+        }
+    });
+    if (!winner) return null;
+    const totalVotes = Object.values(votes || {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
+    return { candidate: winner.candidate, votes: winner.count, totalVotes };
+};
+
 const isMotmOpen = (ballot, now = Date.now()) => Boolean(
     ballot
     && Number(ballot.opensAt) <= now
@@ -123,6 +161,9 @@ const isMotmOpen = (ballot, now = Date.now()) => Boolean(
 );
 
 module.exports = {
+    getSeasonStartYearForMs,
+    selectMotmWinner,
+    toAwardKey,
     MOTM_FEATURED_COUNT,
     MOTM_ROOT,
     resolveFenerbahceSide,

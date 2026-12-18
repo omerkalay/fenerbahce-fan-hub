@@ -10,12 +10,13 @@ import { fetchSquad, submitMotmVote } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import MatchEventIcon from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
-import type { MotmBallot, MotmCandidate } from '../types';
+import type { MotmBallot, MotmCandidate, MotmResult } from '../types';
 
 export interface ManOfTheMatchPreview {
     ballot: MotmBallot;
     votes: Record<string, number>;
     userVote: string | null;
+    result?: MotmResult | null;
 }
 
 interface ManOfTheMatchProps {
@@ -57,6 +58,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
     const [ballot, setBallot] = useState<MotmBallot | null>(preview?.ballot ?? null);
     const [votes, setVotes] = useState<Record<string, number>>(preview?.votes ?? {});
     const [userVote, setUserVote] = useState<string | null>(preview?.userVote ?? null);
+    const [result, setResult] = useState<MotmResult | null>(preview?.result ?? null);
     const [photoMaps, setPhotoMaps] = useState<SquadPhotoMaps>(EMPTY_PHOTO_MAPS);
     const [isExpanded, setIsExpanded] = useState(true);
     const [showOthers, setShowOthers] = useState(false);
@@ -73,6 +75,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         setBallot(preview.ballot);
         setVotes(preview.votes);
         setUserVote(preview.userVote);
+        setResult(preview.result ?? null);
     }, [preview]);
 
     useEffect(() => {
@@ -91,9 +94,13 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         const unsubscribeVotes = onValue(ref(database, `motm/matches/${matchId}/ballotState/votes`), (snapshot) => {
             setVotes((snapshot.val() as Record<string, number> | null) || {});
         }, () => setVotes({}));
+        const unsubscribeResult = onValue(ref(database, `motm/matches/${matchId}/result`), (snapshot) => {
+            setResult(snapshot.val() as MotmResult | null);
+        }, () => setResult(null));
         return () => {
             unsubscribeBallot();
             unsubscribeVotes();
+            unsubscribeResult();
         };
     }, [matchId, preview]);
 
@@ -153,7 +160,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
     const totalVotes = Object.values(votes).reduce((sum, count) => sum + (Number(count) || 0), 0);
     const hasVoted = Boolean(userVote);
     const showResults = hasVoted || !isOpen;
-    const leaderKey = totalVotes > 0
+    const leaderKey = result?.winnerKey ? result.winnerKey : totalVotes > 0
         ? Object.entries(votes).sort(([, left], [, right]) => right - left)[0]?.[0]
         : null;
     const leader = leaderKey ? candidates.find((candidate) => candidate.key === leaderKey) : null;
@@ -188,8 +195,11 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         }
     };
 
+    const recordedWinner = result?.winnerName
+        ? `Maçın adamı: ${localizePlayerName(result.winnerName)}${result.seasonCount ? ` · bu sezon ${result.seasonCount}. kez` : ''}`
+        : null;
     const subtitle = !isOpen
-        ? leader ? `Maçın adamı: ${localizePlayerName(leader.name)}` : 'Oylama kapandı'
+        ? recordedWinner || (leader ? `Maçın adamı: ${localizePlayerName(leader.name)}` : 'Oylama kapandı')
         : hasVoted ? 'Oyunuz kullanıldı' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
 
     const choiceButtonClass = (candidate: MotmCandidate) => {

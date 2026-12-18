@@ -14,6 +14,7 @@ const {
 const { refreshUefaJourneyCache } = require('../services/uefaJourney');
 const { refreshDataSnapshots } = require('../services/dataSnapshots');
 const { PRIMARY_REGION } = require('../regions');
+const { finalizeMotmBallots } = require('../services/motmAwards');
 
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
@@ -129,17 +130,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log('✅ No stale poll records to remove');
         }
 
-        // Keep only the latest man-of-the-match ballot.
-        const motmSnapshot = await db.ref('motm').once('value');
-        const motm = motmSnapshot.val() || {};
-        const motmDeletes = {};
-        for (const motmMatchId of Object.keys(motm.matches || {})) {
-            if (motmMatchId !== String(motm.current)) {
-                motmDeletes[`motm/matches/${motmMatchId}`] = null;
-            }
-        }
-        if (Object.keys(motmDeletes).length > 0) {
-            await db.ref().update(motmDeletes);
+        // Record closed man-of-the-match ballots, then drop old ones.
+        try {
+            const motmSummary = await finalizeMotmBallots();
+            console.log(`🏅 Man of the match: recorded ${motmSummary.recorded}, removed ${motmSummary.removed}`);
+        } catch (motmError) {
+            console.error('Man of the match finalization failed:', motmError);
         }
 
         // 6. Remove sent-notification records for matches outside the active window.

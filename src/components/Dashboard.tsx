@@ -178,6 +178,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </p>
             )}
 
+            {(!safeMode || motmPreview) && (
+                <div className="mb-6">
+                    <ManOfTheMatch
+                        preview={safeMode ? motmPreview : undefined}
+                        hideAfterMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+                    />
+                </div>
+            )}
+
             {resolvedStartingXI && (
                 <button
                     type="button"
@@ -216,15 +225,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 onOpen={openStandingsModal}
                 seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
             />
-
-            {(!safeMode || motmPreview) && (
-                <div className="mb-4">
-                    <ManOfTheMatch
-                        preview={safeMode ? motmPreview : undefined}
-                        hideAfterMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
-                    />
-                </div>
-            )}
 
             <div className="mb-6">
                 <Poll opponentName={opponent.name} matchId={matchData.id} previewOnly={safeMode} />

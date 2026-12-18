@@ -64,8 +64,16 @@
                 ".write": false
               }
             }
+          },
+          "result": {
+            ".read": true,
+            ".write": false
           }
         }
+      },
+      "awards": {
+        ".read": true,
+        ".write": false
       }
     }
   }
