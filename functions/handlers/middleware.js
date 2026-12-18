@@ -59,11 +59,15 @@ const RATE_LIMIT_CONFIGS = {
 const rateLimitBuckets = new Map();
 let nextRateLimitSweepAt = 0;
 
+// Google's front end appends the address it saw to X-Forwarded-For, so only the
+// last entry is trustworthy; earlier entries can be written by the client.
 const getClientAddress = (req) => {
     const forwardedFor = req.headers['x-forwarded-for'];
-    const forwarded = Array.isArray(forwardedFor)
-        ? forwardedFor[0]
-        : String(forwardedFor || '').split(',')[0].trim();
+    const forwarded = (Array.isArray(forwardedFor) ? forwardedFor.join(',') : String(forwardedFor || ''))
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+        .pop();
 
     return forwarded || req.ip || req.socket?.remoteAddress || 'unknown';
 };
@@ -161,7 +165,8 @@ const resolveRateLimitProfile = (endpoint, method) => {
         method === 'POST' && (
             endpoint === 'reminder' ||
             endpoint === 'poll-vote' ||
-            endpoint === 'pollVote'
+            endpoint === 'pollVote' ||
+            endpoint === 'motm-vote'
         )
     ) {
         return 'write';
@@ -193,6 +198,7 @@ module.exports = {
     requireAuthenticatedUid,
     requireAdminClaims,
     enforceRateLimit,
+    getClientAddress,
     resolveRateLimitProfile,
     buildApiBaseUrl
 };
