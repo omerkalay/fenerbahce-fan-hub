@@ -48,6 +48,17 @@ beforeEach(async () => {
         adminSettings: { lineups: { autoPublishLineups: false, autoPushLineups: false } },
         adminDrafts: { 'uid-admin': { '401888314': { formation: '4-2-3-1' } } }
       },
+      motm: {
+        current: '700001',
+        matches: {
+          '700001': {
+            ballot: { matchId: '700001', candidates: [{ key: '9', name: 'Striker Nine' }] },
+            ballotState: { votes: { 9: 1 }, users: { 'uid-a': '9' } },
+            result: { winnerKey: '9', totalVotes: 1 }
+          }
+        },
+        awards: { 2026: { 'striker-nine': { name: 'Striker Nine', count: 1 } } }
+      },
       users: {
         'uid-a': { displayName: 'A' },
         'uid-b': { displayName: 'B' }
@@ -130,4 +141,24 @@ test('user profiles remain isolated by authenticated uid', async () => {
   await assertSucceeds(set(ref(ownerDatabase, 'users/uid-a/displayName'), 'Updated'));
   await assertFails(get(ref(otherDatabase, 'users/uid-a')));
   await assertFails(set(ref(otherDatabase, 'users/uid-a/displayName'), 'Attacker'));
+});
+
+test('man of the match ballots and totals are public while votes are owner-only and server-written', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownerDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'motm/current')));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/matches/700001/ballot')));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/matches/700001/ballotState/votes')));
+  await assertFails(get(ref(publicDatabase, 'motm/matches/700001/ballotState/users/uid-a')));
+  await assertSucceeds(get(ref(ownerDatabase, 'motm/matches/700001/ballotState/users/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'motm/matches/700001/ballotState/users/uid-a')));
+  await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/ballotState/users/uid-a'), '7'));
+  await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/ballotState/votes/9'), 99));
+  await assertFails(set(ref(ownerDatabase, 'motm/current'), 'other'));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/matches/700001/result')));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/awards/2026')));
+  await assertFails(set(ref(ownerDatabase, 'motm/awards/2026/striker-nine/count'), 99));
+  await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/result/winnerKey'), '7'));
 });

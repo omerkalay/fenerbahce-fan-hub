@@ -531,3 +531,38 @@ export interface PlayerStatusEntry {
   returnDate: string;
   updatedAt: number;
 }
+
+// ─── Man of the Match ────────────────────────────────────
+
+export interface MotmCandidate {
+  key: string;
+  name: string;
+  jersey: string;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+  rating?: number;
+}
+
+export interface MotmBallot {
+  matchId: string;
+  opponentName: string;
+  fenerbahceIsHome?: boolean;
+  score?: { fenerbahce: string; opponent: string };
+  kickoffAt: number | null;
+  opensAt: number;
+  closesAt: number;
+  candidates: MotmCandidate[];
+  featuredKeys?: string[];
+  featuredBy?: 'rating' | 'contributions';
+}
+
+export interface MotmResult {
+  winnerKey: string | null;
+  winnerName?: string;
+  votes?: number;
+  totalVotes: number;
+  seasonStartYear: number | null;
+  seasonCount?: number | null;
+}

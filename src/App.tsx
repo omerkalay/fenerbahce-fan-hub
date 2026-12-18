@@ -18,6 +18,7 @@ import { resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyMatchSkinToDocument } from './theme/theme';
 import AdminPanel from './components/AdminPanel';
+import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
@@ -31,6 +32,7 @@ export interface AppRuntimeOverrides {
   liveMatchState: LiveMatchState;
   liveMatchData: LiveMatchData;
   startingXI: PublishedMatchLineups | null;
+  motmPreview?: ManOfTheMatchPreview;
   controls?: ReactNode;
 }
 
@@ -204,6 +206,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
                   onCountdownEnd={safeMode ? () => {} : onCountdownEnd}
                   safeMode={safeMode}
                   startingXIOverride={runtimeOverrides?.startingXI}
+                  motmPreview={runtimeOverrides?.motmPreview}
                 />
               </ErrorBoundary>
             </>

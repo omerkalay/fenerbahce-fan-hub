@@ -9,6 +9,7 @@ import SeasonSelector from './SeasonSelector';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
+import MotmLeaderboard from './statistics/MotmLeaderboard';
 
 const Statistics: React.FC = () => {
     const { modes } = useDataSource();
@@ -140,6 +141,8 @@ const Statistics: React.FC = () => {
                 emptyMessage="Asist istatistiği henüz mevcut değil."
                 emptyTabMessage="Bu kategoride asist verisi bulunmuyor."
             />
+
+            <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
 
             {formLoading ? (
                 <SkeletonCard lines={2} />

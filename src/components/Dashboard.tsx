@@ -5,6 +5,7 @@ import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
+import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
 import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
@@ -30,6 +31,7 @@ interface DashboardProps {
     onCountdownEnd: () => void;
     safeMode?: boolean;
     startingXIOverride?: PublishedMatchLineups | null;
+    motmPreview?: ManOfTheMatchPreview;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -46,6 +48,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     onCountdownEnd,
     safeMode = false,
     startingXIOverride = null,
+    motmPreview,
 }) => {
     const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
@@ -173,6 +176,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <p role="status" className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
                     {liveMatchError || errorMessage}
                 </p>
+            )}
+
+            {(!safeMode || motmPreview) && (
+                <div className="mb-6">
+                    <ManOfTheMatch
+                        preview={safeMode ? motmPreview : undefined}
+                        hideAfterMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+                    />
+                </div>
             )}
 
             {resolvedStartingXI && (

@@ -1,6 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { db } = require('../config');
+const { db, FENERBAHCE_ID, rapidApiKey, rapidApiHost } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
+const { publishMotmBallot } = require('../services/motmPublishing');
 const {
     normalizeEventFlags,
     parseSummaryKeyEvent,
@@ -16,6 +17,7 @@ const { buildFinalMatchCachePlan, shouldStopFinalPolling } = require('../utils/f
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
+const { fetchFenerbahceRatings } = require('../services/sofascore');
 
 /**
  * Runs every minute. Lineup discovery starts 90 minutes before kickoff,
@@ -410,6 +412,18 @@ const runUpdateLiveMatch = async (_event) => {
             });
             await db.ref('cache/lastFinishedMatch').set(finalPlan.finalPayload);
 
+            try {
+                const fenerbahceSide = Number(nextMatch.homeTeam?.id) === FENERBAHCE_ID ? 'home'
+                    : Number(nextMatch.awayTeam?.id) === FENERBAHCE_ID ? 'away' : null;
+                await publishMotmBallot({
+                    finalMatch: finalPlan.finalPayload,
+                    fetchRatings: () => fetchFenerbahceRatings(nextMatch.id, fenerbahceSide),
+                    now
+                });
+            } catch (motmError) {
+                console.error('Man of the match ballot failed:', motmError);
+            }
+
             if (finalPlan.expired) {
                 await db.ref('cache/liveMatch').remove();
             } else {
@@ -448,7 +462,8 @@ const runUpdateLiveMatch = async (_event) => {
 
 const updateLiveMatchEurope = onSchedule({
     schedule: "every 1 minutes",
-    region: PRIMARY_REGION
+    region: PRIMARY_REGION,
+    secrets: [rapidApiKey, rapidApiHost]
 }, runUpdateLiveMatch);
 
 module.exports = {

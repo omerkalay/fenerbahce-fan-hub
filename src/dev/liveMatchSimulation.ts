@@ -1,3 +1,4 @@
+import type { ManOfTheMatchPreview } from '../components/ManOfTheMatch';
 import type {
     LineupPlayer,
     LiveMatchData,
@@ -40,6 +41,7 @@ export interface DevLiveSimulation {
     liveMatchState: LiveMatchState;
     liveMatchData: LiveMatchData;
     startingXI: PublishedMatchLineups | null;
+    motmPreview?: ManOfTheMatchPreview;
 }
 
 const MATCH_ID = 9900213;
@@ -267,6 +269,46 @@ export const resolveDevLiveScenario = (
     return DEV_LIVE_SCENARIOS.includes(value as DevLiveScenario) ? value as DevLiveScenario : null;
 };
 
+const MOTM_PREVIEW_RATINGS: Record<string, number> = {
+    '9': 8.6, '94': 8.3, '19': 7.9, '21': 7.6, '13': 7.2, '31': 7.1, '2': 6.9,
+    '37': 7.0, '24': 6.8, '3': 6.7, '5': 6.9, '10': 6.4, '17': 6.6,
+};
+
+const buildMotmPreview = (): ManOfTheMatchPreview => {
+    const usedSubstitutes = new Set(homeSubstitutions.map((substitution) => substitution.playerIn));
+    const players = [...fenerbahceStarters, ...fenerbahceBench.filter((player) => usedSubstitutes.has(player.name))];
+    const candidates = players.map((player) => {
+        const fenerbahceEvents = allEvents.filter((event) => event.team === FENERBAHCE_ID);
+        return {
+            key: player.jersey,
+            name: player.name,
+            jersey: player.jersey,
+            goals: fenerbahceEvents.filter((event) => event.isGoal && !event.isOwnGoal && event.player === player.name).length,
+            assists: fenerbahceEvents.filter((event) => event.isGoal && event.assist === player.name).length,
+            yellowCards: fenerbahceEvents.filter((event) => event.isYellowCard && event.player === player.name).length,
+            redCards: fenerbahceEvents.filter((event) => event.isRedCard && event.player === player.name).length,
+            rating: MOTM_PREVIEW_RATINGS[player.jersey],
+        };
+    });
+    const now = Date.now();
+    return {
+        ballot: {
+            matchId: 'dev-motm',
+            opponentName: 'Olympique Lyonnais',
+            fenerbahceIsHome: true,
+            score: { fenerbahce: '3', opponent: '2' },
+            kickoffAt: now - 2 * 60 * 60 * 1000,
+            opensAt: now - 5 * 60 * 1000,
+            closesAt: now + 22 * 60 * 60 * 1000,
+            candidates,
+            featuredKeys: [...candidates].sort((left, right) => right.rating - left.rating).slice(0, 4).map((candidate) => candidate.key),
+            featuredBy: 'rating',
+        },
+        votes: { '9': 41, '94': 33, '19': 17, '21': 6, '13': 3, '31': 2 },
+        userVote: null,
+    };
+};
+
 const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
     if (scenario === 'countdown' || scenario === 'pre-match') {
         const secondsUntilKickoff = scenario === 'countdown' ? (25 * 60 * 60) + (20 * 60) : 3 * 60;
@@ -325,6 +367,7 @@ const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
     if (scenario === 'finished') {
         return {
             ...common,
+            motmPreview: buildMotmPreview(),
             liveMatchData: createLiveData({ matchState: 'post', displayClock: 'FT', statusDetail: 'Full Time', score: ['3', '2'], eventCount: allEvents.length, lineups: buildLineups({ homeSubstitutionCount: 2, awaySubstitutionCount: 2 }) }),
             startingXI: buildStartingXI(initialLineups),
         };
