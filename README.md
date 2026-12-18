@@ -6,18 +6,25 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.21.0-blue)
+![Version](https://img.shields.io/badge/version-2.21.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.21.0
+## What's New in v2.21.1
+
+- **One Name for the Vote** - The vote card, its notification and the Statistics tab all say "Maçın Oyuncusu" now
+
+<details>
+<summary>Previous: v2.21.0</summary>
 
 - **Man of the Match Vote** - After full time, fans vote for the Fenerbahçe player of the match from those who took the field. The four best-rated players by SofaScore are shown first, the rest sit behind "Diğer oyuncular", and each name carries its goals, assists and cards. Voting stays open for 24 hours after kickoff, needs a Google sign-in and takes one vote per fan
 - **Vote Notification** - Fans with general notifications get a single push when voting opens
 - **Season Tally** - Each closed vote is recorded overnight and the Statistics tab ranks how many times fans picked each player this season
 - **Rate Limit Hardening** - The API rate limit keys on the address Google's front end appends, so a forged `X-Forwarded-For` can no longer skip or reset it
+
+</details>
 
 <details>
 <summary>Previous: v2.20.1</summary>
@@ -749,4 +756,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.21.0** | December 2026
+**v2.21.1** | December 2026

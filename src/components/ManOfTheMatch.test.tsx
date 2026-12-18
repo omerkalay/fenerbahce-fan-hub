@@ -72,7 +72,7 @@ describe('ManOfTheMatch', () => {
 
     it('shows four featured players and keeps the rest behind a toggle', async () => {
         renderWithBallot(ballot());
-        expect(await screen.findByText('Maçın Adamı')).toBeInTheDocument();
+        expect(await screen.findByText('Maçın Oyuncusu')).toBeInTheDocument();
         expect(screen.getAllByRole('button', { name: /için oy ver/ })).toHaveLength(4);
         expect(screen.getByText(/Kasımpaşa 1-3 Fenerbahçe/)).toBeInTheDocument();
 
@@ -108,13 +108,13 @@ describe('ManOfTheMatch', () => {
     it('shows the winner after closing until the next match kicks off', async () => {
         const closed = ballot({ closesAt: Date.now() - 1000 });
         renderWithBallot(closed, Date.now() + 2 * 24 * 60 * 60 * 1000);
-        expect(await screen.findByText('Maçın adamı: Striker Nine')).toBeInTheDocument();
+        expect(await screen.findByText('Maçın oyuncusu: Striker Nine')).toBeInTheDocument();
     });
 
     it('hides a closed ballot once the next match has started', () => {
         const closed = ballot({ closesAt: Date.now() - 1000 });
         renderWithBallot(closed, Date.now() - 1000);
-        expect(screen.queryByText('Maçın Adamı')).not.toBeInTheDocument();
+        expect(screen.queryByText('Maçın Oyuncusu')).not.toBeInTheDocument();
     });
 
     it('shows the recorded winner and their season count', async () => {
@@ -123,6 +123,6 @@ describe('ManOfTheMatch', () => {
         act(() => publish('motm/matches/700001/result', {
             winnerKey: '7', winnerName: 'Winger Seven', totalVotes: 4, seasonStartYear: 2026, seasonCount: 3
         }));
-        expect(await screen.findByText('Maçın adamı: Winger Seven · bu sezon 3. kez')).toBeInTheDocument();
+        expect(await screen.findByText('Maçın oyuncusu: Winger Seven · bu sezon 3. kez')).toBeInTheDocument();
     });
 });

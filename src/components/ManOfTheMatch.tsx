@@ -196,10 +196,10 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
     };
 
     const recordedWinner = result?.winnerName
-        ? `Maçın adamı: ${localizePlayerName(result.winnerName)}${result.seasonCount ? ` · bu sezon ${result.seasonCount}. kez` : ''}`
+        ? `Maçın oyuncusu: ${localizePlayerName(result.winnerName)}${result.seasonCount ? ` · bu sezon ${result.seasonCount}. kez` : ''}`
         : null;
     const subtitle = !isOpen
-        ? recordedWinner || (leader ? `Maçın adamı: ${localizePlayerName(leader.name)}` : 'Oylama kapandı')
+        ? recordedWinner || (leader ? `Maçın oyuncusu: ${localizePlayerName(leader.name)}` : 'Oylama kapandı')
         : hasVoted ? 'Oyunuz kullanıldı' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
 
     const choiceButtonClass = (candidate: MotmCandidate) => {
@@ -219,7 +219,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
                     open={showSignIn}
                     title="Oy Kullan"
                     heading="Oy vermek için giriş yap"
-                    description="Google hesabınla giriş yap ve maçın adamını seç."
+                    description="Google hesabınla giriş yap ve maçın oyuncusunu seç."
                     icon={<Award className="h-8 w-8 text-yellow-400" />}
                     authError={authError}
                     onClose={() => {
@@ -256,7 +256,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
                 </GoogleSignInModal>
             )}
 
-            <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="Maçın adamı oylaması">
+            <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="Maçın oyuncusu oylaması">
                 <button
                     type="button"
                     onClick={() => setIsExpanded((value) => !value)}
@@ -268,7 +268,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
                             <Award className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 text-left">
-                            <h3 className="text-base font-bold text-white">Maçın Adamı</h3>
+                            <h3 className="text-base font-bold text-white">Maçın Oyuncusu</h3>
                             <p className="truncate text-xs text-slate-400">
                                 {subtitle}
                                 <span className="ml-2 text-slate-500">· Toplam: {totalVotes} oy</span>

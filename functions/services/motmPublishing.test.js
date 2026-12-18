@@ -68,7 +68,7 @@ describe('publishMotmBallot', () => {
         expect(messaging.send).toHaveBeenCalledTimes(1);
         expect(messaging.send.mock.calls[0][0]).toMatchObject({
             topic: 'all_fans',
-            data: { title: '⭐ Maçın Adamını Seç', body: 'Kasımpaşa 1-3 Fenerbahçe · Oylama 24 saat açık', type: 'motm' }
+            data: { title: '⭐ Maçın Oyuncusunu Seç', body: 'Kasımpaşa 1-3 Fenerbahçe · Oylama 24 saat açık', type: 'motm' }
         });
         expect(fetchRatings).toHaveBeenCalledTimes(1);
     });

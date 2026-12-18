@@ -39,6 +39,6 @@ describe('MotmLeaderboard', () => {
     it('says when nobody has been picked this season', () => {
         render(<MotmLeaderboard seasonStartYear={2027} />);
         act(() => publish?.(null));
-        expect(screen.getByText('Bu sezon henüz maçın adamı seçilmedi.')).toBeInTheDocument();
+        expect(screen.getByText('Bu sezon henüz maçın oyuncusu seçilmedi.')).toBeInTheDocument();
     });
 });
