@@ -11,7 +11,7 @@ const buildMotmNotification = (ballot) => {
         ? `${ballot.opponentName} ${ballot.score?.opponent ?? ''}-${ballot.score?.fenerbahce ?? ''} Fenerbahçe`
         : `${fenerbahce}-${opponent}`;
     return {
-        title: '⭐ Maçın Adamını Seç',
+        title: '⭐ Maçın Oyuncusunu Seç',
         body: `${scoreLine} · Oylama 24 saat açık`,
         url: APP_URL,
         type: 'motm',

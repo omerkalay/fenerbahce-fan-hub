@@ -49,9 +49,9 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
             <h3 className="text-sm font-bold text-white">Maçın Oyuncusu</h3>
             <p className="mb-3 mt-0.5 text-[11px] text-slate-500">Taraftar oylarıyla seçilmiştir.</p>
             {error ? (
-                <p className="text-xs text-rose-300">Maçın adamı verileri yüklenemedi.</p>
+                <p className="text-xs text-rose-300">Maçın oyuncusu verileri yüklenemedi.</p>
             ) : rows.length === 0 ? (
-                <p className="text-xs text-slate-400">Bu sezon henüz maçın adamı seçilmedi.</p>
+                <p className="text-xs text-slate-400">Bu sezon henüz maçın oyuncusu seçilmedi.</p>
             ) : (
                 <>
                     <div className="space-y-1">
