@@ -1,7 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { db, FENERBAHCE_ID, rapidApiKey, rapidApiHost } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
-const { MOTM_ROOT, buildMotmBallot } = require('../utils/manOfTheMatch');
+const { publishMotmBallot } = require('../services/motmPublishing');
 const {
     normalizeEventFlags,
     parseSummaryKeyEvent,
@@ -412,20 +412,16 @@ const runUpdateLiveMatch = async (_event) => {
             });
             await db.ref('cache/lastFinishedMatch').set(finalPlan.finalPayload);
 
-            let motmRatings = new Map();
             try {
                 const fenerbahceSide = Number(nextMatch.homeTeam?.id) === FENERBAHCE_ID ? 'home'
                     : Number(nextMatch.awayTeam?.id) === FENERBAHCE_ID ? 'away' : null;
-                motmRatings = await fetchFenerbahceRatings(nextMatch.id, fenerbahceSide);
-            } catch (ratingError) {
-                console.warn('Man of the match ratings unavailable:', ratingError.message);
-            }
-            const motmBallot = buildMotmBallot(finalPlan.finalPayload, { ratings: motmRatings });
-            if (motmBallot) {
-                await db.ref().update({
-                    [`${MOTM_ROOT}/matches/${motmBallot.matchId}/ballot`]: motmBallot,
-                    [`${MOTM_ROOT}/current`]: motmBallot.matchId
+                await publishMotmBallot({
+                    finalMatch: finalPlan.finalPayload,
+                    fetchRatings: () => fetchFenerbahceRatings(nextMatch.id, fenerbahceSide),
+                    now
                 });
+            } catch (motmError) {
+                console.error('Man of the match ballot failed:', motmError);
             }
 
             if (finalPlan.expired) {

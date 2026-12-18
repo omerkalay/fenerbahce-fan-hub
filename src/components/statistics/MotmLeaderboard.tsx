@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Award } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import SkeletonCard from './SkeletonCard';
 import { database } from '../../firebase';
 import { localizePlayerName } from '../../utils/playerDisplay';
 
@@ -13,15 +14,15 @@ interface MotmLeaderboardProps {
     seasonStartYear: number;
 }
 
-const MAX_ROWS = 5;
-
 const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
     const [awards, setAwards] = useState<MotmAward[] | null>(null);
     const [error, setError] = useState(false);
+    const [expanded, setExpanded] = useState(false);
 
     useEffect(() => {
         setAwards(null);
         setError(false);
+        setExpanded(false);
         return onValue(
             ref(database, `motm/awards/${seasonStartYear}`),
             (snapshot) => {
@@ -37,29 +38,42 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
         );
     }, [seasonStartYear]);
 
+    if (awards === null && !error) {
+        return <SkeletonCard lines={5} />;
+    }
+
+    const rows = (awards || []).slice(0, expanded ? 10 : 5);
+
     return (
-        <section className="glass-panel rounded-2xl p-4" aria-label="Sezonun maçın adamları">
-            <div className="mb-3 flex items-center gap-2">
-                <Award className="h-4 w-4 text-yellow-400" aria-hidden="true" />
-                <h3 className="text-[15px] font-bold text-white">Sezonun Maçın Adamları</h3>
-            </div>
+        <section className="glass-panel rounded-2xl p-4">
+            <h3 className="text-sm font-bold text-white">Maçın Oyuncusu</h3>
+            <p className="mb-3 mt-0.5 text-[11px] text-slate-500">Taraftar oylarıyla seçilmiştir.</p>
             {error ? (
                 <p className="text-xs text-rose-300">Maçın adamı verileri yüklenemedi.</p>
-            ) : awards === null ? (
-                <p className="text-xs text-slate-500">Yükleniyor...</p>
-            ) : awards.length === 0 ? (
+            ) : rows.length === 0 ? (
                 <p className="text-xs text-slate-400">Bu sezon henüz maçın adamı seçilmedi.</p>
             ) : (
-                <ol className="space-y-0">
-                    {awards.slice(0, MAX_ROWS).map((award, index) => (
-                        <li key={award.name} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-                            <span className={`w-5 text-center text-xs font-black ${index === 0 ? 'text-yellow-400' : 'text-slate-500'}`}>{index + 1}</span>
-                            <span className="min-w-0 flex-1 truncate text-sm text-white">{localizePlayerName(award.name)}</span>
-                            <span className="text-sm font-bold text-white">{award.count}</span>
-                            <span className="text-[11px] text-slate-500">kez</span>
-                        </li>
-                    ))}
-                </ol>
+                <>
+                    <div className="space-y-1">
+                        {rows.map((award, index) => (
+                            <div key={award.name} className="flex items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
+                                <span className="text-xs text-slate-500 w-5 text-right font-medium">{index + 1}</span>
+                                <span className="text-sm text-white truncate flex-1 max-w-[200px]">{localizePlayerName(award.name)}</span>
+                                <span className="text-sm font-bold text-yellow-400">{award.count}</span>
+                            </div>
+                        ))}
+                    </div>
+
+                    {(awards || []).length > 5 && (
+                        <button
+                            onClick={() => setExpanded((value) => !value)}
+                            className="w-full flex items-center justify-center gap-1.5 mt-2 pt-2 border-t border-white/5 text-[11px] text-slate-400 hover:text-slate-300 transition-colors"
+                        >
+                            <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
+                            <ChevronDown size={13} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                        </button>
+                    )}
+                </>
             )}
         </section>
     );
