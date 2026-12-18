@@ -1,6 +1,7 @@
 import ModalViewport from './ModalViewport';
 import { useState } from 'react';
 import PlayerImage from './PlayerImage';
+import { PLAYER_PICKER_LAYER } from './modalLayers';
 import type { Player, PitchPlayers } from '../types';
 
 interface PlayerSelectionModalProps {
@@ -28,7 +29,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, onSelect, on
 
     return (
         <ModalViewport
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="player-selection-title"
