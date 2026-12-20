@@ -3,7 +3,8 @@ import { fetchSquad } from '../services/api';
 import { localizeTeamName } from '../utils/localize';
 import { buildSquadPhotoMaps, normalizeLookupKey } from '../utils/squadPhotoLookup';
 import type { SquadPhotoMaps } from '../utils/squadPhotoLookup';
-import type { MatchLineups as MatchLineupsType } from '../types';
+import type { MatchEvent, MatchLineups as MatchLineupsType } from '../types';
+import { buildContributionMap } from '../utils/lineupContributions';
 import { formatSoccerMinute } from './match-lineups/formation-engine';
 import MiniPitch from './match-lineups/MiniPitch';
 import BenchList from './match-lineups/BenchList';
@@ -30,9 +31,11 @@ interface MatchLineupsProps {
     matchId?: string;
     useSquadPhotos?: boolean;
     embedded?: boolean;
+    /** Goal and assist icons come from these events. */
+    events?: MatchEvent[];
 }
 
-function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPhotos = true, embedded = false }: MatchLineupsProps) {
+function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPhotos = true, embedded = false, events }: MatchLineupsProps) {
     const normalizedLineups = normalizeMatchLineups(lineups);
     const homeName = homeTeamName || normalizedLineups.home?.teamName || 'Ev Sahibi';
     const awayName = awayTeamName || normalizedLineups.away?.teamName || 'Deplasman';
@@ -90,6 +93,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
 
     const activeTeamName = resolvedTab === 'home' ? homeName : awayName;
     const activeTeamIsFb = isFenerbahce(activeTeamName);
+    const contributions = events ? buildContributionMap(events, resolvedLineup.teamId) : undefined;
     const subOutByPlayer = new Map<string, string>();
     const subInByPlayer = new Map<string, string>();
 
@@ -124,9 +128,10 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
                 isFenerbahceTeam={activeTeamIsFb && useSquadPhotos}
                 photoMaps={photoMaps}
                 subOutByPlayer={subOutByPlayer}
+                contributions={contributions}
             />
 
-            <BenchList bench={resolvedLineup.bench} subInByPlayer={subInByPlayer} />
+            <BenchList bench={resolvedLineup.bench} subInByPlayer={subInByPlayer} contributions={contributions} />
             <SubstitutionList substitutions={resolvedLineup.substitutions} />
         </div>
     );

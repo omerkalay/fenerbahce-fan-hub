@@ -1,9 +1,11 @@
 import { useFixtureData } from '../hooks/useFixtureData';
 import MatchSummaryModal from './MatchSummaryModal';
 import { localizeTeamName } from '../utils/localize';
-import type { FixtureMatch, FixtureTeam } from '../types';
+import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
+import { useMotmResults } from '../hooks/useMotmResults';
+import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
-import { BarChart3, Search } from 'lucide-react';
+import { Award, BarChart3, Search } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { COMPETITION_FILTERS } from './fixtureFilters';
@@ -28,6 +30,7 @@ interface FixtureMatchCardProps {
     featured?: boolean;
     cardRef?: React.Ref<HTMLElement> | null;
     onOpenSummary?: ((match: FixtureMatch) => void) | null;
+    motmResult?: MotmResultSummary | null;
 }
 
 // ─── Filter constants ────────────────────────────────────
@@ -111,11 +114,12 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
     );
 };
 
-export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOpenSummary = null }: FixtureMatchCardProps) => {
+export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOpenSummary = null, motmResult = null }: FixtureMatchCardProps) => {
     const dateInfo = formatMatchDate(match.date);
     const scored = isScoredMatch(match);
     const isFinished = match.status.completed || match.status.state === 'post';
     const venueName = getDisplayVenueName(match);
+    const motmWinner = isFinished && motmResult?.winnerName ? localizePlayerName(motmResult.winnerName) : null;
 
     return (
         <article
@@ -172,11 +176,19 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                 />
             </div>
 
-            {(venueName || (isFinished && onOpenSummary && match.summaryAvailable)) && (
+            {(venueName || motmWinner || (isFinished && onOpenSummary && match.summaryAvailable)) && (
                 <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-3">
-                    <p className="text-[11px] text-slate-500 truncate min-w-0 flex-1">
-                        {venueName || '\u00A0'}
-                    </p>
+                    {motmWinner ? (
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-slate-300" title="Maçın Oyuncusu">
+                            <Award className="h-3.5 w-3.5 shrink-0 text-yellow-400" aria-hidden="true" />
+                            <span className="sr-only">Maçın Oyuncusu:</span>
+                            <span className="truncate font-semibold">{motmWinner}</span>
+                        </p>
+                    ) : (
+                        <p className="text-[11px] text-slate-500 truncate min-w-0 flex-1">
+                            {venueName || '\u00A0'}
+                        </p>
+                    )}
 
                     {isFinished && onOpenSummary && match.summaryAvailable && (
                         <button
@@ -235,6 +247,7 @@ function FixtureSchedule() {
         openSummaryModal,
         closeSummaryModal,
     } = useFixtureData();
+    const motmResults = useMotmResults();
 
     return (
         <div className="min-h-screen pb-24">
@@ -421,7 +434,7 @@ function FixtureSchedule() {
                     {!error && filteredMatches.length > 0 && statusFilter !== 'all' && (
                         <div className="space-y-2.5">
                             {filteredMatches.map((match) => (
-                                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
+                                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                             ))}
                         </div>
                     )}
@@ -436,7 +449,7 @@ function FixtureSchedule() {
                                         <div className="h-px bg-white/10 flex-1" />
                                     </div>
                                     {allFilterPlayedMatches.map((match) => (
-                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
+                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                                     ))}
                                 </section>
                             )}
@@ -486,7 +499,7 @@ function FixtureSchedule() {
                                         <div className="h-px bg-white/10 flex-1" />
                                     </div>
                                     {allFilterLaterMatches.map((match) => (
-                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
+                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                                     ))}
                                 </section>
                             )}
@@ -504,6 +517,7 @@ function FixtureSchedule() {
                 summaryHomeLogo={summaryHomeLogo}
                 summaryAwayLogo={summaryAwayLogo}
                 seasonStartYear={selectedSeasonStartYear}
+                motmResult={activeSummaryMatch ? motmResults[String(activeSummaryMatch.id)] : null}
                 onClose={closeSummaryModal}
             />
         </div>

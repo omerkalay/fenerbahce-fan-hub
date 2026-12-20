@@ -10,18 +10,15 @@ import { fetchSquad, submitMotmVote } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import MatchEventIcon from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
-import type { MotmBallot, MotmCandidate, MotmResult } from '../types';
+import type { MotmBallot, MotmCandidate } from '../types';
 
 export interface ManOfTheMatchPreview {
     ballot: MotmBallot;
     votes: Record<string, number>;
     userVote: string | null;
-    result?: MotmResult | null;
 }
 
 interface ManOfTheMatchProps {
-    /** Kickoff of the match the dashboard shows; a closed ballot stays visible until then. */
-    hideAfterMs?: number | null;
     preview?: ManOfTheMatchPreview;
 }
 
@@ -52,13 +49,12 @@ const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     return <span className="flex flex-wrap items-center justify-center gap-0.5">{items}</span>;
 };
 
-const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
+const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
     const { user, loading: authLoading, signInWithGoogle } = useAuth();
     const [matchId, setMatchId] = useState<string | null>(preview?.ballot.matchId ?? null);
     const [ballot, setBallot] = useState<MotmBallot | null>(preview?.ballot ?? null);
     const [votes, setVotes] = useState<Record<string, number>>(preview?.votes ?? {});
     const [userVote, setUserVote] = useState<string | null>(preview?.userVote ?? null);
-    const [result, setResult] = useState<MotmResult | null>(preview?.result ?? null);
     const [photoMaps, setPhotoMaps] = useState<SquadPhotoMaps>(EMPTY_PHOTO_MAPS);
     const [isExpanded, setIsExpanded] = useState(true);
     const [showOthers, setShowOthers] = useState(false);
@@ -75,7 +71,6 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         setBallot(preview.ballot);
         setVotes(preview.votes);
         setUserVote(preview.userVote);
-        setResult(preview.result ?? null);
     }, [preview]);
 
     useEffect(() => {
@@ -94,13 +89,9 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         const unsubscribeVotes = onValue(ref(database, `motm/matches/${matchId}/ballotState/votes`), (snapshot) => {
             setVotes((snapshot.val() as Record<string, number> | null) || {});
         }, () => setVotes({}));
-        const unsubscribeResult = onValue(ref(database, `motm/matches/${matchId}/result`), (snapshot) => {
-            setResult(snapshot.val() as MotmResult | null);
-        }, () => setResult(null));
         return () => {
             unsubscribeBallot();
             unsubscribeVotes();
-            unsubscribeResult();
         };
     }, [matchId, preview]);
 
@@ -153,17 +144,17 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
 
     if (!ballot || candidates.length === 0 || (!preview && authLoading)) return null;
 
+    // The card leaves the home screen when voting closes, 24 hours after kickoff.
+    // The winner stays in the fixture match detail and in the statistics.
     const isOpen = ballot.opensAt <= now && now < ballot.closesAt;
-    const showResultsUntil = hideAfterMs && ballot.kickoffAt && hideAfterMs > ballot.kickoffAt ? hideAfterMs : null;
-    if (!isOpen && !(ballot.closesAt <= now && showResultsUntil && now < showResultsUntil)) return null;
+    if (!isOpen) return null;
 
     const totalVotes = Object.values(votes).reduce((sum, count) => sum + (Number(count) || 0), 0);
     const hasVoted = Boolean(userVote);
-    const showResults = hasVoted || !isOpen;
-    const leaderKey = result?.winnerKey ? result.winnerKey : totalVotes > 0
+    const showResults = hasVoted;
+    const leaderKey = totalVotes > 0
         ? Object.entries(votes).sort(([, left], [, right]) => right - left)[0]?.[0]
         : null;
-    const leader = leaderKey ? candidates.find((candidate) => candidate.key === leaderKey) : null;
     const percentage = (key: string) => (totalVotes ? Math.round(((votes[key] || 0) / totalVotes) * 100) : 0);
     const photoFor = (candidate: MotmCandidate) => findPlayerPhoto(candidate.name, photoMaps);
     const scoreLine = ballot.fenerbahceIsHome === false
@@ -176,7 +167,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
             setVotes((current) => ({ ...current, [candidate.key]: (current[candidate.key] || 0) + 1 }));
             return;
         }
-        if (!isOpen || hasVoted || submitting || Date.now() < voteBlockedUntil.current) return;
+        if (hasVoted || submitting || Date.now() < voteBlockedUntil.current) return;
         if (!user) {
             setAuthError(null);
             setShowSignIn(true);
@@ -195,12 +186,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
         }
     };
 
-    const recordedWinner = result?.winnerName
-        ? `Maçın oyuncusu: ${localizePlayerName(result.winnerName)}${result.seasonCount ? ` · bu sezon ${result.seasonCount}. kez` : ''}`
-        : null;
-    const subtitle = !isOpen
-        ? recordedWinner || (leader ? `Maçın oyuncusu: ${localizePlayerName(leader.name)}` : 'Oylama kapandı')
-        : hasVoted ? 'Oyunuz kullanıldı' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
+    const subtitle = hasVoted ? 'Oyunuz kullanıldı' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
 
     const choiceButtonClass = (candidate: MotmCandidate) => {
         const isUserChoice = userVote === candidate.key;
@@ -361,9 +347,7 @@ const ManOfTheMatch = ({ hideAfterMs = null, preview }: ManOfTheMatchProps) => {
                         )}
 
                         <p className="text-[11px] text-slate-500">
-                            {isOpen
-                                ? `${scoreLine} · Kapanış: ${formatCloseTime(ballot.closesAt)}`
-                                : `${scoreLine} · Oylama kapandı`}
+                            {`${scoreLine} · Kapanış: ${formatCloseTime(ballot.closesAt)}`}
                             {ballot.featuredBy === 'rating' && featured.length > 0 && ' · Öne çıkanlar SofaScore puanına göre'}
                         </p>
                     </div>

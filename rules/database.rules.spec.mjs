@@ -57,7 +57,20 @@ beforeEach(async () => {
             result: { winnerKey: '9', totalVotes: 1 }
           }
         },
-        awards: { 2026: { 'striker-nine': { name: 'Striker Nine', count: 1 } } }
+        awards: { 2026: { 'striker-nine': { name: 'Striker Nine', count: 1 } } },
+        results: { '700001': { winnerKey: '9', winnerName: 'Striker Nine' } }
+      },
+      predictions: {
+        latest: '700001',
+        matches: {
+          '700001': {
+            meta: { matchId: '700001', kickoffAt: 1 },
+            count: 1,
+            entries: { 'uid-a': { fenerbahce: 2, opponent: 1, name: 'A' } },
+            result: { fenerbahce: 2, opponent: 1 }
+          }
+        },
+        leaderboard: { 2026: { 'uid-a': { name: 'A', points: 3 } } }
       },
       users: {
         'uid-a': { displayName: 'A' },
@@ -161,4 +174,23 @@ test('man of the match ballots and totals are public while votes are owner-only 
   await assertSucceeds(get(ref(publicDatabase, 'motm/awards/2026')));
   await assertFails(set(ref(ownerDatabase, 'motm/awards/2026/striker-nine/count'), 99));
   await assertFails(set(ref(ownerDatabase, 'motm/matches/700001/result/winnerKey'), '7'));
+  await assertSucceeds(get(ref(publicDatabase, 'motm/results')));
+  await assertFails(set(ref(ownerDatabase, 'motm/results/700001/winnerKey'), '7'));
+});
+
+test('score predictions are owner-only while results and the leaderboard are public and server-written', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownerDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/latest')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/meta')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/count')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/result')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/leaderboard/2026')));
+  await assertFails(get(ref(publicDatabase, 'predictions/matches/700001/entries/uid-a')));
+  await assertSucceeds(get(ref(ownerDatabase, 'predictions/matches/700001/entries/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'predictions/matches/700001/entries/uid-a')));
+  await assertFails(set(ref(ownerDatabase, 'predictions/matches/700001/entries/uid-a'), { fenerbahce: 9, opponent: 0 }));
+  await assertFails(set(ref(ownerDatabase, 'predictions/leaderboard/2026/uid-a/points'), 99));
 });

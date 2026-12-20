@@ -10,7 +10,7 @@ const getBearerToken = (req) => {
     return token || null;
 };
 
-async function requireAuthenticatedUid(req, res) {
+async function requireAuthenticatedUser(req, res) {
     const idToken = getBearerToken(req);
     if (!idToken) {
         res.status(401).json({ error: 'Missing bearer token' });
@@ -18,13 +18,17 @@ async function requireAuthenticatedUid(req, res) {
     }
 
     try {
-        const decoded = await admin.auth().verifyIdToken(idToken);
-        return decoded.uid;
+        return await admin.auth().verifyIdToken(idToken);
     } catch (error) {
         console.error('Auth verification failed:', error);
         res.status(401).json({ error: 'Invalid auth token' });
         return null;
     }
+}
+
+async function requireAuthenticatedUid(req, res) {
+    const decoded = await requireAuthenticatedUser(req, res);
+    return decoded ? decoded.uid : null;
 }
 
 async function requireAdminClaims(req, res) {
@@ -166,7 +170,8 @@ const resolveRateLimitProfile = (endpoint, method) => {
             endpoint === 'reminder' ||
             endpoint === 'poll-vote' ||
             endpoint === 'pollVote' ||
-            endpoint === 'motm-vote'
+            endpoint === 'motm-vote' ||
+            endpoint === 'score-prediction'
         )
     ) {
         return 'write';
@@ -196,6 +201,7 @@ const buildApiBaseUrl = (req) => {
 module.exports = {
     getBearerToken,
     requireAuthenticatedUid,
+    requireAuthenticatedUser,
     requireAdminClaims,
     enforceRateLimit,
     getClientAddress,

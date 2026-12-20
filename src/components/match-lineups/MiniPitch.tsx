@@ -5,19 +5,23 @@ import { findPlayerPhoto, normalizeLookupKey } from '../../utils/squadPhotoLooku
 import type { SquadPhotoMaps } from '../../utils/squadPhotoLookup';
 import type { TeamLineup } from '../../types';
 import { buildRows } from './formation-engine';
+import PlayerBadges from './PlayerBadges';
+import { contributionFor, formatRating, ratingTone, type PlayerContribution } from '../../utils/lineupContributions';
 
 export interface MiniPitchProps {
     lineup: TeamLineup;
     isFenerbahceTeam: boolean;
     photoMaps: SquadPhotoMaps;
     subOutByPlayer: Map<string, string>;
+    contributions?: Map<string, PlayerContribution>;
 }
 
 export default function MiniPitch({
     lineup,
     isFenerbahceTeam,
     photoMaps,
-    subOutByPlayer
+    subOutByPlayer,
+    contributions
 }: MiniPitchProps) {
     const { rows, confident, renderedFormation } = buildRows(
         lineup.formation,
@@ -46,6 +50,8 @@ export default function MiniPitch({
                         const subOutMinute = subOutByPlayer.get(normalizeLookupKey(player.name));
                         const displayName = localizePlayerName(player.name);
                         const shortName = displayName.split(' ').pop() || displayName;
+                        const rating = formatRating(player.rating);
+                        const contribution = contributions ? contributionFor(contributions, player) : null;
                         return (
                             <div
                                 key={`${rowIndex}-${slotIndex}`}
@@ -64,6 +70,11 @@ export default function MiniPitch({
                                             }
                                         />
                                     </span>
+                                    {rating && (
+                                        <span className={`lineup-rating-badge absolute -left-3 -top-2 rounded px-1 py-[1px] text-[9px] font-black shadow-lg ${ratingTone(player.rating!)}`} aria-label={`Puan ${rating}`}>
+                                            {rating}
+                                        </span>
+                                    )}
                                     {subOutMinute && (
                                         <span className="lineup-sub-out-badge absolute -right-3 -top-2 inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-slate-950/95 px-1 py-[2px] text-[8px] font-semibold text-rose-300 shadow-lg">
                                             <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,6 +88,7 @@ export default function MiniPitch({
                                 <span className="lineup-player-name mt-1 max-w-[74px] truncate rounded-md border border-white/10 bg-slate-950/70 px-1.5 py-0.5 text-center text-[8px] font-medium text-white shadow-sm backdrop-blur-sm sm:max-w-[82px] sm:text-[9px]">
                                     {shortName}
                                 </span>
+                                <PlayerBadges contribution={contribution} className="mt-0.5 rounded-md bg-slate-950/70 px-1 py-[1px]" />
                             </div>
                         );
                     })

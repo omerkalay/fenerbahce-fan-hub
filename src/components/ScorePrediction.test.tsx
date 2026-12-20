@@ -1,0 +1,86 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { User } from 'firebase/auth';
+import type { MatchData } from '../types';
+
+let mockUser: User | null = null;
+const listeners = new Map<string, (snapshot: { val: () => unknown; exists: () => boolean }) => void>();
+const stored = new Map<string, unknown>();
+const mockSubmit = vi.fn();
+
+vi.mock('../contexts/authContextDef', () => ({
+    useAuth: () => ({ user: mockUser, loading: false, signInWithGoogle: vi.fn() })
+}));
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({
+    ref: (_database: unknown, path: string) => path,
+    onValue: (path: string, callback: (snapshot: { val: () => unknown; exists: () => boolean }) => void) => {
+        listeners.set(path, callback);
+        return vi.fn();
+    },
+    get: async (path: string) => ({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) })
+}));
+vi.mock('../services/api', () => ({
+    submitScorePrediction: (...args: unknown[]) => mockSubmit(...args)
+}));
+
+const { default: ScorePrediction } = await import('./ScorePrediction');
+
+const publish = (path: string, value: unknown) => act(() => listeners.get(path)?.({ val: () => value, exists: () => value != null }));
+
+const match = (overrides: Partial<MatchData> = {}): MatchData => ({
+    id: 14000001,
+    startTimestamp: Math.floor((Date.now() + 2 * 60 * 60 * 1000) / 1000),
+    tournament: { name: 'Trendyol Süper Lig', uniqueTournament: { id: 52, name: 'Trendyol Süper Lig' } },
+    homeTeam: { id: 3052, name: 'Fenerbahçe' },
+    awayTeam: { id: 3061, name: 'Konyaspor' },
+    ...overrides
+} as MatchData);
+
+describe('ScorePrediction', () => {
+    beforeEach(() => {
+        listeners.clear();
+        stored.clear();
+        vi.clearAllMocks();
+        mockUser = null;
+    });
+
+    it('lets a signed-in fan set a score with the counters and save it', async () => {
+        mockUser = { uid: 'fan-1', getIdToken: vi.fn().mockResolvedValue('token') } as unknown as User;
+        mockSubmit.mockResolvedValue({ fenerbahce: 2, opponent: 1, updatedAt: 1 });
+        render(<ScorePrediction matchData={match()} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Fenerbahçe golünü artır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Konyaspor golünü artır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tahmin et' }));
+
+        await waitFor(() => expect(mockSubmit).toHaveBeenCalledWith('14000001', 2, 1, 'token'));
+        expect(await screen.findByText(/Tahminin 2-1 · Maç başına kadar değiştirebilirsin/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Tahmin kaydedildi/ })).toBeDisabled();
+    });
+
+    it('does not submit for a signed-out fan', async () => {
+        render(<ScorePrediction matchData={match()} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Tahmin et' }));
+        expect(mockSubmit).not.toHaveBeenCalled();
+    });
+
+    it('is not offered for cup matches', () => {
+        render(<ScorePrediction matchData={match({ tournament: { name: 'Türkiye Kupası', uniqueTournament: { id: 96, name: 'Türkiye Kupası' } } } as Partial<MatchData>)} />);
+        expect(screen.queryByText('Skor Tahmini')).not.toBeInTheDocument();
+    });
+
+    it('shows the points of the last scored match for a day after kickoff', async () => {
+        mockUser = { uid: 'fan-1', getIdToken: vi.fn() } as unknown as User;
+        const kickoffAt = Date.now() - 3 * 60 * 60 * 1000;
+        stored.set('predictions/matches/13999999/meta', { matchId: '13999999', kickoffAt, opponentName: 'Kasımpaşa', fenerbahceIsHome: false, seasonStartYear: 2026 });
+        stored.set('predictions/matches/13999999/result', { fenerbahce: 3, opponent: 1, predictions: 40, exact: 4, outcome: 20 });
+        stored.set('predictions/matches/13999999/entries/fan-1', { fenerbahce: 3, opponent: 1, points: 3 });
+        render(<ScorePrediction matchData={match()} />);
+        publish('predictions/latest', '13999999');
+
+        expect(await screen.findByText('+3 puan')).toBeInTheDocument();
+        expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
+    });
+});

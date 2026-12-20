@@ -4,9 +4,10 @@ import FormationBuilder from './components/FormationBuilder';
 import NotificationSettings from './components/NotificationSettings';
 import FixtureSchedule from './components/FixtureSchedule';
 import Statistics from './components/Statistics';
+import PredictionLeague from './components/PredictionLeague';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserAvatar from './components/UserAvatar';
-import { BarChart2 } from 'lucide-react';
+import { BarChart2, Trophy } from 'lucide-react';
 import { AuthProvider } from './contexts/AuthContext';
 import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
@@ -24,7 +25,7 @@ import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
 
-type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'builder';
+type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder';
 
 export interface AppRuntimeOverrides {
   safeMode: true;
@@ -221,6 +222,11 @@ function AppContent({ runtimeOverrides }: AppProps) {
               <Statistics />
             </ErrorBoundary>
           )}
+          {activeTab === 'predictions' && (
+            <ErrorBoundary fallbackTitle="Tahmin Ligi">
+              <PredictionLeague />
+            </ErrorBoundary>
+          )}
           {activeTab === 'builder' && (
             <ErrorBoundary fallbackTitle="Kadro Kur">
               <FormationBuilder />
@@ -229,10 +235,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
         </main>
 
         {/* Bottom Navigation */}
-        <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[88%] max-w-sm glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
+        <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-md glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
           <button
             onClick={() => setActiveTab('dashboard')}
-            className={`app-nav-button flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all duration-300 ${activeTab === 'dashboard' ? 'is-active' : ''}`}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'dashboard' ? 'is-active' : ''}`}
             aria-current={activeTab === 'dashboard' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -243,7 +249,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
           <button
             onClick={() => setActiveTab('fixtures')}
-            className={`app-nav-button flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all duration-300 ${activeTab === 'fixtures' ? 'is-active' : ''}`}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'fixtures' ? 'is-active' : ''}`}
             aria-current={activeTab === 'fixtures' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -254,7 +260,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
           <button
             onClick={() => setActiveTab('statistics')}
-            className={`app-nav-button flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all duration-300 ${activeTab === 'statistics' ? 'is-active' : ''}`}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'statistics' ? 'is-active' : ''}`}
             aria-current={activeTab === 'statistics' ? 'page' : undefined}
           >
             <BarChart2 className="h-7 w-7" />
@@ -262,8 +268,17 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
+            onClick={() => setActiveTab('predictions')}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'predictions' ? 'is-active' : ''}`}
+            aria-current={activeTab === 'predictions' ? 'page' : undefined}
+          >
+            <Trophy className="h-7 w-7" />
+            <span className="text-[10px] mt-1 font-medium whitespace-nowrap">Tahmin Ligi</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('builder')}
-            className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all duration-300 ${activeTab === 'builder' ? 'is-active' : ''}`}
+            className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'builder' ? 'is-active' : ''}`}
             aria-current={activeTab === 'builder' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">

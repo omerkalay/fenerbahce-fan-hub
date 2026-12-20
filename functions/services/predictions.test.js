@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+
+process.env.FIREBASE_CONFIG = JSON.stringify({
+    projectId: 'test-dummy',
+    databaseURL: 'https://test-dummy.firebaseio.com'
+});
+process.env.GCLOUD_PROJECT = 'test-dummy';
+
+const { savePrediction, scoreMatchPredictions, cleanupPredictions } = await import('./predictions.js');
+const { scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
+
+const createDatabase = (initial = {}) => {
+    const data = JSON.parse(JSON.stringify(initial));
+    const getPath = (path) => path.split('/').filter(Boolean).reduce((node, key) => node?.[key], data);
+    const setPath = (path, value) => {
+        const keys = path.split('/').filter(Boolean);
+        const last = keys.pop();
+        const parent = keys.reduce((node, key) => (node[key] ??= {}), data);
+        if (value === null) delete parent[last];
+        else parent[last] = value;
+    };
+    const makeRef = (path = '') => ({
+        child: (child) => makeRef(`${path}/${child}`),
+        once: async () => ({ val: () => getPath(path) ?? null }),
+        set: async (value) => setPath(path, value),
+        update: async (updates) => Object.entries(updates).forEach(([key, value]) => setPath(path ? `${path}/${key}` : key, value)),
+        transaction: async (update) => {
+            const next = update(getPath(path) ?? null);
+            if (next === undefined) return { committed: false, snapshot: { val: () => getPath(path) } };
+            setPath(path, next);
+            return { committed: true, snapshot: { val: () => next } };
+        }
+    });
+    return { data, ref: makeRef };
+};
+
+const KICKOFF = Date.UTC(2026, 11, 21, 17, 0);
+const nextMatch = {
+    id: 14000001,
+    startTimestamp: KICKOFF / 1000,
+    tournament: { name: 'Trendyol Süper Lig', uniqueTournament: { id: 52, name: 'Trendyol Süper Lig' } },
+    homeTeam: { id: 3052, name: 'Fenerbahçe' },
+    awayTeam: { id: 3061, name: 'Konyaspor' }
+};
+
+describe('scorePrediction', () => {
+    it('gives 3 points for the exact score, 1 for the right result and 0 otherwise', () => {
+        expect(scorePrediction({ fenerbahce: 2, opponent: 1 }, { fenerbahce: 2, opponent: 1 }).points).toBe(3);
+        expect(scorePrediction({ fenerbahce: 3, opponent: 0 }, { fenerbahce: 2, opponent: 1 }).points).toBe(1);
+        expect(scorePrediction({ fenerbahce: 1, opponent: 1 }, { fenerbahce: 0, opponent: 0 }).points).toBe(1);
+        expect(scorePrediction({ fenerbahce: 0, opponent: 1 }, { fenerbahce: 2, opponent: 1 }).points).toBe(0);
+    });
+
+    it('shortens display names for the public table', () => {
+        expect(toPublicName('Ömer Kalay')).toBe('Ömer K.');
+        expect(toPublicName('')).toBe('Taraftar');
+    });
+});
+
+describe('savePrediction', () => {
+    it('saves and replaces a prediction before kickoff, counting each fan once', async () => {
+        const database = createDatabase({ cache: { nextMatch } });
+        const first = await savePrediction({ uid: 'fan-1', name: 'Fan', matchId: '14000001', fenerbahce: 2, opponent: 0, database, now: KICKOFF - 60_000 });
+        const second = await savePrediction({ uid: 'fan-1', name: 'Fan', matchId: '14000001', fenerbahce: '3', opponent: '1', database, now: KICKOFF - 30_000 });
+
+        expect(first.status).toBe(200);
+        expect(second.prediction).toMatchObject({ fenerbahce: 3, opponent: 1 });
+        expect(database.data.predictions.matches['14000001'].count).toBe(1);
+        expect(database.data.predictions.matches['14000001'].meta).toMatchObject({ opponentName: 'Konyaspor', fenerbahceIsHome: true, seasonStartYear: 2026 });
+    });
+
+    it('locks at kickoff and rejects other matches, cups and bad scores', async () => {
+        const database = createDatabase({ cache: { nextMatch } });
+        expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: 1, opponent: 0, database, now: KICKOFF })).status).toBe(409);
+        expect((await savePrediction({ uid: 'u', matchId: '999', fenerbahce: 1, opponent: 0, database, now: KICKOFF - 1 })).status).toBe(404);
+        expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: -1, opponent: 0, database, now: KICKOFF - 1 })).status).toBe(400);
+
+        const cupDatabase = createDatabase({ cache: { nextMatch: { ...nextMatch, tournament: { name: 'Türkiye Kupası', uniqueTournament: { id: 96 } } } } });
+        expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: 1, opponent: 0, database: cupDatabase, now: KICKOFF - 1 })).status).toBe(409);
+    });
+});
+
+describe('scoreMatchPredictions', () => {
+    const seeded = () => createDatabase({
+        predictions: {
+            matches: {
+                14000001: {
+                    meta: { matchId: '14000001', kickoffAt: KICKOFF, seasonStartYear: 2026 },
+                    entries: {
+                        exact: { fenerbahce: 2, opponent: 1, name: 'Exact F.' },
+                        outcome: { fenerbahce: 1, opponent: 0, name: 'Outcome F.' },
+                        wrong: { fenerbahce: 0, opponent: 0, name: 'Wrong F.' }
+                    }
+                }
+            },
+            leaderboard: { 2026: { exact: { name: 'Exact F.', points: 4, exact: 1, outcome: 1, played: 2 } } }
+        }
+    });
+
+    it('scores every entry once and adds the points to the season table', async () => {
+        const database = seeded();
+        const now = KICKOFF + 2 * 60 * 60 * 1000;
+        const result = await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: '2', opponent: '1' }, database, now });
+        await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: '2', opponent: '1' }, database, now: now + 60_000 });
+
+        expect(result).toMatchObject({ predictions: 3, exact: 1, outcome: 2 });
+        const board = database.data.predictions.leaderboard[2026];
+        expect(board.exact).toMatchObject({ points: 7, exact: 2, played: 3 });
+        expect(board.outcome).toMatchObject({ points: 1, outcome: 1, played: 1 });
+        expect(board.wrong).toMatchObject({ points: 0, played: 1 });
+        expect(database.data.predictions.matches['14000001'].entries.exact.points).toBe(3);
+        expect(database.data.predictions.latest).toBe('14000001');
+    });
+
+    it('keeps the latest scored and upcoming matches during cleanup', async () => {
+        const database = createDatabase({
+            predictions: {
+                latest: 'b',
+                matches: { a: { result: {} }, b: { result: {} }, c: { meta: { kickoffAt: Date.now() + 1000 } } }
+            }
+        });
+        expect(await cleanupPredictions({ keepMatchIds: ['c'], database })).toBe(1);
+        expect(Object.keys(database.data.predictions.matches)).toEqual(['b', 'c']);
+    });
+});

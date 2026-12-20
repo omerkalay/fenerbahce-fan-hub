@@ -90,6 +90,7 @@ describe('finalizeMotmBallots', () => {
 
         expect(summary).toEqual({ recorded: 1, removed: 1 });
         expect(database.data.motm.matches.m1).toBeUndefined();
+        expect(database.data.motm.results.m1).toMatchObject({ winnerKey: '9', winnerName: 'Kerem Aktürkoğlu', seasonCount: 1, kickoffAt: KICKOFF });
         expect(database.data.motm.matches.m2.result).toBeUndefined();
         expect(database.data.motm.awards[2026]['kerem-akturkoglu'].count).toBe(1);
     });

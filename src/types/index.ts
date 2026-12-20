@@ -396,6 +396,7 @@ export interface LineupPlayer {
   formationPlace?: number;
   positionGroup?: 'GK' | 'DEF' | 'MID' | 'FWD';
   order?: number;
+  rating?: number;
 }
 
 export interface LineupSubstitution {
@@ -565,4 +566,91 @@ export interface MotmResult {
   totalVotes: number;
   seasonStartYear: number | null;
   seasonCount?: number | null;
+}
+
+export interface MotmResultSummary {
+  winnerKey: string | null;
+  winnerName: string;
+  votes?: number | null;
+  totalVotes?: number;
+  seasonStartYear?: number | null;
+  seasonCount?: number | null;
+  kickoffAt?: number | null;
+}
+
+// ─── Score Predictions ───────────────────────────────────
+
+export interface ScorePredictionValue {
+  fenerbahce: number;
+  opponent: number;
+}
+
+export interface ScorePredictionEntry extends ScorePredictionValue {
+  updatedAt?: number;
+  points?: number;
+}
+
+export interface ScorePredictionMeta {
+  matchId: string;
+  kickoffAt: number;
+  opponentName: string;
+  fenerbahceIsHome: boolean;
+  seasonStartYear: number | null;
+}
+
+export interface ScorePredictionResult extends ScorePredictionValue {
+  predictions: number;
+  exact: number;
+  outcome: number;
+  seasonStartYear: number | null;
+  scoredAt: number;
+}
+
+export interface PredictionLeaderboardEntry {
+  name: string;
+  points: number;
+  exact: number;
+  outcome: number;
+  played: number;
+}
+
+// ─── Opponent Analysis ───────────────────────────────────
+
+export type FormResultCode = 'W' | 'D' | 'L';
+
+export interface OpponentStanding {
+  rank: number | null;
+  points: number | null;
+  played: number | null;
+  group?: string | null;
+}
+
+export interface OpponentFormGame {
+  result: FormResultCode;
+  date: string | null;
+  isHome: boolean;
+  opponentName: string;
+  teamScore: number | null;
+  opponentScore: number | null;
+  competition?: string | null;
+}
+
+export interface HeadToHeadGame {
+  date: string | null;
+  homeName: string;
+  awayName: string;
+  homeScore: number;
+  awayScore: number;
+  fenerbahceResult: FormResultCode;
+  fenerbahceIsHome: boolean;
+}
+
+export interface OpponentAnalysisData {
+  matchId: string;
+  league?: string | null;
+  opponent: { id: string; name: string; logo: string | null; standing: OpponentStanding | null };
+  fenerbahceStanding: OpponentStanding | null;
+  form?: OpponentFormGame[];
+  headToHead?: HeadToHeadGame[];
+  updatedAt: number;
 }

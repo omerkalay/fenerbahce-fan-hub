@@ -2,7 +2,9 @@ import ModalViewport from './ModalViewport';
 import { useEffect, useMemo, useRef } from 'react';
 import LiveMatchScore from './LiveMatchScore';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
-import type { EspnFixtureMatch, LiveMatchData, MatchSummaryData } from '../types';
+import { Award } from 'lucide-react';
+import { localizePlayerName } from '../utils/playerDisplay';
+import type { EspnFixtureMatch, LiveMatchData, MatchSummaryData, MotmResultSummary } from '../types';
 
 interface MatchSummaryModalProps {
     activeSummaryMatch: EspnFixtureMatch | null;
@@ -12,6 +14,7 @@ interface MatchSummaryModalProps {
     summaryHomeLogo: string | null;
     summaryAwayLogo: string | null;
     seasonStartYear?: number;
+    motmResult?: MotmResultSummary | null;
     onClose: () => void;
 }
 
@@ -23,6 +26,7 @@ function MatchSummaryModal({
     summaryHomeLogo,
     summaryAwayLogo,
     seasonStartYear,
+    motmResult = null,
     onClose,
 }: MatchSummaryModalProps) {
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -143,6 +147,19 @@ function MatchSummaryModal({
                     {!summaryLoading && summaryError && (
                         <div className="rounded-2xl border border-rose-400/20 bg-rose-500/10 p-4 text-sm text-rose-200">
                             {summaryError}
+                        </div>
+                    )}
+
+                    {!summaryLoading && motmResult?.winnerName && (
+                        <div className="mb-3 flex items-center gap-3 rounded-2xl border border-yellow-400/20 bg-yellow-400/10 px-4 py-3">
+                            <Award className="h-5 w-5 shrink-0 text-yellow-400" aria-hidden="true" />
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-black uppercase tracking-wide text-yellow-300">Maçın Oyuncusu</p>
+                                <p className="truncate text-sm font-bold text-white">
+                                    {localizePlayerName(motmResult.winnerName)}
+                                    {motmResult.totalVotes ? <span className="ml-1.5 text-xs font-medium text-slate-300">· {motmResult.votes ?? 0}/{motmResult.totalVotes} oy</span> : null}
+                                </p>
+                            </div>
                         </div>
                     )}
 

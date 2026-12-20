@@ -1,13 +1,16 @@
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { normalizeLookupKey } from '../../utils/squadPhotoLookup';
 import type { LineupPlayer } from '../../types';
+import PlayerBadges from './PlayerBadges';
+import { contributionFor, formatRating, ratingTone, type PlayerContribution } from '../../utils/lineupContributions';
 
 interface BenchListProps {
     bench: LineupPlayer[];
     subInByPlayer: Map<string, string>;
+    contributions?: Map<string, PlayerContribution>;
 }
 
-export default function BenchList({ bench, subInByPlayer }: BenchListProps) {
+export default function BenchList({ bench, subInByPlayer, contributions }: BenchListProps) {
     if (bench.length === 0) return null;
 
     return (
@@ -16,6 +19,7 @@ export default function BenchList({ bench, subInByPlayer }: BenchListProps) {
             <div className="space-y-1">
                 {bench.map((player, index) => {
                     const subInMinute = subInByPlayer.get(normalizeLookupKey(player.name));
+                    const rating = formatRating(player.rating);
                     return (
                         <div
                             key={index}
@@ -34,6 +38,12 @@ export default function BenchList({ bench, subInByPlayer }: BenchListProps) {
                                         <path d="m8 8 3 3-3 3" />
                                     </svg>
                                     {subInMinute}
+                                </span>
+                            )}
+                            <PlayerBadges contribution={contributions ? contributionFor(contributions, player) : null} />
+                            {rating && (
+                                <span className={`ml-auto rounded px-1 py-[1px] text-[10px] font-black ${ratingTone(player.rating!)}`} aria-label={`Puan ${rating}`}>
+                                    {rating}
                                 </span>
                             )}
                         </div>

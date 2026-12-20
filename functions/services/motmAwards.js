@@ -8,9 +8,10 @@ const {
 } = require('../utils/manOfTheMatch');
 
 /**
- * Records the winner of every closed, unrecorded ballot and adds it to the
- * season's man-of-the-match tally. Then removes ballots other than the
- * current one once they are recorded.
+ * Records the winner of every closed, unrecorded ballot, adds it to the
+ * season's man-of-the-match tally and keeps a small per-match result for
+ * the fixture list. Then removes ballots other than the current one once
+ * they are recorded.
  */
 const finalizeMotmBallots = async ({ database = db, now = Date.now() } = {}) => {
     const snapshot = await database.ref(MOTM_ROOT).once('value');
@@ -53,6 +54,18 @@ const finalizeMotmBallots = async ({ database = db, now = Date.now() } = {}) => 
             await database.ref(`${MOTM_ROOT}/matches/${matchId}/result`).set(result);
             entry.result = result;
             recorded += 1;
+        }
+
+        if (entry?.result?.winnerName && !motm.results?.[matchId]) {
+            await database.ref(`${MOTM_ROOT}/results/${matchId}`).set({
+                winnerKey: entry.result.winnerKey,
+                winnerName: entry.result.winnerName,
+                votes: entry.result.votes ?? null,
+                totalVotes: entry.result.totalVotes ?? 0,
+                seasonStartYear: entry.result.seasonStartYear ?? null,
+                seasonCount: entry.result.seasonCount ?? null,
+                kickoffAt: ballot?.kickoffAt ?? null
+            });
         }
 
         if (matchId !== currentMatchId && (entry?.result || !ballot)) {
