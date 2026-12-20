@@ -21,98 +21,14 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Maçın Oyuncusu** - The vote card leaves the home screen when voting closes, 24 hours after kickoff. The winner stays on the fixture card and in the match detail
 
 <details>
-<summary>Previous: v2.21.1</summary>
+<summary>Previous: v2.18.0 – v2.21.1</summary>
 
-- **One Name for the Vote** - The vote card, its notification and the Statistics tab all say "Maçın Oyuncusu" now
-
-</details>
-
-<details>
-<summary>Previous: v2.21.0</summary>
-
-- **Man of the Match Vote** - After full time, fans vote for the Fenerbahçe player of the match from those who took the field. The four best-rated players by SofaScore are shown first, the rest sit behind "Diğer oyuncular", and each name carries its goals, assists and cards. Voting stays open for 24 hours after kickoff, needs a Google sign-in and takes one vote per fan
-- **Vote Notification** - Fans with general notifications get a single push when voting opens
-- **Season Tally** - Each closed vote is recorded overnight and the Statistics tab ranks how many times fans picked each player this season
-- **Rate Limit Hardening** - The API rate limit keys on the address Google's front end appends, so a forged `X-Forwarded-For` can no longer skip or reset it
-
-</details>
-
-<details>
-<summary>Previous: v2.20.1</summary>
-
-- **Admin Player Picker** - The player list in the manual Starting XI editor opens above the administration panel again, so tapping an empty position lets the administrator pick a player
-
-</details>
-
-<details>
-<summary>Previous: v2.20.0</summary>
-
-- **Moving Classic Backdrop** - Ordinary nights get the same treatment as Champions League ones: a looping clip of gold light drifting through the corners of a navy field, with a per-device switch in Ayarlar and a still frame whenever motion is off, reduced motion is requested, or the video cannot play
-- **Backdrop Scaling** - Past a 9:16 viewport the clip fits to the height instead of covering the window, so a desktop screen no longer crops and enlarges the frame; the page ground matches the clip's own edge colour
-- **Notification Settings Rebuild** - The notification dialog follows the app's design system instead of its own palette: one colour per group, quieter selected rows, and no filler copy. Announcements stay green, match reminders gold, the daily check blue
-- **Notification Dialog Layout** - The header and the save bar stay in place while only the option list scrolls, so the actions are always reachable on a phone; section labels no longer collide with their divider, rows keep 44px touch targets, and the dialog now renders correctly in the White Kit theme
-
-</details>
-
-<details>
-<summary>Previous: v2.19.2</summary>
-
-- **Full-Screen Modal Backdrop** - The dimmed backdrop now fills the layout viewport independently of the safe-area content box, preventing the dashboard background from appearing below dialogs when iOS reports a shorter visible viewport
-
-</details>
-
-<details>
-<summary>Previous: v2.19.1</summary>
-
-- **Safe-Area Dialogs** - Admin, match centers, standings, lineups, settings, and player dialogs reserve space around the notch and home indicator, with at least 44px close controls
-- **Stable Overlay Layout** - Dialogs render outside clipped or transformed ancestors, keep headers accessible while scrolling, and follow the visible viewport when the keyboard changes its height
-
-</details>
-
-<details>
-<summary>Previous: v2.19.0</summary>
-
-- **Champions League Nights** - The classic dashboard automatically adopts a royal-blue match skin for upcoming Champions League fixtures, with animated light waves and coordinated match-card artwork
-- **Original 1080p Backdrop** - The original video replaces the compressed copy; a poster keeps the background visible while loading, with a still-image fallback on video errors and for reduced-motion preferences
-- **iPhone Edge Continuity** - Page and browser colors follow the active match skin, safe-area spacing protects content around the notch and home indicator, and a soft upper fade blends the moving backdrop into a steady status-bar edge
-
-</details>
-
-<details>
-<summary>Previous: v2.18.3</summary>
-
-- **Missing Match Statistics** - ESPN's all-zero coverage placeholders now show an explicit unavailable-data notice in live and completed match centers, while supplied card totals and legitimate zero counts remain visible
-- **Europe Scheduler Cleanup** - After first-match acceptance, all four US scheduler functions and the orphan V2 job were retired; Europe jobs remain active, and the US API remains available for legacy PWA clients ([migration status](docs/europe-west1-migration-runbook.md#post-match-scheduler-acceptance--2026-09-06))
-
-</details>
-
-<details>
-<summary>Previous: v2.18.2</summary>
-
-- **Persistent Formation Drafts** - Public lineups retain their formation and player selections across tab changes and restarts, with squad reconciliation and separate administrator drafts
-- **Consistent Match Data** - Obsolete summary responses are ignored, live requests are bounded and serialized, and transient failures preserve the last score with an explicit warning
-- **PWA Resume Recovery** - Returning to the app or reconnecting refreshes match context with request deduplication and resets live state when the fixture changes
-- **Stable Match Center** - Events, Statistics, and Lineups keep the same viewport-relative dialog height while long content scrolls inside the existing design
-
-This patch does not change the Europe migration topology, scheduler configuration, authentication flow, or notification delivery. US rollback resources remain subject to the existing first-match acceptance window.
-
-</details>
-
-<details>
-<summary>Previous: v2.18.1</summary>
-
-- **Europe-First Backend** - The production API now runs in `europe-west1` beside the existing Realtime Database, reducing cross-region traffic while retaining the US endpoint during the guarded rollback window
-- **Controlled Scheduler Migration** - Region-explicit Europe scheduler exports, shared handlers, deployment-contract tests, and a no-overlap cutover order protect live data and FCM delivery
-- **Data-Preserving Rollback** - Auth, FCM, RTDB paths, security rules, polls, preferences, and admin data remain unchanged while paused US functions stay available through the first verified match
-
-</details>
-
-<details>
-<summary>Previous: v2.18.0</summary>
-
-- **Observable Lineup Automation** - The administration panel now refreshes ESPN lineup status automatically and records incomplete or missing provider observations with actionable status details
-- **Durable Starting XI Editing** - Manual formation positions, lineup slots, and player photos remain stable across provider refreshes and deployments
-- **Reliable ESPN Card Attribution** - Card events combine ESPN scoreboard and summary data, show the recipient when available, fall back to the team name for unattributed technical-area cards, and exclude anonymous cards from player totals
+- **Maçın Oyuncusu Vote** - After full time fans vote for the Fenerbahçe player of the match, with SofaScore's best rated shown first, one push when voting opens, a season tally in Statistics and one name, "Maçın Oyuncusu", everywhere
+- **Moving Backdrops** - Champions League nights get a royal-blue skin and ordinary nights a gold-on-navy clip, each with a per-device switch, still-frame fallbacks and viewport-aware scaling
+- **Dialogs and iPhone Layout** - Safe-area dialogs, full-screen backdrops, fixed headers and save bars, and a rebuilt notification settings dialog that follows the design system in both themes
+- **Europe-First Backend** - The API and schedulers moved to `europe-west1` beside the database, with a guarded rollback window and the US schedulers retired after first-match acceptance
+- **Match Data Reliability** - Persistent formation drafts, bounded live requests, PWA resume recovery, honest notices for missing ESPN statistics and better card attribution
+- **Lineups and Administration** - Observable ESPN lineup automation, stable manual Starting XI editing, a working player picker and a rate limit that a forged `X-Forwarded-For` can no longer bypass
 
 </details>
 
