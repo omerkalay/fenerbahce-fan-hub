@@ -18,6 +18,9 @@ const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
 const { fetchFenerbahceRatings } = require('../services/sofascore');
+const { scoreMatchPredictions } = require('../services/predictions');
+const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
+const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
 
 /**
  * Runs every minute. Lineup discovery starts 90 minutes before kickoff,
@@ -410,32 +413,57 @@ const runUpdateLiveMatch = async (_event) => {
                 existingFinal: existingFinalMatch,
                 now
             });
-            await db.ref('cache/lastFinishedMatch').set(finalPlan.finalPayload);
+            const fenerbahceSide = Number(nextMatch.homeTeam?.id) === FENERBAHCE_ID ? 'home'
+                : Number(nextMatch.awayTeam?.id) === FENERBAHCE_ID ? 'away' : null;
+            const lineupSide = resolveFenerbahceSide(finalPlan.finalPayload) || fenerbahceSide;
 
+            let ratings = new Map();
             try {
-                const fenerbahceSide = Number(nextMatch.homeTeam?.id) === FENERBAHCE_ID ? 'home'
-                    : Number(nextMatch.awayTeam?.id) === FENERBAHCE_ID ? 'away' : null;
-                await publishMotmBallot({
+                const ballot = await publishMotmBallot({
                     finalMatch: finalPlan.finalPayload,
                     fetchRatings: () => fetchFenerbahceRatings(nextMatch.id, fenerbahceSide),
                     now
                 });
+                ratings = ratingsFromBallot(ballot);
             } catch (motmError) {
                 console.error('Man of the match ballot failed:', motmError);
+            }
+
+            const ratedLineups = applyLineupRatings(liveData.lineups, lineupSide, ratings);
+            const finalPayload = { ...finalPlan.finalPayload, lineups: ratedLineups };
+            const livePayload = { ...finalPlan.livePayload, lineups: ratedLineups };
+            await db.ref('cache/lastFinishedMatch').set(finalPayload);
+
+            if (lineupSide) {
+                const opponentSide = lineupSide === 'home' ? 'away' : 'home';
+                try {
+                    await scoreMatchPredictions({
+                        matchId: nextMatch.id,
+                        finalScore: {
+                            fenerbahce: liveData[`${lineupSide}Team`]?.score,
+                            opponent: liveData[`${opponentSide}Team`]?.score
+                        },
+                        now
+                    });
+                } catch (predictionError) {
+                    console.error('Score prediction scoring failed:', predictionError);
+                }
             }
 
             if (finalPlan.expired) {
                 await db.ref('cache/liveMatch').remove();
             } else {
-                await db.ref('cache/liveMatch').set(finalPlan.livePayload);
+                await db.ref('cache/liveMatch').set(livePayload);
             }
 
             const summaryRef = db.ref(`cache/matchSummaries/${String(liveData.matchId)}`);
             const summarySnapshot = await summaryRef.once('value');
             if (!summarySnapshot.val()) {
-                const summaryPayload = buildSummaryPayloadFromLiveData(liveData, now, 'live-post-final');
+                const summaryPayload = buildSummaryPayloadFromLiveData({ ...liveData, lineups: ratedLineups }, now, 'live-post-final');
                 await summaryRef.set(summaryPayload);
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);
+            } else if (ratings.size > 0 && ratedLineups) {
+                await summaryRef.child('lineups').set(ratedLineups);
             }
         } else {
             await db.ref('cache/liveMatch').set(liveData);

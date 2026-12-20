@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
+import { buildContributionMap, listPostMatchStandouts } from './lineupContributions';
+import type { MatchData, TeamLineup } from '../types';
+
+describe('predictions helpers', () => {
+    it('scores 3 for exact, 1 for result', () => {
+        expect(predictionPoints({ fenerbahce: 2, opponent: 1 }, { fenerbahce: 2, opponent: 1 })).toBe(3);
+        expect(predictionPoints({ fenerbahce: 1, opponent: 0 }, { fenerbahce: 2, opponent: 1 })).toBe(1);
+        expect(predictionPoints({ fenerbahce: 1, opponent: 1 }, { fenerbahce: 2, opponent: 1 })).toBe(0);
+    });
+
+    it('offers predictions for league and UEFA matches only', () => {
+        const withTournament = (name: string, id = 1) => ({ tournament: { name, uniqueTournament: { id, name } } }) as unknown as MatchData;
+        expect(isPredictableMatch(withTournament('Trendyol Süper Lig'))).toBe(true);
+        expect(isPredictableMatch(withTournament('UEFA Europa League'))).toBe(true);
+        expect(isPredictableMatch(withTournament('Türkiye Kupası', 96))).toBe(false);
+        expect(isPredictableMatch(withTournament('TFF Süper Kupa'))).toBe(false);
+    });
+
+    it('ranks by points, then exact scores, sharing ranks on equal records', () => {
+        const ranked = rankLeaderboard({
+            a: { name: 'A', points: 7, exact: 2, played: 3 },
+            b: { name: 'B', points: 7, exact: 1, played: 3 },
+            c: { name: 'C', points: 7, exact: 1, played: 3 },
+            d: { name: 'D', points: 0, exact: 0, played: 0 }
+        });
+        expect(ranked.map((entry) => [entry.uid, entry.rank])).toEqual([['a', 1], ['b', 2], ['c', 2]]);
+    });
+});
+
+describe('lineup contributions', () => {
+    const lineup: TeamLineup = {
+        teamId: '436',
+        teamName: 'Fenerbahce',
+        formation: '4-2-3-1',
+        starters: [
+            { name: 'Striker Nine', jersey: '9', position: 'F', rating: 8.4 },
+            { name: 'Winger Seven', jersey: '7', position: 'M', rating: 7.1 },
+            { name: 'Keeper One', jersey: '1', position: 'G' }
+        ],
+        bench: [{ name: 'Sub Twenty', jersey: '20', position: 'F', rating: 6.8 }, { name: 'Unused', jersey: '30', position: 'D', rating: 6 }],
+        substitutions: [{ minute: "70'", playerIn: 'Sub Twenty', playerOut: 'Winger Seven' }]
+    };
+    const events = [
+        { clock: "10'", player: 'Striker Nine', assist: 'Winger Seven', team: '436', isGoal: true },
+        { clock: "50'", player: 'Striker Nine', team: '436', isGoal: true },
+        { clock: "60'", player: 'Other Player', team: '999', isGoal: true, isOwnGoal: true }
+    ];
+
+    it('counts goals and assists for one team', () => {
+        const map = buildContributionMap(events, '436');
+        expect(map.get('striker nine')).toEqual({ goals: 2, assists: 0 });
+        expect(map.get('winger seven')).toEqual({ goals: 0, assists: 1 });
+        expect(map.has('other player')).toBe(false);
+    });
+
+    it('lists rated players who played, best first', () => {
+        const standouts = listPostMatchStandouts(lineup, events);
+        expect(standouts.map((entry) => entry.player.jersey)).toEqual(['9', '7', '20']);
+        expect(standouts[0].contribution).toEqual({ goals: 2, assists: 0 });
+    });
+});

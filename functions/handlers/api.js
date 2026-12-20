@@ -15,6 +15,7 @@ const { handleSquad } = require('./squad');
 const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
+const { handleScorePrediction } = require('./predictions');
 const { handleHealth, handleRefresh } = require('./admin');
 const { handleReminder, handleReminderPreferences } = require('./reminders');
 const { handleAdminRoute } = require('./adminRouter');
@@ -105,6 +106,12 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'score-prediction':
+                if (req.method === 'POST') {
+                    return await handleScorePrediction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'health':
                 return await handleHealth(req, res);
 
@@ -133,6 +140,7 @@ const api = onRequest({
                         '/reminder (GET, POST)',
                         '/poll-vote (POST)',
                         '/motm-vote (POST)',
+                        '/score-prediction (POST)',
                         '/health',
                         '/refresh',
                         '/admin/*'

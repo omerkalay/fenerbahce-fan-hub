@@ -1,6 +1,7 @@
 import MatchCountdown from './MatchCountdown';
 import TeamLogo from './TeamLogo';
 import LiveMatchTimeline from './LiveMatchTimeline';
+import PostMatchStandouts from './PostMatchStandouts';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeCompetitionName, localizeCompetitionStage, localizeTeamName } from '../utils/localize';
 import type { LiveMatchData, LiveMatchState, MatchData } from '../types';
@@ -11,6 +12,8 @@ interface DashboardMatchHeroProps {
     liveMatchData: LiveMatchData | null;
     onCountdownEnd: () => void;
     onOpenDetails: () => void;
+    /** Opens the match centre on the lineups, used by the post-match ratings. */
+    onOpenLineups?: () => void;
     useModernUpcomingLayout?: boolean;
 }
 
@@ -27,6 +30,7 @@ export default function DashboardMatchHero({
     liveMatchData,
     onCountdownEnd,
     onOpenDetails,
+    onOpenLineups,
     useModernUpcomingLayout = true,
 }: DashboardMatchHeroProps) {
     const matchDate = new Date(matchData.startTimestamp * 1000);
@@ -244,6 +248,13 @@ export default function DashboardMatchHero({
                                 awayTeamName={awayName}
                                 compact
                             />
+                            {liveMatchState === 'post' && (
+                                <PostMatchStandouts
+                                    liveMatchData={liveMatchData}
+                                    fenerbahceSide={matchData.homeTeam.id === FENERBAHCE_ID ? 'home' : 'away'}
+                                    onOpen={onOpenLineups ?? onOpenDetails}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={onOpenDetails}

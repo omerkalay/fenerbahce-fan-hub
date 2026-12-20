@@ -9,6 +9,7 @@ export { submitPollVote } from './api/poll';
 export type { PollVoteOption, PollVoteResponse } from './api/poll';
 export { submitMotmVote } from './api/motm';
 export type { MotmVoteResponse } from './api/motm';
+export { submitScorePrediction } from './api/predictions';
 export { fetchMatchStatus, fetchSquad, fetchMatchSummary } from './api/fixtures';
 export { fetchEspnStandings } from './api/standings';
 export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';

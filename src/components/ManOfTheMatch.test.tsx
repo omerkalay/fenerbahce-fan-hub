@@ -61,8 +61,8 @@ describe('ManOfTheMatch', () => {
         mockUser = null;
     });
 
-    const renderWithBallot = (value: MotmBallot, hideAfterMs: number | null = null) => {
-        render(<ManOfTheMatch hideAfterMs={hideAfterMs} />);
+    const renderWithBallot = (value: MotmBallot) => {
+        render(<ManOfTheMatch />);
         act(() => publish('motm/current', value.matchId));
         act(() => {
             publish(`motm/matches/${value.matchId}/ballot`, value);
@@ -105,24 +105,8 @@ describe('ManOfTheMatch', () => {
         expect(screen.queryByRole('button', { name: /Diğer oyuncular/ })).not.toBeInTheDocument();
     });
 
-    it('shows the winner after closing until the next match kicks off', async () => {
-        const closed = ballot({ closesAt: Date.now() - 1000 });
-        renderWithBallot(closed, Date.now() + 2 * 24 * 60 * 60 * 1000);
-        expect(await screen.findByText('Maçın oyuncusu: Striker Nine')).toBeInTheDocument();
-    });
-
-    it('hides a closed ballot once the next match has started', () => {
-        const closed = ballot({ closesAt: Date.now() - 1000 });
-        renderWithBallot(closed, Date.now() - 1000);
+    it('leaves the home screen once voting closes 24 hours after kickoff', () => {
+        renderWithBallot(ballot({ closesAt: Date.now() - 1000 }));
         expect(screen.queryByText('Maçın Oyuncusu')).not.toBeInTheDocument();
-    });
-
-    it('shows the recorded winner and their season count', async () => {
-        const closed = ballot({ closesAt: Date.now() - 1000 });
-        renderWithBallot(closed, Date.now() + 2 * 24 * 60 * 60 * 1000);
-        act(() => publish('motm/matches/700001/result', {
-            winnerKey: '7', winnerName: 'Winger Seven', totalVotes: 4, seasonStartYear: 2026, seasonCount: 3
-        }));
-        expect(await screen.findByText('Maçın oyuncusu: Winger Seven · bu sezon 3. kez')).toBeInTheDocument();
     });
 });

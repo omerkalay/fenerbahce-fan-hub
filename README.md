@@ -6,15 +6,26 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.21.1-blue)
+![Version](https://img.shields.io/badge/version-2.22.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.21.1
+## What's New in v2.22.0
+
+- **Score Prediction** - A "Skor Tahmini" card under the match card takes a score with +/- counters until kickoff. After full time the same card shows the fan's points for a day: 3 for the exact score, 1 for the right result. League and UEFA matches only
+- **Tahmin Ligi** - A new navigation tab ranks the season's predictors: the top 20 plus the signed-in fan's own place
+- **Opponent Analysis** - Before a match the dashboard shows the opponent's last five results, the latest head-to-head meetings and both league positions, cached from ESPN at the 06:00 refresh. Hidden for cups or when ESPN has nothing
+- **Post-Match Ratings** - After full time the live match card lists Fenerbahçe's best SofaScore ratings with goal and assist icons, and the lineup pitch shows every rating
+- **Maçın Oyuncusu** - The vote card leaves the home screen when voting closes, 24 hours after kickoff. The winner stays on the fixture card and in the match detail
+
+<details>
+<summary>Previous: v2.21.1</summary>
 
 - **One Name for the Vote** - The vote card, its notification and the Statistics tab all say "Maçın Oyuncusu" now
+
+</details>
 
 <details>
 <summary>Previous: v2.21.0</summary>
@@ -756,4 +767,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.21.1** | December 2026
+**v2.22.0** | December 2026

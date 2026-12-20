@@ -149,6 +149,7 @@ export default function LiveMatchScore({
                                     matchId={liveData.matchId}
                                     useSquadPhotos={useSquadPhotos}
                                     embedded
+                                    events={liveData.events}
                                 />
                             </div>
                         ) : (

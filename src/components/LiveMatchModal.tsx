@@ -9,9 +9,10 @@ interface LiveMatchModalProps {
     liveMatchData: LiveMatchData | null;
     useSquadPhotos?: boolean;
     errorMessage?: string | null;
+    initialSection?: 'events' | 'stats' | 'lineups';
 }
 
-const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveMatchData, useSquadPhotos = true, errorMessage = null }) => {
+const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveMatchData, useSquadPhotos = true, errorMessage = null, initialSection = 'events' }) => {
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -85,7 +86,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
                         <p role="status" className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
                     )}
                     {liveMatchData ? (
-                        <LiveMatchScore data={liveMatchData} useSquadPhotos={useSquadPhotos} />
+                        <LiveMatchScore data={liveMatchData} useSquadPhotos={useSquadPhotos} initialSection={initialSection} />
                     ) : (
                         <div className="rounded-2xl border border-dashed border-slate-600/70 px-4 py-10 text-center text-sm text-slate-400">
                             Canlı maç verisi bulunamadı.

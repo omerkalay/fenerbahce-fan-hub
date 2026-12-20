@@ -15,6 +15,8 @@ const { refreshUefaJourneyCache } = require('../services/uefaJourney');
 const { refreshDataSnapshots } = require('../services/dataSnapshots');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
+const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
+const { cleanupPredictions } = require('../services/predictions');
 
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
@@ -105,6 +107,12 @@ const runDailyDataRefresh = async (_event) => {
             console.error(`❌ UEFA journey refresh failed: ${error.message}`);
         }
         try {
+            const analysis = await refreshOpponentAnalysis({ nextMatch: cache.nextMatch, now });
+            console.log(analysis ? '✅ Opponent analysis cached' : 'ℹ️ No opponent analysis for the next match');
+        } catch (error) {
+            console.error(`❌ Opponent analysis refresh failed: ${error.message}`);
+        }
+        try {
             const imageStats = await refreshCachedImagesForCache(cache);
             console.log('Image cache refresh complete:', imageStats);
         } catch (error) {
@@ -136,6 +144,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🏅 Man of the match: recorded ${motmSummary.recorded}, removed ${motmSummary.removed}`);
         } catch (motmError) {
             console.error('Man of the match finalization failed:', motmError);
+        }
+
+        try {
+            const removed = await cleanupPredictions({ keepMatchIds: [cache.nextMatch?.id] });
+            console.log(`🎯 Score predictions: removed ${removed} old match records`);
+        } catch (predictionError) {
+            console.error('Score prediction cleanup failed:', predictionError);
         }
 
         // 6. Remove sent-notification records for matches outside the active window.

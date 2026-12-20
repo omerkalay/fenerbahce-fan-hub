@@ -6,6 +6,8 @@ import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
 import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
+import ScorePrediction from './ScorePrediction';
+import OpponentAnalysis from './OpponentAnalysis';
 import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
@@ -52,6 +54,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 }) => {
     const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
+    const [liveModalSection, setLiveModalSection] = useState<'events' | 'lineups'>('events');
     const [showStandingsModal, setShowStandingsModal] = useState(false);
     const [standingsLeague, setStandingsLeague] = useState('');
     const [standingsSeasonStartYear, setStandingsSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
@@ -169,7 +172,14 @@ const Dashboard: React.FC<DashboardProps> = ({
                 liveMatchState={liveMatchState}
                 liveMatchData={liveMatchData}
                 onCountdownEnd={onCountdownEnd}
-                onOpenDetails={() => setShowLiveMatchModal(true)}
+                onOpenDetails={() => {
+                    setLiveModalSection('events');
+                    setShowLiveMatchModal(true);
+                }}
+                onOpenLineups={() => {
+                    setLiveModalSection('lineups');
+                    setShowLiveMatchModal(true);
+                }}
             />
 
             {(liveMatchError || errorMessage) && (
@@ -178,13 +188,23 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </p>
             )}
 
-            {(!safeMode || motmPreview) && (
-                <div className="mb-6">
-                    <ManOfTheMatch
-                        preview={safeMode ? motmPreview : undefined}
-                        hideAfterMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
-                    />
+            {!safeMode && (
+                <div className="mb-6 empty:hidden">
+                    <ScorePrediction matchData={matchData} />
                 </div>
+            )}
+
+            {(!safeMode || motmPreview) && (
+                <div className="mb-6 empty:hidden">
+                    <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
+                </div>
+            )}
+
+            {!safeMode && (
+                <OpponentAnalysis
+                    matchId={matchData.id}
+                    kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+                />
             )}
 
             {resolvedStartingXI && (
@@ -246,6 +266,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 onClose={() => setShowLiveMatchModal(false)}
                 liveMatchData={liveMatchData}
                 useSquadPhotos={!safeMode}
+                initialSection={liveModalSection}
             />
             {standingsModal}
         </div>

@@ -74,6 +74,42 @@
       "awards": {
         ".read": true,
         ".write": false
+      },
+      "results": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "predictions": {
+      "latest": {
+        ".read": true,
+        ".write": false
+      },
+      "matches": {
+        "$matchId": {
+          "meta": {
+            ".read": true,
+            ".write": false
+          },
+          "count": {
+            ".read": true,
+            ".write": false
+          },
+          "result": {
+            ".read": true,
+            ".write": false
+          },
+          "entries": {
+            "$userId": {
+              ".read": "auth != null && auth.uid === $userId",
+              ".write": false
+            }
+          }
+        }
+      },
+      "leaderboard": {
+        ".read": true,
+        ".write": false
       }
     }
   }

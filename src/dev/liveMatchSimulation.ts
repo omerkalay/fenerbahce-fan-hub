@@ -274,6 +274,15 @@ const MOTM_PREVIEW_RATINGS: Record<string, number> = {
     '37': 7.0, '24': 6.8, '3': 6.7, '5': 6.9, '10': 6.4, '17': 6.6,
 };
 
+// Full time carries SofaScore-style ratings for Fenerbahçe, as the backend stores them.
+const withPreviewRatings = (lineups: MatchLineups): MatchLineups => {
+    if (!lineups.home) return lineups;
+    const rate = (players: LineupPlayer[]) => players.map((player) => (
+        MOTM_PREVIEW_RATINGS[player.jersey] ? { ...player, rating: MOTM_PREVIEW_RATINGS[player.jersey] } : player
+    ));
+    return { ...lineups, home: { ...lineups.home, starters: rate(lineups.home.starters), bench: rate(lineups.home.bench) } };
+};
+
 const buildMotmPreview = (): ManOfTheMatchPreview => {
     const usedSubstitutes = new Set(homeSubstitutions.map((substitution) => substitution.playerIn));
     const players = [...fenerbahceStarters, ...fenerbahceBench.filter((player) => usedSubstitutes.has(player.name))];
@@ -368,7 +377,7 @@ const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
         return {
             ...common,
             motmPreview: buildMotmPreview(),
-            liveMatchData: createLiveData({ matchState: 'post', displayClock: 'FT', statusDetail: 'Full Time', score: ['3', '2'], eventCount: allEvents.length, lineups: buildLineups({ homeSubstitutionCount: 2, awaySubstitutionCount: 2 }) }),
+            liveMatchData: createLiveData({ matchState: 'post', displayClock: 'FT', statusDetail: 'Full Time', score: ['3', '2'], eventCount: allEvents.length, lineups: withPreviewRatings(buildLineups({ homeSubstitutionCount: 2, awaySubstitutionCount: 2 })) }),
             startingXI: buildStartingXI(initialLineups),
         };
     }
