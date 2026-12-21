@@ -4,6 +4,7 @@ const { buildNotificationSchedule } = require('../utils/notificationSchedule');
 const { PRIMARY_REGION } = require('../regions');
 const { isPredictableMatch } = require('../services/predictions');
 const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
+const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 /**
  * Checks cached match notification windows every minute without calling a sports API.
@@ -127,15 +128,12 @@ const runCheckMatchNotifications = async (_event) => {
                 }
             }
 
-            if (!playerData.defaultOptions) continue;
-
-            const defaultOpts = playerData.defaultOptions;
             const sentNotificationsMap = playerData.sentNotifications || {};
 
             for (const window of schedule.matchWindows) {
                 const { match, matchId, matchTime, optionKey, timeText } = window;
                 const sentForMatch = toSentArray(sentNotificationsMap[matchId]);
-                if (!defaultOpts[optionKey]) continue;
+                if (!isNotificationOptionOn(playerData, optionKey)) continue;
                 if (sentForMatch.includes(optionKey)) continue;
 
                 if (window.predictionOnly) {

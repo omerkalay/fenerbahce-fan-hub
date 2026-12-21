@@ -1,4 +1,5 @@
 const { admin, db } = require('../config');
+const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 const INVALID_TOKEN_CODES = new Set([
     'messaging/registration-token-not-registered',
@@ -6,9 +7,9 @@ const INVALID_TOKEN_CODES = new Set([
 ]);
 const BATCH_SIZE = 500;
 
-/** Lists signed-in fans with a device token who turned on a notification option. */
+/** Lists signed-in fans with a device token whose notification option is on. */
 const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifications || {})
-    .filter(([, data]) => data?.fcmToken && data?.defaultOptions?.[optionKey] === true)
+    .filter(([, data]) => data?.fcmToken && isNotificationOptionOn(data, optionKey))
     .map(([userId, data]) => ({ userId, token: data.fcmToken }));
 
 /**

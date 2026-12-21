@@ -15,6 +15,18 @@ export const createEmptyOptions = (): NotificationOptions => ({
     dailyCheck: false
 });
 
+/**
+ * What a fan sees ticked the first time they open the settings: goal alerts
+ * and the prediction reminder. Once they save, their own choice is kept.
+ */
+export const DEFAULT_ON_OPTION_KEYS = ['liveGoals', 'predictionReminder'] as const;
+
+export const createDefaultOptions = (): NotificationOptions => ({
+    ...createEmptyOptions(),
+    liveGoals: true,
+    predictionReminder: true
+});
+
 export const normalizeOptions = (options?: Partial<NotificationOptions>): NotificationOptions => ({
     ...createEmptyOptions(),
     ...options

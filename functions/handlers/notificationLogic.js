@@ -3,14 +3,16 @@
  * Extracted from api.js for testability.
  */
 
+const { isNotificationOptionOn } = require('../utils/notificationDefaults');
+
 const buildNotificationOptions = (data = {}) => ({
     generalNotifications: data.generalNotifications !== false,
     threeHours: !!data.defaultOptions?.threeHours,
     oneHour: !!data.defaultOptions?.oneHour,
     thirtyMinutes: !!data.defaultOptions?.thirtyMinutes,
     fifteenMinutes: !!data.defaultOptions?.fifteenMinutes,
-    predictionReminder: !!data.defaultOptions?.predictionReminder,
-    liveGoals: !!data.defaultOptions?.liveGoals,
+    predictionReminder: isNotificationOptionOn(data, 'predictionReminder'),
+    liveGoals: isNotificationOptionOn(data, 'liveGoals'),
     liveMatchEvents: !!data.defaultOptions?.liveMatchEvents,
     dailyCheck: !!data.dailyCheck,
     updatedAt: data.defaultOptions?.updatedAt || null

@@ -4,6 +4,7 @@ import { BACKEND_URL } from '../services/api';
 import type { NotificationOptions } from '../types';
 import {
     createEmptyOptions,
+    createDefaultOptions,
     normalizeOptions,
     countEnabledOptions,
     countMatchOptions,
@@ -124,7 +125,9 @@ const useNotificationPreferences = (
     };
 
     const openDraft = () => {
-        setDraftOptions({ ...selectedOptions });
+        // A fan without any active notification starts from the defaults;
+        // anyone else sees exactly what they saved.
+        setDraftOptions(hasActiveNotifications ? { ...selectedOptions } : createDefaultOptions());
     };
 
     const closeDraft = () => {
