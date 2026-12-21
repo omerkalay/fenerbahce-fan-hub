@@ -9,12 +9,15 @@ import PredictionHowTo from './PredictionHowTo';
 import PredictionBadgeIcon, { StreakIcon } from './PredictionBadgeIcon';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import {
+    CAREER_BADGES,
     PREDICTION_BADGES,
     PREDICTION_LEAGUE_FIRST_SEASON,
+    buildCareerStats,
     earnedBadges,
     formatMonthKey,
     getRecentMonthKeys,
     rankLeaderboard,
+    type CareerStats,
     type RankedEntry
 } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
@@ -139,8 +142,39 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
     );
 };
 
-const BadgePanel = ({ entry }: { entry: RankedEntry }) => {
-    const earned = new Set(earnedBadges(entry).map((badge) => badge.id));
+const BadgeGrid = ({ badges, earned, counts = {} }: {
+    badges: Array<{ id: string; label: string; description: string }>;
+    earned: Set<string>;
+    counts?: Record<string, number>;
+}) => (
+    <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
+        {badges.map((badge) => {
+            const has = earned.has(badge.id);
+            return (
+                <li key={badge.id} className="flex flex-col items-center text-center">
+                    <PredictionBadgeIcon badgeId={badge.id} earned={has} size={48} count={counts[badge.id]} />
+                    <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-500'}`}>{badge.label}</p>
+                    <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{badge.description}</p>
+                    <span className="sr-only">{has ? 'Kazanıldı' : 'Henüz kazanılmadı'}</span>
+                </li>
+            );
+        })}
+    </ul>
+);
+
+const BadgeGroupTitle = ({ title, detail }: { title: string; detail: string }) => (
+    <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-white/5 pb-1.5">
+        <p className="text-[11px] font-black tracking-wider text-yellow-400">{title}</p>
+        <p className="truncate text-[11px] text-slate-500">{detail}</p>
+    </div>
+);
+
+const BadgePanel = ({ entry, career }: { entry?: RankedEntry; career: CareerStats | null }) => {
+    const seasonEarned = new Set(entry ? earnedBadges(entry).map((badge) => badge.id) : []);
+    const careerEarned = new Set(career ? CAREER_BADGES.filter((badge) => badge.earned(career)).map((badge) => badge.id) : []);
+    const streakLine = entry
+        ? entry.streak >= 2 ? `${entry.streak} maçtır sonucu biliyorsun` : `En uzun serin: ${entry.bestStreak} maç`
+        : 'Bu sezon henüz puanlanan tahminin yok';
     return (
         <section className="glass-panel rounded-2xl p-4" aria-label="Rozetlerin">
             <div className="mb-3 flex items-center gap-3">
@@ -150,26 +184,53 @@ const BadgePanel = ({ entry }: { entry: RankedEntry }) => {
                 <div className="min-w-0">
                     <h3 className="text-base font-bold text-white">Rozetlerin</h3>
                     <p className="flex items-center gap-1 text-xs text-slate-400">
-                        {entry.streak >= 2 && <StreakIcon className="h-3.5 w-3.5 text-yellow-400" aria-hidden="true" />}
-                        {entry.streak >= 2 ? `${entry.streak} maçtır sonucu biliyorsun` : `En uzun serin: ${entry.bestStreak} maç`}
+                        {entry && entry.streak >= 2 && <StreakIcon className="h-3.5 w-3.5 text-yellow-400" aria-hidden="true" />}
+                        {streakLine}
                     </p>
                 </div>
             </div>
-            <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
-                {PREDICTION_BADGES.map((badge) => {
-                    const has = earned.has(badge.id);
-                    return (
-                        <li key={badge.id} className="flex flex-col items-center text-center">
-                            <PredictionBadgeIcon badgeId={badge.id} earned={has} size={48} />
-                            <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-500'}`}>{badge.label}</p>
-                            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{badge.description}</p>
-                            <span className="sr-only">{has ? 'Kazanıldı' : 'Henüz kazanılmadı'}</span>
-                        </li>
-                    );
-                })}
-            </ul>
+            <BadgeGroupTitle title="BU SEZON" detail="Her sezon sıfırdan" />
+            <BadgeGrid badges={PREDICTION_BADGES} earned={seasonEarned} />
+            {career && (
+                <div className="mt-5">
+                    <BadgeGroupTitle
+                        title="KARİYER"
+                        detail={`${career.played} maç · ${career.points} puan · ${career.exact} tam skor`}
+                    />
+                    <BadgeGrid badges={CAREER_BADGES} earned={careerEarned} counts={{ 'career-champion': career.titles }} />
+                </div>
+            )}
         </section>
     );
+};
+
+/** Follows every season table since the league started, for career badges. */
+const useCareerStats = (uid: string | undefined): CareerStats | null => {
+    const [tables, setTables] = useState<Record<number, RankedEntry[]>>({});
+    const currentSeason = getCurrentSeasonStartYear();
+
+    useEffect(() => {
+        if (!uid) return;
+        const unsubscribes: Array<() => void> = [];
+        for (let year = PREDICTION_LEAGUE_FIRST_SEASON; year <= currentSeason; year += 1) {
+            unsubscribes.push(onValue(
+                ref(database, `predictions/leaderboard/${year}`),
+                (snapshot) => setTables((current) => ({
+                    ...current,
+                    [year]: rankLeaderboard(snapshot.val() as Record<string, Partial<PredictionLeaderboardEntry>> | null)
+                })),
+                () => undefined
+            ));
+        }
+        return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+    }, [uid, currentSeason]);
+
+    return useMemo(() => {
+        if (!uid) return null;
+        const seasons = Object.entries(tables).map(([year, entries]) => ({ startYear: Number(year), entries }));
+        const career = buildCareerStats(seasons, uid, currentSeason);
+        return career.played > 0 ? career : null;
+    }, [tables, uid, currentSeason]);
 };
 
 const PredictionLeague = () => {
@@ -213,6 +274,7 @@ const PredictionLeague = () => {
     const own = user ? (entries || []).find((entry) => entry.uid === user.uid) : undefined;
     const ownOutsideTop = own && !top.some((entry) => entry.uid === own.uid);
     const ownSeason = user ? (seasonEntries || []).find((entry) => entry.uid === user.uid) : undefined;
+    const career = useCareerStats(user?.uid);
     const tabs = [
         { id: SEASON_TAB, label: 'Sezon' },
         ...monthKeys.map((key) => ({ id: key, label: formatMonthKey(key) }))
@@ -290,7 +352,7 @@ const PredictionLeague = () => {
                 </section>
             )}
 
-            {ownSeason && <BadgePanel entry={ownSeason} />}
+            {(ownSeason || career) && <BadgePanel entry={ownSeason} career={career} />}
             {user && <PredictionHistory uid={user.uid} />}
         </div>
     );
