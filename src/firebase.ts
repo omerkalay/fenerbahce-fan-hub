@@ -41,4 +41,4 @@ const getFirebaseMessaging = (): Promise<Messaging | null> => {
     return messagingRequest;
 };
 
-export { database, getFirebaseMessaging, auth, googleProvider };
+export { app, firebaseConfig, database, getFirebaseMessaging, auth, googleProvider };

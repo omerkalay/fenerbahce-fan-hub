@@ -1,6 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { db, rapidApiKey, rapidApiHost, sleep, formatDateKey } = require('../config');
-const { fetchNextMatches, fetchLastMatches, fetchSquad } = require('../services/sofascore');
+const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } = require('../services/sofascore');
+const { runHealthCheck } = require('../services/healthAlerts');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const {
     createRefreshCache,
@@ -218,6 +219,13 @@ const runDailyDataRefresh = async (_event) => {
             errorCode
         }).catch((healthError) => {
             console.error('Daily refresh health update failed:', healthError?.code || 'unknown');
+        });
+        await flushSofascoreHealth(db).catch((healthError) => {
+            console.error('SofaScore health update failed:', healthError?.code || 'unknown');
+        });
+        // Tell the admin right away instead of waiting for the hourly check.
+        await runHealthCheck().catch((alertError) => {
+            console.error('Health alert check failed:', alertError?.code || alertError?.message || 'unknown');
         });
     }
 };

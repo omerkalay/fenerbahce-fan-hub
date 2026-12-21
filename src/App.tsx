@@ -24,6 +24,7 @@ import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
+import { trackScreen } from './services/analytics';
 
 type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder';
 
@@ -71,6 +72,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
   );
 
   useForegroundMessaging(!runtimeOverrides?.safeMode);
+
+  useEffect(() => {
+    if (!runtimeOverrides?.safeMode) trackScreen(activeTab);
+  }, [activeTab, runtimeOverrides?.safeMode]);
 
   const displayMatchData = runtimeOverrides?.matchData ?? matchData;
   const displayLiveMatchState = runtimeOverrides?.liveMatchState ?? liveMatchState;

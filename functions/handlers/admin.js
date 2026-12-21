@@ -1,5 +1,5 @@
 const { db, adminRefreshKey, sleep } = require('../config');
-const { fetchNextMatches, fetchLastMatches, fetchSquad } = require('../services/sofascore');
+const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } = require('../services/sofascore');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const {
@@ -121,6 +121,8 @@ async function handleRefresh(req, res) {
     } catch (error) {
         console.error('Refresh error:', error);
         return res.status(500).json({ error: 'Refresh failed', details: error.message });
+    } finally {
+        await flushSofascoreHealth(db).catch(() => {});
     }
 }
 

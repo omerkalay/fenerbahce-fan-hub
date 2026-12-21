@@ -222,6 +222,7 @@ describe('admin route validation', () => {
         const routes = [
             { method: 'GET', segments: ['session'] },
             { method: 'GET', segments: ['overview'] },
+            { method: 'GET', segments: ['usage'] },
             { method: 'PUT', segments: ['settings'] },
             { method: 'PUT', segments: ['data-source'] },
             { method: 'POST', segments: ['data-refresh'] },
@@ -252,6 +253,62 @@ describe('admin route validation', () => {
             expect(res.statusCode).toBe(403);
         }
         expect(authenticate).toHaveBeenCalledTimes(routes.length);
+    });
+
+    it('registers the admin device for health alerts when the panel opens', async () => {
+        const database = createMemoryDatabase({});
+        const res = makeRes();
+        await handleAdminRoute(makeReq('GET'), res, ['session'], {
+            requireAdminClaims: vi.fn().mockResolvedValue({ uid: 'admin-uid', admin: true }),
+            database,
+            messaging: { send: vi.fn() }
+        });
+        expect(res.body).toMatchObject({ admin: true, uid: 'admin-uid' });
+        expect(database.state.ops.healthAlerts.recipients['admin-uid'].registeredAt).toEqual(expect.any(Number));
+    });
+
+    it('returns app usage counts without personal data', async () => {
+        const now = Date.now();
+        const daysAgo = (days) => new Date(now - days * 24 * 60 * 60 * 1000).toUTCString();
+        const database = createMemoryDatabase({
+            cache: { nextMatch: { id: 14025001, homeTeam: { name: 'Fenerbahçe' }, awayTeam: { name: 'Rakip' } } },
+            notifications: {
+                a: { fcmToken: 'token-a', generalNotifications: true },
+                b: { fcmToken: 'token-b', generalNotifications: false, defaultOptions: { liveGoals: true } },
+                c: { generalNotifications: true }
+            },
+            predictions: {
+                matches: { 14025001: { count: 7 } },
+                xi: { matches: { 14025001: { count: 3 } } }
+            },
+            match_polls: { 14025001: { votes: { home: 4, draw: 1, away: 0 } } },
+            motm: { current: '401888314', matches: { 401888314: { ballotState: { votes: { p1: 5, p2: 2 } } } } }
+        });
+        const authService = {
+            listUsers: vi.fn().mockResolvedValue({
+                users: [
+                    { uid: 'a', disabled: false, metadata: { creationTime: daysAgo(100), lastRefreshTime: daysAgo(1) } },
+                    { uid: 'b', disabled: false, metadata: { creationTime: daysAgo(10), lastSignInTime: daysAgo(20) } },
+                    { uid: 'c', disabled: false, metadata: { creationTime: daysAgo(200), lastSignInTime: daysAgo(90) } },
+                    { uid: 'd', disabled: true, metadata: {} }
+                ]
+            })
+        };
+        const res = makeRes();
+        await handleAdminRoute(makeReq('GET'), res, ['usage'], {
+            requireAdminClaims: vi.fn().mockResolvedValue({ uid: 'admin-uid', admin: true }),
+            database,
+            authService,
+            messaging: { send: vi.fn() }
+        });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.users).toEqual({ total: 3, active7d: 1, active30d: 2, new30d: 1, truncated: false });
+        expect(res.body.notifications).toMatchObject({ withDevice: 2, generalOn: 1 });
+        expect(res.body.notifications.options.liveGoals).toBe(2);
+        expect(res.body.nextMatch).toMatchObject({ id: '14025001', scorePredictions: 7, xiPredictions: 3, pollVotes: 5 });
+        expect(res.body.motm).toEqual({ matchId: '401888314', votes: 7 });
+        expect(JSON.stringify(res.body)).not.toContain('token-a');
     });
 
     it('lets an authenticated admin switch data sources and refresh snapshots', async () => {
