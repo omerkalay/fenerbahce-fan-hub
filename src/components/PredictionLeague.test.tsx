@@ -44,9 +44,11 @@ describe('PredictionLeague', () => {
         });
 
         expect(await screen.findByText('Sıran: 1. · 12 puan')).toBeInTheDocument();
-        expect(screen.getByText('🔥3')).toBeInTheDocument();
+        expect(screen.getByTitle('3 maçtır sonucu biliyor')).toHaveTextContent('3');
+        expect(screen.getByRole('img', { name: 'Lider' })).toBeInTheDocument();
         expect(screen.getByText('Rozetlerin')).toBeInTheDocument();
-        expect(screen.getByText('🔥 3 maçtır sonucu biliyorsun')).toBeInTheDocument();
+        expect(screen.getByText('3 maçtır sonucu biliyorsun')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /2025\/26/ })).not.toBeInTheDocument();
         expect(screen.getByText('Tahminlerim')).toBeInTheDocument();
         expect(screen.getByText('2 maç · 3 puan')).toBeInTheDocument();
         expect(screen.getByText(/Tahminin 0-1/)).toBeInTheDocument();

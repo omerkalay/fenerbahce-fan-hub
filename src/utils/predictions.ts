@@ -65,26 +65,28 @@ export const rankLeaderboard = (value: Record<string, Partial<PredictionLeaderbo
 };
 
 
+/** The prediction league started in the 2026/27 season; older seasons have no table. */
+export const PREDICTION_LEAGUE_FIRST_SEASON = 2026;
+
 export interface PredictionBadge {
     id: string;
-    icon: string;
     label: string;
     description: string;
 }
 
 export const PREDICTION_BADGES: Array<PredictionBadge & { earned: (entry: RankedEntry) => boolean }> = [
-    { id: 'first-exact', icon: '🎯', label: 'Nokta Atışı', description: 'İlk tam skorunu bil', earned: (entry) => entry.exact >= 1 },
-    { id: 'oracle', icon: '🔮', label: 'Kahin', description: '5 tam skor bil', earned: (entry) => entry.exact >= 5 },
-    { id: 'streak-3', icon: '🔥', label: 'Seri', description: 'Üst üste 3 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 3 },
-    { id: 'streak-5', icon: '⚡', label: 'Durdurulamaz', description: 'Üst üste 5 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 5 },
-    { id: 'loyal', icon: '💛', label: 'Sadık Taraftar', description: '10 maç tahmin et', earned: (entry) => entry.played >= 10 },
-    { id: 'leader', icon: '👑', label: 'Lider', description: 'Tablonun zirvesine çık', earned: (entry) => entry.rank === 1 && entry.points > 0 }
+    { id: 'first-exact', label: 'Nokta Atışı', description: 'İlk tam skorunu bil', earned: (entry) => entry.exact >= 1 },
+    { id: 'oracle', label: 'Kahin', description: '5 tam skor bil', earned: (entry) => entry.exact >= 5 },
+    { id: 'streak-3', label: 'Seri', description: 'Üst üste 3 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 3 },
+    { id: 'streak-5', label: 'Durdurulamaz', description: 'Üst üste 5 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 5 },
+    { id: 'loyal', label: 'Sadık Taraftar', description: '10 maç tahmin et', earned: (entry) => entry.played >= 10 },
+    { id: 'leader', label: 'Lider', description: 'Tablonun zirvesine çık', earned: (entry) => entry.rank === 1 && entry.points > 0 }
 ];
 
 /** Badges a ranked fan has earned in the selected table, in display order. */
 export const earnedBadges = (entry: RankedEntry): PredictionBadge[] => PREDICTION_BADGES
     .filter((badge) => badge.earned(entry))
-    .map(({ id, icon, label, description }) => ({ id, icon, label, description }));
+    .map(({ id, label, description }) => ({ id, label, description }));
 
 const ISTANBUL_TIME_ZONE = 'Europe/Istanbul';
 

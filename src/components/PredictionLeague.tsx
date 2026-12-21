@@ -6,9 +6,11 @@ import { useAuth } from '../contexts/authContextDef';
 import SeasonSelector from './SeasonSelector';
 import SkeletonCard from './statistics/SkeletonCard';
 import PredictionHowTo from './PredictionHowTo';
+import PredictionBadgeIcon, { StreakIcon } from './PredictionBadgeIcon';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import {
     PREDICTION_BADGES,
+    PREDICTION_LEAGUE_FIRST_SEASON,
     earnedBadges,
     formatMonthKey,
     getRecentMonthKeys,
@@ -30,14 +32,17 @@ const Row = ({ entry, highlight, showBadges }: { entry: RankedEntry; highlight: 
             <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-white">
                 <span className="truncate">{entry.name}</span>
                 {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
-                {badges.length > 0 && (
-                    <span className="shrink-0 text-xs leading-none" aria-label={badges.map((badge) => badge.label).join(', ')}>
-                        {badges.slice(-1).map((badge) => <span key={badge.id} title={badge.label}>{badge.icon}</span>)}
-                    </span>
-                )}
+                {badges.slice(-1).map((badge) => (
+                    <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
+                ))}
                 {entry.streak >= 2 && (
-                    <span className="shrink-0 rounded-full bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold text-orange-300" title={`${entry.streak} maçtır sonucu biliyor`}>
-                        🔥{entry.streak}
+                    <span
+                        className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-yellow-300"
+                        title={`${entry.streak} maçtır sonucu biliyor`}
+                    >
+                        <StreakIcon className="h-3 w-3" aria-hidden="true" />
+                        {entry.streak}
+                        <span className="sr-only"> maçlık seri</span>
                     </span>
                 )}
             </span>
@@ -144,23 +149,20 @@ const BadgePanel = ({ entry }: { entry: RankedEntry }) => {
                 </div>
                 <div className="min-w-0">
                     <h3 className="text-base font-bold text-white">Rozetlerin</h3>
-                    <p className="text-xs text-slate-400">
-                        {entry.streak >= 2 ? `🔥 ${entry.streak} maçtır sonucu biliyorsun` : `En uzun serin: ${entry.bestStreak} maç`}
+                    <p className="flex items-center gap-1 text-xs text-slate-400">
+                        {entry.streak >= 2 && <StreakIcon className="h-3.5 w-3.5 text-yellow-400" aria-hidden="true" />}
+                        {entry.streak >= 2 ? `${entry.streak} maçtır sonucu biliyorsun` : `En uzun serin: ${entry.bestStreak} maç`}
                     </p>
                 </div>
             </div>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1">
                 {PREDICTION_BADGES.map((badge) => {
                     const has = earned.has(badge.id);
                     return (
-                        <li
-                            key={badge.id}
-                            className={`rounded-xl border px-3 py-2 ${has ? 'border-yellow-400/30 bg-yellow-400/10' : 'border-white/5 bg-white/[0.03] opacity-50'}`}
-                        >
-                            <p className="text-sm font-bold text-white">
-                                <span className={has ? '' : 'grayscale'} aria-hidden="true">{badge.icon}</span> {badge.label}
-                            </p>
-                            <p className="text-[11px] leading-snug text-slate-400">{badge.description}</p>
+                        <li key={badge.id} className="flex flex-col items-center text-center">
+                            <PredictionBadgeIcon badgeId={badge.id} earned={has} size={48} />
+                            <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-500'}`}>{badge.label}</p>
+                            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{badge.description}</p>
                             <span className="sr-only">{has ? 'Kazanıldı' : 'Henüz kazanılmadı'}</span>
                         </li>
                     );
@@ -173,7 +175,10 @@ const BadgePanel = ({ entry }: { entry: RankedEntry }) => {
 const PredictionLeague = () => {
     const { user } = useAuth();
     const [seasonStartYear, setSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
-    const seasonOptions = useMemo(() => getRecentSeasonOptions(), []);
+    const seasonOptions = useMemo(
+        () => getRecentSeasonOptions().filter((option) => option.startYear >= PREDICTION_LEAGUE_FIRST_SEASON),
+        []
+    );
     const monthKeys = useMemo(() => getRecentMonthKeys(), []);
     const [tab, setTab] = useState<string>(SEASON_TAB);
     const [entries, setEntries] = useState<RankedEntry[] | null>(null);
@@ -223,7 +228,7 @@ const PredictionLeague = () => {
                     <p className="text-xs font-semibold text-white">Tahmin Ligi</p>
                     <p className="text-[11px] text-slate-500">Tam skor 3 puan, doğru sonuç 1 puan.</p>
                 </div>
-                {isSeason && (
+                {isSeason && seasonOptions.length > 1 && (
                     <SeasonSelector
                         value={seasonStartYear}
                         options={seasonOptions}

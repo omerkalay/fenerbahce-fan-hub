@@ -95,13 +95,19 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
                 ))}
             </div>
             {distribution.topScores && distribution.topScores.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-slate-500">En çok:</span>
-                    {distribution.topScores.map((score) => (
-                        <span key={`${score.fenerbahce}-${score.opponent}`} className="rounded-lg bg-white/5 px-2 py-1 text-xs font-bold text-white">
-                            {formatScore(score, fenerbahceIsHome)} <span className="font-normal text-slate-400">· {score.count}</span>
-                        </span>
-                    ))}
+                <div className="mt-3">
+                    <p className="mb-1.5 text-[11px] text-slate-500">En çok tahmin edilen skorlar</p>
+                    <div className="grid grid-cols-3 gap-2">
+                        {distribution.topScores.map((score, index) => (
+                            <div
+                                key={`${score.fenerbahce}-${score.opponent}`}
+                                className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-yellow-400/30 bg-yellow-400/10' : 'border-white/5 bg-white/5'}`}
+                            >
+                                <p className="text-base font-black tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
+                                <p className="text-[10px] text-slate-400">{score.count} kişi</p>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
         </div>

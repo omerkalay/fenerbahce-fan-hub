@@ -95,7 +95,8 @@ describe('ScorePrediction', () => {
         expect(await screen.findByText('Taraftar ne dedi?')).toBeInTheDocument();
         expect(screen.getByText('%70')).toBeInTheDocument();
         expect(screen.getByText('%20')).toBeInTheDocument();
-        expect(screen.getByText(/2-0/)).toBeInTheDocument();
+        expect(screen.getByText('2-0')).toBeInTheDocument();
+        expect(screen.getByText('4 kişi')).toBeInTheDocument();
         expect(screen.getByText(/Tahminler kilitlendi/)).toBeInTheDocument();
     });
 
