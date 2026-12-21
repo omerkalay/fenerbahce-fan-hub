@@ -83,4 +83,26 @@ describe('ScorePrediction', () => {
         expect(await screen.findByText('+3 puan')).toBeInTheDocument();
         expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
     });
+
+    it('shows how fans predicted once the match kicks off', async () => {
+        render(<ScorePrediction matchData={match({ startTimestamp: Math.floor((Date.now() - 10 * 60 * 1000) / 1000) })} />);
+        await waitFor(() => expect(listeners.has('predictions/matches/14000001/distribution')).toBe(true));
+        publish('predictions/matches/14000001/distribution', {
+            total: 10, fenerbahce: 7, draw: 2, opponent: 1,
+            topScores: [{ fenerbahce: 2, opponent: 0, count: 4 }, { fenerbahce: 1, opponent: 0, count: 2 }]
+        });
+
+        expect(await screen.findByText('Taraftar ne dedi?')).toBeInTheDocument();
+        expect(screen.getByText('%70')).toBeInTheDocument();
+        expect(screen.getByText('%20')).toBeInTheDocument();
+        expect(screen.getByText('2-0')).toBeInTheDocument();
+        expect(screen.getByText('4 kişi')).toBeInTheDocument();
+        expect(screen.getByText(/Tahminler kilitlendi/)).toBeInTheDocument();
+    });
+
+    it('explains the game from the prediction card', async () => {
+        render(<ScorePrediction matchData={match()} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Nasıl oynanır?' }));
+        expect(screen.getByText(/Tam skoru bilirsen 3 puan/)).toBeInTheDocument();
+    });
 });

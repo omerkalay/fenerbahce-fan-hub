@@ -67,11 +67,15 @@ beforeEach(async () => {
             meta: { matchId: '700001', kickoffAt: 1 },
             count: 1,
             entries: { 'uid-a': { fenerbahce: 2, opponent: 1, name: 'A' } },
-            result: { fenerbahce: 2, opponent: 1 }
+            result: { fenerbahce: 2, opponent: 1 },
+            distribution: { total: 1, fenerbahce: 1, draw: 0, opponent: 0 }
           }
         },
-        leaderboard: { 2026: { 'uid-a': { name: 'A', points: 3 } } }
+        leaderboard: { 2026: { 'uid-a': { name: 'A', points: 3 } } },
+        monthly: { '2026-12': { 'uid-a': { name: 'A', points: 3 } } },
+        history: { 'uid-a': { '700001': { fenerbahce: 2, opponent: 1, points: 3 } } }
       },
+      liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
         'uid-a': { displayName: 'A' },
         'uid-b': { displayName: 'B' }
@@ -193,4 +197,13 @@ test('score predictions are owner-only while results and the leaderboard are pub
   await assertFails(get(ref(otherDatabase, 'predictions/matches/700001/entries/uid-a')));
   await assertFails(set(ref(ownerDatabase, 'predictions/matches/700001/entries/uid-a'), { fenerbahce: 9, opponent: 0 }));
   await assertFails(set(ref(ownerDatabase, 'predictions/leaderboard/2026/uid-a/points'), 99));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/distribution')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/monthly/2026-12')));
+  await assertFails(set(ref(ownerDatabase, 'predictions/monthly/2026-12/uid-a/points'), 99));
+  await assertFails(get(ref(publicDatabase, 'predictions/history/uid-a')));
+  await assertSucceeds(get(ref(ownerDatabase, 'predictions/history/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'predictions/history/uid-a')));
+  await assertFails(set(ref(ownerDatabase, 'predictions/history/uid-a/700001/points'), 9));
+  await assertFails(get(ref(publicDatabase, 'liveAlerts/700001')));
+  await assertFails(get(ref(ownerDatabase, 'liveAlerts/700001')));
 });

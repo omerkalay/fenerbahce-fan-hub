@@ -2,6 +2,8 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { admin, db, ISTANBUL_TIMEZONE } = require('../config');
 const { buildNotificationSchedule } = require('../utils/notificationSchedule');
 const { PRIMARY_REGION } = require('../regions');
+const { isPredictableMatch } = require('../services/predictions');
+const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
 
 /**
  * Checks cached match notification windows every minute without calling a sports API.
@@ -40,6 +42,18 @@ const runCheckMatchNotifications = async (_event) => {
             `[notifications] due daily=${Boolean(schedule.dailyMatch)} matchWindows=${schedule.matchWindows.length} ` +
             `users=${userCount} maxDelayMs=${maxDelayMs}`
         );
+
+        // Fans who already predicted a match get no prediction reminder for it.
+        const predictedUsersByMatch = new Map();
+        for (const window of schedule.matchWindows) {
+            if (!window.predictionOnly || predictedUsersByMatch.has(window.matchId)) continue;
+            if (!isPredictableMatch(window.match)) {
+                predictedUsersByMatch.set(window.matchId, null);
+                continue;
+            }
+            const entriesSnapshot = await db.ref(`${PREDICTIONS_ROOT}/matches/${window.matchId}/entries`).once('value');
+            predictedUsersByMatch.set(window.matchId, new Set(Object.keys(entriesSnapshot.val() || {})));
+        }
 
         const pendingNotificationsMap = new Map();
 
@@ -124,6 +138,11 @@ const runCheckMatchNotifications = async (_event) => {
                 if (!defaultOpts[optionKey]) continue;
                 if (sentForMatch.includes(optionKey)) continue;
 
+                if (window.predictionOnly) {
+                    const predictedUsers = predictedUsersByMatch.get(matchId);
+                    if (!predictedUsers || predictedUsers.has(userId)) continue;
+                }
+
                 const timeString = new Date(matchTime).toLocaleTimeString('tr-TR', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -137,8 +156,12 @@ const runCheckMatchNotifications = async (_event) => {
                     message: {
                         token,
                         data: {
-                            title: `💛💙 ${match.homeTeam.name} - ${match.awayTeam.name}`,
-                            body: `${timeString} · ${timeText}`,
+                            title: window.predictionOnly
+                                ? '🎯 Skor tahminini yapmadın'
+                                : `💛💙 ${match.homeTeam.name} - ${match.awayTeam.name}`,
+                            body: window.predictionOnly
+                                ? `${match.homeTeam.name} - ${match.awayTeam.name} · ${timeString}. Tahminler maç başlayınca kilitlenir.`
+                                : `${timeString} · ${timeText}`,
                             matchId: matchId,
                             type: optionKey,
                             url: 'https://omerkalay.com/fenerbahce-fan-hub/'

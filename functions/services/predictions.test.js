@@ -6,8 +6,8 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { savePrediction, scoreMatchPredictions, cleanupPredictions } = await import('./predictions.js');
-const { scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
+const { savePrediction, scoreMatchPredictions, cleanupPredictions, publishPredictionDistribution } = await import('./predictions.js');
+const { buildPredictionDistribution, getMonthKeyForMs, scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
 
 const createDatabase = (initial = {}) => {
     const data = JSON.parse(JSON.stringify(initial));
@@ -112,6 +112,25 @@ describe('scoreMatchPredictions', () => {
         expect(database.data.predictions.latest).toBe('14000001');
     });
 
+    it('keeps a private history, a monthly table, streaks and the distribution', async () => {
+        const database = seeded();
+        database.data.predictions.matches['14000001'].meta.opponentName = 'Konyaspor';
+        database.data.predictions.matches['14000001'].meta.fenerbahceIsHome = true;
+        database.data.predictions.leaderboard[2026].exact.streak = 2;
+        database.data.predictions.leaderboard[2026].exact.bestStreak = 2;
+        await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: 2, opponent: 1 }, database, now: KICKOFF + 7_200_000 });
+
+        const { history, monthly, leaderboard, matches } = database.data.predictions;
+        expect(history.exact['14000001']).toMatchObject({
+            fenerbahce: 2, opponent: 1, actualFenerbahce: 2, actualOpponent: 1, points: 3, exact: true, opponentName: 'Konyaspor', kickoffAt: KICKOFF
+        });
+        expect(history.wrong['14000001']).toMatchObject({ points: 0, exact: false });
+        expect(monthly['2026-12'].exact).toMatchObject({ points: 3, exact: 1, played: 1, streak: 1 });
+        expect(leaderboard[2026].exact).toMatchObject({ streak: 3, bestStreak: 3 });
+        expect(leaderboard[2026].wrong).toMatchObject({ streak: 0, bestStreak: 0 });
+        expect(matches['14000001'].distribution).toMatchObject({ total: 3, fenerbahce: 2, draw: 1, opponent: 0 });
+    });
+
     it('keeps the latest scored and upcoming matches during cleanup', async () => {
         const database = createDatabase({
             predictions: {
@@ -121,5 +140,34 @@ describe('scoreMatchPredictions', () => {
         });
         expect(await cleanupPredictions({ keepMatchIds: ['c'], database })).toBe(1);
         expect(Object.keys(database.data.predictions.matches)).toEqual(['b', 'c']);
+    });
+});
+
+describe('prediction distribution', () => {
+    it('splits results and ranks the most picked scores', () => {
+        const distribution = buildPredictionDistribution({
+            a: { fenerbahce: 2, opponent: 1 },
+            b: { fenerbahce: 2, opponent: 1 },
+            c: { fenerbahce: 1, opponent: 1 },
+            d: { fenerbahce: 0, opponent: 1 },
+            e: { fenerbahce: 'x', opponent: 1 }
+        });
+        expect(distribution).toMatchObject({ total: 4, fenerbahce: 2, draw: 1, opponent: 1 });
+        expect(distribution.topScores[0]).toEqual({ fenerbahce: 2, opponent: 1, count: 2 });
+        expect(distribution.topScores).toHaveLength(3);
+    });
+
+    it('is published once, only after kickoff', async () => {
+        const database = createDatabase({
+            predictions: { matches: { 1: { meta: { kickoffAt: KICKOFF }, entries: { a: { fenerbahce: 1, opponent: 0 } } } } }
+        });
+        expect(await publishPredictionDistribution({ matchId: 1, database, now: KICKOFF - 1 })).toBeNull();
+        expect(await publishPredictionDistribution({ matchId: 1, database, now: KICKOFF })).toMatchObject({ total: 1, fenerbahce: 1 });
+        expect(await publishPredictionDistribution({ matchId: 1, database, now: KICKOFF + 60_000 })).toBeNull();
+    });
+
+    it('uses Istanbul time for the month key', () => {
+        expect(getMonthKeyForMs(Date.UTC(2026, 10, 30, 22, 30))).toBe('2026-12');
+        expect(getMonthKeyForMs(undefined)).toBeNull();
     });
 });

@@ -52,6 +52,9 @@ async function handleReminder(req, res) {
         rootUpdates[`${basePath}/defaultOptions/oneHour`] = !!options.oneHour;
         rootUpdates[`${basePath}/defaultOptions/thirtyMinutes`] = !!options.thirtyMinutes;
         rootUpdates[`${basePath}/defaultOptions/fifteenMinutes`] = !!options.fifteenMinutes;
+        rootUpdates[`${basePath}/defaultOptions/predictionReminder`] = !!options.predictionReminder;
+        rootUpdates[`${basePath}/defaultOptions/liveGoals`] = !!options.liveGoals;
+        rootUpdates[`${basePath}/defaultOptions/liveMatchEvents`] = !!options.liveMatchEvents;
         rootUpdates[`${basePath}/defaultOptions/updatedAt`] = Date.now();
         rootUpdates[`${basePath}/generalNotifications`] = !!options.generalNotifications;
 

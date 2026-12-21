@@ -21,6 +21,8 @@ html[data-theme='classic'] {
     --notify-general: #34d399;
     --notify-match: #facc15;
     --notify-daily: #60a5fa;
+    --notify-live: #f87171;
+    --notify-prediction: #c084fc;
     --notify-check-ink: #111827;
     --panel-bg: rgba(8, 15, 44, 0.6);
     --card-bg: linear-gradient(140deg, rgba(40, 62, 140, 0.16), rgba(7, 13, 36, 0.66));
@@ -55,6 +57,8 @@ html[data-theme='white-kit'] {
     --notify-general: #2f7d5c;
     --notify-match: #aa8732;
     --notify-daily: #2a4f9b;
+    --notify-live: #a33a2c;
+    --notify-prediction: #6b4596;
     --notify-check-ink: #fffdf7;
     --panel-bg: rgba(255, 253, 247, 0.96);
     --card-bg: #fffdf7;
@@ -1004,6 +1008,14 @@ html[data-theme='white-kit'] .settings-notification-button {
 
 .notify-group-daily {
     --notify-accent: var(--notify-daily);
+}
+
+.notify-group-live {
+    --notify-accent: var(--notify-live);
+}
+
+.notify-group-prediction {
+    --notify-accent: var(--notify-prediction);
 }
 
 .notify-group legend {

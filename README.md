@@ -6,19 +6,29 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.22.0-blue)
+![Version](https://img.shields.io/badge/version-2.23.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.22.0
+## What's New in v2.23.0
+
+- **Live Match Alerts** - Opt-in pushes for every goal with the scorer and minute, a "Gol iptal edildi" alert when VAR takes a goal back, and kickoff, half time and full time with the score
+- **Prediction Reminder** - Fans who have not predicted get one push 90 minutes before kickoff
+- **Tahmin Ligi Upgrades** - A monthly table next to the season table, result streaks, six badges, a private "Tahminlerim" history and a "Nasıl oynanır?" explainer on the page and the prediction card
+- **Prediction Split** - At kickoff the prediction card shows how fans called the match and the most picked scores
+
+<details>
+<summary>Previous: v2.22.0</summary>
 
 - **Score Prediction** - A "Skor Tahmini" card under the match card takes a score with +/- counters until kickoff. After full time the same card shows the fan's points for a day: 3 for the exact score, 1 for the right result. League and UEFA matches only
 - **Tahmin Ligi** - A new navigation tab ranks the season's predictors: the top 20 plus the signed-in fan's own place
 - **Opponent Analysis** - Before a match the dashboard shows the opponent's last five results, the latest head-to-head meetings and both league positions, cached from ESPN at the 06:00 refresh. Hidden for cups or when ESPN has nothing
 - **Post-Match Ratings** - After full time the live match card lists Fenerbahçe's best SofaScore ratings with goal and assist icons, and the lineup pitch shows every rating
 - **Maçın Oyuncusu** - The vote card leaves the home screen when voting closes, 24 hours after kickoff. The winner stays on the fixture card and in the match detail
+
+</details>
 
 <details>
 <summary>Previous: v2.18.0 – v2.21.1</summary>
@@ -683,4 +693,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.22.0** | December 2026
+**v2.23.0** | December 2026

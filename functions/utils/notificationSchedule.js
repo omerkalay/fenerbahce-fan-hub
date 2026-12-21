@@ -2,7 +2,8 @@ const MATCH_NOTIFICATION_CONFIG = {
     threeHours: { offsetMs: 3 * 60 * 60 * 1000, timeText: '3 saat kaldı' },
     oneHour: { offsetMs: 60 * 60 * 1000, timeText: '1 saat kaldı' },
     thirtyMinutes: { offsetMs: 30 * 60 * 1000, timeText: '30 dakika kaldı' },
-    fifteenMinutes: { offsetMs: 15 * 60 * 1000, timeText: '15 dakika kaldı' }
+    fifteenMinutes: { offsetMs: 15 * 60 * 1000, timeText: '15 dakika kaldı' },
+    predictionReminder: { offsetMs: 90 * 60 * 1000, timeText: '1,5 saat kaldı', predictionOnly: true }
 };
 
 const NOTIFICATION_WINDOW_MS = 5 * 60 * 1000;
@@ -57,6 +58,7 @@ const buildNotificationSchedule = (nextMatches, now, timeZone = 'Europe/Istanbul
                     matchTime,
                     optionKey,
                     timeText: config.timeText,
+                    predictionOnly: Boolean(config.predictionOnly),
                     triggerTime,
                     delayMs: now - triggerTime
                 });

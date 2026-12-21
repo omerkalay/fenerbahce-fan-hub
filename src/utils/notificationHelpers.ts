@@ -9,6 +9,9 @@ export const createEmptyOptions = (): NotificationOptions => ({
     oneHour: false,
     thirtyMinutes: false,
     fifteenMinutes: false,
+    predictionReminder: false,
+    liveGoals: false,
+    liveMatchEvents: false,
     dailyCheck: false
 });
 
@@ -21,7 +24,16 @@ export const countEnabledOptions = (options: NotificationOptions): number => (
     Object.entries(options).filter(([key, value]) => key !== 'updatedAt' && value === true).length
 );
 
-export const MATCH_OPTION_KEYS = ['threeHours', 'oneHour', 'thirtyMinutes', 'fifteenMinutes', 'dailyCheck'] as const;
+export const MATCH_OPTION_KEYS = [
+    'threeHours',
+    'oneHour',
+    'thirtyMinutes',
+    'fifteenMinutes',
+    'dailyCheck',
+    'predictionReminder',
+    'liveGoals',
+    'liveMatchEvents'
+] as const;
 
 export const countMatchOptions = (options: NotificationOptions): number => (
     MATCH_OPTION_KEYS.filter(key => options[key]).length

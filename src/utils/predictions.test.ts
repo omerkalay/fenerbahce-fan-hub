@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
+import { earnedBadges, formatMonthKey, getMonthKey, getRecentMonthKeys, isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
 import { buildContributionMap, listPostMatchStandouts } from './lineupContributions';
 import type { MatchData, TeamLineup } from '../types';
 
@@ -26,6 +26,21 @@ describe('predictions helpers', () => {
             d: { name: 'D', points: 0, exact: 0, played: 0 }
         });
         expect(ranked.map((entry) => [entry.uid, entry.rank])).toEqual([['a', 1], ['b', 2], ['c', 2]]);
+    });
+
+    it('awards badges from exact scores, streaks, games and the lead', () => {
+        const [leader, other] = rankLeaderboard({
+            a: { name: 'A', points: 20, exact: 5, played: 10, streak: 2, bestStreak: 5 },
+            b: { name: 'B', points: 2, exact: 0, played: 2, streak: 2, bestStreak: 2 }
+        });
+        expect(earnedBadges(leader).map((badge) => badge.id)).toEqual(['first-exact', 'oracle', 'streak-3', 'streak-5', 'loyal', 'leader']);
+        expect(earnedBadges(other)).toEqual([]);
+    });
+
+    it('builds Istanbul month keys and Turkish month names', () => {
+        expect(getMonthKey(Date.UTC(2026, 10, 30, 22, 30))).toBe('2026-12');
+        expect(getRecentMonthKeys(Date.UTC(2027, 0, 10))).toEqual(['2027-01', '2026-12']);
+        expect(formatMonthKey('2026-12')).toBe('Aralık');
     });
 });
 

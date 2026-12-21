@@ -413,6 +413,36 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
                 </div>
               </fieldset>
 
+              <fieldset className="settings-section notify-group notify-group-live">
+                <legend>Canlı maç</legend>
+                <p className="settings-description">
+                  Maç sırasında anlık bildirim gelir.
+                </p>
+                <div className="notify-list">
+                  {renderNotificationOption(
+                    'liveGoals',
+                    'Goller',
+                    'Her gol ve VAR ile iptal edilen goller',
+                  )}
+                  {renderNotificationOption(
+                    'liveMatchEvents',
+                    'Maç başladı, devre arası ve maç sonu',
+                    'Skorla birlikte kısa durum bildirimi',
+                  )}
+                </div>
+              </fieldset>
+
+              <fieldset className="settings-section notify-group notify-group-prediction">
+                <legend>Tahmin Ligi</legend>
+                <div className="notify-list">
+                  {renderNotificationOption(
+                    'predictionReminder',
+                    'Tahmin hatırlatması',
+                    'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatır',
+                  )}
+                </div>
+              </fieldset>
+
               <fieldset className="settings-section notify-group notify-group-daily">
                 <legend>Günlük kontrol</legend>
                 <div className="notify-list">
