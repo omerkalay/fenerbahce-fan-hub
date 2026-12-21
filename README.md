@@ -6,18 +6,25 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.23.0-blue)
+![Version](https://img.shields.io/badge/version-2.24.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.23.0
+## What's New in v2.24.0
+
+- **Career Badges** - Tahmin Ligi adds six career medals built from every season table: Emektar, Efsane, Keskin Nişancı, Rekor Seri, Puan Avcısı and Şampiyon, beside the season badges, all drawn as gold medals instead of emoji
+
+<details>
+<summary>Previous: v2.23.0</summary>
 
 - **Live Match Alerts** - Opt-in pushes for every goal with the scorer and minute, a "Gol iptal edildi" alert when VAR takes a goal back, and kickoff, half time and full time with the score
 - **Prediction Reminder** - Fans who have not predicted get one push 90 minutes before kickoff
 - **Tahmin Ligi Upgrades** - A monthly table next to the season table, result streaks, six badges, a private "Tahminlerim" history and a "Nasıl oynanır?" explainer on the page and the prediction card
 - **Prediction Split** - At kickoff the prediction card shows how fans called the match and the most picked scores
+
+</details>
 
 <details>
 <summary>Previous: v2.22.0</summary>
@@ -693,4 +700,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.23.0** | December 2026
+**v2.24.0** | December 2026

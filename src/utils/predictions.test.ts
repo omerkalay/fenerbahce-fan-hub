@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { earnedBadges, formatMonthKey, getMonthKey, getRecentMonthKeys, isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
+import { CAREER_BADGES, buildCareerStats, earnedBadges, formatMonthKey, getMonthKey, getRecentMonthKeys, isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
 import { buildContributionMap, listPostMatchStandouts } from './lineupContributions';
 import type { MatchData, TeamLineup } from '../types';
 
@@ -35,6 +35,16 @@ describe('predictions helpers', () => {
         });
         expect(earnedBadges(leader).map((badge) => badge.id)).toEqual(['first-exact', 'oracle', 'streak-3', 'streak-5', 'loyal', 'leader']);
         expect(earnedBadges(other)).toEqual([]);
+    });
+
+    it('adds career records across seasons and counts finished titles', () => {
+        const past = rankLeaderboard({ me: { name: 'Me', points: 120, exact: 9, played: 34, bestStreak: 7 }, other: { name: 'O', points: 80, exact: 3, played: 30 } });
+        const current = rankLeaderboard({ other: { name: 'O', points: 50, exact: 1, played: 12 }, me: { name: 'Me', points: 140, exact: 7, played: 20, bestStreak: 10 } });
+        const career = buildCareerStats([{ startYear: 2026, entries: past }, { startYear: 2027, entries: current }], 'me', 2027);
+        expect(career).toEqual({ points: 260, exact: 16, played: 54, bestStreak: 10, seasons: 2, titles: 1 });
+        expect(CAREER_BADGES.filter((badge) => badge.earned(career)).map((badge) => badge.id))
+            .toEqual(['career-veteran', 'career-sniper', 'career-record', 'career-hunter', 'career-champion']);
+        expect(buildCareerStats([{ startYear: 2027, entries: current }], 'me', 2027).titles).toBe(0);
     });
 
     it('builds Istanbul month keys and Turkish month names', () => {

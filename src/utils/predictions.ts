@@ -114,3 +114,43 @@ export const formatMonthKey = (key: string): string => {
     const month = Number(key.split('-')[1]);
     return MONTH_NAMES[month - 1] ?? key;
 };
+
+export interface CareerStats {
+    points: number;
+    exact: number;
+    played: number;
+    bestStreak: number;
+    seasons: number;
+    titles: number;
+}
+
+/**
+ * Adds a fan's records across every season table. A season title counts
+ * only once that season is over and the fan finished first.
+ */
+export const buildCareerStats = (
+    seasons: Array<{ startYear: number; entries: RankedEntry[] }>,
+    uid: string,
+    currentSeasonStartYear: number
+): CareerStats => seasons.reduce<CareerStats>((career, season) => {
+    const entry = season.entries.find((candidate) => candidate.uid === uid);
+    if (!entry) return career;
+    const champion = season.startYear < currentSeasonStartYear && entry.rank === 1 && entry.points > 0;
+    return {
+        points: career.points + entry.points,
+        exact: career.exact + entry.exact,
+        played: career.played + entry.played,
+        bestStreak: Math.max(career.bestStreak, entry.bestStreak),
+        seasons: career.seasons + 1,
+        titles: career.titles + (champion ? 1 : 0)
+    };
+}, { points: 0, exact: 0, played: 0, bestStreak: 0, seasons: 0, titles: 0 });
+
+export const CAREER_BADGES: Array<PredictionBadge & { earned: (career: CareerStats) => boolean }> = [
+    { id: 'career-veteran', label: 'Emektar', description: 'Toplam 50 maç tahmin et', earned: (career) => career.played >= 50 },
+    { id: 'career-legend', label: 'Efsane', description: 'Toplam 100 maç tahmin et', earned: (career) => career.played >= 100 },
+    { id: 'career-sniper', label: 'Keskin Nişancı', description: 'Toplam 15 tam skor bil', earned: (career) => career.exact >= 15 },
+    { id: 'career-record', label: 'Rekor Seri', description: 'Üst üste 10 maçın sonucunu bil', earned: (career) => career.bestStreak >= 10 },
+    { id: 'career-hunter', label: 'Puan Avcısı', description: 'Toplam 250 puana ulaş', earned: (career) => career.points >= 250 },
+    { id: 'career-champion', label: 'Şampiyon', description: 'Bir sezonu zirvede bitir', earned: (career) => career.titles >= 1 }
+];

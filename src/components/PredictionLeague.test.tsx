@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'firebase/auth';
 
 let mockUser: User | null = null;
-const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
+type Listener = (snapshot: { val: () => unknown }) => void;
+const listeners = new Map<string, Listener[]>();
 
 vi.mock('../contexts/authContextDef', () => ({
     useAuth: () => ({ user: mockUser })
@@ -13,7 +14,7 @@ vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     onValue: (path: string, callback: (snapshot: { val: () => unknown }) => void) => {
-        listeners.set(path, callback);
+        listeners.set(path, [...(listeners.get(path) ?? []), callback]);
         return vi.fn();
     }
 }));
@@ -22,7 +23,7 @@ const { default: PredictionLeague } = await import('./PredictionLeague');
 const { getCurrentSeasonStartYear } = await import('../utils/seasons');
 const { getRecentMonthKeys, formatMonthKey } = await import('../utils/predictions');
 
-const publish = (path: string, value: unknown) => act(() => listeners.get(path)?.({ val: () => value }));
+const publish = (path: string, value: unknown) => act(() => listeners.get(path)?.forEach((listener) => listener({ val: () => value })));
 
 describe('PredictionLeague', () => {
     beforeEach(() => {
@@ -49,6 +50,9 @@ describe('PredictionLeague', () => {
         expect(screen.getByText('Rozetlerin')).toBeInTheDocument();
         expect(screen.getByText('3 maçtır sonucu biliyorsun')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /2025\/26/ })).not.toBeInTheDocument();
+        expect(screen.getByText('KARİYER')).toBeInTheDocument();
+        expect(screen.getByText('8 maç · 12 puan · 2 tam skor')).toBeInTheDocument();
+        expect(screen.getByText('Şampiyon')).toBeInTheDocument();
         expect(screen.getByText('Tahminlerim')).toBeInTheDocument();
         expect(screen.getByText('2 maç · 3 puan')).toBeInTheDocument();
         expect(screen.getByText(/Tahminin 0-1/)).toBeInTheDocument();
