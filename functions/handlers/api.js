@@ -15,7 +15,7 @@ const { handleSquad } = require('./squad');
 const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
-const { handleScorePrediction } = require('./predictions');
+const { handleScorePrediction, handleXiPrediction } = require('./predictions');
 const { handleHealth, handleRefresh } = require('./admin');
 const { handleReminder, handleReminderPreferences } = require('./reminders');
 const { handleAdminRoute } = require('./adminRouter');
@@ -112,6 +112,12 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'xi-prediction':
+                if (req.method === 'POST') {
+                    return await handleXiPrediction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'health':
                 return await handleHealth(req, res);
 
@@ -131,7 +137,7 @@ const api = onRequest({
                         '/match-status',
                         '/cup-fixtures?seasonStartYear=YYYY',
                         '/uefa-journey?seasonStartYear=YYYY',
-                        '/squad',
+                        '/squad?include=former',
                         '/standings',
                         '/live-match',
                         '/match-summary/:matchId',
@@ -141,6 +147,7 @@ const api = onRequest({
                         '/poll-vote (POST)',
                         '/motm-vote (POST)',
                         '/score-prediction (POST)',
+                        '/xi-prediction (POST)',
                         '/health',
                         '/refresh',
                         '/admin/*'

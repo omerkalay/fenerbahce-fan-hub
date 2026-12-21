@@ -13,10 +13,17 @@ vi.mock('../contexts/authContextDef', () => ({
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
-    onValue: (path: string, callback: (snapshot: { val: () => unknown }) => void) => {
+    onValue: (path: string, callback: Listener) => {
         listeners.set(path, [...(listeners.get(path) ?? []), callback]);
-        return vi.fn();
+        return () => listeners.set(path, (listeners.get(path) ?? []).filter((listener) => listener !== callback));
     }
+}));
+
+vi.mock('./ScorePrediction', () => ({
+    default: ({ matchData }: { matchData: { id: number } }) => <div>Skor tahmini kartı {matchData.id}</div>
+}));
+vi.mock('./XiPredictionCard', () => ({
+    default: ({ onOpenBuilder }: { onOpenBuilder?: () => void }) => <button type="button" onClick={onOpenBuilder}>İlk 11 kartı</button>
 }));
 
 const { default: PredictionLeague } = await import('./PredictionLeague');
@@ -25,51 +32,80 @@ const { getRecentMonthKeys, formatMonthKey } = await import('../utils/prediction
 
 const publish = (path: string, value: unknown) => act(() => listeners.get(path)?.forEach((listener) => listener({ val: () => value })));
 
+const season = getCurrentSeasonStartYear();
+const scoreTable = {
+    'fan-1': { name: 'Ömer K.', points: 12, exact: 2, outcome: 6, played: 8, streak: 3, bestStreak: 4 },
+    'fan-2': { name: 'Ayşe Y.', points: 4, exact: 0, outcome: 4, played: 5, streak: 0, bestStreak: 1 }
+};
+const xiTable = {
+    'fan-2': { name: 'Ayşe Y.', points: 20, correct: 18, perfect: 0, best: 10, played: 2 },
+    'fan-1': { name: 'Ömer K.', points: 7, correct: 7, perfect: 0, best: 7, played: 1 }
+};
+
 describe('PredictionLeague', () => {
     beforeEach(() => {
         listeners.clear();
         mockUser = { uid: 'fan-1' } as unknown as User;
     });
 
-    it('shows the season table with badges, streaks and the fan\'s own badges and history', async () => {
+    it('shows the overall table, badges, streaks and the fan\'s history', async () => {
         render(<PredictionLeague />);
-        const season = getCurrentSeasonStartYear();
-        await waitFor(() => expect(listeners.has(`predictions/leaderboard/${season}`)).toBe(true));
-        publish(`predictions/leaderboard/${season}`, {
-            'fan-1': { name: 'Ömer K.', points: 12, exact: 2, outcome: 6, played: 8, streak: 3, bestStreak: 4 },
-            'fan-2': { name: 'Ayşe Y.', points: 4, exact: 0, outcome: 4, played: 5, streak: 0, bestStreak: 1 }
-        });
+        await waitFor(() => expect(listeners.has(`predictions/xiLeaderboard/${season}`)).toBe(true));
+        publish(`predictions/leaderboard/${season}`, scoreTable);
+        publish(`predictions/xiLeaderboard/${season}`, xiTable);
         publish('predictions/history/fan-1', {
             m1: { fenerbahce: 2, opponent: 1, actualFenerbahce: 2, actualOpponent: 1, points: 3, exact: true, opponentName: 'Konyaspor', fenerbahceIsHome: true, kickoffAt: 2 },
             m2: { fenerbahce: 1, opponent: 0, actualFenerbahce: 0, actualOpponent: 0, points: 0, exact: false, opponentName: 'Kasımpaşa', fenerbahceIsHome: false, kickoffAt: 1 }
         });
+        publish('predictions/xiHistory/fan-1', { m1: { correct: 7, points: 7, opponentName: 'Konyaspor', fenerbahceIsHome: true, kickoffAt: 2 } });
 
-        expect(await screen.findByText('Sıran: 1. · 12 puan')).toBeInTheDocument();
+        expect(await screen.findByText('Sıran: 1. · 15,5 puan')).toBeInTheDocument();
+        expect(screen.getByText('Skor 12 · İlk 11 7')).toBeInTheDocument();
         expect(screen.getByTitle('3 maçtır sonucu biliyor')).toHaveTextContent('3');
-        expect(screen.getByRole('img', { name: 'Lider' })).toBeInTheDocument();
-        expect(screen.getByText('Rozetlerin')).toBeInTheDocument();
         expect(screen.getByText('3 maçtır sonucu biliyorsun')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /2025\/26/ })).not.toBeInTheDocument();
         expect(screen.getByText('KARİYER')).toBeInTheDocument();
         expect(screen.getByText('8 maç · 12 puan · 2 tam skor')).toBeInTheDocument();
-        expect(screen.getByText('Şampiyon')).toBeInTheDocument();
-        expect(screen.getByText('Tahminlerim')).toBeInTheDocument();
-        expect(screen.getByText('2 maç · 3 puan')).toBeInTheDocument();
-        expect(screen.getByText(/Tahminin 0-1/)).toBeInTheDocument();
+        expect(screen.getByText('3 tahmin · 10 puan')).toBeInTheDocument();
+        expect(screen.getByText(/Skor tahminin 0-1/)).toBeInTheDocument();
+        expect(screen.getByText(/İlk 11 tahminin 7\/11 doğru/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /2025\/26/ })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Skor' }));
+        expect(await screen.findByText('Sıran: 1. · 12 puan')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Lider' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
+        expect(await screen.findByText('Sıran: 2. · 7 puan')).toBeInTheDocument();
+        expect(screen.getByText('en iyi 10/11')).toBeInTheDocument();
     });
 
-    it('switches to the monthly table', async () => {
+    it('switches to the monthly tables', async () => {
         render(<PredictionLeague />);
         const [currentMonth] = getRecentMonthKeys();
         fireEvent.click(screen.getByRole('tab', { name: formatMonthKey(currentMonth) }));
-        await waitFor(() => expect(listeners.has(`predictions/monthly/${currentMonth}`)).toBe(true));
+        await waitFor(() => expect(listeners.has(`predictions/xiMonthly/${currentMonth}`)).toBe(true));
         publish(`predictions/monthly/${currentMonth}`, { 'fan-2': { name: 'Ayşe Y.', points: 3, exact: 1, played: 1 } });
+        publish(`predictions/xiMonthly/${currentMonth}`, {});
         expect(await screen.findByText('Ayşe Y.')).toBeInTheDocument();
     });
 
-    it('explains how the league works', () => {
-        render(<PredictionLeague />);
-        fireEvent.click(screen.getByRole('button', { name: 'Nasıl oynanır?' }));
-        expect(screen.getByText(/İlk düdükle tahminler kilitlenir/)).toBeInTheDocument();
+    it('lets fans predict the next match from the league tab', () => {
+        const onOpenBuilder = vi.fn();
+        const { rerender } = render(<PredictionLeague />);
+        expect(screen.queryByText(/Skor tahmini kartı/)).toBeNull();
+
+        rerender(<PredictionLeague matchData={{ id: 42 } as never} onOpenBuilder={onOpenBuilder} />);
+        expect(screen.getByText('Skor tahmini kartı 42')).toBeTruthy();
+        fireEvent.click(screen.getByText('İlk 11 kartı'));
+        expect(onOpenBuilder).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains both games at the top of the page', () => {
+        render(<PredictionLeague matchData={{ id: 42 } as never} />);
+        const howTo = screen.getByRole('button', { name: 'Nasıl oynanır?' });
+        expect(howTo.compareDocumentPosition(screen.getByText('Skor tahmini kartı 42')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        fireEvent.click(howTo);
+        expect(screen.getByText(/ilk düdükle tahminler kilitlenir/)).toBeInTheDocument();
+        expect(screen.getByText(/9 ya da 10 doğruya \+2/)).toBeInTheDocument();
     });
 });

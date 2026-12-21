@@ -18,6 +18,8 @@ const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
+const { archiveSquadPlayers } = require('../services/playerArchive');
+const { cleanupXiPredictions } = require('../services/xiPredictions');
 
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
@@ -78,6 +80,11 @@ const runDailyDataRefresh = async (_event) => {
         try {
             cache.squad = await fetchSquad();
             console.log(`✅ Fetched ${cache.squad.length} players`);
+            try {
+                await archiveSquadPlayers({ squad: cache.squad, now });
+            } catch (archiveError) {
+                console.error(`❌ Player archive update failed: ${archiveError.message}`);
+            }
         } catch (error) {
             console.error(`❌ Squad fetch failed: ${error.message}`);
         }
@@ -152,6 +159,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🎯 Score predictions: removed ${removed} old match records`);
         } catch (predictionError) {
             console.error('Score prediction cleanup failed:', predictionError);
+        }
+
+        try {
+            const removed = await cleanupXiPredictions({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
+            console.log(`🧩 Starting XI predictions: removed ${removed} old match records`);
+        } catch (xiError) {
+            console.error('Starting XI prediction cleanup failed:', xiError);
         }
 
         try {

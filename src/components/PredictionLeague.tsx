@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { Award, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
@@ -6,6 +6,8 @@ import { useAuth } from '../contexts/authContextDef';
 import SeasonSelector from './SeasonSelector';
 import SkeletonCard from './statistics/SkeletonCard';
 import PredictionHowTo from './PredictionHowTo';
+import ScorePrediction from './ScorePrediction';
+import XiPredictionCard from './XiPredictionCard';
 import PredictionBadgeIcon, { StreakIcon } from './PredictionBadgeIcon';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import {
@@ -21,54 +23,92 @@ import {
     type RankedEntry
 } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
-import type { PredictionHistoryEntry, PredictionLeaderboardEntry } from '../types';
+import { buildOverallTable, formatPoints, rankXiLeaderboard, type RankedXiEntry } from '../utils/xiPredictions';
+import type { MatchData, PredictionHistoryEntry, PredictionLeaderboardEntry, XiHistoryEntry, XiLeaderboardEntry } from '../types';
 
 const TOP_COUNT = 20;
 const HISTORY_PREVIEW_COUNT = 5;
 const SEASON_TAB = 'season';
 
-const Row = ({ entry, highlight, showBadges }: { entry: RankedEntry; highlight: boolean; showBadges: boolean }) => {
-    const badges = showBadges ? earnedBadges(entry) : [];
+interface TableRow {
+    uid: string;
+    rank: number;
+    name: string;
+    points: number;
+    detail: string;
+    badgeEntry?: RankedEntry;
+}
+
+const Row = ({ row, highlight }: { row: TableRow; highlight: boolean }) => {
+    const entry = row.badgeEntry;
+    const badges = entry ? earnedBadges(entry) : [];
     return (
         <li className={`flex items-center gap-3 border-b border-white/5 px-1 py-2 last:border-0 ${highlight ? 'rounded-lg bg-yellow-400/10' : ''}`}>
-            <span className={`w-6 text-right text-xs font-black ${entry.rank <= 3 ? 'text-yellow-400' : 'text-slate-500'}`}>{entry.rank}</span>
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-white">
-                <span className="truncate">{entry.name}</span>
-                {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
-                {badges.slice(-1).map((badge) => (
-                    <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
-                ))}
-                {entry.streak >= 2 && (
-                    <span
-                        className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-yellow-300"
-                        title={`${entry.streak} maçtır sonucu biliyor`}
-                    >
-                        <StreakIcon className="h-3 w-3" aria-hidden="true" />
-                        {entry.streak}
-                        <span className="sr-only"> maçlık seri</span>
-                    </span>
-                )}
+            <span className={`w-6 text-right text-xs font-black ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-500'}`}>{row.rank}</span>
+            <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-1.5 text-sm text-white">
+                    <span className="truncate">{row.name}</span>
+                    {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
+                    {badges.slice(-1).map((badge) => (
+                        <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
+                    ))}
+                    {entry && entry.streak >= 2 && (
+                        <span
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-yellow-300"
+                            title={`${entry.streak} maçtır sonucu biliyor`}
+                        >
+                            <StreakIcon className="h-3 w-3" aria-hidden="true" />
+                            {entry.streak}
+                            <span className="sr-only"> maçlık seri</span>
+                        </span>
+                    )}
+                </span>
+                <span className="block truncate text-[11px] text-slate-500">{row.detail}</span>
             </span>
-            <span className="w-14 text-right text-[11px] text-slate-500">{entry.exact} tam</span>
-            <span className="w-12 text-right text-sm font-black text-yellow-400">{entry.points}</span>
+            <span className="w-12 shrink-0 text-right text-sm font-black text-yellow-400">{formatPoints(row.points)}</span>
         </li>
     );
 };
 
-const toHistory = (value: unknown): PredictionHistoryEntry[] => Object.entries((value && typeof value === 'object' ? value : {}) as Record<string, Partial<PredictionHistoryEntry>>)
-    .map(([matchId, entry]) => ({
-        matchId,
-        fenerbahce: Number(entry?.fenerbahce) || 0,
-        opponent: Number(entry?.opponent) || 0,
-        actualFenerbahce: Number(entry?.actualFenerbahce) || 0,
-        actualOpponent: Number(entry?.actualOpponent) || 0,
+interface HistoryItem {
+    key: string;
+    kickoffAt: number | null;
+    points: number;
+    title: ReactNode;
+    detail: string;
+}
+
+const toList = <T,>(value: unknown): Array<[string, Partial<T>]> => Object.entries(
+    (value && typeof value === 'object' ? value : {}) as Record<string, Partial<T>>
+);
+
+const teamNames = (opponentName: string, fenerbahceIsHome: boolean) => {
+    const opponent = localizeTeamName(opponentName);
+    return fenerbahceIsHome ? ['Fenerbahçe', opponent] : [opponent, 'Fenerbahçe'];
+};
+
+const toScoreHistory = (value: unknown): HistoryItem[] => toList<PredictionHistoryEntry>(value).map(([matchId, entry]) => {
+    const home = entry?.fenerbahceIsHome !== false;
+    const [homeName, awayName] = teamNames(String(entry?.opponentName || 'Rakip'), home);
+    return {
+        key: `score-${matchId}`,
+        kickoffAt: Number(entry?.kickoffAt) || null,
         points: Number(entry?.points) || 0,
-        exact: Boolean(entry?.exact),
-        opponentName: String(entry?.opponentName || 'Rakip'),
-        fenerbahceIsHome: entry?.fenerbahceIsHome !== false,
-        kickoffAt: Number(entry?.kickoffAt) || null
-    }))
-    .sort((left, right) => (right.kickoffAt ?? 0) - (left.kickoffAt ?? 0));
+        title: <>{homeName} <span className="font-black">{formatPair(Number(entry?.actualFenerbahce) || 0, Number(entry?.actualOpponent) || 0, home)}</span> {awayName}</>,
+        detail: `Skor tahminin ${formatPair(Number(entry?.fenerbahce) || 0, Number(entry?.opponent) || 0, home)}`
+    };
+});
+
+const toXiHistory = (value: unknown): HistoryItem[] => toList<XiHistoryEntry>(value).map(([matchId, entry]) => {
+    const [homeName, awayName] = teamNames(String(entry?.opponentName || 'Rakip'), entry?.fenerbahceIsHome !== false);
+    return {
+        key: `xi-${matchId}`,
+        kickoffAt: Number(entry?.kickoffAt) || null,
+        points: Number(entry?.points) || 0,
+        title: <>{homeName} - {awayName}</>,
+        detail: `İlk 11 tahminin ${Number(entry?.correct) || 0}/11 doğru`
+    };
+});
 
 const formatPair = (fenerbahce: number, opponent: number, fenerbahceIsHome: boolean) => (
     fenerbahceIsHome ? `${fenerbahce}-${opponent}` : `${opponent}-${fenerbahce}`
@@ -79,16 +119,24 @@ const formatDate = (timestamp: number | null) => (timestamp
     : '');
 
 const PredictionHistory = ({ uid }: { uid: string }) => {
-    const [items, setItems] = useState<PredictionHistoryEntry[] | null>(null);
+    const [scoreItems, setScoreItems] = useState<HistoryItem[] | null>(null);
+    const [xiItems, setXiItems] = useState<HistoryItem[]>([]);
     const [expanded, setExpanded] = useState(false);
 
     useEffect(() => onValue(
         ref(database, `predictions/history/${uid}`),
-        (snapshot) => setItems(toHistory(snapshot.val())),
-        () => setItems([])
+        (snapshot) => setScoreItems(toScoreHistory(snapshot.val())),
+        () => setScoreItems([])
     ), [uid]);
 
-    if (items === null) return null;
+    useEffect(() => onValue(
+        ref(database, `predictions/xiHistory/${uid}`),
+        (snapshot) => setXiItems(toXiHistory(snapshot.val())),
+        () => setXiItems([])
+    ), [uid]);
+
+    if (scoreItems === null) return null;
+    const items = [...scoreItems, ...xiItems].sort((left, right) => (right.kickoffAt ?? 0) - (left.kickoffAt ?? 0));
     const visible = expanded ? items : items.slice(0, HISTORY_PREVIEW_COUNT);
 
     return (
@@ -101,32 +149,24 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
                     <h3 className="text-base font-bold text-white">Tahminlerim</h3>
                     <p className="text-xs text-slate-400">
                         {items.length > 0
-                            ? `${items.length} maç · ${items.reduce((sum, item) => sum + item.points, 0)} puan`
+                            ? `${items.length} tahmin · ${items.reduce((sum, item) => sum + item.points, 0)} puan`
                             : 'Puanlanan tahminlerin burada listelenir.'}
                     </p>
                 </div>
             </div>
             {items.length > 0 && (
                 <ul>
-                    {visible.map((item) => {
-                        const homeName = item.fenerbahceIsHome ? 'Fenerbahçe' : localizeTeamName(item.opponentName);
-                        const awayName = item.fenerbahceIsHome ? localizeTeamName(item.opponentName) : 'Fenerbahçe';
-                        return (
-                            <li key={item.matchId} className="flex items-center gap-3 border-b border-white/5 px-1 py-2 last:border-0">
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm text-white">
-                                        {homeName} <span className="font-black">{formatPair(item.actualFenerbahce, item.actualOpponent, item.fenerbahceIsHome)}</span> {awayName}
-                                    </p>
-                                    <p className="text-[11px] text-slate-500">
-                                        {formatDate(item.kickoffAt)} · Tahminin {formatPair(item.fenerbahce, item.opponent, item.fenerbahceIsHome)}
-                                    </p>
-                                </div>
-                                <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-black ${item.points > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
-                                    +{item.points}
-                                </span>
-                            </li>
-                        );
-                    })}
+                    {visible.map((item) => (
+                        <li key={item.key} className="flex items-center gap-3 border-b border-white/5 px-1 py-2 last:border-0">
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm text-white">{item.title}</p>
+                                <p className="text-[11px] text-slate-500">{formatDate(item.kickoffAt)} · {item.detail}</p>
+                            </div>
+                            <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-black ${item.points > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
+                                +{item.points}
+                            </span>
+                        </li>
+                    ))}
                 </ul>
             )}
             {items.length > HISTORY_PREVIEW_COUNT && (
@@ -233,7 +273,74 @@ const useCareerStats = (uid: string | undefined): CareerStats | null => {
     }, [tables, uid, currentSeason]);
 };
 
-const PredictionLeague = () => {
+type GameTab = 'overall' | 'score' | 'xi';
+
+const GAME_TABS: Array<{ id: GameTab; label: string }> = [
+    { id: 'overall', label: 'Genel' },
+    { id: 'score', label: 'Skor' },
+    { id: 'xi', label: 'İlk 11' }
+];
+
+const TabBar = <T extends string,>({ label, tabs, value, onChange }: {
+    label: string;
+    tabs: Array<{ id: T; label: string }>;
+    value: T;
+    onChange: (value: T) => void;
+}) => (
+    <div className="flex gap-5 border-b border-white/5 px-1" role="tablist" aria-label={label}>
+        {tabs.map((item) => (
+            <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={value === item.id}
+                onClick={() => onChange(item.id)}
+                className={`relative pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
+            >
+                {item.label}
+                {value === item.id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}
+            </button>
+        ))}
+    </div>
+);
+
+const toScoreRows = (entries: RankedEntry[], withBadges: boolean): TableRow[] => entries.map((entry) => ({
+    uid: entry.uid,
+    rank: entry.rank,
+    name: entry.name,
+    points: entry.points,
+    detail: `${entry.exact} tam skor`,
+    badgeEntry: withBadges ? entry : undefined
+}));
+
+const toXiRows = (entries: RankedXiEntry[]): TableRow[] => entries.map((entry) => ({
+    uid: entry.uid,
+    rank: entry.rank,
+    name: entry.name,
+    points: entry.points,
+    detail: `en iyi ${entry.best}/11`
+}));
+
+const useTable = <T,>(path: string, rank: (value: never) => T[]) => {
+    const [state, setState] = useState<{ path: string; entries: T[] | null; error: boolean }>({ path, entries: null, error: false });
+    useEffect(() => onValue(
+        ref(database, path),
+        (snapshot) => setState({ path, entries: rank(snapshot.val() as never), error: false }),
+        () => setState({ path, entries: null, error: true })
+    ), [path, rank]);
+    return state.path === path ? state : { path, entries: null, error: false };
+};
+
+const rankScore = (value: Record<string, Partial<PredictionLeaderboardEntry>> | null) => rankLeaderboard(value);
+const rankXi = (value: Record<string, Partial<XiLeaderboardEntry>> | null) => rankXiLeaderboard(value);
+
+interface PredictionLeagueProps {
+    /** The next match, so fans can predict straight from this tab. */
+    matchData?: MatchData | null;
+    onOpenBuilder?: () => void;
+}
+
+const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueProps) => {
     const { user } = useAuth();
     const [seasonStartYear, setSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
     const seasonOptions = useMemo(
@@ -241,85 +348,64 @@ const PredictionLeague = () => {
         []
     );
     const monthKeys = useMemo(() => getRecentMonthKeys(), []);
+    const [game, setGame] = useState<GameTab>('overall');
     const [tab, setTab] = useState<string>(SEASON_TAB);
-    const [entries, setEntries] = useState<RankedEntry[] | null>(null);
-    const [seasonEntries, setSeasonEntries] = useState<RankedEntry[] | null>(null);
-    const [error, setError] = useState(false);
     const isSeason = tab === SEASON_TAB;
 
-    useEffect(() => {
-        setSeasonEntries(null);
-        return onValue(
-            ref(database, `predictions/leaderboard/${seasonStartYear}`),
-            (snapshot) => setSeasonEntries(rankLeaderboard(snapshot.val() as Record<string, Partial<PredictionLeaderboardEntry>> | null)),
-            () => setError(true)
-        );
-    }, [seasonStartYear]);
+    const seasonScore = useTable(`predictions/leaderboard/${seasonStartYear}`, rankScore);
+    const periodScore = useTable(isSeason ? `predictions/leaderboard/${seasonStartYear}` : `predictions/monthly/${tab}`, rankScore);
+    const periodXi = useTable(isSeason ? `predictions/xiLeaderboard/${seasonStartYear}` : `predictions/xiMonthly/${tab}`, rankXi);
 
-    useEffect(() => {
-        setError(false);
-        if (isSeason) {
-            setEntries(seasonEntries);
-            return;
-        }
-        setEntries(null);
-        return onValue(
-            ref(database, `predictions/monthly/${tab}`),
-            (snapshot) => setEntries(rankLeaderboard(snapshot.val() as Record<string, Partial<PredictionLeaderboardEntry>> | null)),
-            () => setError(true)
-        );
-    }, [isSeason, tab, seasonEntries]);
+    const rows: TableRow[] | null = useMemo(() => {
+        if (game === 'score') return periodScore.entries ? toScoreRows(periodScore.entries, isSeason) : null;
+        if (game === 'xi') return periodXi.entries ? toXiRows(periodXi.entries) : null;
+        if (!periodScore.entries || !periodXi.entries) return null;
+        const badgeEntries = new Map(periodScore.entries.map((entry) => [entry.uid, entry]));
+        return buildOverallTable(periodScore.entries, periodXi.entries).map((entry) => ({
+            uid: entry.uid,
+            rank: entry.rank,
+            name: entry.name,
+            points: entry.points,
+            detail: `Skor ${entry.scorePoints} · İlk 11 ${entry.xiPoints}`,
+            badgeEntry: isSeason ? badgeEntries.get(entry.uid) : undefined
+        }));
+    }, [game, isSeason, periodScore.entries, periodXi.entries]);
+    const error = game === 'score' ? periodScore.error : game === 'xi' ? periodXi.error : periodScore.error || periodXi.error;
 
-    const top = (entries || []).slice(0, TOP_COUNT);
-    const own = user ? (entries || []).find((entry) => entry.uid === user.uid) : undefined;
-    const ownOutsideTop = own && !top.some((entry) => entry.uid === own.uid);
-    const ownSeason = user ? (seasonEntries || []).find((entry) => entry.uid === user.uid) : undefined;
+    const top = (rows || []).slice(0, TOP_COUNT);
+    const own = user ? (rows || []).find((row) => row.uid === user.uid) : undefined;
+    const ownOutsideTop = own && !top.some((row) => row.uid === own.uid);
+    const ownSeason = user ? (seasonScore.entries || []).find((entry) => entry.uid === user.uid) : undefined;
     const career = useCareerStats(user?.uid);
-    const tabs = [
+    const periodTabs = [
         { id: SEASON_TAB, label: 'Sezon' },
         ...monthKeys.map((key) => ({ id: key, label: formatMonthKey(key) }))
     ];
+    const gameHint = game === 'overall'
+        ? 'Skor puanı + İlk 11 puanının yarısı'
+        : game === 'score' ? 'Tam skor 3 puan, doğru sonuç 1 puan' : 'Doğru oyuncu başına 1 puan, 9+ ve 11/11 bonuslu';
     const emptyText = isSeason
-        ? 'Bu sezon henüz puanlanan tahmin yok. Ana ekrandaki Skor Tahmini kartından ilk tahmini sen yap.'
+        ? 'Bu sezon henüz puanlanan tahmin yok. Sıradaki maç için ilk tahmini sen yap.'
         : `${formatMonthKey(tab)} ayında henüz puanlanan tahmin yok.`;
 
     return (
         <div className="min-h-screen space-y-4 pb-24">
-            <div className="flex items-center justify-between gap-3 px-1 pb-0.5">
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">Tahmin Ligi</p>
-                    <p className="text-[11px] text-slate-500">Tam skor 3 puan, doğru sonuç 1 puan.</p>
-                </div>
-                {isSeason && seasonOptions.length > 1 && (
-                    <SeasonSelector
-                        value={seasonStartYear}
-                        options={seasonOptions}
-                        onChange={setSeasonStartYear}
-                        minimal
-                        className="shrink-0"
-                    />
-                )}
-            </div>
-
             <PredictionHowTo />
 
-            <div className="flex gap-5 border-b border-white/5 px-1" role="tablist" aria-label="Tablo dönemi">
-                {tabs.map((item) => (
-                    <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === item.id}
-                        onClick={() => setTab(item.id)}
-                        className={`relative pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${tab === item.id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
-                    >
-                        {item.label}
-                        {tab === item.id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}
-                    </button>
-                ))}
-            </div>
+            {matchData && (
+                <>
+                    <div className="empty:hidden">
+                        <ScorePrediction matchData={matchData} showHowTo={false} />
+                    </div>
+                    <div className="empty:hidden">
+                        <XiPredictionCard matchData={matchData} onOpenBuilder={onOpenBuilder} />
+                    </div>
+                </>
+            )}
 
-            {entries === null && !error ? (
+            <TabBar label="Tablo dönemi" tabs={periodTabs} value={tab} onChange={setTab} />
+
+            {rows === null && !error ? (
                 <SkeletonCard lines={8} />
             ) : (
                 <section className="glass-panel rounded-2xl p-4" aria-label="Tahmin Ligi sıralaması">
@@ -327,12 +413,25 @@ const PredictionLeague = () => {
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                             <Trophy className="h-5 w-5" />
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                             <h3 className="text-base font-bold text-white">Sıralama</h3>
                             <p className="text-xs text-slate-400">
-                                {own ? `Sıran: ${own.rank}. · ${own.points} puan` : user ? 'Henüz puanlanan tahminin yok' : 'Sıranı görmek için giriş yap'}
+                                {own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için giriş yap'}
                             </p>
                         </div>
+                        {isSeason && seasonOptions.length > 1 && (
+                            <SeasonSelector
+                                value={seasonStartYear}
+                                options={seasonOptions}
+                                onChange={setSeasonStartYear}
+                                minimal
+                                className="shrink-0"
+                            />
+                        )}
+                    </div>
+                    <div className="mb-2">
+                        <TabBar label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} />
+                        <p className="mt-2 px-1 text-[11px] text-slate-500">{gameHint}</p>
                     </div>
                     {error ? (
                         <p className="text-xs text-rose-300">Tahmin Ligi yüklenemedi.</p>
@@ -340,11 +439,11 @@ const PredictionLeague = () => {
                         <p className="text-xs text-slate-400">{emptyText}</p>
                     ) : (
                         <ol>
-                            {top.map((entry) => <Row key={entry.uid} entry={entry} highlight={entry.uid === user?.uid} showBadges={isSeason} />)}
+                            {top.map((row) => <Row key={row.uid} row={row} highlight={row.uid === user?.uid} />)}
                             {ownOutsideTop && own && (
                                 <>
                                     <li className="py-1 text-center text-xs text-slate-600" aria-hidden="true">⋯</li>
-                                    <Row entry={own} highlight showBadges={isSeason} />
+                                    <Row row={own} highlight />
                                 </>
                             )}
                         </ol>

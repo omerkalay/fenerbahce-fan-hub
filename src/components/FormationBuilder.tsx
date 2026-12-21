@@ -5,6 +5,7 @@ import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from 
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerImage from './PlayerImage';
 import PlayerPool from './PlayerPool';
+import XiPredictionPanel from './XiPredictionPanel';
 import type { Player, FormationDraft, FormationName, PitchPlayers, PositionCoord } from '../types';
 import { readFormationDraft, saveFormationDraft } from '../utils/formationStorage';
 
@@ -346,6 +347,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         </div>
                     </div>
                 </div>}
+                {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} />}
                 {adminMode && (
                     <div className="glass-panel rounded-xl p-3 border border-white/10">
                         <p className="text-sm font-semibold text-white">Manuel Fenerbahçe kadrosu</p>

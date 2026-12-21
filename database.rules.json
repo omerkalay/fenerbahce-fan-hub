@@ -124,7 +124,53 @@
           ".read": "auth != null && auth.uid === $userId",
           ".write": false
         }
+      },
+      "xi": {
+        "latest": {
+          ".read": true,
+          ".write": false
+        },
+        "matches": {
+          "$matchId": {
+            "meta": {
+              ".read": true,
+              ".write": false
+            },
+            "count": {
+              ".read": true,
+              ".write": false
+            },
+            "result": {
+              ".read": true,
+              ".write": false
+            },
+            "entries": {
+              "$userId": {
+                ".read": "auth != null && auth.uid === $userId",
+                ".write": false
+              }
+            }
+          }
+        }
+      },
+      "xiLeaderboard": {
+        ".read": true,
+        ".write": false
+      },
+      "xiMonthly": {
+        ".read": true,
+        ".write": false
+      },
+      "xiHistory": {
+        "$userId": {
+          ".read": "auth != null && auth.uid === $userId",
+          ".write": false
+        }
       }
+    },
+    "playerArchive": {
+      ".read": true,
+      ".write": false
     }
   }
 }

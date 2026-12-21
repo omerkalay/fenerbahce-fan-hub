@@ -6,15 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.24.0-blue)
+![Version](https://img.shields.io/badge/version-2.25.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.24.0
+## What's New in v2.25.0
+
+- **İlk 11 Tahmini** - Fans save the eleven on the Kadro Kur pitch as their starting XI prediction. It locks 75 minutes before kickoff or when the lineup is out, and scores 1 point per correct starter, +2 for 9 or 10 and +5 for all 11
+- **Three Tables** - Tahmin Ligi now has Genel (score points plus half the İlk 11 points), Skor and İlk 11 tables, each by season and month, with İlk 11 results in "Tahminlerim" and a home screen card
+- **Player Archive** - The 06:00 squad fetch also keeps every player in a permanent archive, so lineups of past matches still show photos of players who left, with no extra API requests
+
+<details>
+<summary>Previous: v2.24.0</summary>
 
 - **Career Badges** - Tahmin Ligi adds six career medals built from every season table: Emektar, Efsane, Keskin Nişancı, Rekor Seri, Puan Avcısı and Şampiyon, beside the season badges, all drawn as gold medals instead of emoji
+
+</details>
 
 <details>
 <summary>Previous: v2.23.0</summary>
@@ -700,4 +709,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.24.0** | December 2026
+**v2.25.0** | December 2026

@@ -95,6 +95,7 @@ export interface Player {
   position: string;
   number?: number;
   photo?: string;
+  former?: boolean;
 }
 
 // ─── Live Match (ESPN via backend) ───────────────────────
@@ -635,6 +636,50 @@ export interface PredictionHistoryEntry {
   actualOpponent: number;
   points: number;
   exact: boolean;
+  opponentName: string;
+  fenerbahceIsHome: boolean;
+  kickoffAt: number | null;
+}
+
+export interface XiPredictionPlayer {
+  id: number;
+  name: string;
+  number?: number | null;
+}
+
+export interface XiPredictionEntry {
+  players: XiPredictionPlayer[];
+  formation?: string | null;
+  updatedAt?: number;
+  points?: number;
+  correct?: number;
+}
+
+export interface XiPredictionMeta extends ScorePredictionMeta {
+  lockAt: number;
+}
+
+export interface XiPredictionResult {
+  predictions: number;
+  perfect: number;
+  averageCorrect: number;
+  starters?: string[];
+  scoredAt: number;
+}
+
+export interface XiLeaderboardEntry {
+  name: string;
+  points: number;
+  correct: number;
+  perfect: number;
+  best: number;
+  played: number;
+}
+
+export interface XiHistoryEntry {
+  matchId: string;
+  correct: number;
+  points: number;
   opponentName: string;
   fenerbahceIsHome: boolean;
   kickoffAt: number | null;
