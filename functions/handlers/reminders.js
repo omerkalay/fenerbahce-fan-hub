@@ -9,6 +9,7 @@ const {
     canCleanupOldTokenNow,
     buildSavedOptions
 } = require('./notificationLogic');
+const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 async function handleReminder(req, res) {
     const authenticatedUid = await requireAuthenticatedUid(req, res);
@@ -52,8 +53,13 @@ async function handleReminder(req, res) {
         rootUpdates[`${basePath}/defaultOptions/oneHour`] = !!options.oneHour;
         rootUpdates[`${basePath}/defaultOptions/thirtyMinutes`] = !!options.thirtyMinutes;
         rootUpdates[`${basePath}/defaultOptions/fifteenMinutes`] = !!options.fifteenMinutes;
-        rootUpdates[`${basePath}/defaultOptions/predictionReminder`] = !!options.predictionReminder;
-        rootUpdates[`${basePath}/defaultOptions/liveGoals`] = !!options.liveGoals;
+        // An older app version that doesn't know these options leaves them out;
+        // keep what is stored instead of switching them off.
+        for (const key of ['predictionReminder', 'liveGoals']) {
+            rootUpdates[`${basePath}/defaultOptions/${key}`] = typeof options[key] === 'boolean'
+                ? options[key]
+                : isNotificationOptionOn(currentData, key) && !isDisablingAll(options);
+        }
         rootUpdates[`${basePath}/defaultOptions/liveMatchEvents`] = !!options.liveMatchEvents;
         rootUpdates[`${basePath}/defaultOptions/updatedAt`] = Date.now();
         rootUpdates[`${basePath}/generalNotifications`] = !!options.generalNotifications;
@@ -148,7 +154,11 @@ async function handleReminder(req, res) {
             }
         }
 
-        const savedOptions = buildSavedOptions(options, rootUpdates[`${basePath}/defaultOptions/updatedAt`]);
+        const savedOptions = buildSavedOptions({
+            ...options,
+            predictionReminder: rootUpdates[`${basePath}/defaultOptions/predictionReminder`],
+            liveGoals: rootUpdates[`${basePath}/defaultOptions/liveGoals`]
+        }, rootUpdates[`${basePath}/defaultOptions/updatedAt`]);
         const activeCount = countActiveOptions(savedOptions);
 
         return res.json({

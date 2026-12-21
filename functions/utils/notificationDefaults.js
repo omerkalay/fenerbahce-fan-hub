@@ -1,0 +1,26 @@
+/**
+ * Notification options that are on until the fan turns them off.
+ *
+ * A missing field means the fan never made a choice about that option, so it
+ * falls back to the default, but only for a fan who still has some
+ * notification switched on. An explicit `false` is the fan's own choice and is
+ * never switched back on, and a fan who turned every notification off stays
+ * silent.
+ */
+const DEFAULT_ON_OPTIONS = new Set(['liveGoals', 'predictionReminder']);
+
+const hasActiveNotification = (record) => {
+    if (!record) return false;
+    if (record.generalNotifications === true || record.dailyCheck === true) return true;
+    return Object.entries(record.defaultOptions || {})
+        .some(([key, value]) => key !== 'updatedAt' && value === true);
+};
+
+/** Whether a fan's stored record (`notifications/{uid}`) has an option on. */
+const isNotificationOptionOn = (record, optionKey) => {
+    const value = record?.defaultOptions?.[optionKey];
+    if (typeof value === 'boolean') return value;
+    return DEFAULT_ON_OPTIONS.has(optionKey) && hasActiveNotification(record);
+};
+
+module.exports = { DEFAULT_ON_OPTIONS, hasActiveNotification, isNotificationOptionOn };

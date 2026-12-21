@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 
 vi.mock('../services/api', () => ({
@@ -15,6 +15,16 @@ vi.mock('../utils/notificationHelpers', () => ({
         thirtyMinutes: false,
         fifteenMinutes: false,
         dailyCheck: false,
+    }),
+    createDefaultOptions: () => ({
+        generalNotifications: false,
+        threeHours: false,
+        oneHour: false,
+        thirtyMinutes: false,
+        fifteenMinutes: false,
+        dailyCheck: false,
+        liveGoals: true,
+        predictionReminder: true,
     }),
     normalizeOptions: (opts: Record<string, unknown> = {}) => ({
         generalNotifications: false,
@@ -153,6 +163,36 @@ describe('useNotificationPreferences', () => {
         expect(result.current.hasActiveNotifications).toBe(true);
         expect(mockPersistOptions).toHaveBeenCalled();
         expect(mockPersistFcmToken).toHaveBeenCalledWith('server-token');
+    });
+
+    it('pre-ticks goal alerts and the prediction reminder for a fan with no active notifications', async () => {
+        const user = makeUser();
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, status: 404 });
+
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        await waitFor(() => expect(mockClearNotificationStorage).toHaveBeenCalled());
+
+        act(() => result.current.openDraft());
+        expect(result.current.draftOptions?.liveGoals).toBe(true);
+        expect(result.current.draftOptions?.predictionReminder).toBe(true);
+    });
+
+    it('never re-ticks an option the fan turned off', async () => {
+        const user = makeUser();
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                options: { generalNotifications: true, liveGoals: false, predictionReminder: false },
+            }),
+        });
+
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        await waitFor(() => expect(result.current.hasActiveNotifications).toBe(true));
+
+        act(() => result.current.openDraft());
+        expect(result.current.draftOptions?.liveGoals).toBe(false);
+        expect(result.current.draftOptions?.predictionReminder).toBe(false);
     });
 
     it('clears fcmToken when server response has no fcmToken', async () => {

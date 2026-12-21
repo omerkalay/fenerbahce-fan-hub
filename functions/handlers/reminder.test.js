@@ -199,6 +199,38 @@ describe('handleReminder', () => {
         expect(rootUpdates['notifications/uid-1/topicSync/allFans/token']).toBe('tok-abc');
     });
 
+    it('keeps an explicit off and fills in defaults an older app leaves out', async () => {
+        setupAuth('uid-1');
+        mockOnce.mockResolvedValue(snapshotVal({
+            fcmToken: 'tok-abc',
+            generalNotifications: true,
+            defaultOptions: { oneHour: true, liveGoals: false }
+        }));
+        const res = makeRes();
+        await handleReminder(makeReq({
+            authUid: 'uid-1',
+            body: { fcmToken: 'tok-abc', options: { generalNotifications: true, oneHour: true } },
+        }), res);
+
+        const rootUpdates = mockUpdate.mock.calls[0][0];
+        expect(rootUpdates['notifications/uid-1/defaultOptions/liveGoals']).toBe(false);
+        expect(rootUpdates['notifications/uid-1/defaultOptions/predictionReminder']).toBe(true);
+        expect(res._json.options).toMatchObject({ liveGoals: false, predictionReminder: true });
+    });
+
+    it('saves a fan turning the default-on options off', async () => {
+        setupAuth('uid-1');
+        const res = makeRes();
+        await handleReminder(makeReq({
+            authUid: 'uid-1',
+            body: { fcmToken: 'tok-abc', options: { generalNotifications: true, liveGoals: false, predictionReminder: false } },
+        }), res);
+
+        const rootUpdates = mockUpdate.mock.calls[0][0];
+        expect(rootUpdates['notifications/uid-1/defaultOptions/liveGoals']).toBe(false);
+        expect(rootUpdates['notifications/uid-1/defaultOptions/predictionReminder']).toBe(false);
+    });
+
     it('POST response contains required shape fields', async () => {
         setupAuth('uid-1');
         const res = makeRes();
@@ -451,13 +483,13 @@ describe('handleReminderPreferences', () => {
         const body = res._json;
         expect(body.uid).toBe('uid-1');
         expect(body.fcmToken).toBe('tok-stored');
-        expect(body.activeNotifications).toBe(3);
+        expect(body.activeNotifications).toBe(5);
         expect(body.topicSyncPending).toBe(true);
         expect(body.options).toEqual({
             generalNotifications: true,
             threeHours: true, oneHour: false,
             thirtyMinutes: false, fifteenMinutes: false,
-            predictionReminder: false, liveGoals: false, liveMatchEvents: false,
+            predictionReminder: true, liveGoals: true, liveMatchEvents: false,
             dailyCheck: true, updatedAt: 12345,
         });
     });

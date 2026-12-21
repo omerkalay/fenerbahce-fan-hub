@@ -49,7 +49,9 @@ const notifications = {
     goals: { fcmToken: 'tok-goals', defaultOptions: { liveGoals: true } },
     events: { fcmToken: 'tok-events', defaultOptions: { liveMatchEvents: true } },
     gone: { fcmToken: 'tok-gone', defaultOptions: { liveGoals: true } },
-    none: { fcmToken: 'tok-none', defaultOptions: { oneHour: true } }
+    none: { fcmToken: 'tok-none', defaultOptions: { oneHour: true } },
+    off: { fcmToken: 'tok-off', defaultOptions: { oneHour: true, liveGoals: false } },
+    silent: { fcmToken: 'tok-silent', generalNotifications: false, defaultOptions: { oneHour: false } }
 };
 
 const createMessaging = () => ({
@@ -63,7 +65,7 @@ const createMessaging = () => ({
 const logger = { log: () => {}, error: () => {} };
 
 describe('publishLiveAlerts', () => {
-    it('sends goals only to fans who asked for them and clears dead tokens', async () => {
+    it('sends goals to every active fan who did not turn them off and clears dead tokens', async () => {
         const database = createDatabase({ notifications });
         const messaging = createMessaging();
         await publishLiveAlerts({ matchId: 7, snapshot: snapshot(), database, messaging, now: 1, logger });
@@ -73,7 +75,9 @@ describe('publishLiveAlerts', () => {
         expect(alerts.map((alert) => alert.kind)).toEqual(['goal']);
         expect(messaging.sendEach).toHaveBeenCalledTimes(1);
         const sent = messaging.sendEach.mock.calls[0][0];
-        expect(sent.map((message) => message.token).sort()).toEqual(['tok-goals', 'tok-gone']);
+        // Goal alerts are on by default: a fan who never chose gets them, a fan
+        // who turned them off or turned everything off does not.
+        expect(sent.map((message) => message.token).sort()).toEqual(['tok-events', 'tok-goals', 'tok-gone', 'tok-none']);
         expect(sent[0].data).toMatchObject({ type: 'live-goal', matchId: '7' });
         expect(database.data.notifications.gone.fcmToken).toBeUndefined();
         expect(database.data.notifications.gone.tokenInvalidCode).toBe('messaging/registration-token-not-registered');

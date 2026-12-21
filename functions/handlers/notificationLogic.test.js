@@ -397,7 +397,7 @@ describe('notification decision contracts', () => {
             defaultOptions: { threeHours: true, oneHour: false, thirtyMinutes: true, fifteenMinutes: false }
         };
         const opts = buildNotificationOptions(data);
-        expect(countActiveOptions(opts)).toBe(4); // general, daily, 3h, 30m
+        expect(countActiveOptions(opts)).toBe(6); // general, daily, 3h, 30m + default-on goals and prediction reminder
     });
 
     it('generalNotifications only (topic subscription, no match reminders)', () => {
@@ -409,7 +409,9 @@ describe('notification decision contracts', () => {
         expect(opts.thirtyMinutes).toBe(false);
         expect(opts.fifteenMinutes).toBe(false);
         expect(opts.dailyCheck).toBe(false);
-        expect(countActiveOptions(opts)).toBe(1);
+        expect(opts.liveGoals).toBe(true);
+        expect(opts.predictionReminder).toBe(true);
+        expect(countActiveOptions(opts)).toBe(3);
     });
 
     it('match reminders without generalNotifications', () => {
@@ -420,7 +422,7 @@ describe('notification decision contracts', () => {
         };
         const opts = buildNotificationOptions(data);
         expect(opts.generalNotifications).toBe(false);
-        expect(countActiveOptions(opts)).toBe(3); // daily, 3h, 1h
+        expect(countActiveOptions(opts)).toBe(5); // daily, 3h, 1h + default-on goals and prediction reminder
         expect(isDisablingAll(opts)).toBe(false);
     });
 
