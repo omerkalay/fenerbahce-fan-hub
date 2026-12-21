@@ -1,0 +1,192 @@
+const { db } = require('../config');
+const { buildPredictionMeta, isPredictableMatch } = require('./predictions');
+const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
+const {
+    XI_LOCK_BEFORE_KICKOFF_MS,
+    XI_ROOT,
+    XI_SIZE,
+    applyXiScoreToStanding,
+    scoreXiPrediction
+} = require('../utils/xiPredictions');
+
+const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
+
+const isFenerbahceName = (name) => /fenerbah/i.test(String(name || ''));
+
+/** Fenerbahçe's published starters for a match, if the lineup is out. */
+const publishedFenerbahceStarters = (published) => {
+    const lineups = published?.lineups;
+    if (!lineups) return null;
+    for (const side of ['home', 'away']) {
+        const team = lineups[side];
+        if (team && isFenerbahceName(team.teamName) && Array.isArray(team.starters) && team.starters.length >= XI_SIZE) {
+            return team.starters;
+        }
+    }
+    return null;
+};
+
+/** Lineup predictions close 75 minutes before kickoff, or when the lineup is out. */
+const getXiLockAt = (kickoffAt) => kickoffAt - XI_LOCK_BEFORE_KICKOFF_MS;
+
+/**
+ * Saves or replaces a fan's starting XI prediction for the next match. The
+ * eleven players must be distinct members of the current squad.
+ */
+const saveXiPrediction = async ({ uid, name, matchId, playerIds, formation, database = db, now = Date.now() }) => {
+    const ids = Array.isArray(playerIds) ? playerIds.map((id) => String(id)) : [];
+    if (ids.length !== XI_SIZE || new Set(ids).size !== XI_SIZE) {
+        return { status: 400, error: '11 farklı oyuncu seçmelisin.' };
+    }
+
+    const nextMatch = (await database.ref('cache/nextMatch').once('value')).val();
+    if (!nextMatch || String(nextMatch.id) !== String(matchId)) {
+        return { status: 404, error: 'Bu maç için ilk 11 tahmini açık değil.' };
+    }
+    if (!isPredictableMatch(nextMatch)) {
+        return { status: 409, error: 'Bu maç için ilk 11 tahmini yok.' };
+    }
+    const meta = buildPredictionMeta(nextMatch);
+    if (!Number.isFinite(meta.kickoffAt) || now >= getXiLockAt(meta.kickoffAt)) {
+        return { status: 409, error: 'İlk 11 tahminleri maçtan 75 dakika önce kilitlendi.' };
+    }
+    const published = (await database.ref(`cache/matchLineups/${meta.matchId}`).once('value')).val();
+    if (publishedFenerbahceStarters(published)) {
+        return { status: 409, error: 'İlk 11 açıklandı, tahminler kilitlendi.' };
+    }
+
+    const squad = (await database.ref('cache/squad').once('value')).val() || [];
+    const byId = new Map((Array.isArray(squad) ? squad : Object.values(squad)).map((player) => [String(player?.id), player]));
+    const players = ids.map((id) => byId.get(id));
+    if (players.some((player) => !player)) {
+        return { status: 400, error: 'Kadroda olmayan bir oyuncu seçtin.' };
+    }
+
+    const matchRef = database.ref(`${XI_ROOT}/matches/${meta.matchId}`);
+    const entryRef = matchRef.child(`entries/${uid}`);
+    const existing = (await entryRef.once('value')).val();
+    const entry = {
+        players: players.map((player) => ({
+            id: player.id,
+            name: String(player.name || ''),
+            number: player.number ?? null
+        })),
+        formation: typeof formation === 'string' ? formation.slice(0, 16) : null,
+        name,
+        updatedAt: now
+    };
+    await entryRef.set(entry);
+    await matchRef.child('meta').set({ ...meta, lockAt: getXiLockAt(meta.kickoffAt) });
+    if (!existing) {
+        await matchRef.child('count').transaction((current) => (Number(current) || 0) + 1);
+    }
+    return { status: 200, prediction: { playerIds: ids, formation: entry.formation, updatedAt: now } };
+};
+
+const acquireScoringLock = async (lockRef, now) => {
+    const outcome = await lockRef.transaction((current) => {
+        if (current?.status === 'done') return undefined;
+        if (current?.status === 'running' && now - Number(current.startedAt || 0) < SCORING_LOCK_TTL_MS) return undefined;
+        return { status: 'running', startedAt: now };
+    });
+    return Boolean(outcome?.committed);
+};
+
+/**
+ * Scores every lineup prediction of a match against Fenerbahçe's actual
+ * starters once, adding points to the season and monthly tables.
+ */
+const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date.now() }) => {
+    if (matchId == null || !Array.isArray(starters) || starters.length < XI_SIZE) return null;
+    const matchRef = database.ref(`${XI_ROOT}/matches/${String(matchId)}`);
+    const snapshot = (await matchRef.once('value')).val();
+    if (!snapshot?.meta || snapshot.result) return null;
+
+    const lockRef = matchRef.child('scoring');
+    if (!(await acquireScoringLock(lockRef, now))) return null;
+
+    try {
+        const meta = snapshot.meta;
+        const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
+        const monthKey = getMonthKeyForMs(meta.kickoffAt);
+        const entries = snapshot.entries && typeof snapshot.entries === 'object' ? snapshot.entries : {};
+        const updates = {};
+        let perfect = 0;
+        let correctTotal = 0;
+
+        for (const [uid, entry] of Object.entries(entries)) {
+            const players = Array.isArray(entry?.players) ? entry.players : Object.values(entry?.players || {});
+            const scored = scoreXiPrediction(players, starters);
+            correctTotal += scored.correct;
+            if (scored.perfect) perfect += 1;
+            updates[`${XI_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
+            updates[`${XI_ROOT}/matches/${matchId}/entries/${uid}/correct`] = scored.correct;
+            updates[`predictions/xiHistory/${uid}/${matchId}`] = {
+                correct: scored.correct,
+                points: scored.points,
+                opponentName: String(meta.opponentName || 'Rakip'),
+                fenerbahceIsHome: meta.fenerbahceIsHome !== false,
+                kickoffAt: Number(meta.kickoffAt) || null,
+                seasonStartYear: seasonStartYear ?? null
+            };
+            const name = entry?.name;
+            if (seasonStartYear != null) {
+                await database.ref(`predictions/xiLeaderboard/${seasonStartYear}/${uid}`)
+                    .transaction((current) => applyXiScoreToStanding(current, { name, scored, now }));
+            }
+            if (monthKey) {
+                await database.ref(`predictions/xiMonthly/${monthKey}/${uid}`)
+                    .transaction((current) => applyXiScoreToStanding(current, { name, scored, now }));
+            }
+        }
+
+        const count = Object.keys(entries).length;
+        const result = {
+            predictions: count,
+            perfect,
+            averageCorrect: count > 0 ? Math.round((correctTotal / count) * 10) / 10 : 0,
+            starters: starters.map((starter) => String(starter?.name || '')).slice(0, XI_SIZE),
+            seasonStartYear: seasonStartYear ?? null,
+            scoredAt: now
+        };
+        updates[`${XI_ROOT}/matches/${matchId}/result`] = result;
+        updates[`${XI_ROOT}/latest`] = String(matchId);
+        await database.ref().update(updates);
+        await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
+        return result;
+    } catch (error) {
+        await lockRef.set({ status: 'failed', startedAt: now, errorCode: error?.code || 'unknown' });
+        throw error;
+    }
+};
+
+/** Fenerbahçe's starters from the live payload's lineups. */
+const fenerbahceStartersFromLineups = (lineups, fenerbahceSide) => {
+    const team = fenerbahceSide ? lineups?.[fenerbahceSide] : null;
+    const starters = team?.starters;
+    return Array.isArray(starters) && starters.length >= XI_SIZE ? starters : null;
+};
+
+/** Drops per-match lineup prediction records other than the latest scored and upcoming ones. */
+const cleanupXiPredictions = async ({ keepMatchIds = [], database = db, now = Date.now() } = {}) => {
+    const root = (await database.ref(XI_ROOT).once('value')).val() || {};
+    const keep = new Set([...keepMatchIds, root.latest].filter((id) => id != null).map(String));
+    const deletes = {};
+    for (const [matchId, entry] of Object.entries(root.matches || {})) {
+        if (keep.has(matchId)) continue;
+        if (entry?.result || Number(entry?.meta?.kickoffAt) < now - 3 * 24 * 60 * 60 * 1000) {
+            deletes[`${XI_ROOT}/matches/${matchId}`] = null;
+        }
+    }
+    if (Object.keys(deletes).length > 0) await database.ref().update(deletes);
+    return Object.keys(deletes).length;
+};
+
+module.exports = {
+    cleanupXiPredictions,
+    fenerbahceStartersFromLineups,
+    getXiLockAt,
+    publishedFenerbahceStarters,
+    saveXiPrediction,
+    scoreXiPredictions
+};

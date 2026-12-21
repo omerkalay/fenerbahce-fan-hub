@@ -208,6 +208,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
                   safeMode={safeMode}
                   startingXIOverride={runtimeOverrides?.startingXI}
                   motmPreview={runtimeOverrides?.motmPreview}
+                  onOpenBuilder={() => setActiveTab('builder')}
                 />
               </ErrorBoundary>
             </>
@@ -224,7 +225,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
           )}
           {activeTab === 'predictions' && (
             <ErrorBoundary fallbackTitle="Tahmin Ligi">
-              <PredictionLeague />
+              <PredictionLeague
+                matchData={safeMode ? null : displayMatchData}
+                onOpenBuilder={() => setActiveTab('builder')}
+              />
             </ErrorBoundary>
           )}
           {activeTab === 'builder' && (

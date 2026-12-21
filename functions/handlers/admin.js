@@ -1,6 +1,7 @@
 const { db, adminRefreshKey, sleep } = require('../config');
 const { fetchNextMatches, fetchLastMatches, fetchSquad } = require('../services/sofascore');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
+const { archiveSquadPlayers } = require('../services/playerArchive');
 const {
     createRefreshCache,
     applyMatchFetchSuccess,
@@ -76,6 +77,9 @@ async function handleRefresh(req, res) {
             const squad = await fetchSquad();
             // handleRefresh doesn't include marketValue in its mapping
             cache.squad = squad.map(({ marketValue: _mv, ...rest }) => rest);
+            await archiveSquadPlayers({ squad: cache.squad }).catch((archiveError) => {
+                console.error('Player archive update failed:', archiveError.message);
+            });
         } catch (error) {
             console.error('Squad fetch failed:', error.message);
         }

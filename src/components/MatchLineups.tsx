@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchSquad } from '../services/api';
+import { fetchSquadWithFormer } from '../services/api';
 import { localizeTeamName } from '../utils/localize';
 import { buildSquadPhotoMaps, normalizeLookupKey } from '../utils/squadPhotoLookup';
 import type { SquadPhotoMaps } from '../utils/squadPhotoLookup';
@@ -56,7 +56,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
         if (!useSquadPhotos || (!homeIsFb && !awayIsFb) || hasPhotoMaps) return;
 
         let mounted = true;
-        fetchSquad()
+        fetchSquadWithFormer()
             .then((squad) => {
                 if (!mounted) return;
                 setPhotoMaps(buildSquadPhotoMaps(squad));

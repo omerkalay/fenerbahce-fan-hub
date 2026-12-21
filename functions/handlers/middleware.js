@@ -171,7 +171,8 @@ const resolveRateLimitProfile = (endpoint, method) => {
             endpoint === 'poll-vote' ||
             endpoint === 'pollVote' ||
             endpoint === 'motm-vote' ||
-            endpoint === 'score-prediction'
+            endpoint === 'score-prediction' ||
+            endpoint === 'xi-prediction'
         )
     ) {
         return 'write';

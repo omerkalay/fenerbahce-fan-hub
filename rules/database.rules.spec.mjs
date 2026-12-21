@@ -73,8 +73,23 @@ beforeEach(async () => {
         },
         leaderboard: { 2026: { 'uid-a': { name: 'A', points: 3 } } },
         monthly: { '2026-12': { 'uid-a': { name: 'A', points: 3 } } },
-        history: { 'uid-a': { '700001': { fenerbahce: 2, opponent: 1, points: 3 } } }
+        history: { 'uid-a': { '700001': { fenerbahce: 2, opponent: 1, points: 3 } } },
+        xi: {
+          latest: '700001',
+          matches: {
+            '700001': {
+              meta: { matchId: '700001' },
+              count: 1,
+              entries: { 'uid-a': { players: [{ id: 1, name: 'A' }] } },
+              result: { predictions: 1 }
+            }
+          }
+        },
+        xiLeaderboard: { 2026: { 'uid-a': { name: 'A', points: 8 } } },
+        xiMonthly: { '2026-12': { 'uid-a': { name: 'A', points: 8 } } },
+        xiHistory: { 'uid-a': { '700001': { correct: 8, points: 8 } } }
       },
+      playerArchive: { 1: { id: 1, name: 'Former Player' } },
       liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
         'uid-a': { displayName: 'A' },
@@ -206,4 +221,26 @@ test('score predictions are owner-only while results and the leaderboard are pub
   await assertFails(set(ref(ownerDatabase, 'predictions/history/uid-a/700001/points'), 9));
   await assertFails(get(ref(publicDatabase, 'liveAlerts/700001')));
   await assertFails(get(ref(ownerDatabase, 'liveAlerts/700001')));
+});
+
+test('starting XI predictions keep entries and history private and tables public', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownerDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xi/latest')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xi/matches/700001/meta')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xi/matches/700001/count')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xi/matches/700001/result')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xiLeaderboard/2026')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/xiMonthly/2026-12')));
+  await assertFails(get(ref(publicDatabase, 'predictions/xi/matches/700001/entries/uid-a')));
+  await assertSucceeds(get(ref(ownerDatabase, 'predictions/xi/matches/700001/entries/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'predictions/xi/matches/700001/entries/uid-a')));
+  await assertSucceeds(get(ref(ownerDatabase, 'predictions/xiHistory/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'predictions/xiHistory/uid-a')));
+  await assertFails(set(ref(ownerDatabase, 'predictions/xi/matches/700001/entries/uid-a/points'), 99));
+  await assertFails(set(ref(ownerDatabase, 'predictions/xiLeaderboard/2026/uid-a/points'), 99));
+  await assertSucceeds(get(ref(publicDatabase, 'playerArchive')));
+  await assertFails(set(ref(ownerDatabase, 'playerArchive/1/name'), 'X'));
 });

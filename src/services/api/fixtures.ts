@@ -38,6 +38,22 @@ export const fetchSquad = async (): Promise<Player[]> => {
     }
 };
 
+/** The current squad plus archived players who have left, for past lineups. */
+export const fetchSquadWithFormer = async (): Promise<Player[]> => {
+    try {
+        const response = await fetchWithTimeout(`${BACKEND_URL}/squad?include=former`);
+        if (!response.ok) throw new Error('Backend fetch failed');
+        const squad: Player[] = await response.json();
+        return squad.map(player => ({
+            ...player,
+            photo: ensureAbsolutePhoto(player)
+        }));
+    } catch (error) {
+        console.error("Error fetching squad archive from backend:", error);
+        return [];
+    }
+};
+
 export const fetchMatchSummary = async (matchId: string): Promise<MatchSummaryData | null> => {
     if (!matchId) return null;
 

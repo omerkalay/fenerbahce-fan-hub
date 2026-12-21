@@ -27,3 +27,29 @@ export const submitScorePrediction = async (
         updatedAt: Number(payload.prediction.updatedAt) || Date.now()
     };
 };
+
+export const submitXiPrediction = async (
+    matchId: string,
+    playerIds: number[],
+    formation: string,
+    idToken: string
+): Promise<{ playerIds: string[]; formation: string | null; updatedAt: number }> => {
+    const response = await fetch(`${BACKEND_URL}/xi-prediction`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ matchId, playerIds, formation })
+    });
+
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.prediction) {
+        throw new Error(payload?.error || 'İlk 11 tahmini kaydedilemedi.');
+    }
+    return {
+        playerIds: Array.isArray(payload.prediction.playerIds) ? payload.prediction.playerIds.map(String) : [],
+        formation: payload.prediction.formation ?? null,
+        updatedAt: Number(payload.prediction.updatedAt) || Date.now()
+    };
+};

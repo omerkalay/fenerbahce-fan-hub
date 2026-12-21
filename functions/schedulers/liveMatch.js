@@ -20,6 +20,7 @@ const { PRIMARY_REGION } = require('../regions');
 const { fetchFenerbahceRatings } = require('../services/sofascore');
 const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
 const { publishLiveAlerts } = require('../services/liveAlerts');
+const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
 
@@ -478,6 +479,15 @@ const runUpdateLiveMatch = async (_event) => {
                     });
                 } catch (predictionError) {
                     console.error('Score prediction scoring failed:', predictionError);
+                }
+
+                const starters = fenerbahceStartersFromLineups(liveData.lineups, lineupSide);
+                if (starters) {
+                    try {
+                        await scoreXiPredictions({ matchId: nextMatch.id, starters, now });
+                    } catch (xiError) {
+                        console.error('Starting XI prediction scoring failed:', xiError);
+                    }
                 }
             }
 

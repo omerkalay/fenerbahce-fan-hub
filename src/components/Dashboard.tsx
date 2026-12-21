@@ -7,6 +7,7 @@ import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
 import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
 import ScorePrediction from './ScorePrediction';
+import XiPredictionCard from './XiPredictionCard';
 import OpponentAnalysis from './OpponentAnalysis';
 import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
@@ -34,6 +35,7 @@ interface DashboardProps {
     safeMode?: boolean;
     startingXIOverride?: PublishedMatchLineups | null;
     motmPreview?: ManOfTheMatchPreview;
+    onOpenBuilder?: () => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -51,6 +53,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     safeMode = false,
     startingXIOverride = null,
     motmPreview,
+    onOpenBuilder,
 }) => {
     const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
@@ -191,6 +194,12 @@ const Dashboard: React.FC<DashboardProps> = ({
             {!safeMode && (
                 <div className="mb-6 empty:hidden">
                     <ScorePrediction matchData={matchData} />
+                </div>
+            )}
+
+            {!safeMode && (
+                <div className="mb-6 empty:hidden">
+                    <XiPredictionCard matchData={matchData} onOpenBuilder={onOpenBuilder} />
                 </div>
             )}
 

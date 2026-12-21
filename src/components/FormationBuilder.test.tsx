@@ -18,6 +18,7 @@ const { fetchSquadMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('../services/api', () => ({ fetchSquad: fetchSquadMock }));
+vi.mock('./XiPredictionPanel', () => ({ default: () => null }));
 
 describe('FormationBuilder touch editing', () => {
     beforeEach(() => {

@@ -1,13 +1,32 @@
 import { useId, useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
 
-const RULES = [
-    'Ana ekrandaki Skor Tahmini kartından Fenerbahçe\'nin Süper Lig ve Avrupa maçlarının skorunu tahmin et.',
-    'Maç başlayana kadar tahminini istediğin kadar değiştirebilirsin. İlk düdükle tahminler kilitlenir.',
-    'Tam skoru bilirsen 3 puan, sadece sonucu (galibiyet, beraberlik ya da mağlubiyet) bilirsen 1 puan alırsın.',
-    'Puanlar maç bitince otomatik eklenir. Eşitlikte daha çok tam skor bilen, o da eşitse daha az maç oynayan öne geçer.',
-    'Sezon tablosunun yanında her ay sıfırdan başlayan bir aylık tablo var. Seriler ve rozetler sezon boyunca birikir.',
-    'Bildirim ayarlarından tahmin hatırlatmasını açarsan, tahmin yapmadığın maçlardan 1,5 saat önce haber veririz.'
+const SECTIONS = [
+    {
+        title: 'Skor Tahmini',
+        rules: [
+            'Skor Tahmini kartından (ana ekranda ve Tahmin Ligi\'nde) Fenerbahçe\'nin Süper Lig ve Avrupa maçlarının skorunu tahmin et.',
+            'Maç başlayana kadar istediğin kadar değiştirebilirsin, ilk düdükle tahminler kilitlenir.',
+            'Tam skoru bilirsen 3 puan, sadece sonucu (galibiyet, beraberlik ya da mağlubiyet) bilirsen 1 puan alırsın.'
+        ]
+    },
+    {
+        title: 'İlk 11 Tahmini',
+        rules: [
+            'Kadro Kur sekmesinde 11 oyuncuyu sahaya diz ve "İlk 11 tahmini olarak kaydet"e bas.',
+            'Tahminler maçtan 75 dakika önce, ilk 11 daha erken açıklanırsa o anda kilitlenir.',
+            'İlk 11\'de olan her oyuncu 1 puan. Mevki önemli değil. 9 ya da 10 doğruya +2, 11\'de 11\'e +5 bonus.'
+        ]
+    },
+    {
+        title: 'Tablolar',
+        rules: [
+            'Skor ve İlk 11 tablolarında kendi puanları görünür. Genel tabloda skor puanına İlk 11 puanının yarısı eklenir, böylece iki oyun dengeli kalır.',
+            'Puanlar maç bitince otomatik eklenir. Sezon tablosunun yanında her ay sıfırdan başlayan aylık tablo var.',
+            'Rozetler: sezon rozetleri her sezon sıfırlanır, kariyer rozetleri bütün sezonlar boyunca birikir.',
+            'Bildirim ayarlarından tahmin hatırlatmasını açarsan, tahmin yapmadığın maçlardan 1,5 saat önce haber veririz.'
+        ]
+    }
 ];
 
 interface PredictionHowToProps {
@@ -33,14 +52,21 @@ const PredictionHowTo = ({ compact = false }: PredictionHowToProps) => {
                 <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
-                <ol id={panelId} className="mt-2 space-y-1.5 pb-1">
-                    {RULES.map((rule, index) => (
-                        <li key={rule} className="flex gap-2 text-[11px] leading-relaxed text-slate-400">
-                            <span className="w-4 shrink-0 text-right font-black text-yellow-400">{index + 1}.</span>
-                            <span>{rule}</span>
-                        </li>
+                <div id={panelId} className="mt-2 space-y-3 pb-1">
+                    {SECTIONS.map((section) => (
+                        <div key={section.title}>
+                            <p className="mb-1 text-[11px] font-black text-yellow-400">{section.title}</p>
+                            <ul className="space-y-1.5">
+                                {section.rules.map((rule) => (
+                                    <li key={rule} className="flex gap-2 text-[11px] leading-relaxed text-slate-400">
+                                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-yellow-400/70" aria-hidden="true" />
+                                        <span>{rule}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     ))}
-                </ol>
+                </div>
             )}
         </div>
     );

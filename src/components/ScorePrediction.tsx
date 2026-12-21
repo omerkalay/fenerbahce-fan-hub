@@ -25,6 +25,8 @@ import type {
 
 interface ScorePredictionProps {
     matchData: MatchData | null;
+    /** The league tab shows its own explainer, so it hides this one. */
+    showHowTo?: boolean;
 }
 
 const FENERBAHCE_ID = 3052;
@@ -161,7 +163,7 @@ const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactN
     </section>
 );
 
-const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
+const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) => {
     const { user, loading: authLoading, signInWithGoogle } = useAuth();
     const [now, setNow] = useState(() => Date.now());
     const [latestId, setLatestId] = useState<string | null>(null);
@@ -375,9 +377,9 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
                 </>
             )}
             <p className={`text-[11px] text-slate-500 ${isLocked ? '' : 'mt-3'}`}>
-                Fenerbahçe - {opponentName} · {isLocked && distribution ? distribution.total : count} tahmin · Tam skor 3, doğru sonuç 1 puan
+                {isLocked && distribution ? distribution.total : count} kişi tahmin etti · Tam skor 3, doğru sonuç 1 puan
             </p>
-            {!isLocked && (
+            {!isLocked && showHowTo && (
                 <div className="mt-2 border-t border-white/5 pt-1">
                     <PredictionHowTo compact />
                 </div>
