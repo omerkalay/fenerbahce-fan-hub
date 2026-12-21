@@ -6,15 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.25.1-blue)
+![Version](https://img.shields.io/badge/version-2.26.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.25.1
+## What's New in v2.26.0
+
+- **Health Alerts** - If the 06:00 refresh fails or does not run, SofaScore stops answering, or the RapidAPI quota runs low, admins get a push (and one more when it recovers). Checked hourly and right after the 06:00 run; only admin devices receive it
+- **Usage Panel** - New "Kullanım" tab in the admin panel: signed-in and active accounts, notification opt-ins per option, next-match predictions and poll votes, Tahmin Ligi players. Admin API only
+- **Google Analytics** - Visitor traffic goes to Firebase Analytics (GA4) with one screen view per tab; it loads lazily and stays off without a measurement ID
+
+<details>
+<summary>Previous: v2.25.1</summary>
 
 - **Default-On Alerts** - Goal alerts and the prediction reminder are on for every fan with notifications enabled until they turn them off. A fan who turned an option off, or turned all notifications off, stays that way
+
+</details>
 
 <details>
 <summary>Previous: v2.25.0</summary>
@@ -716,4 +725,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.25.1** | December 2026
+**v2.26.0** | December 2026

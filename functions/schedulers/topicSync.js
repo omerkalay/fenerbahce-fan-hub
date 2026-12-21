@@ -1,6 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { admin, db } = require('../config');
 const { PRIMARY_REGION } = require('../regions');
+const { runScheduledHealthCheck } = require('../services/healthAlerts');
 
 const isTerminalTokenCode = (code) =>
     code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered';
@@ -138,9 +139,15 @@ const createTopicSyncReconciler = ({
 
 const runTopicSyncReconciler = createTopicSyncReconciler();
 
+// The admin health check rides on this scheduler, so it needs no job of its own.
 const reconcileTopicSyncEurope = onSchedule(
     { schedule: "every 5 minutes", maxInstances: 1, region: PRIMARY_REGION },
-    runTopicSyncReconciler
+    async (event) => {
+        await runTopicSyncReconciler(event);
+        await runScheduledHealthCheck().catch((error) => {
+            console.error('Health alert check failed:', error?.code || error?.message || 'unknown');
+        });
+    }
 );
 
 module.exports = {

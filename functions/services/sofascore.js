@@ -1,9 +1,60 @@
 const { FENERBAHCE_ID, SOFASCORE_IMAGE_BASE, IMAGE_USER_AGENT, getApiHost, getSofascoreHeaders } = require('../config');
+const { readRapidApiQuota } = require('../utils/healthChecks');
+
+// What the RapidAPI calls in this run saw, saved to ops/health/sofascore by
+// flushSofascoreHealth so the admin health check can read it.
+let healthReport = {};
+
+/**
+ * fetch() for RapidAPI SofaScore routes that remembers the quota headers and,
+ * for data routes, whether the call worked.
+ */
+const sofascoreFetch = async (url, init, { endpoint, trackOutcome = true } = {}) => {
+    let response;
+    try {
+        response = await fetch(url, init);
+    } catch (error) {
+        if (trackOutcome) {
+            healthReport = {
+                ...healthReport,
+                lastFailureAt: Date.now(),
+                lastStatus: null,
+                lastError: String(error?.name || 'network-error').slice(0, 60),
+                lastEndpoint: endpoint || null
+            };
+        }
+        throw error;
+    }
+    const quota = readRapidApiQuota(response.headers);
+    if (quota) healthReport = { ...healthReport, quota: { ...quota, updatedAt: Date.now() } };
+    if (trackOutcome) {
+        healthReport = response.ok
+            ? { ...healthReport, lastSuccessAt: Date.now() }
+            : {
+                ...healthReport,
+                lastFailureAt: Date.now(),
+                lastStatus: response.status,
+                lastError: null,
+                lastEndpoint: endpoint || null
+            };
+    }
+    return response;
+};
+
+/** Saves what this run's SofaScore calls saw, then starts a fresh report. */
+const flushSofascoreHealth = async (database) => {
+    const report = healthReport;
+    healthReport = {};
+    if (Object.keys(report).length === 0) return false;
+    await database.ref('ops/health/sofascore').update(report);
+    return true;
+};
 
 const fetchNextMatches = async () => {
-    const response = await fetch(
+    const response = await sofascoreFetch(
         `https://${getApiHost()}/teams/get-next-matches?teamId=${FENERBAHCE_ID}`,
-        { headers: getSofascoreHeaders() }
+        { headers: getSofascoreHeaders() },
+        { endpoint: 'next-matches' }
     );
     if (!response.ok) {
         throw new Error(`Match fetch failed: ${response.status}`);
@@ -13,9 +64,10 @@ const fetchNextMatches = async () => {
 };
 
 const fetchLastMatches = async (pageIndex = 0) => {
-    const response = await fetch(
+    const response = await sofascoreFetch(
         `https://${getApiHost()}/teams/get-last-matches?teamId=${FENERBAHCE_ID}&pageIndex=${pageIndex}`,
-        { headers: getSofascoreHeaders() }
+        { headers: getSofascoreHeaders() },
+        { endpoint: 'last-matches' }
     );
     if (!response.ok) {
         throw new Error(`Last match fetch failed: ${response.status}`);
@@ -25,9 +77,10 @@ const fetchLastMatches = async (pageIndex = 0) => {
 };
 
 const fetchSquad = async () => {
-    const response = await fetch(
+    const response = await sofascoreFetch(
         `https://${getApiHost()}/teams/get-squad?teamId=${FENERBAHCE_ID}`,
-        { headers: getSofascoreHeaders() }
+        { headers: getSofascoreHeaders() },
+        { endpoint: 'squad' }
     );
     if (!response.ok) {
         throw new Error(`Squad fetch failed: ${response.status}`);
@@ -91,13 +144,14 @@ const fetchRapidApiImage = async (type, id) => {
 
     const imageUrl = new URL(`https://${getApiHost()}${endpoint.route}`);
     imageUrl.searchParams.set(endpoint.param, id);
-    const response = await fetch(imageUrl, {
+    // Image misses fall back to the CDN, so only the quota is recorded here.
+    const response = await sofascoreFetch(imageUrl, {
         redirect: 'follow',
         headers: {
             ...getSofascoreHeaders(),
             ...getImageHeaders()
         }
-    });
+    }, { trackOutcome: false });
 
     return readImageResponse(response, type, id, 'RapidAPI SofaScore');
 };
@@ -125,9 +179,10 @@ const fetchImage = async (type, id) => {
  */
 const fetchFenerbahceRatings = async (eventId, fenerbahceSide) => {
     if (!eventId || (fenerbahceSide !== 'home' && fenerbahceSide !== 'away')) return new Map();
-    const response = await fetch(
+    const response = await sofascoreFetch(
         `https://${getApiHost()}/matches/get-lineups?matchId=${encodeURIComponent(eventId)}`,
-        { headers: getSofascoreHeaders() }
+        { headers: getSofascoreHeaders() },
+        { endpoint: 'lineups' }
     );
     if (!response.ok) {
         throw new Error(`Lineup ratings fetch failed: ${response.status}`);
@@ -147,5 +202,6 @@ module.exports = {
     fetchNextMatches,
     fetchLastMatches,
     fetchSquad,
-    fetchImage
+    fetchImage,
+    flushSofascoreHealth
 };

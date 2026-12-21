@@ -22,6 +22,7 @@ export interface AdminOverview {
         participationState: string;
     } | null;
     health: Record<string, Record<string, unknown>>;
+    healthAlerts?: AdminHealthAlerts;
     settings: AdminLineupSettings;
     dataSources: {
         modes: DataSourceModes;
@@ -35,6 +36,57 @@ export interface AdminOverview {
         failedAt: number | null;
         errorCode: string | null;
     } | null;
+}
+
+export interface AdminHealthAlert {
+    key: string;
+    title: string;
+    body: string;
+    since: number | null;
+}
+
+export interface AdminHealthAlerts {
+    lastCheckAt: number | null;
+    recipientRegistered: boolean;
+    deviceReady: boolean;
+    active: AdminHealthAlert[];
+}
+
+export type AdminUsageNotificationOption =
+    | 'threeHours'
+    | 'oneHour'
+    | 'thirtyMinutes'
+    | 'fifteenMinutes'
+    | 'dailyCheck'
+    | 'predictionReminder'
+    | 'liveGoals'
+    | 'liveMatchEvents';
+
+export interface AdminUsage {
+    generatedAt: number;
+    users: { total: number; active7d: number; active30d: number; new30d: number; truncated: boolean };
+    notifications: {
+        withDevice: number;
+        generalOn: number;
+        options: Record<AdminUsageNotificationOption, number>;
+    };
+    nextMatch: {
+        id: string;
+        homeTeam: string;
+        awayTeam: string;
+        scorePredictions: number;
+        xiPredictions: number;
+        pollVotes: number;
+    } | null;
+    motm: { matchId: string; votes: number } | null;
+    predictionLeague: {
+        seasonStartYear: number | null;
+        monthKey: string | null;
+        scorePlayersSeason: number;
+        xiPlayersSeason: number;
+        scorePlayersMonth: number;
+        xiPlayersMonth: number;
+    };
 }
 
 export interface AdminLineupDetail {
@@ -165,6 +217,7 @@ const adminRequest = async <T>(path: string, init: RequestInit = {}): Promise<T>
 
 export const fetchAdminSession = () => adminRequest<{ authenticated: true; admin: true; uid: string }>('session');
 export const fetchAdminOverview = () => adminRequest<AdminOverview>('overview');
+export const fetchAdminUsage = () => adminRequest<AdminUsage>('usage');
 export const fetchAdminLineup = (matchId: number | string) => adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
 export const fetchAdminPlayerStatus = () => adminRequest<AdminPlayerStatusState>('player-status');
 

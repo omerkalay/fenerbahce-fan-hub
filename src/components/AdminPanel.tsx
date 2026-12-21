@@ -5,6 +5,7 @@ import { ADMIN_PANEL_LAYER } from './modalLayers';
 import MatchLineups from './MatchLineups';
 import AdminPlayerStatusManager from './admin/AdminPlayerStatusManager';
 import AdminNotificationManager from './admin/AdminNotificationManager';
+import AdminUsagePanel from './admin/AdminUsagePanel';
 import {
     fetchAdminLineup,
     fetchAdminOverview,
@@ -19,6 +20,7 @@ import {
     updateAdminSettings,
     updateAdminDataSource,
     refreshAdminDataCache,
+    type AdminHealthAlerts,
     type AdminLineupDetail,
     type AdminOverview,
     type AdminPlayerStatusEntry,
@@ -37,7 +39,7 @@ interface AdminPanelProps {
     onClose: () => void;
 }
 
-type AdminTab = 'overview' | 'lineups' | 'player-status' | 'notifications';
+type AdminTab = 'overview' | 'usage' | 'lineups' | 'player-status' | 'notifications';
 
 const DATA_RESOURCE_LABELS: Record<DataSourceResource, string> = {
     fixtures: 'Fikstür',
@@ -472,6 +474,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                 <div className="flex gap-1 border-b border-white/10 p-2">
                     {([
                         ['overview', 'Sistem'],
+                        ['usage', 'Kullanım'],
                         ['lineups', 'İlk 11'],
                         ['player-status', 'Durumlar'],
                         ['notifications', 'Bildirim']
@@ -481,7 +484,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                             type="button"
                             onClick={() => setTab(key)}
                             disabled={ADMIN_STATUS_PREVIEW_MODE && key !== 'player-status'}
-                            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-30 ${tab === key ? 'bg-yellow-400 text-slate-950' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                            className={`flex-1 rounded-lg px-2 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-30 ${tab === key ? 'bg-yellow-400 text-slate-950' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
                         >
                             {label}
                         </button>
@@ -499,6 +502,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
 
                     {tab === 'overview' && (
                         <div className="space-y-4">
+                            <HealthAlertsCard alerts={overview?.healthAlerts} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 <StatusCard label="Canlı sürüm" value={__APP_VERSION__} />
                                 <StatusCard
@@ -519,6 +523,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                                 <HealthCard title="Canlı maç görevi" data={overview?.health.liveMatchScheduler} />
                                 <HealthCard title="Bildirim görevi" data={overview?.health.notificationScheduler} />
                                 <HealthCard title="İlk 11 otomasyonu" data={overview?.health.lineupAutomation} />
+                                <SofascoreCard data={overview?.health.sofascore} />
                             </div>
                             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -723,6 +728,10 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                         </div>
                     )}
 
+                    {tab === 'usage' && (
+                        <AdminUsagePanel />
+                    )}
+
                     {tab === 'notifications' && (
                         <AdminNotificationManager />
                     )}
@@ -746,6 +755,57 @@ const HealthCard = ({ title, data }: { title: string; data?: Record<string, unkn
         <p className="mt-1 text-xs text-slate-400">Son çalışma: {formatDateTime(data?.lastRunAt)}</p>
     </div>
 );
+
+const HealthAlertsCard = ({ alerts }: { alerts?: AdminHealthAlerts }) => {
+    const active = alerts?.active || [];
+    const receiving = Boolean(alerts?.recipientRegistered && alerts?.deviceReady);
+    return (
+        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-bold text-white">Sağlık uyarıları</p>
+                <span className={`flex items-center gap-1.5 text-[11px] font-bold ${active.length > 0 ? 'text-yellow-300' : 'text-emerald-300'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${active.length > 0 ? 'bg-yellow-400' : 'bg-emerald-400'}`} />
+                    {active.length > 0 ? `${active.length} uyarı` : 'Sorun yok'}
+                </span>
+            </div>
+            {active.length > 0 && (
+                <ul className="mt-3 divide-y divide-white/5">
+                    {active.map((alert) => (
+                        <li key={alert.key} className="py-2 first:pt-0 last:pb-0">
+                            <p className="text-xs font-semibold text-white">{alert.title}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-400">{alert.body}</p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <p className="mt-3 text-[10px] text-slate-500">
+                Son kontrol: {formatDateTime(alerts?.lastCheckAt)}
+                {' · '}
+                {receiving ? 'Sorun çıkarsa bu cihaza push gelir' : 'Push için bu cihazda bildirimleri aç'}
+            </p>
+        </section>
+    );
+};
+
+const SofascoreCard = ({ data }: { data?: Record<string, unknown> }) => {
+    const lastSuccessAt = Number(data?.lastSuccessAt) || 0;
+    const lastFailureAt = Number(data?.lastFailureAt) || 0;
+    const failing = lastFailureAt > lastSuccessAt;
+    const quota = data?.quota as { limit?: number; remaining?: number } | undefined;
+    const hasQuota = typeof quota?.limit === 'number' && typeof quota?.remaining === 'number';
+    return (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="text-sm font-bold text-white">SofaScore (RapidAPI)</p>
+            <p className={`mt-2 text-xs ${failing ? 'text-yellow-300' : 'text-slate-400'}`}>
+                Durum: {!data ? 'henüz veri yok' : failing ? `hata${data.lastStatus ? ` · HTTP ${String(data.lastStatus)}` : ''}` : 'ok'}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Son başarılı istek: {formatDateTime(lastSuccessAt)}</p>
+            <p className="mt-1 text-xs text-slate-400">
+                Kota: {hasQuota ? `${quota?.limit} istekten ${quota?.remaining} kaldı` : 'bilgi yok'}
+            </p>
+        </div>
+    );
+};
 
 const SettingToggle = ({ label, checked, disabled, onChange }: {
     label: string;

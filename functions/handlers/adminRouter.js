@@ -14,6 +14,9 @@ const {
     refreshDataSnapshots
 } = require('../services/dataSnapshots');
 const { version: APP_VERSION } = require('../package.json');
+const { registerHealthAlertRecipient } = require('../services/healthAlerts');
+const { isNotificationOptionOn } = require('../utils/notificationDefaults');
+const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 
 const MATCH_ID_PATTERN = /^\d{5,20}$/;
 const FORMATION_PLACE_SLOTS = Object.freeze({
@@ -518,11 +521,17 @@ const writeAudit = (uid, action, details = {}, database = db) => database.ref('o
     createdAt: Date.now()
 });
 
-const handleSession = async (_req, res, claims) => res.json({
-    authenticated: true,
-    admin: true,
-    uid: claims.uid
-});
+const handleSession = async (_req, res, claims, database = db) => {
+    // Opening the panel signs this admin's device up for health alerts.
+    await registerHealthAlertRecipient(claims.uid, database).catch((error) => {
+        console.error('Health alert recipient registration failed:', error?.code || 'unknown');
+    });
+    return res.json({
+        authenticated: true,
+        admin: true,
+        uid: claims.uid
+    });
+};
 
 const handlePlayerStatusGet = async (_req, res, claims, database = db) => {
     const [publishedSnapshot, draftSnapshot, stateSnapshot] = await Promise.all([
@@ -646,8 +655,25 @@ const summarizeUefaJourney = (value) => {
     return entries[0] || null;
 };
 
-const handleOverview = async (_req, res, _claims, database = db) => {
-    const [lastUpdate, nextMatch, uefaJourney, health, settings, pending, cleanup, dataSourceModes, season, dataSnapshots] = await Promise.all([
+const summarizeHealthAlerts = (value, uid, hasDevice) => {
+    const state = value?.state && typeof value.state === 'object' ? value.state : {};
+    return {
+        lastCheckAt: Number(value?.lastCheckAt) || null,
+        recipientRegistered: Boolean(value?.recipients?.[uid]),
+        deviceReady: hasDevice,
+        active: Object.entries(state)
+            .filter(([, entry]) => entry?.active === true)
+            .map(([key, entry]) => ({
+                key,
+                title: String(entry.title || ''),
+                body: String(entry.body || ''),
+                since: Number(entry.since) || null
+            }))
+    };
+};
+
+const handleOverview = async (_req, res, claims, database = db) => {
+    const [lastUpdate, nextMatch, uefaJourney, health, settings, pending, cleanup, dataSourceModes, season, dataSnapshots, healthAlerts, adminToken] = await Promise.all([
         database.ref('cache/lastUpdate').once('value'),
         database.ref('cache/nextMatch').once('value'),
         database.ref('cache/uefaJourney').once('value'),
@@ -657,7 +683,9 @@ const handleOverview = async (_req, res, _claims, database = db) => {
         database.ref('notifications').orderByChild('topicSync/allFans/oldTokenToCleanup').startAt('').once('value'),
         database.ref('cache/dataSourceModes').once('value'),
         database.ref('cache/season').once('value'),
-        database.ref('cache/dataSnapshots').once('value')
+        database.ref('cache/dataSnapshots').once('value'),
+        database.ref('ops/healthAlerts').once('value'),
+        database.ref(`notifications/${claims.uid}/fcmToken`).once('value')
     ]);
     const nextMatchValue = nextMatch.val() || null;
     const nextMatchId = validateMatchId(nextMatchValue?.id);
@@ -671,6 +699,7 @@ const handleOverview = async (_req, res, _claims, database = db) => {
         nextMatch: nextMatchValue,
         uefaJourney: summarizeUefaJourney(uefaJourney.val()),
         health: health.val() || {},
+        healthAlerts: summarizeHealthAlerts(healthAlerts.val(), claims.uid, Boolean(adminToken.val())),
         settings,
         dataSources: {
             modes: { ...DEFAULT_DATA_SOURCE_MODES, ...(dataSourceModes.val() || {}) },
@@ -687,6 +716,133 @@ const handleOverview = async (_req, res, _claims, database = db) => {
             failedAt: startingLineupPush.failedAt || null,
             errorCode: startingLineupPush.errorCode || null
         } : null
+    });
+};
+
+const USAGE_USER_PAGE_SIZE = 1000;
+const USAGE_MAX_USER_PAGES = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const USAGE_NOTIFICATION_OPTIONS = Object.freeze([
+    'threeHours',
+    'oneHour',
+    'thirtyMinutes',
+    'fifteenMinutes',
+    'dailyCheck',
+    'predictionReminder',
+    'liveGoals',
+    'liveMatchEvents'
+]);
+
+const toTimestamp = (value) => {
+    const timestamp = Date.parse(String(value || ''));
+    return Number.isFinite(timestamp) ? timestamp : 0;
+};
+
+/** Counts sign-ins from Firebase Auth; lastRefreshTime moves whenever a signed-in fan opens the site. */
+const summarizeAuthUsers = async (authService, now) => {
+    const summary = { total: 0, active7d: 0, active30d: 0, new30d: 0, truncated: false };
+    let pageToken;
+    for (let page = 0; page < USAGE_MAX_USER_PAGES; page += 1) {
+        const result = await authService.listUsers(USAGE_USER_PAGE_SIZE, pageToken);
+        for (const user of result.users) {
+            if (user.disabled) continue;
+            summary.total += 1;
+            const lastActive = Math.max(
+                toTimestamp(user.metadata?.lastRefreshTime),
+                toTimestamp(user.metadata?.lastSignInTime)
+            );
+            if (now - lastActive <= 7 * DAY_MS) summary.active7d += 1;
+            if (now - lastActive <= 30 * DAY_MS) summary.active30d += 1;
+            if (now - toTimestamp(user.metadata?.creationTime) <= 30 * DAY_MS) summary.new30d += 1;
+        }
+        pageToken = result.pageToken;
+        if (!pageToken) return summary;
+    }
+    return { ...summary, truncated: true };
+};
+
+const summarizeNotifications = (records) => {
+    const summary = {
+        withDevice: 0,
+        generalOn: 0,
+        options: Object.fromEntries(USAGE_NOTIFICATION_OPTIONS.map((key) => [key, 0]))
+    };
+    for (const record of Object.values(records || {})) {
+        if (!record || typeof record !== 'object' || !record.fcmToken) continue;
+        summary.withDevice += 1;
+        if (record.generalNotifications === true) summary.generalOn += 1;
+        for (const key of USAGE_NOTIFICATION_OPTIONS) {
+            if (isNotificationOptionOn(record, key)) summary.options[key] += 1;
+        }
+    }
+    return summary;
+};
+
+const countChildren = (snapshot) => {
+    const value = snapshot?.val();
+    return value && typeof value === 'object' ? Object.keys(value).length : 0;
+};
+
+const sumVotes = (value) => Object.values(value && typeof value === 'object' ? value : {})
+    .reduce((sum, count) => sum + (Number(count) || 0), 0);
+
+/** App usage counts that already live in the database; traffic is in Google Analytics. */
+const handleUsage = async (_req, res, _claims, database = db, authService = admin.auth(), now = Date.now()) => {
+    const nextMatch = (await database.ref('cache/nextMatch').once('value')).val() || null;
+    const matchId = validateMatchId(nextMatch?.id);
+    const seasonStartYear = getSeasonStartYearForMs(now);
+    const monthKey = getMonthKeyForMs(now);
+    const read = (path) => database.ref(path).once('value');
+    const [
+        users,
+        notifications,
+        scoreCount,
+        xiCount,
+        pollVotes,
+        motmCurrent,
+        scoreSeason,
+        xiSeason,
+        scoreMonth,
+        xiMonth
+    ] = await Promise.all([
+        summarizeAuthUsers(authService, now),
+        read('notifications'),
+        matchId ? read(`predictions/matches/${matchId}/count`) : null,
+        matchId ? read(`predictions/xi/matches/${matchId}/count`) : null,
+        matchId ? read(`match_polls/${matchId}/votes`) : null,
+        read('motm/current'),
+        read(`predictions/leaderboard/${seasonStartYear}`),
+        read(`predictions/xiLeaderboard/${seasonStartYear}`),
+        monthKey ? read(`predictions/monthly/${monthKey}`) : null,
+        monthKey ? read(`predictions/xiMonthly/${monthKey}`) : null
+    ]);
+
+    const motmMatchId = validateMatchId(motmCurrent.val());
+    const motmTotal = motmMatchId
+        ? sumVotes((await read(`motm/matches/${motmMatchId}/ballotState/votes`)).val())
+        : 0;
+
+    return res.json({
+        generatedAt: now,
+        users,
+        notifications: summarizeNotifications(notifications.val()),
+        nextMatch: matchId ? {
+            id: matchId,
+            homeTeam: String(nextMatch.homeTeam?.name || ''),
+            awayTeam: String(nextMatch.awayTeam?.name || ''),
+            scorePredictions: Number(scoreCount?.val()) || 0,
+            xiPredictions: Number(xiCount?.val()) || 0,
+            pollVotes: sumVotes(pollVotes?.val())
+        } : null,
+        motm: motmMatchId ? { matchId: motmMatchId, votes: motmTotal } : null,
+        predictionLeague: {
+            seasonStartYear,
+            monthKey,
+            scorePlayersSeason: countChildren(scoreSeason),
+            xiPlayersSeason: countChildren(xiSeason),
+            scorePlayersMonth: countChildren(scoreMonth),
+            xiPlayersMonth: countChildren(xiMonth)
+        }
     });
 };
 
@@ -1277,7 +1433,8 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
 
     const [resource, rawMatchId, action] = segments;
     try {
-        if (resource === 'session' && segments.length === 1 && req.method === 'GET') return handleSession(req, res, claims);
+        if (resource === 'session' && segments.length === 1 && req.method === 'GET') return handleSession(req, res, claims, database);
+        if (resource === 'usage' && segments.length === 1 && req.method === 'GET') return handleUsage(req, res, claims, database, authService);
         if (resource === 'overview' && segments.length === 1 && req.method === 'GET') return handleOverview(req, res, claims, database);
         if (resource === 'settings' && segments.length === 1 && req.method === 'PUT') return handleSettings(req, res, claims, database);
         if (resource === 'data-source' && segments.length === 1 && req.method === 'PUT') {
@@ -1358,5 +1515,6 @@ module.exports = {
     normalizePublishedPlayerStatuses,
     notificationHash,
     summarizeUefaJourney,
+    summarizeNotifications,
     handleAdminRoute
 };
