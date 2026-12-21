@@ -17,6 +17,7 @@ const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
 const { cleanupPredictions } = require('../services/predictions');
+const { cleanupLiveAlerts } = require('../services/liveAlerts');
 
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
@@ -151,6 +152,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🎯 Score predictions: removed ${removed} old match records`);
         } catch (predictionError) {
             console.error('Score prediction cleanup failed:', predictionError);
+        }
+
+        try {
+            const removed = await cleanupLiveAlerts({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
+            console.log(`🔔 Live alerts: removed ${removed} old match states`);
+        } catch (liveAlertError) {
+            console.error('Live alert cleanup failed:', liveAlertError);
         }
 
         // 6. Remove sent-notification records for matches outside the active window.

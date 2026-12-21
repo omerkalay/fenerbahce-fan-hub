@@ -13,8 +13,10 @@ import {
 } from '../utils/predictions';
 import { submitScorePrediction } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
+import PredictionHowTo from './PredictionHowTo';
 import type {
     MatchData,
+    ScorePredictionDistribution,
     ScorePredictionEntry,
     ScorePredictionMeta,
     ScorePredictionResult,
@@ -43,6 +45,67 @@ const toEntry = (value: unknown): ScorePredictionEntry | null => {
         updatedAt: Number(entry.updatedAt) || undefined,
         points: Number.isFinite(Number(entry.points)) ? Number(entry.points) : undefined
     };
+};
+
+const toDistribution = (value: unknown): ScorePredictionDistribution | null => {
+    if (!value || typeof value !== 'object') return null;
+    const raw = value as Partial<ScorePredictionDistribution>;
+    const total = Number(raw.total) || 0;
+    if (total <= 0) return null;
+    const rawScores = (Array.isArray(raw.topScores) ? raw.topScores : Object.values(raw.topScores || {})) as Array<Partial<ScorePredictionValue & { count: number }> | null>;
+    const topScores = rawScores
+        .map((score) => ({ fenerbahce: Number(score?.fenerbahce) || 0, opponent: Number(score?.opponent) || 0, count: Number(score?.count) || 0 }))
+        .filter((score) => score.count > 0);
+    return {
+        total,
+        fenerbahce: Number(raw.fenerbahce) || 0,
+        draw: Number(raw.draw) || 0,
+        opponent: Number(raw.opponent) || 0,
+        topScores
+    };
+};
+
+const percent = (count: number, total: number) => Math.round((count / total) * 100);
+
+const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
+    distribution: ScorePredictionDistribution;
+    opponentName: string;
+    fenerbahceIsHome: boolean;
+}) => {
+    const { total } = distribution;
+    const parts = [
+        { key: 'fenerbahce', label: 'Fenerbahçe', count: distribution.fenerbahce, bar: 'bg-yellow-400', text: 'text-yellow-300' },
+        { key: 'draw', label: 'Beraberlik', count: distribution.draw, bar: 'bg-slate-400', text: 'text-slate-300' },
+        { key: 'opponent', label: opponentName, count: distribution.opponent, bar: 'bg-blue-400', text: 'text-blue-300' }
+    ];
+    return (
+        <div className="mb-3" aria-label="Tahmin dağılımı">
+            <p className="mb-2 text-xs font-semibold text-slate-300">Taraftar ne dedi?</p>
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-white/5">
+                {parts.filter((part) => part.count > 0).map((part) => (
+                    <span key={part.key} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />
+                ))}
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                {parts.map((part) => (
+                    <div key={part.key} className="min-w-0">
+                        <p className={`text-sm font-black tabular-nums ${part.text}`}>%{percent(part.count, total)}</p>
+                        <p className="truncate text-[11px] text-slate-500">{part.label}</p>
+                    </div>
+                ))}
+            </div>
+            {distribution.topScores && distribution.topScores.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-slate-500">En çok:</span>
+                    {distribution.topScores.map((score) => (
+                        <span key={`${score.fenerbahce}-${score.opponent}`} className="rounded-lg bg-white/5 px-2 py-1 text-xs font-bold text-white">
+                            {formatScore(score, fenerbahceIsHome)} <span className="font-normal text-slate-400">· {score.count}</span>
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 };
 
 const Counter = ({ label, value, onChange, disabled }: {
@@ -101,6 +164,7 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
     const [latestEntry, setLatestEntry] = useState<ScorePredictionEntry | null>(null);
     const [entry, setEntry] = useState<ScorePredictionEntry | null>(null);
     const [count, setCount] = useState(0);
+    const [distribution, setDistribution] = useState<ScorePredictionDistribution | null>(null);
     const [draft, setDraft] = useState<ScorePredictionValue>({ fenerbahce: 1, opponent: 0 });
     const [dirty, setDirty] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -187,6 +251,17 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
         }, () => setCount(0));
     }, [matchId, predictable]);
 
+    const kickoffPassed = matchData ? now >= matchData.startTimestamp * 1000 : false;
+    useEffect(() => {
+        if (!matchId || !predictable || !kickoffPassed) {
+            setDistribution(null);
+            return;
+        }
+        return onValue(ref(database, `predictions/matches/${matchId}/distribution`), (snapshot) => {
+            setDistribution(toDistribution(snapshot.val()));
+        }, () => setDistribution(null));
+    }, [matchId, predictable, kickoffPassed]);
+
     if (authLoading) return null;
 
     const showLatest = Boolean(
@@ -201,7 +276,7 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
         matchData
         && predictable
         && matchId !== latestId
-        && (!isLocked || entry)
+        && (!isLocked || entry || distribution)
     );
 
     if (!showLatest && !showCurrent) return null;
@@ -264,13 +339,16 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
     };
     const savedLine = entry ? `Tahminin ${formatScore(entry, fenerbahceIsHome)}` : null;
     const subtitle = isLocked
-        ? `${savedLine ?? ''} · Maç sonunda puanlanacak`.replace(/^ · /, '')
+        ? `${savedLine ?? 'Tahminler kilitlendi'} · Maç sonunda puanlanacak`
         : entry
             ? `${savedLine} · Maç başına kadar değiştirebilirsin`
             : !user ? 'Tahmin için giriş yap' : 'Maç başlayınca kilitlenir';
 
     const currentCard = showCurrent && matchData ? (
         <CardShell subtitle={subtitle}>
+            {isLocked && distribution && (
+                <DistributionView distribution={distribution} opponentName={opponentName} fenerbahceIsHome={fenerbahceIsHome} />
+            )}
             {!isLocked && (
                 <>
                     <div className="flex items-center justify-between gap-2">
@@ -291,8 +369,13 @@ const ScorePrediction = ({ matchData }: ScorePredictionProps) => {
                 </>
             )}
             <p className={`text-[11px] text-slate-500 ${isLocked ? '' : 'mt-3'}`}>
-                Fenerbahçe - {opponentName} · {count} tahmin · Tam skor 3, doğru sonuç 1 puan
+                Fenerbahçe - {opponentName} · {isLocked && distribution ? distribution.total : count} tahmin · Tam skor 3, doğru sonuç 1 puan
             </p>
+            {!isLocked && (
+                <div className="mt-2 border-t border-white/5 pt-1">
+                    <PredictionHowTo compact />
+                </div>
+            )}
         </CardShell>
     ) : null;
 

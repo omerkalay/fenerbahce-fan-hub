@@ -452,6 +452,9 @@ export interface NotificationOptions {
   oneHour: boolean;
   thirtyMinutes: boolean;
   fifteenMinutes: boolean;
+  predictionReminder: boolean;
+  liveGoals: boolean;
+  liveMatchEvents: boolean;
   dailyCheck: boolean;
   updatedAt?: number;
 }
@@ -612,6 +615,29 @@ export interface PredictionLeaderboardEntry {
   exact: number;
   outcome: number;
   played: number;
+  streak: number;
+  bestStreak: number;
+}
+
+export interface ScorePredictionDistribution {
+  total: number;
+  fenerbahce: number;
+  draw: number;
+  opponent: number;
+  topScores?: Array<ScorePredictionValue & { count: number }>;
+}
+
+export interface PredictionHistoryEntry {
+  matchId: string;
+  fenerbahce: number;
+  opponent: number;
+  actualFenerbahce: number;
+  actualOpponent: number;
+  points: number;
+  exact: boolean;
+  opponentName: string;
+  fenerbahceIsHome: boolean;
+  kickoffAt: number | null;
 }
 
 // ─── Opponent Analysis ───────────────────────────────────

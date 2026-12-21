@@ -29,6 +29,63 @@ const scorePrediction = (prediction, result) => {
     return { points: 0, exact: false, outcome: false };
 };
 
+/** Month key ("2026-12") of a kickoff in Istanbul time, for the monthly table. */
+const getMonthKeyForMs = (timestamp) => {
+    if (!Number.isFinite(Number(timestamp))) return null;
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Istanbul',
+        year: 'numeric',
+        month: '2-digit'
+    }).formatToParts(new Date(Number(timestamp)));
+    const year = parts.find((part) => part.type === 'year')?.value;
+    const month = parts.find((part) => part.type === 'month')?.value;
+    return year && month ? `${year}-${month}` : null;
+};
+
+/**
+ * Adds one scored prediction to a standing. The streak counts consecutive
+ * matches with the right result; matches are scored in kickoff order.
+ */
+const applyScoreToStanding = (current, { name, scored, now }) => {
+    const streak = scored.outcome ? (Number(current?.streak) || 0) + 1 : 0;
+    return {
+        name: name || current?.name || 'Taraftar',
+        points: (Number(current?.points) || 0) + scored.points,
+        exact: (Number(current?.exact) || 0) + (scored.exact ? 1 : 0),
+        outcome: (Number(current?.outcome) || 0) + (scored.outcome && !scored.exact ? 1 : 0),
+        played: (Number(current?.played) || 0) + 1,
+        streak,
+        bestStreak: Math.max(Number(current?.bestStreak) || 0, streak),
+        updatedAt: now
+    };
+};
+
+const TOP_SCORE_COUNT = 3;
+
+/** Counts how fans predicted a match: result split and the most picked scores. */
+const buildPredictionDistribution = (entries) => {
+    const distribution = { total: 0, fenerbahce: 0, draw: 0, opponent: 0, topScores: [] };
+    const scores = new Map();
+    for (const entry of Object.values(entries && typeof entries === 'object' ? entries : {})) {
+        const fenerbahce = toGoals(entry?.fenerbahce);
+        const opponent = toGoals(entry?.opponent);
+        if (fenerbahce == null || opponent == null) continue;
+        distribution.total += 1;
+        const outcome = outcomeOf(fenerbahce, opponent);
+        if (outcome > 0) distribution.fenerbahce += 1;
+        else if (outcome < 0) distribution.opponent += 1;
+        else distribution.draw += 1;
+        const key = `${fenerbahce}-${opponent}`;
+        scores.set(key, { fenerbahce, opponent, count: (scores.get(key)?.count || 0) + 1 });
+    }
+    distribution.topScores = Array.from(scores.values())
+        .sort((left, right) => right.count - left.count
+            || right.fenerbahce - left.fenerbahce
+            || left.opponent - right.opponent)
+        .slice(0, TOP_SCORE_COUNT);
+    return distribution;
+};
+
 /** Shortens a Google display name to "First L." for the public leaderboard. */
 const toPublicName = (name) => {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -38,11 +95,14 @@ const toPublicName = (name) => {
 };
 
 module.exports = {
+    applyScoreToStanding,
+    buildPredictionDistribution,
     CORRECT_OUTCOME_POINTS,
     EXACT_SCORE_POINTS,
     MAX_PREDICTED_GOALS,
     PREDICTIONS_ROOT,
     PREDICTION_RESULT_VISIBLE_MS,
+    getMonthKeyForMs,
     getSeasonStartYearForMs,
     scorePrediction,
     toGoals,

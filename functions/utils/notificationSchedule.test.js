@@ -49,4 +49,11 @@ describe('buildNotificationSchedule', () => {
         expect(inside.matchWindows.map((window) => window.optionKey)).toContain('oneHour');
         expect(outside.matchWindows.map((window) => window.optionKey)).not.toContain('oneHour');
     });
+
+    it('opens the prediction reminder 90 minutes before kickoff', () => {
+        const matches = [matchAt('m1', '2026-08-24T17:00:00Z')];
+        const schedule = buildNotificationSchedule(matches, new Date('2026-08-24T15:31:00Z').getTime());
+        expect(schedule.matchWindows).toHaveLength(1);
+        expect(schedule.matchWindows[0]).toMatchObject({ optionKey: 'predictionReminder', predictionOnly: true });
+    });
 });

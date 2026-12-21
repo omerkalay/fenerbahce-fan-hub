@@ -73,6 +73,9 @@ describe('buildNotificationOptions', () => {
                 oneHour: true,
                 thirtyMinutes: true,
                 fifteenMinutes: true,
+                predictionReminder: true,
+                liveGoals: true,
+                liveMatchEvents: true,
                 updatedAt: 123
             }
         };
@@ -83,6 +86,9 @@ describe('buildNotificationOptions', () => {
             oneHour: true,
             thirtyMinutes: true,
             fifteenMinutes: true,
+            predictionReminder: true,
+            liveGoals: true,
+            liveMatchEvents: true,
             dailyCheck: true,
             updatedAt: 123
         });
@@ -174,6 +180,12 @@ describe('isDisablingAll', () => {
 
     it('returns false when only fifteenMinutes is true', () => {
         expect(isDisablingAll({ fifteenMinutes: true })).toBe(false);
+    });
+
+    it('returns false when only a live or prediction option is true', () => {
+        expect(isDisablingAll({ liveGoals: true })).toBe(false);
+        expect(isDisablingAll({ liveMatchEvents: true })).toBe(false);
+        expect(isDisablingAll({ predictionReminder: true })).toBe(false);
     });
 
     it('generalNotifications on + all match options off is NOT disabling all', () => {
@@ -299,6 +311,7 @@ describe('buildSavedOptions', () => {
             oneHour: null,
             thirtyMinutes: undefined,
             fifteenMinutes: 0,
+            liveGoals: 1,
             dailyCheck: true
         }, 999);
         expect(opts).toEqual({
@@ -307,6 +320,9 @@ describe('buildSavedOptions', () => {
             oneHour: false,
             thirtyMinutes: false,
             fifteenMinutes: false,
+            predictionReminder: false,
+            liveGoals: true,
+            liveMatchEvents: false,
             dailyCheck: true,
             updatedAt: 999
         });

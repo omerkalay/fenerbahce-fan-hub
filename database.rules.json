@@ -99,6 +99,10 @@
             ".read": true,
             ".write": false
           },
+          "distribution": {
+            ".read": true,
+            ".write": false
+          },
           "entries": {
             "$userId": {
               ".read": "auth != null && auth.uid === $userId",
@@ -110,6 +114,16 @@
       "leaderboard": {
         ".read": true,
         ".write": false
+      },
+      "monthly": {
+        ".read": true,
+        ".write": false
+      },
+      "history": {
+        "$userId": {
+          ".read": "auth != null && auth.uid === $userId",
+          ".write": false
+        }
       }
     }
   }

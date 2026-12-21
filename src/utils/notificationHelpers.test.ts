@@ -107,6 +107,9 @@ describe('normalizeOptions — edge cases', () => {
             oneHour: true,
             thirtyMinutes: true,
             fifteenMinutes: true,
+            predictionReminder: true,
+            liveGoals: true,
+            liveMatchEvents: true,
             dailyCheck: true,
         };
         expect(normalizeOptions(all)).toEqual(all);
@@ -147,8 +150,9 @@ describe('countMatchOptions — edge cases', () => {
 });
 
 describe('MATCH_OPTION_KEYS', () => {
-    it('contains 5 entries', () => {
-        expect(MATCH_OPTION_KEYS).toHaveLength(5);
+    it('contains 8 entries, including live and prediction options', () => {
+        expect(MATCH_OPTION_KEYS).toHaveLength(8);
+        expect(MATCH_OPTION_KEYS).toEqual(expect.arrayContaining(['liveGoals', 'liveMatchEvents', 'predictionReminder']));
     });
 
     it('does not include generalNotifications', () => {

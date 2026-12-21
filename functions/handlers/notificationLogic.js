@@ -9,6 +9,9 @@ const buildNotificationOptions = (data = {}) => ({
     oneHour: !!data.defaultOptions?.oneHour,
     thirtyMinutes: !!data.defaultOptions?.thirtyMinutes,
     fifteenMinutes: !!data.defaultOptions?.fifteenMinutes,
+    predictionReminder: !!data.defaultOptions?.predictionReminder,
+    liveGoals: !!data.defaultOptions?.liveGoals,
+    liveMatchEvents: !!data.defaultOptions?.liveMatchEvents,
     dailyCheck: !!data.dailyCheck,
     updatedAt: data.defaultOptions?.updatedAt || null
 });
@@ -19,7 +22,8 @@ const countActiveOptions = (options = {}) => (
 
 const isDisablingAll = (options) => (
     !options.generalNotifications && !options.dailyCheck &&
-    !options.threeHours && !options.oneHour && !options.thirtyMinutes && !options.fifteenMinutes
+    !options.threeHours && !options.oneHour && !options.thirtyMinutes && !options.fifteenMinutes &&
+    !options.predictionReminder && !options.liveGoals && !options.liveMatchEvents
 );
 
 const hasPathTraversal = (v) => typeof v === 'string' && v.includes('/');
@@ -55,6 +59,9 @@ const buildSavedOptions = (options, updatedAt) => ({
     oneHour: !!options.oneHour,
     thirtyMinutes: !!options.thirtyMinutes,
     fifteenMinutes: !!options.fifteenMinutes,
+    predictionReminder: !!options.predictionReminder,
+    liveGoals: !!options.liveGoals,
+    liveMatchEvents: !!options.liveMatchEvents,
     dailyCheck: !!options.dailyCheck,
     updatedAt
 });

@@ -2,6 +2,9 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const {
     PREDICTIONS_ROOT,
+    applyScoreToStanding,
+    buildPredictionDistribution,
+    getMonthKeyForMs,
     getSeasonStartYearForMs,
     scorePrediction,
     toGoals
@@ -87,7 +90,9 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
 
     try {
         const actual = { fenerbahce: toGoals(finalScore.fenerbahce), opponent: toGoals(finalScore.opponent) };
-        const seasonStartYear = snapshot.meta.seasonStartYear ?? getSeasonStartYearForMs(snapshot.meta.kickoffAt);
+        const meta = snapshot.meta;
+        const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
+        const monthKey = getMonthKeyForMs(meta.kickoffAt);
         const entries = snapshot.entries && typeof snapshot.entries === 'object' ? snapshot.entries : {};
         const updates = {};
         let exact = 0;
@@ -97,17 +102,35 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
             const scored = scorePrediction(entry, actual);
             if (scored.exact) exact += 1;
             if (scored.outcome) outcome += 1;
+            const name = entry?.name;
             updates[`${PREDICTIONS_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
+            updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = {
+                fenerbahce: toGoals(entry?.fenerbahce),
+                opponent: toGoals(entry?.opponent),
+                actualFenerbahce: actual.fenerbahce,
+                actualOpponent: actual.opponent,
+                points: scored.points,
+                exact: scored.exact,
+                opponentName: String(meta.opponentName || 'Rakip'),
+                fenerbahceIsHome: meta.fenerbahceIsHome !== false,
+                kickoffAt: Number(meta.kickoffAt) || null,
+                seasonStartYear: seasonStartYear ?? null
+            };
             if (seasonStartYear != null) {
-                await database.ref(`${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`).transaction((current) => ({
-                    name: entry?.name || current?.name || 'Taraftar',
-                    points: (Number(current?.points) || 0) + scored.points,
-                    exact: (Number(current?.exact) || 0) + (scored.exact ? 1 : 0),
-                    outcome: (Number(current?.outcome) || 0) + (scored.outcome && !scored.exact ? 1 : 0),
-                    played: (Number(current?.played) || 0) + 1,
-                    updatedAt: now
-                }));
+                await database.ref(`${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`)
+                    .transaction((current) => applyScoreToStanding(current, { name, scored, now }));
             }
+            if (monthKey) {
+                await database.ref(`${PREDICTIONS_ROOT}/monthly/${monthKey}/${uid}`)
+                    .transaction((current) => applyScoreToStanding(current, { name, scored, now }));
+            }
+        }
+
+        if (!snapshot.distribution) {
+            updates[`${PREDICTIONS_ROOT}/matches/${matchId}/distribution`] = {
+                ...buildPredictionDistribution(entries),
+                createdAt: now
+            };
         }
 
         const result = {
@@ -128,6 +151,22 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
         await lockRef.set({ status: 'failed', startedAt: now, errorCode: error?.code || 'unknown' });
         throw error;
     }
+};
+
+/**
+ * Publishes how fans predicted a match once predictions lock at kickoff.
+ * Entries stay private; only the totals and the most picked scores are public.
+ */
+const publishPredictionDistribution = async ({ matchId, database = db, now = Date.now() }) => {
+    if (matchId == null) return null;
+    const matchRef = database.ref(`${PREDICTIONS_ROOT}/matches/${String(matchId)}`);
+    if ((await matchRef.child('distribution').once('value')).val()) return null;
+    const meta = (await matchRef.child('meta').once('value')).val();
+    if (!meta || !(now >= Number(meta.kickoffAt))) return null;
+    const entries = (await matchRef.child('entries').once('value')).val();
+    const distribution = { ...buildPredictionDistribution(entries), createdAt: now };
+    await matchRef.child('distribution').set(distribution);
+    return distribution;
 };
 
 /** Drops per-match prediction records other than the latest scored and upcoming ones. */
@@ -151,6 +190,7 @@ module.exports = {
     buildPredictionMeta,
     cleanupPredictions,
     isPredictableMatch,
+    publishPredictionDistribution,
     savePrediction,
     scoreMatchPredictions
 };

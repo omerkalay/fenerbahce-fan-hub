@@ -18,9 +18,13 @@ const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
 const { fetchFenerbahceRatings } = require('../services/sofascore');
-const { scoreMatchPredictions } = require('../services/predictions');
+const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
+const { publishLiveAlerts } = require('../services/liveAlerts');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
+
+/** Prefers the SofaScore team name (Turkish spelling) for push text. */
+const localizeAlertTeamName = (espnName, sofascoreName) => String(sofascoreName || espnName || '').trim() || 'Rakip';
 
 /**
  * Runs every minute. Lineup discovery starts 90 minutes before kickoff,
@@ -60,6 +64,12 @@ const runUpdateLiveMatch = async (_event) => {
 
         let existingFinalMatch = null;
         if (now >= matchTime) {
+            try {
+                await publishPredictionDistribution({ matchId: nextMatch.id, now });
+            } catch (distributionError) {
+                console.error('Prediction distribution failed:', distributionError?.code || distributionError?.message || distributionError);
+            }
+
             const finalSnapshot = await db.ref('cache/lastFinishedMatch').once('value');
             existingFinalMatch = finalSnapshot.val();
 
@@ -405,6 +415,27 @@ const runUpdateLiveMatch = async (_event) => {
             lineups: effectiveLineups,
             lastUpdated: now
         };
+
+        try {
+            await publishLiveAlerts({
+                matchId: nextMatch.id,
+                snapshot: {
+                    matchState,
+                    statusName: fenerbahceMatch.status?.type?.name || '',
+                    period: liveData.period,
+                    homeId: liveData.homeTeam.id,
+                    awayId: liveData.awayTeam.id,
+                    homeName: localizeAlertTeamName(liveData.homeTeam.name, nextMatch.homeTeam?.name),
+                    awayName: localizeAlertTeamName(liveData.awayTeam.name, nextMatch.awayTeam?.name),
+                    homeScore: liveData.homeTeam.score,
+                    awayScore: liveData.awayTeam.score,
+                    events
+                },
+                now
+            });
+        } catch (liveAlertError) {
+            console.error('Live alerts failed:', liveAlertError?.code || liveAlertError?.message || liveAlertError);
+        }
 
         // Persist transient live data and durable final-match data.
         if (matchState === 'post') {

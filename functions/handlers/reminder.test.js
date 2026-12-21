@@ -457,6 +457,7 @@ describe('handleReminderPreferences', () => {
             generalNotifications: true,
             threeHours: true, oneHour: false,
             thirtyMinutes: false, fifteenMinutes: false,
+            predictionReminder: false, liveGoals: false, liveMatchEvents: false,
             dailyCheck: true, updatedAt: 12345,
         });
     });

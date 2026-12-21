@@ -43,7 +43,9 @@ export const rankLeaderboard = (value: Record<string, Partial<PredictionLeaderbo
             points: Number(entry?.points) || 0,
             exact: Number(entry?.exact) || 0,
             outcome: Number(entry?.outcome) || 0,
-            played: Number(entry?.played) || 0
+            played: Number(entry?.played) || 0,
+            streak: Number(entry?.streak) || 0,
+            bestStreak: Number(entry?.bestStreak) || 0
         }))
         .filter((entry) => entry.played > 0)
         .sort((left, right) => right.points - left.points
@@ -62,3 +64,51 @@ export const rankLeaderboard = (value: Record<string, Partial<PredictionLeaderbo
     });
 };
 
+
+export interface PredictionBadge {
+    id: string;
+    icon: string;
+    label: string;
+    description: string;
+}
+
+export const PREDICTION_BADGES: Array<PredictionBadge & { earned: (entry: RankedEntry) => boolean }> = [
+    { id: 'first-exact', icon: '🎯', label: 'Nokta Atışı', description: 'İlk tam skorunu bil', earned: (entry) => entry.exact >= 1 },
+    { id: 'oracle', icon: '🔮', label: 'Kahin', description: '5 tam skor bil', earned: (entry) => entry.exact >= 5 },
+    { id: 'streak-3', icon: '🔥', label: 'Seri', description: 'Üst üste 3 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 3 },
+    { id: 'streak-5', icon: '⚡', label: 'Durdurulamaz', description: 'Üst üste 5 maçın sonucunu bil', earned: (entry) => entry.bestStreak >= 5 },
+    { id: 'loyal', icon: '💛', label: 'Sadık Taraftar', description: '10 maç tahmin et', earned: (entry) => entry.played >= 10 },
+    { id: 'leader', icon: '👑', label: 'Lider', description: 'Tablonun zirvesine çık', earned: (entry) => entry.rank === 1 && entry.points > 0 }
+];
+
+/** Badges a ranked fan has earned in the selected table, in display order. */
+export const earnedBadges = (entry: RankedEntry): PredictionBadge[] => PREDICTION_BADGES
+    .filter((badge) => badge.earned(entry))
+    .map(({ id, icon, label, description }) => ({ id, icon, label, description }));
+
+const ISTANBUL_TIME_ZONE = 'Europe/Istanbul';
+
+/** Month key ("2026-12") in Istanbul time, matching the backend's monthly table. */
+export const getMonthKey = (timestamp: number): string => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: ISTANBUL_TIME_ZONE, year: 'numeric', month: '2-digit' })
+        .formatToParts(new Date(timestamp));
+    const year = parts.find((part) => part.type === 'year')?.value ?? '1970';
+    const month = parts.find((part) => part.type === 'month')?.value ?? '01';
+    return `${year}-${month}`;
+};
+
+/** The current and previous month keys, newest first. */
+export const getRecentMonthKeys = (now: number = Date.now()): string[] => {
+    const current = getMonthKey(now);
+    const [year, month] = current.split('-').map(Number);
+    const previousYear = month === 1 ? year - 1 : year;
+    const previousMonth = month === 1 ? 12 : month - 1;
+    return [current, `${previousYear}-${String(previousMonth).padStart(2, '0')}`];
+};
+
+const MONTH_NAMES = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+export const formatMonthKey = (key: string): string => {
+    const month = Number(key.split('-')[1]);
+    return MONTH_NAMES[month - 1] ?? key;
+};
