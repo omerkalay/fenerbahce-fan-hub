@@ -1,6 +1,6 @@
 {
     "name": "functions",
-    "version": "2.30.0",
+    "version": "2.30.1",
     "license": "UNLICENSED",
     "description": "Cloud Functions for Fenerbahçe Fan Hub",
     "scripts": {

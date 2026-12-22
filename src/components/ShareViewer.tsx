@@ -33,6 +33,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     const [counts, setCounts] = useState<Partial<Record<ShareReaction, number>>>({});
     const [ownReaction, setOwnReaction] = useState<ShareReaction | null>(null);
     const [busy, setBusy] = useState(false);
+    const [confirmingRemove, setConfirmingRemove] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const index = Math.max(0, items.findIndex((item) => item.id === activeId));
@@ -47,6 +48,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     useEffect(() => {
         setCounts({});
         setError(null);
+        setConfirmingRemove(false);
         return onValue(ref(database, `shares/reactions/${activeId}/counts`), (snapshot) => {
             setCounts((snapshot.val() as Partial<Record<ShareReaction, number>> | null) || {});
         }, () => setCounts({}));
@@ -145,12 +147,6 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                                 {isAdmin && ` · ${formatShareTimeLeft(item.expiresAt, now)}`}
                             </small>
                         </span>
-                        {isAdmin && (
-                            <button type="button" className="share-viewer-remove" onClick={() => void handleRemove()} disabled={busy}>
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                Kaldır
-                            </button>
-                        )}
                         <button ref={closeRef} type="button" className="share-viewer-close" onClick={onClose} aria-label="Paylaşımı kapat">
                             <X className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -196,6 +192,24 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                             </a>
                         )}
                     </div>
+                    {isAdmin && (
+                        <div className="share-viewer-admin">
+                            {confirmingRemove ? (
+                                <>
+                                    <span role="alert">Paylaşım silinsin mi?</span>
+                                    <button type="button" onClick={() => setConfirmingRemove(false)} disabled={busy}>Vazgeç</button>
+                                    <button type="button" className="is-danger" onClick={() => void handleRemove()} disabled={busy}>
+                                        {busy ? 'Siliniyor...' : 'Evet, sil'}
+                                    </button>
+                                </>
+                            ) : (
+                                <button type="button" onClick={() => setConfirmingRemove(true)}>
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                    Paylaşımı kaldır
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </ModalViewport>
