@@ -13,19 +13,22 @@
       const key = 'fenerbahce-fan-hub.theme.v1';
       const allowedThemes = new Set(['classic', 'white-kit']);
       let theme = 'classic';
+      let plain = false;
 
       try {
         const savedTheme = window.localStorage.getItem(key);
         const whiteKitEnabled = window.localStorage.getItem('fenerbahce-fan-hub.white-kit-enabled.v1') === 'on';
         if (whiteKitEnabled && allowedThemes.has(savedTheme)) theme = savedTheme;
+        plain = window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1') === 'plain';
       } catch {
         // Storage can be unavailable in private or restricted browser contexts.
       }
 
       document.documentElement.dataset.theme = theme;
+      if (plain) document.documentElement.dataset.backdrop = 'plain';
       document.documentElement.style.colorScheme = theme === 'white-kit' ? 'light' : 'dark';
       document.querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'white-kit' ? '#F5F0E1' : '#01051b');
+        ?.setAttribute('content', theme === 'white-kit' ? '#F5F0E1' : plain ? '#040919' : '#01051b');
     })();
   </script>
   <meta name="mobile-web-app-capable" content="yes">
@@ -35,8 +38,8 @@
   <title>Fenerbahçe Fan Hub</title>
   
 
-  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-CHidq7xo.js"></script>
-  <link rel="stylesheet" crossorigin href="/fenerbahce-fan-hub/assets/index-8GinK98E.css">
+  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-DnZOO5PA.js"></script>
+  <link rel="stylesheet" crossorigin href="/fenerbahce-fan-hub/assets/index-1iOQySrU.css">
 <link rel="manifest" href="/fenerbahce-fan-hub/manifest.webmanifest"></head>
 
 <body>
