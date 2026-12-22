@@ -280,6 +280,13 @@ export const updateAdminDataSource = (resource: DataSourceResource, mode: DataSo
     })
 );
 
+export const updateAdminAppearance = (whiteKitEnabled: boolean) => (
+    adminRequest<{ success: true; whiteKitEnabled: boolean }>('appearance', {
+        method: 'PUT',
+        body: JSON.stringify({ whiteKitEnabled })
+    })
+);
+
 export const refreshAdminDataCache = (
     resource: DataSourceResource | 'all',
     seasonStartYear: number

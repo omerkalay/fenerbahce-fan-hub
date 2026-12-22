@@ -858,6 +858,17 @@ const handleDataSourcePut = async (req, res, claims, database = db) => {
     });
 };
 
+// Lives under cache/ because every visitor reads it; missing means off.
+const handleAppearancePut = async (req, res, claims, database = db) => {
+    if (!hasOnlyKeys(req.body, new Set(['whiteKitEnabled'])) || typeof req.body.whiteKitEnabled !== 'boolean') {
+        return res.status(400).json({ error: 'Invalid appearance request' });
+    }
+    const { whiteKitEnabled } = req.body;
+    await database.ref('cache/appearance/whiteKitEnabled').set(whiteKitEnabled);
+    await writeAudit(claims.uid, 'appearance.updated', { whiteKitEnabled }, database);
+    return res.json({ success: true, whiteKitEnabled });
+};
+
 const handleDataRefresh = async (req, res, claims, database = db, refreshSnapshots = refreshDataSnapshots) => {
     const request = normalizeDataRefreshRequest(req.body);
     if (!request) return res.status(400).json({ error: 'Invalid data refresh request' });
@@ -1439,6 +1450,9 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
         if (resource === 'settings' && segments.length === 1 && req.method === 'PUT') return handleSettings(req, res, claims, database);
         if (resource === 'data-source' && segments.length === 1 && req.method === 'PUT') {
             return handleDataSourcePut(req, res, claims, database);
+        }
+        if (resource === 'appearance' && segments.length === 1 && req.method === 'PUT') {
+            return handleAppearancePut(req, res, claims, database);
         }
         if (resource === 'data-refresh' && segments.length === 1 && req.method === 'POST') {
             return handleDataRefresh(req, res, claims, database, refreshSnapshots);

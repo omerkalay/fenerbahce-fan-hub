@@ -10,6 +10,7 @@ const mockCloseDraft = vi.fn();
 const mockSignInWithGoogle = vi.fn();
 let mockUser: User | null = null;
 let mockTheme: 'classic' | 'white-kit' = 'classic';
+let mockWhiteKitEnabled = true;
 
 vi.mock('../contexts/authContextDef', () => ({
   useAuth: () => ({
@@ -22,6 +23,7 @@ vi.mock('../contexts/themeContextDef', () => ({
   useTheme: () => ({
     theme: mockTheme,
     setTheme: mockSetTheme,
+    whiteKitEnabled: mockWhiteKitEnabled,
   }),
 }));
 
@@ -67,12 +69,15 @@ vi.mock('./GoogleSignInModal', () => {
 });
 
 import NotificationSettings from './NotificationSettings';
+import { BACKDROP_STORAGE_KEY } from '../theme/backdrop';
 
 describe('NotificationSettings general settings flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUser = null;
     mockTheme = 'classic';
+    mockWhiteKitEnabled = true;
+    window.localStorage.clear();
   });
 
   it('lets a signed-out user open settings and choose the white-kit theme', () => {
@@ -98,6 +103,20 @@ describe('NotificationSettings general settings flow', () => {
     })).toBeDefined();
     expect(screen.queryByText('Bildirimler')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Giriş yap ve ayarla' })).toBeNull();
+  });
+
+  it('hides the theme choice while the white kit is switched off, keeping the backdrop choice', () => {
+    mockWhiteKitEnabled = false;
+    render(<NotificationSettings />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+
+    expect(screen.queryByRole('radiogroup', { name: 'Tasarım teması' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Hareketli' }).getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Düz renk' }));
+    expect(screen.getByRole('radio', { name: 'Düz renk' }).getAttribute('aria-checked')).toBe('true');
+    expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBe('plain');
   });
 
   it('asks for sign-in only when a signed-out user opens notifications', () => {

@@ -18,6 +18,7 @@ import {
     saveAdminPlayerStatusDraft,
     saveAdminLineupDraft,
     updateAdminSettings,
+    updateAdminAppearance,
     updateAdminDataSource,
     refreshAdminDataCache,
     type AdminHealthAlerts,
@@ -29,6 +30,7 @@ import {
 import { fetchPlayerStatus, fetchSquad } from '../services/api';
 import type { AdminLineupSettings, DataSourceMode, DataSourceResource, FormationDraft, MatchData, Player, PublishedMatchLineups } from '../types';
 import { ADMIN_STATUS_PREVIEW_MODE } from '../utils/adminStatusPreview';
+import { useTheme } from '../contexts/themeContextDef';
 import SeasonSelector from './SeasonSelector';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { normalizePublishedLineups } from '../utils/lineupData';
@@ -76,6 +78,7 @@ const findLineupPreview = (detail: AdminLineupDetail | null): PublishedMatchLine
 
 const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
     const [tab, setTab] = useState<AdminTab>(() => ADMIN_STATUS_PREVIEW_MODE ? 'player-status' : 'overview');
+    const { whiteKitEnabled } = useTheme();
     const [overview, setOverview] = useState<AdminOverview | null>(null);
     const [selectedMatchId, setSelectedMatchId] = useState<string>('');
     const [lineupDetail, setLineupDetail] = useState<AdminLineupDetail | null>(null);
@@ -346,6 +349,10 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         }, `${DATA_RESOURCE_LABELS[resource]} kaynağı ${mode === 'espn' ? 'ESPN' : 'Cache'} olarak ayarlandı.`);
     };
 
+    const updateWhiteKit = (enabled: boolean) => runAction(async () => {
+        await updateAdminAppearance(enabled);
+    }, enabled ? 'Beyaz Forma teması açıldı.' : 'Beyaz Forma teması kapatıldı.');
+
     const refreshDataCache = async (resource: DataSourceResource | 'all') => {
         await runAction(async () => {
             await refreshAdminDataCache(resource, dataSeasonStartYear);
@@ -525,6 +532,18 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                                 <HealthCard title="İlk 11 otomasyonu" data={overview?.health.lineupAutomation} />
                                 <SofascoreCard data={overview?.health.sofascore} />
                             </div>
+                            <section className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                                <div>
+                                    <p className="text-sm font-black text-white">Görünüm</p>
+                                    <p className="mt-1 text-[11px] text-slate-400">Kapalıyken seçenek ayarlarda görünmez, herkes koyu temayı kullanır.</p>
+                                </div>
+                                <SettingToggle
+                                    label="Beyaz Forma teması"
+                                    checked={whiteKitEnabled}
+                                    disabled={busy}
+                                    onChange={(checked) => void updateWhiteKit(checked)}
+                                />
+                            </section>
                             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>

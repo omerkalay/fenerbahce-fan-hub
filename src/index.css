@@ -1645,15 +1645,87 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
     background: rgba(5, 14, 60, 0.8);
 }
 
-/* The moving-backdrop switch, alongside the theme choices in Ayarlar. */
-.settings-motion-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+/* The backdrop choice in Ayarlar. */
+.settings-backdrop-row {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.theme-options + .settings-backdrop-row {
     margin-top: 1rem;
     padding-top: 1rem;
     border-top: 1px solid var(--app-border);
+}
+
+.backdrop-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.backdrop-option {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.45rem 0.45rem 0.6rem;
+    color: var(--app-text-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid var(--app-border);
+    border-radius: var(--control-radius);
+    background: var(--app-wash);
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.backdrop-option.is-selected {
+    color: var(--app-text);
+    border-color: var(--app-accent);
+    background: var(--app-wash-strong);
+    box-shadow: inset 0 0 0 1px var(--app-accent);
+}
+
+.backdrop-option:focus-visible {
+    outline: 3px solid var(--app-accent);
+    outline-offset: 3px;
+}
+
+.backdrop-swatch {
+    display: block;
+    height: 3.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background: #01051b url('./assets/classic-backdrop.png') center / cover;
+}
+
+.backdrop-swatch-motion {
+    display: grid;
+    place-items: center;
+}
+
+.backdrop-swatch-motion::after {
+    content: '';
+    border: solid transparent;
+    border-width: 0.4rem 0 0.4rem 0.65rem;
+    border-left-color: #fff;
+}
+
+.backdrop-swatch-plain {
+    background: #070d24;
+}
+
+/* ── Plain backdrop: one flat colour, nothing drawn on it ───────────────── */
+
+html[data-theme='classic'][data-backdrop='plain']:not([data-match-skin='ucl-night']) {
+    --app-bg: #070d24;
+}
+
+html[data-theme='classic'][data-backdrop='plain'] .app-ambient {
+    display: none;
+}
+
+/* Champions League nights keep their blue, without the gradients. */
+html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin='ucl-night'] {
+    background-image: none;
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
