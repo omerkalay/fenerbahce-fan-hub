@@ -144,6 +144,9 @@ describe('FormationBuilder touch editing', () => {
         });
         playerStatuses = [status(2, 'injured'), status(3, 'suspended'), status(4, 'card-risk')];
         render(<FormationBuilder />);
+        await waitFor(() => expect(fetchSquadMock).toHaveBeenCalledOnce());
+        expect(screen.queryByRole('heading', { name: 'Oyuncular' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getAllByText('+')[0]);
         expect(await screen.findAllByRole('img', { name: 'Sakat' })).toHaveLength(1);
         expect(screen.getAllByRole('img', { name: 'Cezalı' })).toHaveLength(1);
     });

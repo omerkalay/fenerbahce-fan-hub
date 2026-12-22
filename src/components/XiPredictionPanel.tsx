@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { get, onValue, ref } from 'firebase/database';
-import { CheckCircle, ClipboardList } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { submitXiPrediction } from '../services/api';
@@ -127,22 +127,17 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
                 : entry ? (unchanged ? 'Tahmin kaydedildi' : 'Tahmini güncelle') : 'İlk 11 tahmini olarak kaydet';
 
     return (
-        <section className="glass-panel flex flex-col gap-3 rounded-xl border border-white/5 p-4" aria-label="İlk 11 tahmini">
-            <div className="flex items-start gap-3">
-                <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
-                    <ClipboardList className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-white">İlk 11 Tahmini · Fenerbahçe - {opponent}</p>
-                    <p className="text-[11px] text-slate-400">{status}</p>
-                </div>
+        <section className="flex flex-col gap-3 border-t border-white/10 px-1 pt-5" aria-label="İlk 11 tahmini">
+            <div>
+                <p className="text-base font-bold text-white">İlk 11 Tahmini</p>
+                <p className="text-sm text-slate-400">Fenerbahçe - {opponent} · {status}</p>
             </div>
             {!locked && (
                 <button
                     type="button"
                     onClick={() => void handleSave()}
                     disabled={saving || (Boolean(user) && (!complete || unchanged))}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                 >
                     {user && unchanged && complete && <CheckCircle className="h-4 w-4" />}
                     {buttonLabel}
@@ -152,7 +147,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
                 <p className="text-xs text-yellow-200">Kadronda oynayamayacak oyuncu var: {missing.join(', ')}</p>
             )}
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
                 Her doğru oyuncu 1 puan · 9 ve üstü doğruya +2, 11'de 11'e +5 · Maçtan 75 dakika önce ya da ilk 11 açıklanınca kilitlenir
             </p>
         </section>

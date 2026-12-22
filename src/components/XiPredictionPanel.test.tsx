@@ -48,7 +48,7 @@ describe('XiPredictionPanel', () => {
 
         fireEvent.click(await screen.findByRole('button', { name: 'İlk 11 tahmini olarak kaydet' }));
         await waitFor(() => expect(mockSubmit).toHaveBeenCalledWith('14000001', players.map((player) => player.id), '4-2-3-1', 'token'));
-        expect(await screen.findByText('Sahadaki 11 tahmin olarak kayıtlı')).toBeInTheDocument();
+        expect(await screen.findByText(/Sahadaki 11 tahmin olarak kayıtlı/)).toBeInTheDocument();
     });
 
     it('asks for the missing players and locks 75 minutes before kickoff', async () => {
@@ -58,7 +58,7 @@ describe('XiPredictionPanel', () => {
 
         rerender(<XiPredictionPanel players={players} formation="4-2-3-1" />);
         act(() => listeners.get('cache/nextMatch')?.({ val: () => match(60 * 60_000) }));
-        expect(await screen.findByText('Tahminler kilitlendi')).toBeInTheDocument();
+        expect(await screen.findByText(/Tahminler kilitlendi/)).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
