@@ -1290,7 +1290,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-viewer-meta strong { font-size: 0.88rem; }
 .share-viewer-meta small { color: #94a3b8; font-size: 0.74rem; }
 
-.share-viewer button.share-viewer-remove,
+.share-viewer-admin button,
 .share-viewer-open {
     display: inline-flex;
     min-height: 2.75rem;
@@ -1337,6 +1337,11 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-reaction strong { font-size: 0.82rem; }
 .share-viewer button.share-reaction.is-selected { border-color: #facc15; background: rgba(250, 204, 21, 0.16); }
 .share-viewer-open { margin-left: auto; white-space: nowrap; }
+
+/* Removing sits at the very bottom, far from the close button. */
+.share-viewer-admin { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.9rem; font-size: 0.84rem; font-weight: 600; }
+.share-viewer-admin span { margin-right: 0.25rem; }
+.share-viewer-admin button.is-danger { border-color: #f87171; background: rgba(248, 113, 113, 0.2); }
 
 .share-link-card {
     display: grid;

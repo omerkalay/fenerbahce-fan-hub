@@ -7,7 +7,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const config = await import('../config.js');
-const { cleanupExpiredShares, createShare, normalizeShareRequest, removeShare } = await import('./shares.js');
+const { buildShareNotification, cleanupExpiredShares, createShare, normalizeShareRequest, removeShare } = await import('./shares.js');
 const { handleShareImage, handleShareReaction } = await import('../handlers/shares.js');
 const { handleAdminRoute } = await import('../handlers/adminRouter.js');
 
@@ -97,6 +97,7 @@ describe('createShare', () => {
         expect(message.token).toBe('tok-follows');
         expect(message.data).toMatchObject({ body: 'Hepimiz böyleyiz', type: 'share' });
         expect(message.data.url).toContain(`?paylasim=${share.id}`);
+        expect(buildShareNotification({ id: 'x', caption: '' })).toMatchObject({ title: 'Yeni paylaşım 📸', body: 'Görmek için dokun' });
     });
 
     it('keeps the share when the push fails', async () => {

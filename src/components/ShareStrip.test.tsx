@@ -65,7 +65,7 @@ describe('ShareStrip', () => {
         expect(screen.queryByText('Paylaş')).not.toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
         expect(screen.getByText('Not a')).toBeInTheDocument();
-        expect(screen.queryByText('Kaldır')).not.toBeInTheDocument();
+        expect(screen.queryByText('Paylaşımı kaldır')).not.toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('Sonraki paylaşım'));
         expect(screen.getByText('Derbi bitti')).toBeInTheDocument();
         expect(screen.getByText('Siteyi aç').closest('a')).toHaveAttribute('href', link.url);
@@ -100,13 +100,17 @@ describe('ShareStrip', () => {
         expect(submitReaction).toHaveBeenCalledWith('a', 'laugh', 'token');
     });
 
-    it('lets an admin remove a share', async () => {
+    it('asks before an admin removes a share', async () => {
         isAdmin = true;
         deleteShare.mockResolvedValue({ success: true });
         render(<ShareStrip />);
         publish([share('a')]);
         fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
-        fireEvent.click(screen.getByText('Kaldır'));
+        fireEvent.click(screen.getByText('Paylaşımı kaldır'));
+        expect(deleteShare).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Vazgeç'));
+        fireEvent.click(screen.getByText('Paylaşımı kaldır'));
+        fireEvent.click(screen.getByText('Evet, sil'));
         expect(await screen.findByText('Paylaşım kaldırıldı.')).toBeInTheDocument();
         expect(deleteShare).toHaveBeenCalledWith('a');
     });
