@@ -16,7 +16,8 @@
 
       try {
         const savedTheme = window.localStorage.getItem(key);
-        if (allowedThemes.has(savedTheme)) theme = savedTheme;
+        const whiteKitEnabled = window.localStorage.getItem('fenerbahce-fan-hub.white-kit-enabled.v1') === 'on';
+        if (whiteKitEnabled && allowedThemes.has(savedTheme)) theme = savedTheme;
       } catch {
         // Storage can be unavailable in private or restricted browser contexts.
       }
@@ -34,8 +35,8 @@
   <title>Fenerbahçe Fan Hub</title>
   
 
-  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-D0IM2A-y.js"></script>
-  <link rel="stylesheet" crossorigin href="/fenerbahce-fan-hub/assets/index-BKW9E02D.css">
+  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-CHidq7xo.js"></script>
+  <link rel="stylesheet" crossorigin href="/fenerbahce-fan-hub/assets/index-8GinK98E.css">
 <link rel="manifest" href="/fenerbahce-fan-hub/manifest.webmanifest"></head>
 
 <body>
