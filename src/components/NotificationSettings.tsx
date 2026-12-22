@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { NotificationOptions } from '../types';
 import { useAuth } from '../contexts/authContextDef';
 import { useTheme } from '../contexts/themeContextDef';
-import useMotionBackdrop from '../hooks/useMotionBackdrop';
+import useBackdrop from '../hooks/useBackdrop';
+import type { BackdropId } from '../theme/backdrop';
 import type { ThemeId } from '../theme/theme';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
@@ -17,7 +18,7 @@ interface NotificationSettingsProps {
 const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) => {
   const { user, signInWithGoogle } = useAuth();
   const { theme, setTheme, whiteKitEnabled } = useTheme();
-  const [motionBackdrop, setMotionBackdrop] = useMotionBackdrop();
+  const [backdrop, setBackdrop] = useBackdrop();
   const [showSettings, setShowSettings] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showNotificationAuth, setShowNotificationAuth] = useState(false);
@@ -156,6 +157,12 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
     },
   ];
 
+  const backdropOptions: Array<{ id: BackdropId; label: string }> = [
+    { id: 'motion', label: 'Hareketli' },
+    { id: 'still', label: 'Sabit' },
+    { id: 'plain', label: 'Düz renk' },
+  ];
+
   const matchReminderOptions: Array<{ id: keyof NotificationOptions; label: string }> = [
     { id: 'threeHours', label: 'Maçtan 3 saat önce' },
     { id: 'oneHour', label: 'Maçtan 1 saat önce' },
@@ -283,31 +290,26 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
                 </div>
               )}
 
-              <div className="settings-motion-row">
-                <div>
-                  <span className="settings-section-label">Hareketli arka plan</span>
-                  <p className="settings-description">
-                    Kapatırsan arka plan sabit kalır. Cihazında azaltılmış hareket açıksa zaten sabit gelir.
-                  </p>
+              {theme === 'classic' && (
+                <div className="settings-backdrop-row">
+                  <span className="settings-section-label" id="settings-backdrop-label">Arka plan</span>
+                  <div className="backdrop-options" role="radiogroup" aria-labelledby="settings-backdrop-label">
+                    {backdropOptions.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={backdrop === option.id}
+                        className={`backdrop-option ${backdrop === option.id ? 'is-selected' : ''}`}
+                        onClick={() => setBackdrop(option.id)}
+                      >
+                        <span className={`backdrop-swatch backdrop-swatch-${option.id}`} aria-hidden="true" />
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={motionBackdrop}
-                  aria-label="Hareketli arka plan"
-                  onClick={() => setMotionBackdrop(!motionBackdrop)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                    motionBackdrop ? 'bg-yellow-400' : 'bg-white/15'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${
-                      motionBackdrop ? 'left-6' : 'left-1'
-                    }`}
-                  />
-                </button>
-              </div>
+              )}
             </fieldset>
 
             {!themeOnly && (

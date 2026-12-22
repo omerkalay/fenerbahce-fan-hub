@@ -6,7 +6,7 @@
  * 1. A looping video, if one is present at
  *    `src/assets/ucl-backdrop.{mp4,webm}`. Muted, inline and looping, so iOS
  *    Safari will autoplay it; skipped entirely for anyone who asks for reduced
- *    motion, who gets 2 or 3 instead.
+ *    motion or picks the still backdrop in Ayarlar, who gets 2 or 3 instead.
  * 2. An artwork frame at `src/assets/ucl-backdrop.{jpg,jpeg,png,webp}`. Doubles
  *    as the video's poster when both are present.
  * 3. Otherwise the drawn frame below.
@@ -27,6 +27,7 @@
  */
 
 import { useState } from 'react';
+import useBackdrop from '../hooks/useBackdrop';
 
 const dropped = (matches: Record<string, unknown>) =>
     Object.values(matches)[0] as string | undefined;
@@ -311,8 +312,9 @@ function LightWaves({ className, idPrefix, rotation, reversed }: BundleProps) {
 }
 
 export default function UclNightBackdrop() {
+    const [backdrop] = useBackdrop();
     const [videoFailed, setVideoFailed] = useState(false);
-    if (MOTION && !videoFailed && !prefersReducedMotion()) {
+    if (MOTION && backdrop === 'motion' && !videoFailed && !prefersReducedMotion()) {
         return (
             <div className="ucl-night-backdrop" aria-hidden="true">
                 <video

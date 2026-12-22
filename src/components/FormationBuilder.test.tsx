@@ -109,7 +109,7 @@ describe('FormationBuilder touch editing', () => {
         render(<FormationBuilder />);
         await screen.findByRole('button', { name: 'Test Goalkeeper pozisyonundan çıkar' });
         expect(screen.queryByRole('button', { name: 'Departed Player pozisyonundan çıkar' })).not.toBeInTheDocument();
-        expect(JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY)!).players).toHaveLength(1);
+        await waitFor(() => expect(JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY)!).players).toHaveLength(1));
     });
 
     it('does not read or overwrite the public draft in the administrator editor', async () => {

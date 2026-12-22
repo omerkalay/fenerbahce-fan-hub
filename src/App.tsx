@@ -17,7 +17,8 @@ import { DataSourceProvider } from './contexts/DataSourceContext';
 import { useTheme } from './contexts/themeContextDef';
 import { resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
-import { applyMatchSkinToDocument } from './theme/theme';
+import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
+import useBackdrop from './hooks/useBackdrop';
 import ShareStrip from './components/ShareStrip';
 import AdminPanel from './components/AdminPanel';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
@@ -49,6 +50,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const { theme } = useTheme();
   const isWhiteKit = theme === 'white-kit';
+  const [backdrop] = useBackdrop();
+  const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
   const headerCrest = resolveTeamCrest({
     theme,
     defaultSrc: 'https://media.api-sports.io/football/teams/611.png',
@@ -84,6 +87,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const safeMode = runtimeOverrides?.safeMode === true;
   const matchSkin = resolveMatchSkin(displayMatchData, theme);
   const isUclNight = activeTab === 'dashboard' && matchSkin === 'ucl-night';
+
+  useEffect(() => {
+    applyBackdropToDocument(backdrop, document);
+  }, [backdrop]);
 
   useEffect(() => {
     applyMatchSkinToDocument(isUclNight, document);
@@ -155,8 +162,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
       className="app-shell min-h-dvh w-full pb-24 relative overflow-hidden"
       data-match-skin={isUclNight ? 'ucl-night' : undefined}
     >
-      {/* Background Effects */}
-      {isUclNight ? (
+      {/* Background Effects; the plain choice leaves only the shell's own colour */}
+      {isPlainBackdrop ? null : isUclNight ? (
         <UclNightBackdrop />
       ) : isWhiteKit ? (
         <div className="app-ambient fixed top-0 left-0 w-full h-full pointer-events-none z-0">

@@ -8,15 +8,15 @@
  * kept as a lossless still — switching between moving and still changes the
  * motion, never the image.
  *
- * There are three ways to end up on that still: the viewer turned the moving
- * backdrop off in Ayarlar, their device asks for reduced motion, or the video
+ * There are three ways to end up on that still: the viewer picked the
+ * still backdrop in Ayarlar, their device asks for reduced motion, or the video
  * would not play.
  *
  * Purely decorative, so the whole thing is hidden from assistive technology.
  */
 
 import { useEffect, useState } from 'react';
-import useMotionBackdrop from '../hooks/useMotionBackdrop';
+import useBackdrop from '../hooks/useBackdrop';
 import backdropMotion from '../assets/classic-backdrop.mp4';
 import backdropStill from '../assets/classic-backdrop.png';
 
@@ -31,7 +31,7 @@ const motionQuery = (): MediaQueryList | undefined =>
 const prefersReducedMotion = () => motionQuery()?.matches ?? false;
 
 export default function ClassicBackdrop() {
-    const [motionAllowed] = useMotionBackdrop();
+    const [backdrop] = useBackdrop();
     const [videoFailed, setVideoFailed] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
 
@@ -45,7 +45,7 @@ export default function ClassicBackdrop() {
         return () => query.removeEventListener('change', sync);
     }, []);
 
-    const still = videoFailed || reducedMotion || !motionAllowed;
+    const still = videoFailed || reducedMotion || backdrop !== 'motion';
 
     return (
         <div className="classic-backdrop" aria-hidden="true">

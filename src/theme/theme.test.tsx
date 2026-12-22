@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { useTheme } from '../contexts/themeContextDef';
 import {
+  applyBackdropToDocument,
   applyThemeToDocument,
   applyMatchSkinToDocument,
   DEFAULT_THEME,
@@ -90,6 +91,21 @@ describe('theme storage', () => {
     applyThemeToDocument('classic', document);
     applyMatchSkinToDocument(false, document);
     expect(document.documentElement.dataset.matchSkin).toBeUndefined();
+    expect(color()).toBe('#01051b');
+  });
+
+  it('matches the browser color to the plain backdrop outside match skins', () => {
+    const color = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+    applyThemeToDocument('classic', document);
+    applyBackdropToDocument('plain', document);
+    expect(color()).toBe('#040919');
+    applyMatchSkinToDocument(true, document);
+    expect(color()).toBe('#0d2280');
+    applyThemeToDocument('white-kit', document);
+    expect(color()).toBe('#F5F0E1');
+    applyThemeToDocument('classic', document);
+    applyMatchSkinToDocument(false, document);
+    applyBackdropToDocument('motion', document);
     expect(color()).toBe('#01051b');
   });
 });

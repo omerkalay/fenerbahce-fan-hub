@@ -1,3 +1,5 @@
+import type { BackdropId } from './backdrop';
+
 export type ThemeId = 'classic' | 'white-kit';
 
 export const THEME_STORAGE_KEY = 'fenerbahce-fan-hub.theme.v1';
@@ -8,6 +10,9 @@ export const THEME_META_COLORS: Record<ThemeId, string> = {
   classic: '#01051b',
   'white-kit': '#F5F0E1',
 };
+
+/** Ground of the plain backdrop; index.css and index.html carry the same value. */
+export const PLAIN_BACKDROP_COLOR = '#040919';
 
 export const isThemeId = (value: unknown): value is ThemeId =>
   value === 'classic' || value === 'white-kit';
@@ -75,8 +80,15 @@ export const applyThemeToDocument = (
 const syncBrowserColor = (targetDocument: Document): void => {
   const theme = readThemeFromDocument(targetDocument);
   const isUcl = theme === 'classic' && targetDocument.documentElement.dataset.matchSkin === 'ucl-night';
+  const isPlain = theme === 'classic' && targetDocument.documentElement.dataset.backdrop === 'plain';
+  const ground = isPlain ? PLAIN_BACKDROP_COLOR : THEME_META_COLORS[theme];
   targetDocument.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    ?.setAttribute('content', isUcl ? '#0d2280' : THEME_META_COLORS[theme]);
+    ?.setAttribute('content', isUcl ? '#0d2280' : ground);
+};
+
+export const applyBackdropToDocument = (backdrop: BackdropId, targetDocument: Document): void => {
+  targetDocument.documentElement.dataset.backdrop = backdrop;
+  syncBrowserColor(targetDocument);
 };
 
 export const applyMatchSkinToDocument = (isUcl: boolean, targetDocument: Document): void => {
