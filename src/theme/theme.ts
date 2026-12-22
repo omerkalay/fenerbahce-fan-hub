@@ -1,6 +1,7 @@
 export type ThemeId = 'classic' | 'white-kit';
 
 export const THEME_STORAGE_KEY = 'fenerbahce-fan-hub.theme.v1';
+export const WHITE_KIT_ENABLED_STORAGE_KEY = 'fenerbahce-fan-hub.white-kit-enabled.v1';
 export const DEFAULT_THEME: ThemeId = 'classic';
 
 export const THEME_META_COLORS: Record<ThemeId, string> = {
@@ -35,6 +36,29 @@ export const persistTheme = (
     return false;
   }
 };
+
+/** Off until the server has said otherwise on this device. */
+export const loadWhiteKitEnabled = (storage?: Pick<Storage, 'getItem'>): boolean => {
+  try {
+    return storage?.getItem(WHITE_KIT_ENABLED_STORAGE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+};
+
+export const persistWhiteKitEnabled = (
+  enabled: boolean,
+  storage?: Pick<Storage, 'setItem'>,
+): void => {
+  try {
+    storage?.setItem(WHITE_KIT_ENABLED_STORAGE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // Storage can be unavailable; the next visit asks the server again.
+  }
+};
+
+export const resolveTheme = (preference: ThemeId, whiteKitEnabled: boolean): ThemeId =>
+  whiteKitEnabled ? preference : DEFAULT_THEME;
 
 export const applyThemeToDocument = (
   theme: ThemeId,

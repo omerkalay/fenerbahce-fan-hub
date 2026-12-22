@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { useTheme } from '../contexts/themeContextDef';
 import {
@@ -10,7 +10,19 @@ import {
   loadTheme,
   persistTheme,
   THEME_STORAGE_KEY,
+  WHITE_KIT_ENABLED_STORAGE_KEY,
 } from './theme';
+
+const listeners = vi.hoisted(() => ({ emit: (_value: unknown) => {} }));
+
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({
+  ref: vi.fn(),
+  onValue: (_ref: unknown, onNext: (snapshot: { val: () => unknown }) => void) => {
+    listeners.emit = (value) => onNext({ val: () => value });
+    return () => undefined;
+  },
+}));
 
 const ThemeHarness = () => {
   const { theme, setTheme } = useTheme();
@@ -85,6 +97,7 @@ describe('theme storage', () => {
 describe('ThemeProvider', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.localStorage.setItem(WHITE_KIT_ENABLED_STORAGE_KEY, 'on');
     document.documentElement.dataset.theme = 'classic';
     document.head.innerHTML = '<meta name="theme-color" content="#0f172a">';
   });
@@ -123,5 +136,24 @@ describe('ThemeProvider', () => {
       expect(screen.getByRole('button', { name: 'white-kit' })).toBeDefined();
     });
     expect(document.documentElement.dataset.theme).toBe('white-kit');
+  });
+
+  it('moves white kit fans to classic while it is off and restores their choice when it returns', () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'white-kit');
+    render(
+      <ThemeProvider>
+        <ThemeHarness />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'white-kit' })).toBeDefined();
+
+    act(() => listeners.emit(null));
+    expect(screen.getByRole('button', { name: 'classic' })).toBeDefined();
+    expect(document.documentElement.dataset.theme).toBe('classic');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('white-kit');
+    expect(window.localStorage.getItem(WHITE_KIT_ENABLED_STORAGE_KEY)).toBe('off');
+
+    act(() => listeners.emit(true));
+    expect(screen.getByRole('button', { name: 'white-kit' })).toBeDefined();
   });
 });
