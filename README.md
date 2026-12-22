@@ -40,76 +40,23 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.29.0</summary>
+<summary>Previous: v2.26.0 – v2.29.0</summary>
 
-- **Plain Backdrop** - Settings now offer three backdrops for the dark theme: moving, still, or one flat night navy with no pattern or motion. The choice now covers Champions League nights too
-
-</details>
-
-<details>
-<summary>Previous: v2.28.0</summary>
-
-- **White Kit Switch** - Admins turn the `Beyaz Forma` theme on or off for everyone. It is off by default; fans who had picked it see the dark theme and get their choice back if it returns
+- **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push
+- **Theme Choices** - Three backdrops for the dark theme (moving, still or plain night navy), and an admin switch for the `Beyaz Forma` theme, off by default
+- **Admin Health and Usage** - Admins get a push when the 06:00 refresh, SofaScore or the RapidAPI quota has a problem, and a "Kullanım" tab shows accounts, opt-ins and votes
+- **Google Analytics** - One screen view per tab through Firebase Analytics, loaded lazily and off without a measurement ID
 
 </details>
 
 <details>
-<summary>Previous: v2.27.0</summary>
+<summary>Previous: v2.22.0 – v2.25.1</summary>
 
-- **24-Hour Shares** - Admins post a photo, tweet or link from the home screen. It shows as a round story above the match card, takes 😂 🔥 💛 reactions, and disappears after 24 hours or when removed. The push is optional per share, with its own "Paylaşım bildirimleri" switch
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0</summary>
-
-- **Health Alerts** - If the 06:00 refresh fails or does not run, SofaScore stops answering, or the RapidAPI quota runs low, admins get a push (and one more when it recovers). Checked hourly and right after the 06:00 run; only admin devices receive it
-- **Usage Panel** - New "Kullanım" tab in the admin panel: signed-in and active accounts, notification opt-ins per option, next-match predictions and poll votes, Tahmin Ligi players. Admin API only
-- **Google Analytics** - Visitor traffic goes to Firebase Analytics (GA4) with one screen view per tab; it loads lazily and stays off without a measurement ID
-
-</details>
-
-<details>
-<summary>Previous: v2.25.1</summary>
-
-- **Default-On Alerts** - Goal alerts and the prediction reminder are on for every fan with notifications enabled until they turn them off. A fan who turned an option off, or turned all notifications off, stays that way
-
-</details>
-
-<details>
-<summary>Previous: v2.25.0</summary>
-
-- **İlk 11 Tahmini** - Fans save the eleven on the Kadro Kur pitch as their starting XI prediction. It locks 75 minutes before kickoff or when the lineup is out, and scores 1 point per correct starter, +2 for 9 or 10 and +5 for all 11
-- **Three Tables** - Tahmin Ligi now has Genel (score points plus half the İlk 11 points), Skor and İlk 11 tables, each by season and month, with İlk 11 results in "Tahminlerim" and a home screen card
-- **Player Archive** - The 06:00 squad fetch also keeps every player in a permanent archive, so lineups of past matches still show photos of players who left, with no extra API requests
-
-</details>
-
-<details>
-<summary>Previous: v2.24.0</summary>
-
-- **Career Badges** - Tahmin Ligi adds six career medals built from every season table: Emektar, Efsane, Keskin Nişancı, Rekor Seri, Puan Avcısı and Şampiyon, beside the season badges, all drawn as gold medals instead of emoji
-
-</details>
-
-<details>
-<summary>Previous: v2.23.0</summary>
-
-- **Live Match Alerts** - Opt-in pushes for every goal with the scorer and minute, a "Gol iptal edildi" alert when VAR takes a goal back, and kickoff, half time and full time with the score
-- **Prediction Reminder** - Fans who have not predicted get one push 90 minutes before kickoff
-- **Tahmin Ligi Upgrades** - A monthly table next to the season table, result streaks, six badges, a private "Tahminlerim" history and a "Nasıl oynanır?" explainer on the page and the prediction card
-- **Prediction Split** - At kickoff the prediction card shows how fans called the match and the most picked scores
-
-</details>
-
-<details>
-<summary>Previous: v2.22.0</summary>
-
-- **Score Prediction** - A "Skor Tahmini" card under the match card takes a score with +/- counters until kickoff. After full time the same card shows the fan's points for a day: 3 for the exact score, 1 for the right result. League and UEFA matches only
-- **Tahmin Ligi** - A new navigation tab ranks the season's predictors: the top 20 plus the signed-in fan's own place
-- **Opponent Analysis** - Before a match the dashboard shows the opponent's last five results, the latest head-to-head meetings and both league positions, cached from ESPN at the 06:00 refresh. Hidden for cups or when ESPN has nothing
-- **Post-Match Ratings** - After full time the live match card lists Fenerbahçe's best SofaScore ratings with goal and assist icons, and the lineup pitch shows every rating
-- **Maçın Oyuncusu** - The vote card leaves the home screen when voting closes, 24 hours after kickoff. The winner stays on the fixture card and in the match detail
+- **Score and İlk 11 Predictions** - Fans predict the score until kickoff and the starting XI from the Kadro Kur pitch, with points after the match and the crowd's split shown at kickoff
+- **Tahmin Ligi** - Season and month tables for Genel, Skor and İlk 11, plus streaks, season badges, career medals and a private "Tahminlerim" history
+- **Live Match Alerts** - Pushes for goals, VAR cancellations, kickoff, half time and full time, and a prediction reminder 90 minutes before kickoff. Goal alerts and the reminder are on by default for fans with notifications enabled
+- **Opponent Analysis** - The opponent's last five results, recent head-to-head meetings and both league positions before a match
+- **Ratings and Player Archive** - SofaScore ratings after full time, and a permanent archive that keeps photos of players who left
 
 </details>
 
@@ -152,77 +99,13 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.9.x (v2.9.0 - v2.9.11)</summary>
+<summary>Previous: v2.3.0 – v2.9.11</summary>
 
-- **Authentication & Protected Actions** - Added Firebase/Google sign-in, auth-gated polls and notifications, profile UI, secure reminder writes, and protected admin refresh flows
-- **Notification Reliability** - Hardened FCM preference storage, token rotation, topic sync, invalid-token cleanup, general fan announcements, and one-shot Starting XI push delivery
-- **Poll & API Contracts** - Moved poll voting server-side with atomic transactions, shared sign-in prompts, configurable backend origin, baseline rate limiting, and expanded poll/reminder regression tests
-- **Matchday & Lineup Experience** - Added realtime Starting XI publishing, ESPN actual lineups for completed matches, dual-team formation views, bench/substitution timelines, and formation rendering safeguards
-- **Image & Asset Caching** - Added scheduled backend image/logo caching and cache-only public image endpoints to reduce RapidAPI traffic and noisy client retries
-- **Quality & Maintainability** - Introduced stricter release gates, Node 22 alignment, modular backend handlers, shared body scroll lock, frontend/backend hook refactors, timeout guards, and broader test coverage
-
-</details>
-
-<details>
-<summary>Previous: v2.8.x (v2.8.0 – v2.8.5)</summary>
-
-- **Statistics Tab** (v2.8.0) - New "İstatistikler" bottom nav tab with top scorers, assisters (ESPN direct, league/Europa filters, expand to 10), interactive SVG form chart with possession trend, and injury/suspension status from `admin/playerStatus`
-- **Standings Redesign** (v2.8.3) - Glassmorphic standings modal with colored league position zones (CL, EL, relegation), compact mobile layout
-- **Turkish Localization** (v2.8.3) - Centralized `localize.ts` with 30+ team name corrections and 15+ competition translations, fixed 17 strings with missing diacritics
-- **Error Boundaries** (v2.8.4) - Each tab wrapped in `ErrorBoundary` with "Tekrar Dene" recovery. Refresh rate limiting with reusable `useCooldown` hook
-- **Backend Modularization** (v2.8.5) - Split monolithic `functions/index.js` into `config.js`, `services/`, `handlers/`, `schedulers/`. Merged SW scopes for reliable iOS push notifications
-
-</details>
-
-<details>
-<summary>Previous: v2.7.0 - v2.7.1</summary>
-
-- **Side-Based Incident Layout** (v2.7.1) - Live match detail and fixture summary cards now render goals and red cards under each team logo (left/right distribution), matching broadcast-style readability
-- **Clock Alignment Fix** (v2.7.1) - Incident minute columns now use fixed-width and tabular numerals, preventing 1-digit/2-digit minute shift
-- **Live Halftime UX Update** (v2.7.1) - Red live badge remains `CANLI`; halftime appears as a separate indicator and center clock localizes to `Devre Arası`
-- **Own Goal Standardization** (v2.7.1) - `(K.K)` rendering is consistently applied across dashboard and detail surfaces
-- **Cross-Platform Substitution Icon** (v2.7.1) - Replaced unicode arrow with SVG swap icon for consistent iOS/desktop rendering
-- **Display Name Override** (v2.7.1) - `Munir Mercan` is now shown as `Levent Mercan` in match event UI
-- **Full TypeScript Migration** (v2.7.0) - Entire frontend codebase migrated from JavaScript/JSX to TypeScript/TSX with strict mode enabled. All components, hooks, services, and utilities are now fully typed with zero build errors
-- **Centralized Type System** (v2.7.0) - Created `src/types/index.ts` with comprehensive type definitions for all API responses (ESPN, SofaScore, Firebase), component props, and application state
-- **Component Refactoring** (v2.7.0) - Large monolithic components split into focused sub-components and custom hooks:
-  - `FixtureSchedule` (766 → 466 lines): Extracted `useFixtureData` hook and `MatchSummaryModal` component
-  - `Dashboard` (502 → 352 lines): Extracted `MatchCountdown`, `NextMatchesPanel`, `StandingsModal`, `LiveMatchModal`
-  - `FormationBuilder` (576 → 371 lines): Extracted `PlayerSelectionModal`, `PlayerPool`, and `formations` data module
-- **Custom Hooks** (v2.7.0) - New `src/hooks/useFixtureData.ts` encapsulates all fixture data fetching, filtering, and modal state management
-- **TypeScript Infrastructure** (v2.7.0) - Added `tsconfig.json` with strict mode, `vite-env.d.ts` with typed environment variables, and `@types/node` for Node.js type support
-
-</details>
-
-<details>
-<summary>Previous: v2.6.0 - v2.6.2</summary>
-
-- **Standings Direct from ESPN** (v2.6.2) - Standings are now fetched directly from ESPN on the client side instead of going through the backend cache, providing always up-to-date league tables without 24-hour staleness
-- **Backend Standings Removal** (v2.6.2) - Removed standings fetch from `dailyDataRefresh` and `handleRefresh` Cloud Functions, reducing scheduled function runtime and Firebase read/write costs
-- **Notification Scheduler Hardening** (v2.6.2) - Rewrote `checkMatchNotifications` to read only `cache/next3Matches` instead of the full cache tree, use `Intl.DateTimeFormat.formatToParts` for reliable Istanbul timezone calculation, widen daily check window, add `sentForMatch` type safety, and fix `Object.assign` accumulation bug for sent records
-- **Live Match Cache Read Optimization** (v2.6.2) - `updateLiveMatch` now reads only `cache/nextMatch` instead of the full cache tree
-- **Post-Match Cleanup Fix** (v2.6.2) - Fixed `postMarkedAt` logic that never triggered because it read from the freshly built live data object instead of the existing cache value
-- **Token Lifecycle Cleanup** (v2.6.2) - Both manual save and auto-sync now send the previous token to the backend for immediate deletion, preventing zombie token accumulation in the database
-- **FCM Token Auto-Sync** (v2.6.1) - The app now detects FCM token refreshes on every launch and silently re-registers the new token with the backend, preventing missed notifications caused by stale tokens
-- **Foreground Notification Handler** (v2.6.1) - Added `onMessage` handler so push notifications are displayed even when the app is actively open in the browser
-- **Wider Notification Trigger Window** (v2.6.1) - Expanded the scheduled notification check window from 2 minutes to 5 minutes to account for Cloud Scheduler timing variance
-- **Fixture Match Summary Modal (Cache-First)** (v2.6.0) - Added match statistics flow for finished fixtures with backend endpoint `GET /api/match-summary/:matchId`
-- **Persistent Post-Match Continuity** (v2.6.0) - Added `cache/lastFinishedMatch` fallback so the home card can keep final score/events after `cache/liveMatch` is cleaned
-- **Stored Match Summaries** (v2.6.0) - Added `cache/matchSummaries/{matchId}` storage and preservation across daily refresh/manual refresh
-- **Live State Reliability Upgrade** (v2.6.0) - Improved `no-match` handling to prevent incorrect pre-match rendering after kickoff; frontend now uses an explicit `checking` state
-- **Event Pipeline Normalization** (v2.6.0) - Improved ESPN event normalization/deduplication to avoid conflicting event flags and support assist extraction for goal events
-- **UI and Localization Polish** (v2.6.0) - Added `(P)` penalty marker, normalized stoppage-time clock format (`90+5'`), localized `FT` to `Mac Sonu`, and improved fixture summary header visuals
-
-</details>
-
-<details>
-<summary>Previous: v2.3.0 - v2.5.3</summary>
-
-- **Fixture Tab** (v2.5.0) - Dedicated fixture screen with ESPN integration, multi-competition coverage (Super Lig + Europa League), advanced filters, and Turkish localization
-- **Live Match System** (v2.4.0) - Auto-transition from countdown to live mode, inline score/events/stats, post-match cleanup, DB cache architecture, and daily data purge
-- **Live Event Enhancements** (v2.5.2 - v2.5.3) - Substitution events from ESPN, event deduplication, penalty labels, halftime localization, and reordered stats with card counts
-- **Formation Builder Fixes** (v2.3.0 - v2.5.1) - Web Share API, SVG pitch redesign, 4-1-2-1-2 Diamond formation, position persistence fix across formation switches, role-family remapping, and mobile scroll improvements
-- **Notification Reliability** (v2.4.2) - FCM service worker scope fix, delivery tracking, invalid token cleanup, and Istanbul timezone normalization
+- **Accounts and Protected Actions** (v2.9.x) - Firebase/Google sign-in, auth-gated polls and notifications, server-side poll voting, published Starting XI and cached images
+- **Statistics and Standings** (v2.8.x) - The "İstatistikler" tab, redesigned standings with position zones, centralized Turkish localization, error boundaries and a modular backend
+- **TypeScript Migration** (v2.7.x) - The whole frontend moved to strict TypeScript, with large components split up and goals and red cards shown under each team
+- **Leaner Data and Notifications** (v2.6.x) - Standings straight from ESPN, smaller cache reads, a hardened notification scheduler and stale token cleanup
+- **Fixtures and Live Match** (v2.3.0 – v2.5.3) - The fixture tab, live match mode with events and stats, and a redesigned formation builder
 
 </details>
 
