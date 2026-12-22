@@ -1,3 +1,4 @@
+import { ArrowLeft, Bell, ChevronRight, Palette, X } from 'lucide-react';
 import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useState } from 'react';
 import type { NotificationOptions } from '../types';
@@ -9,7 +10,10 @@ import type { ThemeId } from '../theme/theme';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import { countEnabledOptions } from '../utils/notificationHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
+
+type SettingsPage = 'home' | 'appearance' | 'notifications';
 
 interface NotificationSettingsProps {
   themeOnly?: boolean;
@@ -19,17 +23,15 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
   const { user, signInWithGoogle } = useAuth();
   const { theme, setTheme, whiteKitEnabled } = useTheme();
   const [backdrop, setBackdrop] = useBackdrop();
-  const [showSettings, setShowSettings] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [page, setPage] = useState<SettingsPage | null>(null);
   const [showNotificationAuth, setShowNotificationAuth] = useState(false);
   const [openNotificationsAfterAuth, setOpenNotificationsAfterAuth] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const settingsCloseButtonRef = useRef<HTMLButtonElement>(null);
-  const settingsDialogRef = useRef<HTMLDivElement>(null);
-  const notificationsCloseButtonRef = useRef<HTMLButtonElement>(null);
-  const notificationsDialogRef = useRef<HTMLDivElement>(null);
+  const headerButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const {
+    selectedOptions,
     currentDraftOptions,
     hasDraftChanges,
     draftMatchCount,
@@ -42,33 +44,34 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
     saveNotifications
   } = useNotificationPreferences(user, !themeOnly);
 
-  useBodyScrollLock(showSettings || (!themeOnly && (showNotifications || showNotificationAuth)));
+  useBodyScrollLock(page !== null || (!themeOnly && showNotificationAuth));
 
   const handleOpenSettings = () => {
     setAuthError(null);
-    setShowSettings(true);
+    setPage(themeOnly ? 'appearance' : 'home');
   };
 
-  const handleCloseSettings = () => {
-    setShowSettings(false);
+  const handleClose = () => {
+    closeDraft();
+    setPage(null);
+  };
+
+  const handleBack = () => {
+    closeDraft();
+    setPage('home');
   };
 
   const handleOpenNotifications = () => {
-    setShowSettings(false);
     setAuthError(null);
 
     if (!user) {
+      setPage(null);
       setShowNotificationAuth(true);
       return;
     }
 
     openDraft();
-    setShowNotifications(true);
-  };
-
-  const handleCloseNotifications = () => {
-    closeDraft();
-    setShowNotifications(false);
+    setPage('notifications');
   };
 
   const handleCloseNotificationAuth = () => {
@@ -77,10 +80,7 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
     setAuthError(null);
   };
 
-  const handleDialogKeyDown = (
-    event: React.KeyboardEvent<HTMLDivElement>,
-    dialogRef: React.RefObject<HTMLDivElement | null>,
-  ) => {
+  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab' || !dialogRef.current) return;
 
     const focusableElements = Array.from(
@@ -104,35 +104,31 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
 
   const handleSave = async () => {
     const saved = await saveNotifications();
-    if (saved) setShowNotifications(false);
+    if (saved) setPage('home');
   };
 
   useEffect(() => {
-    if (showSettings) settingsCloseButtonRef.current?.focus();
-  }, [showSettings]);
-
-  useEffect(() => {
-    if (showNotifications) notificationsCloseButtonRef.current?.focus();
-  }, [showNotifications]);
+    if (page) headerButtonRef.current?.focus();
+  }, [page]);
 
   useEffect(() => {
     if (!user || !openNotificationsAfterAuth) return;
     setShowNotificationAuth(false);
     setOpenNotificationsAfterAuth(false);
     openDraft();
-    setShowNotifications(true);
+    setPage('notifications');
   }, [openDraft, openNotificationsAfterAuth, user]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
 
-      if (showNotifications) {
-        handleCloseNotifications();
-      } else if (showNotificationAuth) {
+      if (showNotificationAuth) {
         handleCloseNotificationAuth();
-      } else if (showSettings) {
-        handleCloseSettings();
+      } else if (page === 'home' || (page && themeOnly)) {
+        handleClose();
+      } else if (page) {
+        handleBack();
       }
     };
 
@@ -177,6 +173,16 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
         draftMatchCount > 0 ? `${draftMatchCount} maç` : null
       ].filter(Boolean).join(' ve ')} bildirimi açık.`;
 
+  const activeCount = countEnabledOptions(selectedOptions);
+  const notificationStatus = !user
+    ? 'Giriş yap ve ayarla'
+    : hasActiveNotifications ? `${activeCount} bildirim açık` : 'Şu an kapalı';
+  const appearanceStatus = theme === 'classic'
+    ? `Arka plan: ${backdropOptions.find((option) => option.id === backdrop)?.label}`
+    : 'Beyaz Forma';
+  const pageTitle = page === 'notifications' ? 'Bildirimler' : page === 'appearance' ? 'Görünüm' : 'Ayarlar';
+  const canGoBack = page !== 'home' && !themeOnly;
+
   const renderNotificationOption = (
     id: keyof NotificationOptions,
     label: string,
@@ -192,15 +198,11 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
           checked={selected}
           onChange={() => toggleOption(id)}
         />
-        <span className="notify-check" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 10.5l4 4 8-8" />
-          </svg>
-        </span>
         <span className="notify-copy">
           <strong>{label}</strong>
           {description && <small>{description}</small>}
         </span>
+        <span className="notify-switch" aria-hidden="true" />
       </label>
     );
   };
@@ -220,117 +222,207 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
         </svg>
       </button>
 
-      {showSettings && (
+      {page && (
         <ModalViewport
-          className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
-          onMouseDown={handleCloseSettings}
+          className="settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center z-[100] animate-fadeIn"
+          onMouseDown={handleClose}
         >
           <div
-            ref={settingsDialogRef}
-            className="settings-dialog w-full max-w-md max-h-[88vh] overflow-y-auto animate-slideUp"
+            ref={dialogRef}
+            className="settings-screen w-full max-w-md"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-title"
-            onKeyDown={(event) => handleDialogKeyDown(event, settingsDialogRef)}
+            onKeyDown={handleDialogKeyDown}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className="settings-header">
-              <div>
-                <p className="settings-kicker">Fenerbahçe Hub</p>
-                <h2 id="settings-title">Ayarlar</h2>
-              </div>
+            <div className="settings-screen-header">
               <button
-                ref={settingsCloseButtonRef}
+                ref={headerButtonRef}
                 type="button"
-                onClick={handleCloseSettings}
-                className="settings-close"
-                aria-label="Ayarları kapat"
+                onClick={canGoBack ? handleBack : handleClose}
+                className="settings-nav"
+                aria-label={canGoBack ? 'Ayarlara dön' : 'Ayarları kapat'}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                {canGoBack
+                  ? <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  : <X className="h-5 w-5" aria-hidden="true" />}
               </button>
+              <h2 id="settings-title">{pageTitle}</h2>
             </div>
 
-            <fieldset className="settings-section">
-              <legend>Tasarım</legend>
-              <p className="settings-description">
-                Görünüm bu cihazda saklanır ve uygulamayı tekrar açtığında korunur.
-              </p>
-              {whiteKitEnabled && (
-                <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
-                  {themeOptions.map((option) => {
-                    const selected = theme === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className={`theme-option ${selected ? 'is-selected' : ''}`}
-                        onClick={() => setTheme(option.id)}
-                      >
-                        <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
-                          <span className="theme-preview-nav" />
-                          <span className="theme-preview-card">
-                            <span />
-                            <span />
-                          </span>
-                        </span>
-                        <span className="theme-option-copy">
-                          <strong>{option.label}</strong>
-                          <small>{option.description}</small>
-                        </span>
-                        <span className="theme-option-check" aria-hidden="true">
-                          {selected ? '✓' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {theme === 'classic' && (
-                <div className="settings-backdrop-row">
-                  <span className="settings-section-label" id="settings-backdrop-label">Arka plan</span>
-                  <div className="backdrop-options" role="radiogroup" aria-labelledby="settings-backdrop-label">
-                    {backdropOptions.map((option) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={backdrop === option.id}
-                        className={`backdrop-option ${backdrop === option.id ? 'is-selected' : ''}`}
-                        onClick={() => setBackdrop(option.id)}
-                      >
-                        <span className={`backdrop-swatch backdrop-swatch-${option.id}`} aria-hidden="true" />
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </fieldset>
-
-            {!themeOnly && (
-              <div className="settings-section settings-notification-section">
-                <div>
-                  <span className="settings-section-label">Bildirimler</span>
-                  <p className="settings-description">
-                    {hasActiveNotifications
-                      ? 'Bildirim tercihlerin etkin.'
-                      : 'Maç ve önemli duyuru bildirimlerini yönet.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="settings-notification-button"
-                  onClick={handleOpenNotifications}
-                >
-                  <span>{user ? 'Bildirim ayarlarını aç' : 'Giriş yap ve ayarla'}</span>
-                  <span aria-hidden="true">→</span>
+            {page === 'home' && (
+              <div className="settings-page settings-menu">
+                <button type="button" className="settings-row" onClick={handleOpenNotifications}>
+                  <Bell className="settings-row-icon" aria-hidden="true" />
+                  <span className="settings-row-copy">
+                    <strong>Bildirimler</strong>
+                    <small>{notificationStatus}</small>
+                  </span>
+                  <ChevronRight className="settings-row-arrow h-5 w-5" aria-hidden="true" />
+                </button>
+                <button type="button" className="settings-row" onClick={() => setPage('appearance')}>
+                  <Palette className="settings-row-icon" aria-hidden="true" />
+                  <span className="settings-row-copy">
+                    <strong>Görünüm</strong>
+                    <small>{appearanceStatus}</small>
+                  </span>
+                  <ChevronRight className="settings-row-arrow h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
+            )}
+
+            {page === 'appearance' && (
+              <div className="settings-page">
+                {whiteKitEnabled && (
+                  <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
+                    {themeOptions.map((option) => {
+                      const selected = theme === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`theme-option ${selected ? 'is-selected' : ''}`}
+                          onClick={() => setTheme(option.id)}
+                        >
+                          <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
+                            <span className="theme-preview-nav" />
+                            <span className="theme-preview-card">
+                              <span />
+                              <span />
+                            </span>
+                          </span>
+                          <span className="theme-option-copy">
+                            <strong>{option.label}</strong>
+                            <small>{option.description}</small>
+                          </span>
+                          <span className="theme-option-check" aria-hidden="true">
+                            {selected ? '✓' : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {theme === 'classic' && (
+                  <div className="settings-backdrop-row">
+                    <span className="settings-group-title" id="settings-backdrop-label">Arka plan</span>
+                    <div className="backdrop-options" role="radiogroup" aria-labelledby="settings-backdrop-label">
+                      {backdropOptions.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={backdrop === option.id}
+                          className={`backdrop-option ${backdrop === option.id ? 'is-selected' : ''}`}
+                          onClick={() => setBackdrop(option.id)}
+                        >
+                          <span className={`backdrop-swatch backdrop-swatch-${option.id}`} aria-hidden="true" />
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="settings-description settings-page-note">Seçimin bu cihazda saklanır.</p>
+              </div>
+            )}
+
+            {page === 'notifications' && (
+              <>
+                <div className="notify-body">
+                  <fieldset className="settings-section notify-group">
+                    <legend>Duyurular</legend>
+                    <div className="notify-list">
+                      {renderNotificationOption(
+                        'generalNotifications',
+                        'Önemli duyurular',
+                        'Kulüp haberleri ve toplu bildirimler',
+                      )}
+                      {renderNotificationOption(
+                        'shares',
+                        'Paylaşım bildirimleri',
+                        'Ana ekrana eklenen fotoğraf ve linkler',
+                      )}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="settings-section notify-group">
+                    <legend>Maç hatırlatmaları</legend>
+                    <p className="settings-description">
+                      Seçtiğin hatırlatmalar bütün maçlar için geçerli olur.
+                    </p>
+                    <div className="notify-list">
+                      {matchReminderOptions.map((option) => renderNotificationOption(option.id, option.label))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="settings-section notify-group">
+                    <legend>Canlı maç</legend>
+                    <p className="settings-description">
+                      Maç sırasında anlık bildirim gelir.
+                    </p>
+                    <div className="notify-list">
+                      {renderNotificationOption(
+                        'liveGoals',
+                        'Goller',
+                        'Her gol ve VAR ile iptal edilen goller',
+                      )}
+                      {renderNotificationOption(
+                        'liveMatchEvents',
+                        'Maç başladı, devre arası ve maç sonu',
+                        'Skorla birlikte kısa durum bildirimi',
+                      )}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="settings-section notify-group">
+                    <legend>Tahmin Ligi</legend>
+                    <div className="notify-list">
+                      {renderNotificationOption(
+                        'predictionReminder',
+                        'Tahmin hatırlatması',
+                        'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatır',
+                      )}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="settings-section notify-group">
+                    <legend>Günlük kontrol</legend>
+                    <div className="notify-list">
+                      {renderNotificationOption(
+                        'dailyCheck',
+                        'Sabah 09:00 maç kontrolü',
+                        'O gün maç varsa haber verir',
+                      )}
+                    </div>
+                  </fieldset>
+                </div>
+
+                {hasDraftChanges && <div className="notify-footer">
+                  <p className="notify-summary">{selectionSummary}</p>
+                  <div className="notify-actions">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="notify-button"
+                    >
+                      İptal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={!hasDraftChanges || isSaving}
+                      className="notify-button notify-button-primary"
+                    >
+                      {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
+                    </button>
+                  </div>
+                </div>}
+              </>
             )}
           </div>
         </ModalViewport>
@@ -365,129 +457,6 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
           }}
         />
       </GoogleSignInModal>}
-
-      {!themeOnly && showNotifications && user && (
-        <ModalViewport
-          className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
-          onMouseDown={handleCloseNotifications}
-        >
-          <div
-            ref={notificationsDialogRef}
-            className="settings-dialog notify-dialog w-full max-w-md animate-slideUp"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="notification-settings-title"
-            onKeyDown={(event) => handleDialogKeyDown(event, notificationsDialogRef)}
-            onMouseDown={(event: React.MouseEvent) => event.stopPropagation()}
-          >
-            <div className="settings-header">
-              <h2 id="notification-settings-title">Bildirim Ayarları</h2>
-              <button
-                ref={notificationsCloseButtonRef}
-                type="button"
-                onClick={handleCloseNotifications}
-                className="settings-close"
-                aria-label="Bildirim ayarlarını kapat"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="notify-body">
-              <fieldset className="settings-section notify-group notify-group-general">
-                <legend>Duyurular</legend>
-                <div className="notify-list">
-                  {renderNotificationOption(
-                    'generalNotifications',
-                    'Önemli duyurular',
-                    'Kulüp haberleri ve toplu bildirimler',
-                  )}
-                  {renderNotificationOption(
-                    'shares',
-                    'Paylaşım bildirimleri',
-                    'Ana ekrana eklenen fotoğraf ve linkler',
-                  )}
-                </div>
-              </fieldset>
-
-              <fieldset className="settings-section notify-group">
-                <legend>Maç hatırlatmaları</legend>
-                <p className="settings-description">
-                  Seçtiğin hatırlatmalar bütün maçlar için geçerli olur.
-                </p>
-                <div className="notify-list">
-                  {matchReminderOptions.map((option) => renderNotificationOption(option.id, option.label))}
-                </div>
-              </fieldset>
-
-              <fieldset className="settings-section notify-group notify-group-live">
-                <legend>Canlı maç</legend>
-                <p className="settings-description">
-                  Maç sırasında anlık bildirim gelir.
-                </p>
-                <div className="notify-list">
-                  {renderNotificationOption(
-                    'liveGoals',
-                    'Goller',
-                    'Her gol ve VAR ile iptal edilen goller',
-                  )}
-                  {renderNotificationOption(
-                    'liveMatchEvents',
-                    'Maç başladı, devre arası ve maç sonu',
-                    'Skorla birlikte kısa durum bildirimi',
-                  )}
-                </div>
-              </fieldset>
-
-              <fieldset className="settings-section notify-group notify-group-prediction">
-                <legend>Tahmin Ligi</legend>
-                <div className="notify-list">
-                  {renderNotificationOption(
-                    'predictionReminder',
-                    'Tahmin hatırlatması',
-                    'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatır',
-                  )}
-                </div>
-              </fieldset>
-
-              <fieldset className="settings-section notify-group notify-group-daily">
-                <legend>Günlük kontrol</legend>
-                <div className="notify-list">
-                  {renderNotificationOption(
-                    'dailyCheck',
-                    'Sabah 09:00 maç kontrolü',
-                    'O gün maç varsa haber verir',
-                  )}
-                </div>
-              </fieldset>
-            </div>
-
-            <div className="notify-footer">
-              <p className="notify-summary">{selectionSummary}</p>
-              <div className="notify-actions">
-                <button
-                  type="button"
-                  onClick={handleCloseNotifications}
-                  className="notify-button"
-                >
-                  İptal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={!hasDraftChanges || isSaving}
-                  className="notify-button notify-button-primary"
-                >
-                  {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalViewport>
-      )}
-
     </>
   );
 };
