@@ -1,0 +1,127 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ShareItem } from '../types';
+
+let isAdmin = false;
+let user: { uid: string; getIdToken: () => Promise<string> } | null = null;
+const signIn = vi.fn().mockResolvedValue('cancelled');
+const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
+const submitReaction = vi.fn();
+const deleteShare = vi.fn();
+const createShare = vi.fn();
+const previewLink = vi.fn();
+
+vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, signInWithGoogle: signIn }) }));
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({
+    ref: (_database: unknown, path: string) => path,
+    onValue: (path: string, callback: (snapshot: { val: () => unknown }) => void) => {
+        listeners.set(path, callback);
+        return vi.fn();
+    },
+    get: vi.fn().mockResolvedValue({ val: () => null })
+}));
+vi.mock('../services/api', () => ({
+    getShareImageUrl: (id: string) => `https://api.test/share-image/${id}`,
+    submitShareReaction: (...args: unknown[]) => submitReaction(...args)
+}));
+vi.mock('../services/admin', () => ({
+    deleteAdminShare: (...args: unknown[]) => deleteShare(...args),
+    createAdminShare: (...args: unknown[]) => createShare(...args),
+    previewAdminShareLink: (...args: unknown[]) => previewLink(...args)
+}));
+
+const { default: ShareStrip } = await import('./ShareStrip');
+
+const share = (id: string, extra: Partial<ShareItem> = {}): ShareItem => ({
+    id, kind: 'image', caption: `Not ${id}`, hasImage: true,
+    createdAt: Date.now() - 2 * 3_600_000, expiresAt: Date.now() + 22 * 3_600_000, ...extra
+});
+const link = { url: 'https://haber.example.com/a', site: 'web' as const, siteName: 'Haber', title: 'Derbi bitti', text: '', author: '', handle: '' };
+const publish = (items: ShareItem[]) => act(() => {
+    listeners.get('shares/items')?.({ val: () => Object.fromEntries(items.map((item) => [item.id, item])) });
+});
+
+describe('ShareStrip', () => {
+    beforeEach(() => {
+        isAdmin = false;
+        user = null;
+        listeners.clear();
+        localStorage.clear();
+        vi.clearAllMocks();
+        window.history.replaceState(null, '', '/');
+    });
+
+    it('takes no space for fans without a live share', () => {
+        const { container } = render(<ShareStrip />);
+        publish([share('old', { expiresAt: Date.now() - 1 })]);
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it('opens a share full screen without admin buttons', () => {
+        render(<ShareStrip />);
+        publish([share('a'), share('b', { createdAt: Date.now() - 3_600_000, kind: 'link', link })]);
+        expect(screen.queryByText('Paylaş')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        expect(screen.getByText('Not a')).toBeInTheDocument();
+        expect(screen.queryByText('Kaldır')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Sonraki paylaşım'));
+        expect(screen.getByText('Derbi bitti')).toBeInTheDocument();
+        expect(screen.getByText('Siteyi aç').closest('a')).toHaveAttribute('href', link.url);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('opens the share a notification points to', () => {
+        window.history.replaceState(null, '', '/?paylasim=b');
+        render(<ShareStrip />);
+        publish([share('a'), share('b')]);
+        expect(screen.getByText('Not b')).toBeInTheDocument();
+        expect(window.location.search).toBe('');
+    });
+
+    it('sends a reaction, and asks a signed-out fan to sign in first', async () => {
+        const { unmount } = render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        fireEvent.click(screen.getByLabelText('Güldüm'));
+        await waitFor(() => expect(signIn).toHaveBeenCalled());
+        expect(submitReaction).not.toHaveBeenCalled();
+        unmount();
+
+        user = { uid: 'fan', getIdToken: async () => 'token' };
+        submitReaction.mockResolvedValue({ reaction: 'laugh', counts: { laugh: 3 } });
+        render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        fireEvent.click(screen.getByLabelText('Güldüm'));
+        expect(await screen.findByText('3')).toBeInTheDocument();
+        expect(submitReaction).toHaveBeenCalledWith('a', 'laugh', 'token');
+    });
+
+    it('lets an admin remove a share', async () => {
+        isAdmin = true;
+        deleteShare.mockResolvedValue({ success: true });
+        render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        fireEvent.click(screen.getByText('Kaldır'));
+        expect(await screen.findByText('Paylaşım kaldırıldı.')).toBeInTheDocument();
+        expect(deleteShare).toHaveBeenCalledWith('a');
+    });
+
+    it('lets an admin share a link, with the push off by default', async () => {
+        isAdmin = true;
+        previewLink.mockResolvedValue({ link: { ...link, image: null } });
+        createShare.mockResolvedValue({ success: true, share: share('n'), notification: null });
+        render(<ShareStrip />);
+        fireEvent.click(screen.getByText('Paylaş'));
+        expect(screen.getByText('24 saatliğine paylaş')).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'Şuna bak https://haber.example.com/a' } });
+        expect(await screen.findByText('Derbi bitti', undefined, { timeout: 3000 })).toBeInTheDocument();
+        fireEvent.click(screen.getByText('24 saatliğine paylaş'));
+        expect(await screen.findByText('Paylaşıldı.')).toBeInTheDocument();
+        expect(createShare).toHaveBeenCalledWith({ kind: 'link', url: link.url, caption: '', notify: false });
+    });
+});

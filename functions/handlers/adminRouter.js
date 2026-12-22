@@ -15,6 +15,9 @@ const {
 } = require('../services/dataSnapshots');
 const { version: APP_VERSION } = require('../package.json');
 const { registerHealthAlertRecipient } = require('../services/healthAlerts');
+const { createShare, removeShare } = require('../services/shares');
+const { buildLinkPreview } = require('../services/linkPreview');
+const { toImageDataUrl } = require('../utils/shareImage');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 
@@ -730,7 +733,8 @@ const USAGE_NOTIFICATION_OPTIONS = Object.freeze([
     'dailyCheck',
     'predictionReminder',
     'liveGoals',
-    'liveMatchEvents'
+    'liveMatchEvents',
+    'shares'
 ]);
 
 const toTimestamp = (value) => {
@@ -1070,6 +1074,32 @@ const handleSettings = async (req, res, claims, database = db) => {
     await database.ref('ops/adminSettings/lineups').set({ ...settings, updatedAt: Date.now(), updatedBy: claims.uid });
     await writeAudit(claims.uid, 'lineup.settings.updated', settings, database);
     return res.json({ success: true, settings });
+};
+
+const handleSharePreview = async (req, res, previewLink) => {
+    if (!hasOnlyKeys(req.body, new Set(['url']))) return res.status(400).json({ error: 'Invalid link' });
+    const preview = await previewLink(req.body.url);
+    if (!preview) return res.status(400).json({ error: 'Invalid link', message: 'Bu link açılamadı. Adresi kontrol et.' });
+    return res.json({ link: { ...preview.link, image: preview.image ? toImageDataUrl(preview.image) : null } });
+};
+
+const handleShareCreate = async (req, res, claims, database, messaging, previewLink) => {
+    const result = await createShare({ body: req.body, database, messaging, previewLink });
+    if (result.error) {
+        return res.status(result.status).json({ error: result.error, ...(result.message ? { message: result.message } : {}) });
+    }
+    await writeAudit(claims.uid, 'share.published', {
+        shareId: result.share.id,
+        kind: result.share.kind,
+        notified: result.notification?.sent ?? null
+    }, database);
+    return res.json({ success: true, ...result });
+};
+
+const handleShareDelete = async (_req, res, claims, shareId, database) => {
+    if (!await removeShare(shareId, database)) return res.status(400).json({ error: 'Invalid share ID' });
+    await writeAudit(claims.uid, 'share.removed', { shareId }, database);
+    return res.json({ success: true });
 };
 
 const getNotificationEligibility = (user, notificationRecord) => {
@@ -1428,6 +1458,7 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
     const authService = dependencies.authService || admin.auth();
     const authenticate = dependencies.requireAdminClaims || requireAdminClaims;
     const refreshSnapshots = dependencies.refreshDataSnapshots || refreshDataSnapshots;
+    const previewLink = dependencies.previewLink || buildLinkPreview;
     const claims = await authenticate(req, res);
     if (!claims) return;
 
@@ -1445,6 +1476,18 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
         }
         if (resource === 'users' && segments.length === 1 && req.method === 'GET') {
             return handleNotificationUsersList(req, res, database, authService);
+        }
+        if (resource === 'shares') {
+            if (segments.length === 1 && req.method === 'POST') {
+                return await handleShareCreate(req, res, claims, database, messaging, previewLink);
+            }
+            if (segments.length === 2 && rawMatchId === 'preview' && req.method === 'POST') {
+                return await handleSharePreview(req, res, previewLink);
+            }
+            if (segments.length === 2 && req.method === 'DELETE') {
+                return await handleShareDelete(req, res, claims, rawMatchId, database);
+            }
+            return res.status(405).json({ error: 'Method not allowed' });
         }
         if (resource === 'notification-groups') {
             if (segments.length === 1 && req.method === 'GET') {

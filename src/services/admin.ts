@@ -8,7 +8,9 @@ import type {
     DataSourceResource,
     FormationDraft,
     MatchData,
-    PublishedMatchLineups
+    PublishedMatchLineups,
+    ShareItem,
+    ShareLink
 } from '../types';
 
 export interface AdminOverview {
@@ -60,7 +62,8 @@ export type AdminUsageNotificationOption =
     | 'dailyCheck'
     | 'predictionReminder'
     | 'liveGoals'
-    | 'liveMatchEvents';
+    | 'liveMatchEvents'
+    | 'shares';
 
 export interface AdminUsage {
     generatedAt: number;
@@ -210,7 +213,7 @@ const adminRequest = async <T>(path: string, init: RequestInit = {}): Promise<T>
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-        throw new Error(ADMIN_ERROR_MESSAGES[response.status] || 'Yönetim işlemi tamamlanamadı.');
+        throw new Error(data.message || ADMIN_ERROR_MESSAGES[response.status] || 'Yönetim işlemi tamamlanamadı.');
     }
     return data as T;
 };
@@ -338,4 +341,41 @@ export const sendAdminNotificationBroadcast = (payload: AdminNotificationPayload
         method: 'POST',
         body: JSON.stringify({ ...payload, testId })
     })
+);
+
+export interface AdminShareLinkPreview extends ShareLink {
+    /** Data URL of the preview picture, when the page has one. */
+    image: string | null;
+}
+
+export type AdminSharePayload = {
+    caption: string;
+    notify: boolean;
+} & (
+    | { kind: 'image'; image: string; thumb: string }
+    | { kind: 'link'; url: string }
+);
+
+export interface AdminShareResult {
+    success: true;
+    share: ShareItem;
+    notification: { sent: number; failed: number } | null;
+}
+
+export const previewAdminShareLink = (url: string) => (
+    adminRequest<{ link: AdminShareLinkPreview }>('shares/preview', {
+        method: 'POST',
+        body: JSON.stringify({ url })
+    })
+);
+
+export const createAdminShare = (payload: AdminSharePayload) => (
+    adminRequest<AdminShareResult>('shares', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+    })
+);
+
+export const deleteAdminShare = (shareId: string) => (
+    adminRequest<{ success: true }>(`shares/${shareId}`, { method: 'DELETE' })
 );

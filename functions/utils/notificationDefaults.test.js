@@ -25,6 +25,13 @@ describe('notification defaults', () => {
         expect(isNotificationOptionOn(null, 'liveGoals')).toBe(false);
     });
 
+    it('lets shares follow the general notifications until the fan chooses', () => {
+        expect(isNotificationOptionOn(activeFan, 'shares')).toBe(true);
+        expect(isNotificationOptionOn({ ...activeFan, generalNotifications: false }, 'shares')).toBe(false);
+        expect(isNotificationOptionOn({ ...activeFan, defaultOptions: { shares: false } }, 'shares')).toBe(false);
+        expect(isNotificationOptionOn({ generalNotifications: false, defaultOptions: { shares: true } }, 'shares')).toBe(true);
+    });
+
     it('shows the effective value in the settings response', () => {
         expect(buildNotificationOptions(activeFan)).toMatchObject({ liveGoals: true, predictionReminder: true, liveMatchEvents: false });
         expect(buildNotificationOptions({ ...activeFan, defaultOptions: { liveGoals: false } }).liveGoals).toBe(false);

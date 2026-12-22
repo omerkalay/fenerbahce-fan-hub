@@ -110,6 +110,7 @@ describe('normalizeOptions — edge cases', () => {
             predictionReminder: true,
             liveGoals: true,
             liveMatchEvents: true,
+            shares: true,
             dailyCheck: true,
         };
         expect(normalizeOptions(all)).toEqual(all);

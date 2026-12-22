@@ -400,6 +400,11 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
                     'Önemli duyurular',
                     'Kulüp haberleri ve toplu bildirimler',
                   )}
+                  {renderNotificationOption(
+                    'shares',
+                    'Paylaşım bildirimleri',
+                    'Ana ekrana eklenen fotoğraf ve linkler',
+                  )}
                 </div>
               </fieldset>
 

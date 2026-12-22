@@ -1274,6 +1274,239 @@ html[data-theme='white-kit'] .notify-button-primary {
     text-transform: uppercase;
 }
 
+/* 24-hour home screen shares */
+.share-strip { margin-bottom: 1rem; }
+html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
+
+.share-strip-row {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.15rem 0.15rem 0.25rem;
+    overflow-x: auto;
+}
+
+.share-bubble {
+    display: grid;
+    flex: 0 0 auto;
+    justify-items: center;
+    gap: 0.35rem;
+    min-width: 4rem;
+}
+
+.share-ring {
+    position: relative;
+    display: grid;
+    width: 4rem;
+    height: 4rem;
+    grid-template: 100% / 100%;
+    place-items: center;
+    padding: 3px;
+    border: 2.5px solid var(--app-accent);
+    border-radius: 999px;
+}
+
+.share-ring.is-seen { border-color: var(--app-border); }
+
+.share-ring.is-add {
+    color: var(--app-accent-ink);
+    border: 2px dashed var(--app-border-strong);
+    background: var(--app-wash);
+}
+
+.share-ring > img,
+.share-ring-site {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    object-fit: cover;
+    border-radius: 999px;
+}
+
+.share-ring-site { color: #fff; background: #000; }
+
+.share-ring-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    place-items: center;
+    color: #fff;
+    border: 2px solid var(--app-bg);
+    border-radius: 999px;
+    background: #000;
+}
+
+.share-bubble-label { color: var(--app-text-soft); font-size: 0.7rem; font-weight: 600; }
+
+.share-bubble:focus-visible { outline: none; }
+.share-bubble:focus-visible .share-ring { outline: 3px solid var(--app-accent); outline-offset: 3px; }
+
+.share-strip-notice { margin-top: 0.5rem; color: var(--app-text-soft); font-size: 0.78rem; }
+
+/* The viewer stays dark in both themes, so photos look the same everywhere. */
+.modal-backdrop.share-viewer-backdrop { background: #04081c; }
+
+.share-viewer {
+    display: flex;
+    width: 100%;
+    max-width: 30rem;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.75rem;
+    color: #fff;
+}
+
+.share-viewer-steps { display: flex; gap: 0.3rem; margin-bottom: 0.75rem; }
+.share-viewer-steps span { height: 3px; flex: 1; border-radius: 3px; background: rgba(255, 255, 255, 0.25); }
+.share-viewer-steps span.is-done { background: #facc15; }
+
+.share-viewer-bar { display: flex; align-items: center; gap: 0.6rem; }
+/* The app icon has a soft glow around its yellow ring; crop to the ring. */
+.share-viewer-logo { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; overflow: hidden; border-radius: 999px; }
+.share-viewer-logo img { width: 100%; height: 100%; transform: scale(1.24); }
+.share-viewer-meta { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
+.share-viewer-meta strong { font-size: 0.88rem; }
+.share-viewer-meta small { color: #94a3b8; font-size: 0.74rem; }
+
+.share-viewer button.share-viewer-remove,
+.share-viewer-open {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.9rem;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.share-viewer button.share-viewer-close { color: #fff; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+
+.share-viewer-stage { position: relative; display: grid; min-height: 0; flex: 1; place-items: center; overflow-y: auto; }
+.share-viewer-image { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 1rem; }
+
+/* Tapping the edges moves between shares, the middle stays free for the content. */
+.share-viewer button.share-viewer-side { position: absolute; top: 0; bottom: 0; width: 22%; background: transparent; }
+.share-viewer-side.is-left { left: 0; }
+.share-viewer-side.is-right { right: 0; }
+
+.share-viewer-caption { margin-bottom: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.share-viewer-error { margin-bottom: 0.6rem; color: #fca5a5; font-size: 0.8rem; text-align: center; }
+.share-viewer-actions { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+
+.share-viewer button.share-reaction {
+    display: inline-flex;
+    min-width: 3.1rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0 0.75rem;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 1.15rem;
+}
+
+.share-reaction strong { font-size: 0.82rem; }
+.share-viewer button.share-reaction.is-selected { border-color: #facc15; background: rgba(250, 204, 21, 0.16); }
+.share-viewer-open { margin-left: auto; white-space: nowrap; }
+
+.share-link-card {
+    display: grid;
+    width: 100%;
+    gap: 0.7rem;
+    padding: 1rem;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1rem;
+    background: #0c1430;
+    text-align: left;
+}
+
+.share-link-head { display: flex; align-items: center; gap: 0.6rem; }
+.share-link-badge { display: grid; width: 2.1rem; height: 2.1rem; flex: 0 0 auto; place-items: center; border-radius: 999px; background: #000; }
+.share-link-source { display: grid; min-width: 0; line-height: 1.25; }
+.share-link-source strong { overflow: hidden; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
+.share-link-source small { color: #94a3b8; font-size: 0.76rem; }
+.share-link-title { font-weight: 700; overflow-wrap: anywhere; }
+.share-link-text { color: #e2e8f0; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.share-link-image { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 0.75rem; }
+
+/* The host keeps its width while hidden, so X can measure it. */
+.share-tweet { width: 100%; min-width: 0; }
+.share-tweet-embed:not(.is-ready) { height: 0; overflow: hidden; visibility: hidden; }
+
+.share-composer { --notify-accent: var(--app-accent); display: flex; flex-direction: column; gap: 0.9rem; }
+.share-composer .settings-header { margin-bottom: 0; padding-bottom: 0; }
+.share-composer-body { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 0.9rem; padding: 3px; margin: -3px; overflow-y: auto; }
+.share-composer > .notify-option,
+.share-composer > .notify-button { flex: 0 0 auto; }
+.share-composer .share-link-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.share-composer .share-link-image { max-height: 6.5rem; }
+
+.share-composer-pick {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 1.6rem 1rem;
+    color: var(--app-text);
+    border: 2px dashed var(--app-border-strong);
+    border-radius: var(--panel-radius);
+    background: var(--app-wash);
+}
+
+.share-composer-pick svg { color: var(--app-accent-ink); }
+.share-composer-pick small,
+.share-composer-hint,
+.share-composer-caption small { color: var(--app-muted); font-size: 0.76rem; font-weight: 400; }
+
+.share-composer-link {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.85rem;
+    color: var(--app-muted);
+    border: 1px solid var(--app-border);
+    border-radius: var(--control-radius);
+    background: var(--app-wash);
+}
+
+.share-composer-link svg { flex: 0 0 auto; }
+.share-composer-link button { display: grid; width: 2.75rem; height: 2.75rem; margin-right: -0.7rem; place-items: center; }
+
+/* 16px keeps iOS from zooming into the field. */
+.share-composer .share-composer-link input,
+.share-composer .share-composer-caption input { min-width: 0; flex: 1; color: var(--app-text); background: transparent; border: 0; outline: none; font-size: 1rem; }
+.share-composer-link input::placeholder,
+.share-composer-caption input::placeholder { color: var(--app-muted); font-size: 0.84rem; }
+
+.share-composer-caption { display: grid; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; }
+.share-composer .share-composer-caption input {
+    min-height: 3rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--control-radius);
+    background: var(--app-wash);
+    font-weight: 400;
+}
+
+.share-composer-link:focus-within,
+.share-composer .share-composer-caption input:focus { border-color: var(--app-accent); }
+
+.share-composer-photo { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--panel-radius); background: #04081c; }
+.share-composer-photo img { max-height: 15rem; object-fit: contain; }
+.share-composer .share-composer-photo button { position: absolute; right: 0.6rem; bottom: 0.6rem; min-height: 2.5rem; padding: 0 0.9rem; color: #fff; border-radius: 999px; background: rgba(4, 8, 28, 0.82); font-size: 0.78rem; font-weight: 700; }
+.share-composer-error { color: var(--notify-live); font-size: 0.8rem; }
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
     width: 6px;
