@@ -7,12 +7,14 @@ import { submitXiPrediction } from '../services/api';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { isPredictableMatch } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
+import { getAvailability, isLeagueMatch, type AvailabilityMap } from '../utils/playerAvailability';
 import { XI_LOCK_BEFORE_KICKOFF_MS, XI_SIZE } from '../utils/xiPredictions';
 import type { MatchData, Player, XiPredictionEntry } from '../types';
 
 interface XiPredictionPanelProps {
     players: Player[];
     formation: string;
+    availability?: AvailabilityMap;
 }
 
 const FENERBAHCE_ID = 3052;
@@ -35,7 +37,7 @@ const sameLineup = (entry: XiPredictionEntry | null, players: Player[]) => {
  * Lets a fan send the eleven on the builder's pitch as their İlk 11 tahmini
  * for the next league or European match.
  */
-const XiPredictionPanel = ({ players, formation }: XiPredictionPanelProps) => {
+const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPanelProps) => {
     const { user, signInWithGoogle } = useAuth();
     const [match, setMatch] = useState<MatchData | null>(null);
     const [entry, setEntry] = useState<XiPredictionEntry | null>(null);
@@ -78,6 +80,12 @@ const XiPredictionPanel = ({ players, formation }: XiPredictionPanelProps) => {
     const opponent = localizeTeamName((fenerbahceIsHome ? match.awayTeam : match.homeTeam).name);
     const complete = players.length === XI_SIZE;
     const unchanged = sameLineup(entry, players);
+
+    const missing = players.flatMap((player) => {
+        const status = getAvailability(availability, player)?.status;
+        if (status === 'injured') return [`${player.name} sakat`];
+        return status === 'suspended' && isLeagueMatch(match) ? [`${player.name} cezalı`] : [];
+    });
 
     const handleSave = async () => {
         if (saving || locked) return;
@@ -139,6 +147,9 @@ const XiPredictionPanel = ({ players, formation }: XiPredictionPanelProps) => {
                     {user && unchanged && complete && <CheckCircle className="h-4 w-4" />}
                     {buttonLabel}
                 </button>
+            )}
+            {!locked && missing.length > 0 && (
+                <p className="text-xs text-yellow-200">Kadronda oynayamayacak oyuncu var: {missing.join(', ')}</p>
             )}
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
             <p className="text-[11px] text-slate-500">

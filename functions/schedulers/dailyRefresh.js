@@ -20,6 +20,7 @@ const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
+const { refreshCardTracking } = require('../services/cardTracking');
 const { cleanupXiPredictions } = require('../services/xiPredictions');
 
 /**
@@ -120,6 +121,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(analysis ? '✅ Opponent analysis cached' : 'ℹ️ No opponent analysis for the next match');
         } catch (error) {
             console.error(`❌ Opponent analysis refresh failed: ${error.message}`);
+        }
+        try {
+            const cards = await refreshCardTracking({ seasonStartYear: cache.season.startYear, now });
+            console.log(`🟨 Card tracking: ${cards.matchCount} league matches counted, ${cards.statusCount} players listed`);
+        } catch (error) {
+            console.error(`❌ Card tracking refresh failed: ${error.message}`);
         }
         try {
             const imageStats = await refreshCachedImagesForCache(cache);

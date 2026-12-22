@@ -1,6 +1,8 @@
 import ModalViewport from './ModalViewport';
 import { useState } from 'react';
 import PlayerImage from './PlayerImage';
+import { PlayerAvailabilityIcon, PlayerAvailabilityLabel } from './PlayerAvailabilityMark';
+import { getAvailability, type AvailabilityMap } from '../utils/playerAvailability';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
 import type { Player, PitchPlayers } from '../types';
 
@@ -8,11 +10,12 @@ interface PlayerSelectionModalProps {
     visible: boolean;
     squad: Player[];
     activePitchPlayers: PitchPlayers;
+    availability?: AvailabilityMap;
     onSelect: (player: Player) => void;
     onClose: () => void;
 }
 
-const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, onSelect, onClose }: PlayerSelectionModalProps) => {
+const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, availability, onSelect, onClose }: PlayerSelectionModalProps) => {
     const [playerSearch, setPlayerSearch] = useState<string>('');
 
     if (!visible) return null;
@@ -89,6 +92,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, onSelect, on
 
                             return filteredPlayers.map(player => {
                                 const isAlreadyOnPitch = Object.values(activePitchPlayers).some(p => p.id === player.id);
+                                const status = getAvailability(availability, player)?.status;
                                 return (
                                     <button
                                         key={player.id}
@@ -99,24 +103,29 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, onSelect, on
                                             : 'hover:bg-yellow-400/15 hover:border-yellow-400/35 cursor-pointer'
                                             }`}
                                     >
-                                        <div className="w-12 h-12 rounded-full bg-slate-800 overflow-hidden border border-white/10">
-                                            <PlayerImage
-                                                src={player.photo}
-                                                alt={player.name}
-                                                className="w-full h-full object-cover"
-                                                fallback={
-                                                <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
-                                                    {player.number}
-                                                </div>
-                                                }
-                                            />
+                                        <div className="relative">
+                                            {status && <PlayerAvailabilityIcon status={status} className="-right-1 -top-0.5" />}
+                                            <div className={`w-12 h-12 rounded-full bg-slate-800 overflow-hidden border border-white/10 ${status ? 'opacity-60' : ''}`}>
+                                                <PlayerImage
+                                                    src={player.photo}
+                                                    alt={player.name}
+                                                    className="w-full h-full object-cover"
+                                                    fallback={
+                                                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
+                                                        {player.number}
+                                                    </div>
+                                                    }
+                                                />
+                                            </div>
                                         </div>
                                         <span className="text-[9px] text-center leading-tight line-clamp-2 h-6 flex items-center">
                                             {player.name.split(' ').slice(-1)[0]}
                                         </span>
-                                        <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded">
-                                            {player.position}
-                                        </span>
+                                        {status ? <PlayerAvailabilityLabel status={status} /> : (
+                                            <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded">
+                                                {player.position}
+                                            </span>
+                                        )}
                                     </button>
                                 );
                             });

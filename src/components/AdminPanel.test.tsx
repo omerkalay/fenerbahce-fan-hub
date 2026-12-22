@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     updateAdminAppearance: vi.fn(),
     updateAdminDataSource: vi.fn(),
     refreshAdminDataCache: vi.fn(),
+    refreshAdminCards: vi.fn(),
+    adjustAdminCards: vi.fn(),
     saveAdminPlayerStatusDraft: vi.fn(),
     publishAdminPlayerStatus: vi.fn(),
     saveAdminLineupDraft: vi.fn(),
@@ -157,7 +159,7 @@ describe('AdminPanel notices', () => {
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
         expect(await screen.findByText('ESPN / Cache Kontrolü')).toBeInTheDocument();
-        expect(screen.getByText('2.30.1')).toBeInTheDocument();
+        expect(screen.getByText('2.31.0')).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole('button', { name: 'Cache’i şimdi yenile' })[0]);
 
         await waitFor(() => expect(mocks.refreshAdminDataCache).toHaveBeenCalledWith('fixtures', 2026));

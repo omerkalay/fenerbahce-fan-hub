@@ -182,6 +182,7 @@ const refreshOpponentAnalysis = async ({ nextMatch, database = db, fetchImpl, no
 
 module.exports = {
     OPPONENT_ANALYSIS_PATH,
+    fetchEspnJson,
     buildOpponentAnalysis,
     findEspnEventForMatch,
     refreshOpponentAnalysis

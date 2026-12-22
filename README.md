@@ -6,16 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.30.1-blue)
+![Version](https://img.shields.io/badge/version-2.31.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.30.1
+## What's New in v2.31.0
+
+- **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
+- **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
+
+<details>
+<summary>Previous: v2.30.1</summary>
 
 - **Safer Share Removal** - Removing a share now asks first, and the button moved to the bottom, away from the close button
 - **Shorter Share Push** - The push shows "Yeni paylaşım 📸" with the admin's note, or "Görmek için dokun" without one
+
+</details>
 
 <details>
 <summary>Previous: v2.30.0</summary>
@@ -763,4 +771,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.30.1** | December 2026
+**v2.31.0** | December 2026

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 import type { Player } from '../types';
+import { buildAvailabilityMap } from '../utils/playerAvailability';
 
 let mockUser: User | null = null;
 const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
@@ -59,5 +60,18 @@ describe('XiPredictionPanel', () => {
         act(() => listeners.get('cache/nextMatch')?.({ val: () => match(60 * 60_000) }));
         expect(await screen.findByText('Tahminler kilitlendi')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('warns about a league ban for a league match only', async () => {
+        const availability = buildAvailabilityMap([
+            { playerId: '1', source: 'squad', name: 'Player 1', status: 'suspended', detail: '', returnDate: '', updatedAt: 1 }
+        ]);
+        render(<XiPredictionPanel players={players} formation="4-2-3-1" availability={availability} />);
+        act(() => listeners.get('cache/nextMatch')?.({ val: () => match(5 * 3_600_000) }));
+        expect(await screen.findByText(/Player 1 cezalı/)).toBeInTheDocument();
+        act(() => listeners.get('cache/nextMatch')?.({
+            val: () => ({ ...match(5 * 3_600_000), tournament: { name: 'UEFA Europa League' } })
+        }));
+        expect(screen.queryByText(/Player 1 cezalı/)).not.toBeInTheDocument();
     });
 });

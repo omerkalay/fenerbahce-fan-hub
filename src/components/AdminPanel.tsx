@@ -10,6 +10,8 @@ import {
     fetchAdminLineup,
     fetchAdminOverview,
     fetchAdminPlayerStatus,
+    adjustAdminCards,
+    refreshAdminCards,
     fetchAdminSession,
     publishAdminPlayerStatus,
     publishAdminLineup,
@@ -404,22 +406,22 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         }, 'Yayınlanan İlk 11 kaldırıldı. ESPN otomasyonu bu maç için duraklatıldı; taslağın korundu.');
     };
 
-    const savePlayerStatuses = async (entries: AdminPlayerStatusEntry[]) => {
+    const savePlayerStatuses = async (entries: AdminPlayerStatusEntry[], hiddenAuto: string[]) => {
         await runAction(async () => {
             const revision = playerStatusState?.revision || 0;
             if (ADMIN_STATUS_PREVIEW_MODE) {
                 setPlayerStatusState((current) => current ? {
                     ...current,
-                    draft: { baseRevision: current.revision, entries, updatedAt: Date.now() }
+                    draft: { baseRevision: current.revision, entries, hiddenAuto, updatedAt: Date.now() }
                 } : current);
                 return;
             }
-            const result = await saveAdminPlayerStatusDraft(revision, entries);
+            const result = await saveAdminPlayerStatusDraft(revision, entries, hiddenAuto);
             setPlayerStatusState((current) => current ? { ...current, draft: result.draft } : current);
         }, ADMIN_STATUS_PREVIEW_MODE ? 'Yerel taslak güncellendi; Firebase’e yazılmadı.' : 'Oyuncu durumu taslağı güvenli alana kaydedildi.');
     };
 
-    const publishPlayerStatuses = async (entries: AdminPlayerStatusEntry[]) => {
+    const publishPlayerStatuses = async (entries: AdminPlayerStatusEntry[], hiddenAuto: string[]) => {
         const confirmed = window.confirm('Canlı oyuncu durumu listesini bu önizlemeyle değiştirmek istediğine emin misin? Bu işlem bildirim göndermez.');
         if (!confirmed) return;
         await runAction(async () => {
@@ -434,15 +436,28 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                 } : current);
                 return;
             }
-            await saveAdminPlayerStatusDraft(revision, entries);
+            await saveAdminPlayerStatusDraft(revision, entries, hiddenAuto);
             const result = await publishAdminPlayerStatus(revision);
-            setPlayerStatusState({
+            setPlayerStatusState((current) => ({
+                ...current,
                 published: result.published,
                 draft: null,
                 revision: result.revision,
                 lastPublishedAt: result.lastPublishedAt
-            });
+            }));
         }, ADMIN_STATUS_PREVIEW_MODE ? 'Yerel yayın önizlemesi güncellendi; Firebase’e yazılmadı.' : 'Oyuncu durumları yayınlandı. Bildirim gönderilmedi.');
+    };
+
+    const refreshCards = async () => {
+        await runAction(async () => {
+            setPlayerStatusState(await refreshAdminCards());
+        }, 'Lig kartları sayıldı, canlı liste güncellendi.');
+    };
+
+    const adjustCards = async (playerKey: string, delta: number) => {
+        await runAction(async () => {
+            setPlayerStatusState(await adjustAdminCards(playerKey, delta));
+        }, 'Kart sayısı düzeltildi, canlı liste güncellendi.');
     };
 
     if (!visible) return null;
@@ -743,6 +758,8 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                                 busy={busy}
                                 onSave={savePlayerStatuses}
                                 onPublish={publishPlayerStatuses}
+                                onRefreshCards={refreshCards}
+                                onAdjustCards={adjustCards}
                             />
                         </div>
                     )}
