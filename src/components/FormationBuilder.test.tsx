@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FormationBuilder from './FormationBuilder';
+import type { PlayerStatusEntry } from '../types';
 import { FORMATION_STORAGE_KEY } from '../utils/formationStorage';
 
 const CANONICAL_SLOTS = ['GK', 'RB', 'LB', 'CDM1', 'CB2', 'CB1', 'RAM', 'CDM2', 'ST', 'CAM', 'LAM'];
@@ -13,17 +14,26 @@ const squad = CANONICAL_SLOTS.map((slot, index) => ({
     slot
 }));
 
+let playerStatuses: PlayerStatusEntry[] = [];
+
 const { fetchSquadMock } = vi.hoisted(() => ({
     fetchSquadMock: vi.fn()
 }));
 
-vi.mock('../services/api', () => ({ fetchSquad: fetchSquadMock }));
+vi.mock('../services/api', () => ({
+    fetchSquad: fetchSquadMock,
+    subscribePlayerStatus: (onData: (entries: PlayerStatusEntry[]) => void) => {
+        onData(playerStatuses);
+        return () => undefined;
+    }
+}));
 vi.mock('./XiPredictionPanel', () => ({ default: () => null }));
 
 describe('FormationBuilder touch editing', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         localStorage.clear();
+        playerStatuses = [];
         fetchSquadMock.mockResolvedValue(squad);
         Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 1 });
     });
@@ -126,5 +136,15 @@ describe('FormationBuilder touch editing', () => {
         localStorage.setItem(FORMATION_STORAGE_KEY, '{broken');
         render(<FormationBuilder />);
         expect(screen.getByRole('combobox')).toHaveValue('4-2-3-1');
+    });
+
+    it('marks injured and suspended players but not those one card away', async () => {
+        const status = (id: number, value: PlayerStatusEntry['status']): PlayerStatusEntry => ({
+            playerId: String(id), source: 'squad', name: `Test Player ${id}`, status: value, detail: '', returnDate: '', updatedAt: 1
+        });
+        playerStatuses = [status(2, 'injured'), status(3, 'suspended'), status(4, 'card-risk')];
+        render(<FormationBuilder />);
+        expect(await screen.findAllByRole('img', { name: 'Sakat' })).toHaveLength(1);
+        expect(screen.getAllByRole('img', { name: 'Cezalı' })).toHaveLength(1);
     });
 });

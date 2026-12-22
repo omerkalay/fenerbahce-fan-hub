@@ -73,7 +73,7 @@ describe('AdminPlayerStatusManager', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Test Player durumunu taslaktan çıkar' }));
         expect(screen.getByText(/Taslakta oyuncu yok/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
-        await waitFor(() => expect(onSave).toHaveBeenCalledWith([]));
+        await waitFor(() => expect(onSave).toHaveBeenCalledWith([], []));
     });
 
     it('supports a manual player fallback without accepting an empty name', () => {
@@ -114,7 +114,7 @@ describe('AdminPlayerStatusManager', () => {
 
         await waitFor(() => expect(onSave).toHaveBeenCalledWith([
             expect.objectContaining({ status: 'injured', detail: 'Düşük kondisyon', returnDate: '2 hafta' })
-        ]));
+        ], []));
     });
 
     it('limits card-risk presets to 3, 7 and 11 yellow cards', () => {
@@ -136,5 +136,56 @@ describe('AdminPlayerStatusManager', () => {
         expect(screen.getByRole('button', { name: 'Açıklama: 11 sarı kart' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Açıklama: 15 sarı kart' })).not.toBeInTheDocument();
         expect(screen.queryByText('Hazır tahmini dönüş')).not.toBeInTheDocument();
+    });
+
+    const autoState: AdminPlayerStatusState = {
+        ...emptyState,
+        published: [{
+            playerId: '10', source: 'squad', name: 'Test Player', status: 'card-risk',
+            detail: '3 sarı kart', returnDate: '', updatedAt: Date.now(), auto: true
+        }],
+        cards: {
+            checkedAt: Date.now(), matchCount: 16, incompleteMatches: [],
+            players: [{ playerKey: '276221', name: 'Test Player', inSquad: true, yellows: 3, reds: 0, adjustment: 0 }]
+        }
+    };
+
+    const renderAuto = (state = autoState) => {
+        const props = {
+            onSave: vi.fn().mockResolvedValue(undefined),
+            onPublish: vi.fn().mockResolvedValue(undefined),
+            onRefreshCards: vi.fn().mockResolvedValue(undefined),
+            onAdjustCards: vi.fn().mockResolvedValue(undefined)
+        };
+        render(<AdminPlayerStatusManager state={state} squad={squad} busy={false} {...props} />);
+        return props;
+    };
+
+    it('turns an edited automatic entry into the admin\'s own', () => {
+        const { onPublish } = renderAuto();
+        expect(screen.getByText('Otomatik')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /^Test Player.*Kart sınırında/ }));
+        fireEvent.change(screen.getByLabelText('Durum'), { target: { value: 'suspended' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Taslağa ekle' }));
+        expect(screen.queryByText('Otomatik')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        expect(onPublish).toHaveBeenCalledWith([expect.objectContaining({ playerId: '10', status: 'suspended' })], []);
+        expect(onPublish.mock.calls[0][0][0]).not.toHaveProperty('auto');
+    });
+
+    it('reports a removed automatic entry and leaves untouched ones out of the draft', () => {
+        const { onPublish } = renderAuto();
+        fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        expect(onPublish).toHaveBeenLastCalledWith([], []);
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player durumunu taslaktan çıkar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        expect(onPublish).toHaveBeenLastCalledWith([], ['10']);
+    });
+
+    it('keeps live automatic entries next to a saved draft and corrects a count', () => {
+        const { onAdjustCards } = renderAuto({ ...autoState, draft: { baseRevision: 0, entries: [], hiddenAuto: [] } });
+        expect(screen.getByText('Otomatik')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player sarı kart artır' }));
+        expect(onAdjustCards).toHaveBeenCalledWith('276221', 1);
     });
 });

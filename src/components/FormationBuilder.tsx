@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
-import { fetchSquad } from '../services/api';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { fetchSquad, subscribePlayerStatus } from '../services/api';
 import { toPng } from 'html-to-image';
 import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerImage from './PlayerImage';
 import PlayerPool from './PlayerPool';
+import { PlayerAvailabilityIcon } from './PlayerAvailabilityMark';
 import XiPredictionPanel from './XiPredictionPanel';
-import type { Player, FormationDraft, FormationName, PitchPlayers, PositionCoord } from '../types';
+import type { Player, FormationDraft, FormationName, PitchPlayers, PlayerStatusEntry, PositionCoord } from '../types';
 import { readFormationDraft, saveFormationDraft } from '../utils/formationStorage';
+import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailability';
 
 interface FormationBuilderProps {
     adminMode?: boolean;
@@ -27,6 +29,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<boolean>(false);
     const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
+    const [playerStatuses, setPlayerStatuses] = useState<PlayerStatusEntry[]>([]);
+    const availability = useMemo(() => buildAvailabilityMap(playerStatuses), [playerStatuses]);
     const pitchRef = useRef<HTMLDivElement>(null);
     const appliedDraftRef = useRef<string>('');
 
@@ -50,6 +54,11 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         loadSquad();
         return () => { cancelled = true; };
     }, [adminMode]);
+
+    useEffect(() => subscribePlayerStatus(
+        setPlayerStatuses,
+        (error) => console.error('Player status lookup failed:', error)
+    ), []);
 
     useEffect(() => {
         if (!adminMode) saveFormationDraft(formation, pitchPlayers);
@@ -347,7 +356,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         </div>
                     </div>
                 </div>}
-                {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} />}
+                {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} availability={availability} />}
                 {adminMode && (
                     <div className="glass-panel rounded-xl p-3 border border-white/10">
                         <p className="text-sm font-semibold text-white">Manuel Fenerbahçe kadrosu</p>
@@ -369,6 +378,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 {/* Positions */}
                 {sortedPositions.map(([posKey, style]) => {
                     const player = pitchPlayers[posKey];
+                    const status = player ? getAvailability(availability, player)?.status : undefined;
                     return (
                         <div
                             key={posKey}
@@ -397,6 +407,9 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                             }
                                         />
                                     </div>
+                                    {status && !isExporting && (
+                                        <PlayerAvailabilityIcon status={status} className="left-0.5 top-0" />
+                                    )}
                                     {!isExporting && (
                                         <button
                                             type="button"
@@ -432,6 +445,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                     squad={squad}
                     loading={loading}
                     isTouchDevice={isTouchDevice}
+                    availability={availability}
                     onDragStart={handleDragStart}
                 />
             )}
@@ -441,6 +455,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 visible={showPlayerModal}
                 squad={squad}
                 activePitchPlayers={activePitchPlayers}
+                availability={availability}
                 onSelect={handlePlayerSelect}
                 onClose={() => {
                     setShowPlayerModal(false);

@@ -13,6 +13,16 @@ const {
     DEFAULT_DATA_SOURCE_MODES,
     refreshDataSnapshots
 } = require('../services/dataSnapshots');
+const {
+    acquirePlayerStatusLock,
+    releasePlayerStatusLock,
+    buildHiddenCardUpdates,
+    getCardSummary,
+    loadCardStatuses,
+    refreshCardTracking,
+    setCardAdjustment
+} = require('../services/cardTracking');
+const { mergeCardStatuses } = require('../utils/cardTracking');
 const { version: APP_VERSION } = require('../package.json');
 const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, removeShare } = require('../services/shares');
@@ -47,7 +57,6 @@ const INVALID_NOTIFICATION_TOKEN_CODES = new Set([
 const PLAYER_STATUS_VALUES = new Set(['injured', 'suspended', 'doubtful', 'card-risk']);
 const PLAYER_STATUS_SOURCES = new Set(['squad', 'manual']);
 const PLAYER_STATUS_MAX_ENTRIES = 40;
-const PLAYER_STATUS_LOCK_TTL_MS = 30 * 1000;
 const PLAYER_STATUS_ENTRY_KEYS = new Set(['playerId', 'source', 'name', 'status', 'detail', 'returnDate']);
 const DATA_SOURCE_MODES = new Set(['espn', 'cache']);
 const DATA_REFRESH_RESOURCES = new Set([...DATA_RESOURCES, 'all']);
@@ -399,15 +408,22 @@ const normalizePublishedPlayerStatuses = (value) => {
                 status,
                 detail: String(entry.detail || '').trim(),
                 returnDate: String(entry.returnDate || '').trim(),
-                updatedAt: Number.isFinite(Number(entry.updatedAt)) ? Number(entry.updatedAt) : 0
+                updatedAt: Number.isFinite(Number(entry.updatedAt)) ? Number(entry.updatedAt) : 0,
+                ...(entry.auto === true ? { auto: true } : {})
             };
         })
         .filter(Boolean);
 };
 
 const normalizePlayerStatusDraft = (body) => {
-    if (!hasOnlyKeys(body, new Set(['baseRevision', 'entries']))) return null;
+    if (!hasOnlyKeys(body, new Set(['baseRevision', 'entries', 'hiddenAuto']))) return null;
     if (!Number.isInteger(body.baseRevision) || body.baseRevision < 0) return null;
+    const hiddenAuto = body.hiddenAuto ?? [];
+    if (
+        !Array.isArray(hiddenAuto)
+        || hiddenAuto.length > PLAYER_STATUS_MAX_ENTRIES
+        || hiddenAuto.some((playerId) => typeof playerId !== 'string' || !/^\d{1,20}$/.test(playerId))
+    ) return null;
     if (!Array.isArray(body.entries) || body.entries.length > PLAYER_STATUS_MAX_ENTRIES) return null;
 
     const ids = new Set();
@@ -450,8 +466,23 @@ const normalizePlayerStatusDraft = (body) => {
         });
     }
 
-    return { baseRevision: body.baseRevision, entries };
+    return {
+        baseRevision: body.baseRevision,
+        entries,
+        ...(hiddenAuto.length > 0 ? { hiddenAuto: [...new Set(hiddenAuto)] } : {})
+    };
 };
+
+/** Firebase drops empty lists, so a stored draft can come back without them. */
+const readStoredPlayerStatusDraft = (value) => (
+    hasOnlyKeys(value, new Set(['baseRevision', 'entries', 'hiddenAuto', 'updatedAt']))
+        ? normalizePlayerStatusDraft({
+            baseRevision: value.baseRevision,
+            entries: value.entries ?? [],
+            hiddenAuto: value.hiddenAuto ?? []
+        })
+        : null
+);
 
 const canonicalizeSquadPlayerStatuses = async (draft, database = db) => {
     if (!draft.entries.some((entry) => entry.source === 'squad')) return draft;
@@ -492,29 +523,12 @@ const authorizeManualPlayerStatusIds = async (draft, newManualIndexes, uid, data
         .filter((entry) => entry.source === 'manual')
         .map((entry) => entry.playerId));
     const ownDraft = ownDraftSnapshot.val();
-    const normalizedOwnDraft = hasOnlyKeys(ownDraft, new Set(['baseRevision', 'entries', 'updatedAt']))
-        ? normalizePlayerStatusDraft({ baseRevision: ownDraft.baseRevision, entries: ownDraft.entries })
-        : null;
+    const normalizedOwnDraft = readStoredPlayerStatusDraft(ownDraft);
     for (const entry of normalizedOwnDraft?.entries || []) {
         if (entry.source === 'manual') allowedIds.add(entry.playerId);
     }
 
     return providedManualEntries.every((entry) => allowedIds.has(entry.playerId)) ? draft : null;
-};
-
-const acquirePlayerStatusLock = async (database, operationId, now = Date.now()) => {
-    const lockRef = database.ref('ops/playerStatus/writeLock');
-    const result = await lockRef.transaction((current) => {
-        if (current?.expiresAt > now) return;
-        return { operationId, acquiredAt: now, expiresAt: now + PLAYER_STATUS_LOCK_TTL_MS };
-    });
-    return result.committed;
-};
-
-const releasePlayerStatusLock = async (database, operationId) => {
-    await database.ref('ops/playerStatus/writeLock').transaction((current) => (
-        current?.operationId === operationId ? null : current
-    ));
 };
 
 const writeAudit = (uid, action, details = {}, database = db) => database.ref('ops/adminAudit').push({
@@ -537,10 +551,11 @@ const handleSession = async (_req, res, claims, database = db) => {
 };
 
 const handlePlayerStatusGet = async (_req, res, claims, database = db) => {
-    const [publishedSnapshot, draftSnapshot, stateSnapshot] = await Promise.all([
+    const [publishedSnapshot, draftSnapshot, stateSnapshot, cards] = await Promise.all([
         database.ref('admin/playerStatus').once('value'),
         database.ref(`ops/playerStatus/drafts/${claims.uid}`).once('value'),
-        database.ref('ops/playerStatus/state').once('value')
+        database.ref('ops/playerStatus/state').once('value'),
+        getCardSummary({ database })
     ]);
     const published = normalizePublishedPlayerStatuses(publishedSnapshot.val());
     const state = stateSnapshot.val() || {};
@@ -549,9 +564,12 @@ const handlePlayerStatusGet = async (_req, res, claims, database = db) => {
     const fallbackPublishedAt = published.reduce((latest, entry) => Math.max(latest, entry.updatedAt || 0), 0);
     return res.json({
         published,
-        draft: draft && draft.baseRevision === revision && Array.isArray(draft.entries) ? draft : null,
+        draft: draft && draft.baseRevision === revision
+            ? { ...draft, entries: draft.entries || [], hiddenAuto: draft.hiddenAuto || [] }
+            : null,
         revision,
-        lastPublishedAt: Number(state.lastPublishedAt || fallbackPublishedAt || 0) || null
+        lastPublishedAt: Number(state.lastPublishedAt || fallbackPublishedAt || 0) || null,
+        cards
     });
 };
 
@@ -607,14 +625,27 @@ const handlePlayerStatusPublish = async (req, res, claims, database = db) => {
         ]);
         const revision = Number.isInteger(revisionSnapshot.val()) ? revisionSnapshot.val() : 0;
         const storedDraft = draftSnapshot.val();
-        const draft = hasOnlyKeys(storedDraft, new Set(['baseRevision', 'entries', 'updatedAt']))
-            ? normalizePlayerStatusDraft({ baseRevision: storedDraft.baseRevision, entries: storedDraft.entries })
-            : null;
+        const draft = readStoredPlayerStatusDraft(storedDraft);
         if (req.body.baseRevision !== revision || draft?.baseRevision !== revision) {
             return res.status(409).json({ error: 'Player status draft is missing or stale' });
         }
 
-        const entries = draft.entries.map((entry) => ({ ...entry, updatedAt: now }));
+        const [cardStatuses, previousSnapshot] = await Promise.all([
+            loadCardStatuses({ database, now }),
+            database.ref('admin/playerStatus').once('value')
+        ]);
+        const hidden = buildHiddenCardUpdates({
+            automatic: cardStatuses.automatic,
+            hidden: cardStatuses.hidden,
+            hiddenAuto: draft.hiddenAuto
+        });
+        const entries = mergeCardStatuses({
+            manual: draft.entries.map((entry) => ({ ...entry, updatedAt: now })),
+            automatic: cardStatuses.automatic,
+            hidden,
+            previous: normalizePublishedPlayerStatuses(previousSnapshot.val()),
+            now
+        });
         const nextRevision = revision + 1;
         const auditKey = database.ref('ops/adminAudit').push().key || crypto.randomUUID();
         await database.ref().update({
@@ -626,6 +657,7 @@ const handlePlayerStatusPublish = async (req, res, claims, database = db) => {
             },
             [`ops/playerStatus/drafts/${claims.uid}`]: null,
             'ops/playerStatus/writeLock': null,
+            'ops/cardTracking/hidden': Object.keys(hidden).length > 0 ? hidden : null,
             [`ops/adminAudit/${auditKey}`]: {
                 uid: claims.uid,
                 action: 'playerStatus.published',
@@ -642,6 +674,27 @@ const handlePlayerStatusPublish = async (req, res, claims, database = db) => {
     } finally {
         await releasePlayerStatusLock(database, operationId);
     }
+};
+
+const handleCardsRefresh = async (_req, res, claims, database = db, refreshCards = refreshCardTracking) => {
+    const result = await refreshCards({ database });
+    await writeAudit(claims.uid, 'playerStatus.cards.refreshed', { matchCount: result.matchCount }, database);
+    return handlePlayerStatusGet(_req, res, claims, database);
+};
+
+const handleCardAdjustment = async (req, res, claims, database = db) => {
+    const { playerKey, delta } = req.body || {};
+    if (
+        !hasOnlyKeys(req.body, new Set(['playerKey', 'delta']))
+        || typeof playerKey !== 'string'
+        || !/^[\p{L}\p{N}-]{1,80}$/u.test(playerKey)
+        || !Number.isInteger(delta)
+        || Math.abs(delta) > 20
+    ) return res.status(400).json({ error: 'Invalid card adjustment' });
+    const saved = await setCardAdjustment({ playerKey, delta, database });
+    if (!saved) return res.status(404).json({ error: 'Player has no counted cards' });
+    await writeAudit(claims.uid, 'playerStatus.cards.adjusted', { playerKey, delta }, database);
+    return handlePlayerStatusGet(req, res, claims, database);
 };
 
 const summarizeUefaJourney = (value) => {
@@ -1526,7 +1579,13 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
                 return handlePlayerStatusDraftPut(req, res, claims, database);
             }
             if (segments.length === 2 && rawMatchId === 'publish' && req.method === 'POST') {
-                return handlePlayerStatusPublish(req, res, claims, database);
+                return await handlePlayerStatusPublish(req, res, claims, database);
+            }
+            if (segments.length === 2 && rawMatchId === 'cards' && req.method === 'PUT') {
+                return await handleCardAdjustment(req, res, claims, database);
+            }
+            if (segments.length === 2 && rawMatchId === 'cards' && req.method === 'POST') {
+                return await handleCardsRefresh(req, res, claims, database, dependencies.refreshCardTracking);
             }
             return res.status(405).json({ error: 'Method not allowed' });
         }

@@ -6,14 +6,17 @@ import type {
     AdminPlayerStatusEntry,
     AdminPlayerStatusState
 } from '../../services/admin';
+import AdminCardCounts from './AdminCardCounts';
 import PlayerStatusSection from '../statistics/PlayerStatusSection';
 
 interface AdminPlayerStatusManagerProps {
     state: AdminPlayerStatusState | null;
     squad: Player[];
     busy: boolean;
-    onSave: (entries: AdminPlayerStatusEntry[]) => Promise<void>;
-    onPublish: (entries: AdminPlayerStatusEntry[]) => Promise<void>;
+    onSave: (entries: AdminPlayerStatusEntry[], hiddenAuto: string[]) => Promise<void>;
+    onPublish: (entries: AdminPlayerStatusEntry[], hiddenAuto: string[]) => Promise<void>;
+    onRefreshCards?: () => Promise<void>;
+    onAdjustCards?: (playerKey: string, delta: number) => Promise<void>;
 }
 
 const STATUS_OPTIONS: Array<{ value: AdminPlayerStatus; label: string }> = [
@@ -79,6 +82,20 @@ const hydrateEntries = (entries: AdminPlayerStatusEntry[], squad: Player[]): Adm
     });
 };
 
+/** A draft holds only the admin's own entries, so the live automatic ones are added back. */
+const resolveEntries = (state: AdminPlayerStatusState | null): AdminPlayerStatusEntry[] => {
+    if (!state?.draft) return state?.published || [];
+    const { entries, hiddenAuto = [] } = state.draft;
+    return [
+        ...entries,
+        ...state.published.filter((entry) => (
+            entry.auto
+            && !hiddenAuto.includes(entry.playerId)
+            && !entries.some((own) => own.playerId === entry.playerId || normalizeName(own.name) === normalizeName(entry.name))
+        ))
+    ];
+};
+
 const createSquadEntry = (player: Player): AdminPlayerStatusEntry => ({
     playerId: String(player.id),
     source: 'squad',
@@ -110,10 +127,12 @@ const AdminPlayerStatusManager = ({
     squad,
     busy,
     onSave,
-    onPublish
+    onPublish,
+    onRefreshCards,
+    onAdjustCards
 }: AdminPlayerStatusManagerProps) => {
     const sourceEntries = useMemo(
-        () => hydrateEntries(state?.draft?.entries || state?.published || [], squad),
+        () => hydrateEntries(resolveEntries(state), squad),
         [squad, state]
     );
     const [entries, setEntries] = useState<AdminPlayerStatusEntry[]>(sourceEntries);
@@ -135,6 +154,10 @@ const AdminPlayerStatusManager = ({
     const serializedEntries = JSON.stringify(entries.map(({ updatedAt: _updatedAt, ...entry }) => entry));
     const serializedSource = JSON.stringify(sourceEntries.map(({ updatedAt: _updatedAt, ...entry }) => entry));
     const dirty = serializedEntries !== serializedSource;
+    const ownEntries = entries.filter((entry) => !entry.auto);
+    const hiddenAuto = (state?.published || [])
+        .filter((entry) => entry.auto && !entries.some((current) => current.playerId === entry.playerId))
+        .map((entry) => entry.playerId);
     const latestPublishedAt = state?.lastPublishedAt
         || state?.published.reduce((latest, entry) => Math.max(latest, entry.updatedAt || 0), 0)
         || 0;
@@ -148,8 +171,9 @@ const AdminPlayerStatusManager = ({
 
     const saveEditor = () => {
         if (!editor) return;
-        const normalized = {
-            ...editor,
+        const { auto: _auto, ...ownEntry } = editor;
+        const normalized: AdminPlayerStatusEntry = {
+            ...ownEntry,
             name: editor.name.trim().replace(/\s+/g, ' '),
             detail: editor.detail.trim(),
             returnDate: editor.status === 'injured' || editor.status === 'doubtful' ? editor.returnDate.trim() : ''
@@ -204,7 +228,10 @@ const AdminPlayerStatusManager = ({
                             <div key={`${entry.source}-${entry.playerId || entry.name}-${index}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
                                 <PlayerAvatar player={player} name={entry.name} />
                                 <button type="button" onClick={() => openEditor(entry, index)} className="min-w-0 flex-1 text-left">
-                                    <p className="truncate text-sm font-bold text-white">{entry.name}</p>
+                                    <p className="truncate text-sm font-bold text-white">
+                                        {entry.name}
+                                        {entry.auto && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">Otomatik</span>}
+                                    </p>
                                     <p className="mt-0.5 truncate text-xs text-slate-400">
                                         {STATUS_OPTIONS.find((option) => option.value === entry.status)?.label}{entry.detail ? ` · ${entry.detail}` : ''}
                                     </p>
@@ -225,19 +252,30 @@ const AdminPlayerStatusManager = ({
                 <button
                     type="button"
                     disabled={busy || !dirty}
-                    onClick={() => void onSave(entries)}
+                    onClick={() => void onSave(ownEntries, hiddenAuto)}
                     className="rounded-xl bg-white/10 px-3 py-3 text-xs font-bold text-white disabled:opacity-40"
                 >Taslağı kaydet</button>
                 <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void onPublish(entries)}
+                    onClick={() => void onPublish(ownEntries, hiddenAuto)}
                     className="rounded-xl bg-yellow-400 px-3 py-3 text-xs font-black text-slate-950 disabled:opacity-40"
                 >Yayınla</button>
             </div>
             <p className="text-[11px] leading-relaxed text-slate-500">
                 Silme işlemi yalnızca bu taslaktan çıkarır. “Yayınla” mevcut canlı listeyi bu önizlemeyle değiştirir ve otomatik bildirim göndermez.
+                “Otomatik” kayıtları lig maçlarından sonra kart sayımı günceller. Birini düzenlersen senin kaydın geçerli kalır, silersen kart durumu değişene kadar geri gelmez.
             </p>
+
+            {state?.cards && onRefreshCards && onAdjustCards && (
+                <AdminCardCounts
+                    cards={state.cards}
+                    busy={busy}
+                    locked={dirty}
+                    onRefresh={onRefreshCards}
+                    onAdjust={onAdjustCards}
+                />
+            )}
 
             <div className="border-t border-white/10 pt-4">
                 <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Yayın öncesi önizleme</p>

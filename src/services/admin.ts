@@ -173,11 +173,29 @@ export interface AdminPlayerStatusEntry {
     detail: string;
     returnDate: string;
     updatedAt?: number;
+    /** Written by the card count, not by the admin. */
+    auto?: boolean;
+}
+
+export interface AdminCardSummary {
+    checkedAt: number | null;
+    matchCount: number;
+    incompleteMatches: string[];
+    players: Array<{
+        playerKey: string;
+        name: string;
+        inSquad: boolean;
+        yellows: number;
+        reds: number;
+        adjustment: number;
+    }>;
 }
 
 export interface AdminPlayerStatusDraft {
     baseRevision: number;
     entries: AdminPlayerStatusEntry[];
+    /** Players whose automatic entry the admin removed. */
+    hiddenAuto?: string[];
     updatedAt?: number;
 }
 
@@ -186,6 +204,7 @@ export interface AdminPlayerStatusState {
     draft: AdminPlayerStatusDraft | null;
     revision: number;
     lastPublishedAt: number | null;
+    cards?: AdminCardSummary;
 }
 
 const ADMIN_ERROR_MESSAGES: Record<number, string> = {
@@ -224,12 +243,13 @@ export const fetchAdminUsage = () => adminRequest<AdminUsage>('usage');
 export const fetchAdminLineup = (matchId: number | string) => adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
 export const fetchAdminPlayerStatus = () => adminRequest<AdminPlayerStatusState>('player-status');
 
-export const saveAdminPlayerStatusDraft = (baseRevision: number, entries: AdminPlayerStatusEntry[]) => (
+export const saveAdminPlayerStatusDraft = (baseRevision: number, entries: AdminPlayerStatusEntry[], hiddenAuto: string[] = []) => (
     adminRequest<{ success: true; draft: AdminPlayerStatusDraft }>('player-status/draft', {
         method: 'PUT',
         body: JSON.stringify({
             baseRevision,
-            entries: entries.map(({ updatedAt: _updatedAt, ...entry }) => entry)
+            entries: entries.map(({ updatedAt: _updatedAt, auto: _auto, ...entry }) => entry),
+            hiddenAuto
         })
     })
 );
@@ -238,6 +258,17 @@ export const publishAdminPlayerStatus = (baseRevision: number) => (
     adminRequest<{ success: true; published: AdminPlayerStatusEntry[]; revision: number; lastPublishedAt: number }>('player-status/publish', {
         method: 'POST',
         body: JSON.stringify({ baseRevision })
+    })
+);
+
+export const refreshAdminCards = () => (
+    adminRequest<AdminPlayerStatusState>('player-status/cards', { method: 'POST' })
+);
+
+export const adjustAdminCards = (playerKey: string, delta: number) => (
+    adminRequest<AdminPlayerStatusState>('player-status/cards', {
+        method: 'PUT',
+        body: JSON.stringify({ playerKey, delta })
     })
 );
 

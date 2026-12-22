@@ -21,11 +21,22 @@ const { fetchFenerbahceRatings } = require('../services/sofascore');
 const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
 const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
+const { refreshCardTracking } = require('../services/cardTracking');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
 
 /** Prefers the SofaScore team name (Turkish spelling) for push text. */
 const localizeAlertTeamName = (espnName, sofascoreName) => String(sofascoreName || espnName || '').trim() || 'Rakip';
+
+/** Updates suspensions once a league match is over. */
+const updateCardsAfterMatch = async ({ matchId, league, kickoffMs, now }) => {
+    if (league !== 'tur.1') return;
+    try {
+        await refreshCardTracking({ finishedMatch: { id: String(matchId), date: kickoffMs }, now });
+    } catch (cardError) {
+        console.error('Card tracking failed:', cardError?.message || cardError);
+    }
+};
 
 /**
  * Runs every minute. Lineup discovery starts 90 minutes before kickoff,
@@ -86,6 +97,13 @@ const runUpdateLiveMatch = async (_event) => {
                         db.ref('cache/lastFinishedMatch/liveCacheClearedAt').set(now)
                     ]);
                     console.log('🗑️ Transient live cache cleaned; final match archive preserved');
+                    // ESPN has settled its late card corrections by now.
+                    await updateCardsAfterMatch({
+                        matchId: existingFinalMatch.matchId,
+                        league: existingFinalMatch.league,
+                        kickoffMs: matchTime,
+                        now
+                    });
                 }
                 return;
             }
@@ -489,6 +507,10 @@ const runUpdateLiveMatch = async (_event) => {
                         console.error('Starting XI prediction scoring failed:', xiError);
                     }
                 }
+            }
+
+            if (finalPlan.finalizedAt === now) {
+                await updateCardsAfterMatch({ matchId: liveData.matchId, league: matchLeague, kickoffMs: matchTime, now });
             }
 
             if (finalPlan.expired) {
