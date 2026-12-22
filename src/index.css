@@ -18,11 +18,8 @@ html[data-theme='classic'] {
     --app-border-strong: rgba(250, 204, 21, 0.3);
     --app-wash: rgba(255, 255, 255, 0.05);
     --app-wash-strong: rgba(255, 255, 255, 0.1);
-    --notify-general: #34d399;
     --notify-match: #facc15;
-    --notify-daily: #60a5fa;
     --notify-live: #f87171;
-    --notify-prediction: #c084fc;
     --notify-check-ink: #111827;
     --panel-bg: rgba(8, 15, 44, 0.6);
     --card-bg: linear-gradient(140deg, rgba(40, 62, 140, 0.16), rgba(7, 13, 36, 0.66));
@@ -54,11 +51,8 @@ html[data-theme='white-kit'] {
     --app-border-strong: #191b1f;
     --app-wash: rgba(199, 166, 75, 0.1);
     --app-wash-strong: rgba(199, 166, 75, 0.18);
-    --notify-general: #2f7d5c;
     --notify-match: #aa8732;
-    --notify-daily: #2a4f9b;
     --notify-live: #a33a2c;
-    --notify-prediction: #6b4596;
     --notify-check-ink: #fffdf7;
     --panel-bg: rgba(255, 253, 247, 0.96);
     --card-bg: #fffdf7;
@@ -711,9 +705,7 @@ html[data-theme='white-kit'] .text-orange-400 {
     line-height: 1;
 }
 
-.settings-kicker,
-.settings-section legend,
-.settings-section-label {
+.settings-section legend {
     color: var(--app-accent-ink);
     font-size: 0.7rem;
     font-weight: 800;
@@ -741,8 +733,7 @@ html[data-theme='white-kit'] .text-orange-400 {
 }
 
 .settings-close:focus-visible,
-.theme-option:focus-visible,
-.settings-notification-button:focus-visible {
+.theme-option:focus-visible {
     outline: 3px solid var(--app-accent);
     outline-offset: 3px;
 }
@@ -920,33 +911,6 @@ html[data-theme='white-kit'] .text-orange-400 {
     background: var(--app-accent);
 }
 
-.settings-notification-section {
-    display: grid;
-    gap: 0.85rem;
-    padding-bottom: 0;
-}
-
-.settings-notification-button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: 100%;
-    padding: 0.9rem 1rem;
-    color: #111827;
-    border: 1px solid var(--app-accent);
-    border-radius: var(--control-radius);
-    background: var(--app-accent);
-    font-size: 0.84rem;
-    font-weight: 800;
-    transition: filter 150ms ease, transform 150ms ease;
-}
-
-.settings-notification-button:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-}
-
 html[data-theme='white-kit'] .settings-backdrop {
     background: rgba(10, 20, 34, 0.68);
     backdrop-filter: blur(4px);
@@ -959,7 +923,6 @@ html[data-theme='white-kit'] .settings-dialog {
 
 html[data-theme='white-kit'] .settings-header h2,
 html[data-theme='white-kit'] .settings-section legend,
-html[data-theme='white-kit'] .settings-section-label,
 html[data-theme='white-kit'] .theme-option-copy strong {
     font-family: var(--display-font);
     font-weight: 900;
@@ -973,8 +936,7 @@ html[data-theme='white-kit'] .settings-header h2 {
 }
 
 html[data-theme='white-kit'] .settings-close,
-html[data-theme='white-kit'] .theme-option,
-html[data-theme='white-kit'] .settings-notification-button {
+html[data-theme='white-kit'] .theme-option {
     border: 2px solid var(--app-border-strong);
     border-radius: var(--control-radius);
 }
@@ -991,56 +953,13 @@ html[data-theme='white-kit'] .theme-option-check {
     border-color: var(--app-border-strong);
 }
 
-html[data-theme='white-kit'] .settings-notification-button {
-    color: var(--app-text);
-    box-shadow: 3px 3px 0 var(--app-border-strong);
-    text-transform: uppercase;
-}
-
 /* Notification preferences: same anatomy as the theme options it sits beside. */
 .notify-group {
     --notify-accent: var(--notify-match);
 }
 
-.notify-group-general {
-    --notify-accent: var(--notify-general);
-}
-
-.notify-group-daily {
-    --notify-accent: var(--notify-daily);
-}
-
-.notify-group-live {
-    --notify-accent: var(--notify-live);
-}
-
-.notify-group-prediction {
-    --notify-accent: var(--notify-prediction);
-}
-
 .notify-group legend {
     color: var(--notify-accent);
-}
-
-/* Header and footer stay put; only the option list scrolls. */
-.notify-dialog {
-    display: flex;
-    max-height: 100%;
-    flex-direction: column;
-    padding: 0;
-    overflow: hidden;
-}
-
-.settings-dialog.notify-dialog .settings-header {
-    position: static;
-    margin: 0;
-    padding: 1.15rem 1.2rem 0.9rem;
-    border-bottom: 1px solid var(--app-border);
-    background: var(--app-surface);
-}
-
-.notify-dialog .settings-header h2 {
-    font-size: clamp(1.2rem, 5vw, 1.5rem);
 }
 
 .notify-body {
@@ -2033,5 +1952,257 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin='uc
         background-size: contain;
         background-repeat: no-repeat;
         background-position: center;
+    }
+}
+
+/* ── Ayarlar: a full-height screen of flat rows, each opening its own page ─ */
+
+.modal-viewport.settings-screen-viewport {
+    --modal-gap: 0px;
+}
+
+.settings-screen {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--app-text);
+    background: var(--app-bg);
+}
+
+.settings-screen-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.6rem;
+}
+
+.settings-screen-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.settings-nav {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    place-items: center;
+    color: var(--app-text);
+    border-radius: 999px;
+    transition: background-color 150ms ease;
+}
+
+.settings-nav:hover {
+    background: var(--app-wash-strong);
+}
+
+.settings-nav:focus-visible,
+.settings-row:focus-visible {
+    outline: 3px solid var(--app-accent);
+    outline-offset: -3px;
+}
+
+.settings-page,
+.settings-screen .notify-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 0 0 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: settings-page-in 180ms ease-out;
+}
+
+@keyframes settings-page-in {
+    from { opacity: 0; transform: translateX(18px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-page,
+    .settings-screen .notify-body { animation: none; }
+}
+
+.settings-row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    padding: 1.05rem 1.25rem;
+    text-align: left;
+    transition: background-color 150ms ease;
+}
+
+.settings-row:hover,
+.settings-screen .notify-option:hover {
+    background: var(--app-wash);
+}
+
+.settings-row-icon {
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--app-accent);
+}
+
+.settings-row-copy {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.settings-row-copy strong,
+.settings-screen .notify-copy strong {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.settings-row-copy small,
+.settings-screen .notify-copy small {
+    color: var(--app-muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.settings-row-arrow {
+    color: var(--app-subtle);
+}
+
+.settings-screen .notify-group,
+.settings-screen .notify-body > .settings-section {
+    padding: 1.1rem 0 0.6rem;
+}
+
+.settings-screen .notify-body > .settings-section:first-child {
+    padding-top: 0.4rem;
+}
+
+.settings-screen .settings-section legend,
+.settings-group-title {
+    padding: 0 1.25rem;
+    color: var(--app-text);
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.settings-screen .notify-group > .settings-description,
+.settings-page-note {
+    margin: 0 0 0.35rem;
+    padding: 0 1.25rem;
+    font-size: 0.82rem;
+}
+
+.settings-screen .notify-group > legend:has(+ .notify-list) {
+    margin-bottom: 0.25rem;
+}
+
+.settings-screen .notify-list {
+    gap: 0;
+}
+
+.settings-screen .notify-option,
+.settings-screen .notify-option.is-selected {
+    --notify-accent: var(--app-accent);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding: 0.7rem 1.25rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.settings-screen .notify-option:not(:hover) {
+    background: none;
+}
+
+.notify-switch {
+    position: relative;
+    width: 2.75rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.3);
+    transition: background-color 150ms ease;
+}
+
+.notify-switch::after {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 999px;
+    background: #fff;
+    content: '';
+    transition: transform 150ms ease;
+}
+
+.notify-option.is-selected .notify-switch {
+    background: var(--app-accent);
+}
+
+.notify-option.is-selected .notify-switch::after {
+    transform: translateX(1.15rem);
+}
+
+.notify-option:focus-within:has(.notify-input:focus-visible) {
+    outline: 3px solid var(--app-accent);
+    outline-offset: -3px;
+}
+
+.settings-screen .notify-footer {
+    padding: 0.9rem 1.25rem 1.1rem;
+    background: var(--app-bg);
+}
+
+.settings-screen .notify-button {
+    border-radius: 999px;
+}
+
+.settings-page .settings-backdrop-row {
+    gap: 0.9rem;
+    padding-top: 0.4rem;
+}
+
+.settings-page .theme-options,
+.settings-page .backdrop-options {
+    margin: 0 1.25rem;
+}
+
+.settings-page .backdrop-option {
+    gap: 0.7rem;
+    padding: 0;
+    font-size: 0.88rem;
+    border: 0;
+    border-radius: 0.9rem;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-page .backdrop-swatch {
+    height: auto;
+    aspect-ratio: 3 / 4.6;
+    border-radius: 0.9rem;
+}
+
+.settings-page .backdrop-option.is-selected .backdrop-swatch {
+    border-color: transparent;
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+
+.settings-page-note {
+    margin-top: 1.1rem;
+}
+
+@media (min-width: 640px) {
+    .settings-screen {
+        height: min(44rem, calc(100% - 3rem));
+        border: 1px solid var(--app-border);
+        border-radius: var(--panel-radius);
     }
 }

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,10 +7,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockSetTheme = vi.fn();
 const mockOpenDraft = vi.fn();
 const mockCloseDraft = vi.fn();
+const mockSaveNotifications = vi.fn();
 const mockSignInWithGoogle = vi.fn();
 let mockUser: User | null = null;
 let mockTheme: 'classic' | 'white-kit' = 'classic';
 let mockWhiteKitEnabled = true;
+let mockHasActive = false;
+let mockHasDraftChanges = false;
 
 vi.mock('../contexts/authContextDef', () => ({
   useAuth: () => ({
@@ -33,6 +36,7 @@ vi.mock('../hooks/useBodyScrollLock', () => ({
 
 vi.mock('../hooks/useNotificationPreferences', () => ({
   default: () => ({
+    selectedOptions: { liveGoals: mockHasActive, shares: mockHasActive },
     currentDraftOptions: {
       generalNotifications: false,
       threeHours: false,
@@ -41,15 +45,15 @@ vi.mock('../hooks/useNotificationPreferences', () => ({
       fifteenMinutes: false,
       dailyCheck: false,
     },
-    hasDraftChanges: false,
+    hasDraftChanges: mockHasDraftChanges,
     draftMatchCount: 0,
     draftGeneralCount: 0,
-    hasActiveNotifications: false,
+    hasActiveNotifications: mockHasActive,
     isSaving: false,
     toggleOption: vi.fn(),
     openDraft: mockOpenDraft,
     closeDraft: mockCloseDraft,
-    saveNotifications: vi.fn(),
+    saveNotifications: mockSaveNotifications,
   }),
 }));
 
@@ -77,6 +81,8 @@ describe('NotificationSettings general settings flow', () => {
     mockUser = null;
     mockTheme = 'classic';
     mockWhiteKitEnabled = true;
+    mockHasActive = false;
+    mockHasDraftChanges = false;
     window.localStorage.clear();
   });
 
@@ -85,6 +91,7 @@ describe('NotificationSettings general settings flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
     expect(screen.getByRole('dialog', { name: 'Ayarlar' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
 
     fireEvent.click(screen.getByRole('radio', {
       name: 'Beyaz Forma Krem, altın ve lacivert baskı stili',
@@ -102,7 +109,7 @@ describe('NotificationSettings general settings flow', () => {
       name: 'Beyaz Forma Krem, altın ve lacivert baskı stili',
     })).toBeDefined();
     expect(screen.queryByText('Bildirimler')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Giriş yap ve ayarla' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ayarlara dön' })).toBeNull();
   });
 
   it('hides the theme choice while the white kit is switched off, keeping the backdrop choice', () => {
@@ -110,6 +117,8 @@ describe('NotificationSettings general settings flow', () => {
     render(<NotificationSettings />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
 
     expect(screen.queryByRole('radiogroup', { name: 'Tasarım teması' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Hareketli' }).getAttribute('aria-checked')).toBe('true');
@@ -125,19 +134,54 @@ describe('NotificationSettings general settings flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
     expect(screen.queryByTestId('sign-in-modal')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Giriş yap ve ayarla' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bildirimler Giriş yap ve ayarla' }));
     expect(screen.getByTestId('sign-in-modal')).toBeDefined();
   });
 
-  it('opens notification preferences directly for a signed-in user', () => {
+  it('shows how many notifications are on and opens their page', () => {
     mockUser = { uid: 'user-1' } as User;
+    mockHasActive = true;
     render(<NotificationSettings />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bildirim ayarlarını aç' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bildirimler 2 bildirim açık' }));
 
     expect(mockOpenDraft).toHaveBeenCalled();
-    expect(screen.getByRole('heading', { name: 'Bildirim Ayarları' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Bildirimler' })).toBeDefined();
     expect(screen.queryByTestId('sign-in-modal')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+  });
+
+  it('goes back to the menu and drops unsaved changes', () => {
+    mockUser = { uid: 'user-1' } as User;
+    mockHasDraftChanges = true;
+    render(<NotificationSettings />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bildirimler/ }));
+    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlara dön' }));
+    expect(mockCloseDraft).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Ayarlar' })).toBeDefined();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('returns to the menu after a save and stays on the page when it fails', async () => {
+    mockUser = { uid: 'user-1' } as User;
+    mockHasDraftChanges = true;
+    mockSaveNotifications.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(<NotificationSettings />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bildirimler/ }));
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Kaydet' })); });
+    expect(screen.getByRole('heading', { name: 'Bildirimler' })).toBeDefined();
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Kaydet' })); });
+    expect(screen.getByRole('heading', { name: 'Ayarlar' })).toBeDefined();
   });
 });
