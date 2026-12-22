@@ -55,7 +55,7 @@ async function handleReminder(req, res) {
         rootUpdates[`${basePath}/defaultOptions/fifteenMinutes`] = !!options.fifteenMinutes;
         // An older app version that doesn't know these options leaves them out;
         // keep what is stored instead of switching them off.
-        for (const key of ['predictionReminder', 'liveGoals']) {
+        for (const key of ['predictionReminder', 'liveGoals', 'shares']) {
             rootUpdates[`${basePath}/defaultOptions/${key}`] = typeof options[key] === 'boolean'
                 ? options[key]
                 : isNotificationOptionOn(currentData, key) && !isDisablingAll(options);
@@ -157,7 +157,8 @@ async function handleReminder(req, res) {
         const savedOptions = buildSavedOptions({
             ...options,
             predictionReminder: rootUpdates[`${basePath}/defaultOptions/predictionReminder`],
-            liveGoals: rootUpdates[`${basePath}/defaultOptions/liveGoals`]
+            liveGoals: rootUpdates[`${basePath}/defaultOptions/liveGoals`],
+            shares: rootUpdates[`${basePath}/defaultOptions/shares`]
         }, rootUpdates[`${basePath}/defaultOptions/updatedAt`]);
         const activeCount = countActiveOptions(savedOptions);
 

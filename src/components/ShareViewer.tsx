@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react';
+import { get, onValue, ref } from 'firebase/database';
+import { ExternalLink, Trash2, X } from 'lucide-react';
+import { database } from '../firebase';
+import { useAuth } from '../contexts/authContextDef';
+import { getShareImageUrl, submitShareReaction } from '../services/api';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import { getSignInErrorMessage } from '../utils/authHelpers';
+import { formatShareAge, formatShareTimeLeft, SHARE_OPEN_LABELS } from '../utils/shares';
+import ModalViewport from './ModalViewport';
+import ShareLinkCard from './ShareLinkCard';
+import ShareTweet from './ShareTweet';
+import type { ShareItem, ShareReaction } from '../types';
+
+const REACTIONS: Array<{ id: ShareReaction; emoji: string; label: string }> = [
+    { id: 'laugh', emoji: '😂', label: 'Güldüm' },
+    { id: 'fire', emoji: '🔥', label: 'Ateş' },
+    { id: 'heart', emoji: '💛', label: 'Sevdim' }
+];
+
+interface ShareViewerProps {
+    items: ShareItem[];
+    activeId: string;
+    now: number;
+    isAdmin: boolean;
+    onChange: (shareId: string) => void;
+    onClose: () => void;
+    onRemove: (shareId: string) => Promise<void>;
+}
+
+const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemove }: ShareViewerProps) => {
+    const { user, signInWithGoogle } = useAuth();
+    const [counts, setCounts] = useState<Partial<Record<ShareReaction, number>>>({});
+    const [ownReaction, setOwnReaction] = useState<ShareReaction | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const index = Math.max(0, items.findIndex((item) => item.id === activeId));
+    const item = items[index];
+
+    useBodyScrollLock(true);
+
+    useEffect(() => {
+        closeRef.current?.focus();
+    }, []);
+
+    useEffect(() => {
+        setCounts({});
+        setError(null);
+        return onValue(ref(database, `shares/reactions/${activeId}/counts`), (snapshot) => {
+            setCounts((snapshot.val() as Partial<Record<ShareReaction, number>> | null) || {});
+        }, () => setCounts({}));
+    }, [activeId]);
+
+    useEffect(() => {
+        setOwnReaction(null);
+        if (!user) return;
+        let active = true;
+        get(ref(database, `shares/reactions/${activeId}/users/${user.uid}`))
+            .then((snapshot) => {
+                if (active) setOwnReaction((snapshot.val() as ShareReaction | null) || null);
+            })
+            .catch((lookupError) => console.error('Share reaction lookup failed:', lookupError));
+        return () => {
+            active = false;
+        };
+    }, [activeId, user]);
+
+    const goTo = (step: number) => {
+        const next = items[index + step];
+        if (next) onChange(next.id);
+        else if (step > 0) onClose();
+    };
+
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose();
+            if (event.key === 'ArrowRight') goTo(1);
+            if (event.key === 'ArrowLeft') goTo(-1);
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    });
+
+    if (!item) return null;
+
+    const handleReaction = async (reaction: ShareReaction) => {
+        if (busy) return;
+        setBusy(true);
+        setError(null);
+        try {
+            if (!user) {
+                // The fan taps the emoji again once signed in.
+                await signInWithGoogle();
+                return;
+            }
+            const result = await submitShareReaction(
+                item.id,
+                ownReaction === reaction ? null : reaction,
+                await user.getIdToken()
+            );
+            setOwnReaction(result.reaction);
+            setCounts(result.counts);
+        } catch (reactionError) {
+            setError(user && reactionError instanceof Error
+                ? reactionError.message
+                : getSignInErrorMessage(reactionError));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleRemove = async () => {
+        if (busy) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await onRemove(item.id);
+        } catch (removeError) {
+            setError(removeError instanceof Error ? removeError.message : 'Paylaşım kaldırılamadı.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <ModalViewport className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
+            <div className="share-viewer" role="dialog" aria-modal="true" aria-label="Paylaşım">
+                <div className="share-viewer-top">
+                    {items.length > 1 && (
+                        <div className="share-viewer-steps" aria-hidden="true">
+                            {items.map((entry, position) => (
+                                <span key={entry.id} className={position <= index ? 'is-done' : ''} />
+                            ))}
+                        </div>
+                    )}
+                    <div className="share-viewer-bar">
+                        <span className="share-viewer-logo">
+                            <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" />
+                        </span>
+                        <span className="share-viewer-meta">
+                            <strong>Fenerbahçe Hub</strong>
+                            <small>
+                                {formatShareAge(item.createdAt, now)}
+                                {isAdmin && ` · ${formatShareTimeLeft(item.expiresAt, now)}`}
+                            </small>
+                        </span>
+                        {isAdmin && (
+                            <button type="button" className="share-viewer-remove" onClick={() => void handleRemove()} disabled={busy}>
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                Kaldır
+                            </button>
+                        )}
+                        <button ref={closeRef} type="button" className="share-viewer-close" onClick={onClose} aria-label="Paylaşımı kapat">
+                            <X className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                    </div>
+                </div>
+
+                <div className="share-viewer-stage">
+                    {item.kind === 'link' && item.link
+                        ? item.link.site === 'x'
+                            ? <ShareTweet link={item.link} />
+                            : <ShareLinkCard link={item.link} imageUrl={item.hasImage ? getShareImageUrl(item.id) : null} />
+                        : <img key={item.id} src={getShareImageUrl(item.id)} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />}
+                    {items.length > 1 && (
+                        <>
+                            <button type="button" className="share-viewer-side is-left" onClick={() => goTo(-1)} disabled={index === 0} aria-label="Önceki paylaşım" />
+                            <button type="button" className="share-viewer-side is-right" onClick={() => goTo(1)} aria-label="Sonraki paylaşım" />
+                        </>
+                    )}
+                </div>
+
+                <div className="share-viewer-bottom">
+                    {item.caption && <p className="share-viewer-caption">{item.caption}</p>}
+                    {error && <p role="alert" className="share-viewer-error">{error}</p>}
+                    <div className="share-viewer-actions">
+                        {REACTIONS.map(({ id, emoji, label }) => (
+                            <button
+                                key={id}
+                                type="button"
+                                className={`share-reaction ${ownReaction === id ? 'is-selected' : ''}`}
+                                aria-pressed={ownReaction === id}
+                                aria-label={label}
+                                onClick={() => void handleReaction(id)}
+                                disabled={busy}
+                            >
+                                <span aria-hidden="true">{emoji}</span>
+                                {(counts[id] || 0) > 0 && <strong>{counts[id]}</strong>}
+                            </button>
+                        ))}
+                        {item.link && (
+                            <a className="share-viewer-open" href={item.link.url} target="_blank" rel="noopener noreferrer">
+                                {SHARE_OPEN_LABELS[item.link.site]}
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </ModalViewport>
+    );
+};
+
+export default ShareViewer;

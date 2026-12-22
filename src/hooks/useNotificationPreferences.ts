@@ -137,7 +137,7 @@ const useNotificationPreferences = (
     const currentDraftOptions = draftOptions ?? selectedOptions;
     const hasDraftChanges = JSON.stringify(currentDraftOptions) !== JSON.stringify(selectedOptions);
     const draftMatchCount = countMatchOptions(currentDraftOptions);
-    const draftGeneralCount = currentDraftOptions.generalNotifications ? 1 : 0;
+    const draftGeneralCount = [currentDraftOptions.generalNotifications, currentDraftOptions.shares].filter(Boolean).length;
 
     const saveNotifications = async (): Promise<boolean> => {
         if (isSaving) return false;

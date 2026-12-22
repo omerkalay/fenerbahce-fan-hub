@@ -9,7 +9,8 @@ const NOTIFICATION_OPTION_LABELS: Record<AdminUsageNotificationOption, string> =
     dailyCheck: 'Sabah maç kontrolü',
     predictionReminder: 'Tahmin hatırlatması',
     liveGoals: 'Goller',
-    liveMatchEvents: 'Başlangıç / devre / son'
+    liveMatchEvents: 'Başlangıç / devre / son',
+    shares: 'Paylaşımlar'
 };
 
 const ANALYTICS_URL = 'https://console.firebase.google.com/project/fb-hub-ed9de/analytics';

@@ -1,0 +1,143 @@
+const crypto = require('node:crypto');
+const { admin, db } = require('../config');
+const { parseImageDataUrl, toImageDataUrl } = require('../utils/shareImage');
+const { buildLinkPreview } = require('./linkPreview');
+const { findRecipients, sendToRecipients } = require('./pushDelivery');
+
+const SHARES_ROOT = 'shares';
+const SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_ACTIVE_SHARES = 10;
+const MAX_IMAGE_BYTES = 1024 * 1024;
+const MAX_THUMB_BYTES = 30 * 1024;
+const CAPTION_MAX_LENGTH = 140;
+const SHARE_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const SHARE_REACTIONS = ['laugh', 'fire', 'heart'];
+const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
+const ALLOWED_KEYS = {
+    image: new Set(['kind', 'caption', 'notify', 'image', 'thumb']),
+    link: new Set(['kind', 'caption', 'notify', 'url'])
+};
+
+const isShareActive = (item, now = Date.now()) => Boolean(item) && Number(item.expiresAt) > now;
+
+const normalizeShareRequest = (body) => {
+    const allowed = body && Object.hasOwn(ALLOWED_KEYS, body.kind) ? ALLOWED_KEYS[body.kind] : null;
+    if (!allowed || Object.keys(body).some((key) => !allowed.has(key))) return null;
+    if (typeof body.caption !== 'string' || typeof body.notify !== 'boolean') return null;
+    const caption = body.caption.trim().replace(/\s+/g, ' ');
+    if (caption.length > CAPTION_MAX_LENGTH) return null;
+    const base = { kind: body.kind, caption, notify: body.notify };
+    if (body.kind === 'link') return typeof body.url === 'string' ? { ...base, url: body.url } : null;
+
+    const image = parseImageDataUrl(body.image, MAX_IMAGE_BYTES);
+    const thumb = parseImageDataUrl(body.thumb, MAX_THUMB_BYTES);
+    return image && thumb ? { ...base, image, thumb } : null;
+};
+
+const buildShareNotification = (share) => ({
+    title: '📸 Yeni paylaşım',
+    body: share.caption
+        || Array.from(share.link?.text || share.link?.title || '').slice(0, 120).join('')
+        || 'Ana ekranda 24 saat boyunca görebilirsin',
+    url: `${APP_URL}?paylasim=${share.id}`,
+    type: 'share'
+});
+
+/** Pushes a new share to fans who left share notifications on. */
+const sendShareNotification = async ({ share, database, messaging, now }) => {
+    try {
+        const records = (await database.ref('notifications').once('value')).val() || {};
+        const recipients = findRecipients(records, 'shares');
+        if (recipients.length === 0) return { sent: 0, failed: 0 };
+        return await sendToRecipients({ recipients, data: buildShareNotification(share), database, messaging, now });
+    } catch (error) {
+        console.error('Share push failed:', error?.code || error?.message || 'unknown');
+        return { sent: 0, failed: 1 };
+    }
+};
+
+/** Publishes a photo or link for 24 hours. Returns an error status or the share. */
+const createShare = async ({
+    body,
+    database = db,
+    messaging = admin.messaging(),
+    previewLink = buildLinkPreview,
+    now = Date.now()
+}) => {
+    const request = normalizeShareRequest(body);
+    if (!request) return { status: 400, error: 'Invalid share' };
+
+    const items = (await database.ref(`${SHARES_ROOT}/items`).once('value')).val() || {};
+    if (Object.values(items).filter((item) => isShareActive(item, now)).length >= MAX_ACTIVE_SHARES) {
+        return {
+            status: 409,
+            error: 'Too many active shares',
+            message: `Aynı anda en fazla ${MAX_ACTIVE_SHARES} paylaşım olabilir. Önce birini kaldır.`
+        };
+    }
+
+    const preview = request.kind === 'link' ? await previewLink(request.url) : null;
+    if (request.kind === 'link' && !preview) return { status: 400, error: 'Invalid link' };
+    const image = request.image || preview?.image || null;
+
+    const id = crypto.randomUUID();
+    const share = {
+        id,
+        kind: request.kind,
+        caption: request.caption,
+        createdAt: now,
+        expiresAt: now + SHARE_TTL_MS,
+        hasImage: Boolean(image),
+        ...(request.thumb ? { thumb: toImageDataUrl(request.thumb) } : {}),
+        ...(preview ? { link: preview.link } : {})
+    };
+    await database.ref().update({
+        [`${SHARES_ROOT}/items/${id}`]: share,
+        ...(image ? {
+            [`${SHARES_ROOT}/images/${id}`]: { contentType: image.contentType, body: image.buffer.toString('base64') }
+        } : {})
+    });
+
+    const notification = request.notify
+        ? await sendShareNotification({ share, database, messaging, now })
+        : null;
+    return { share, notification };
+};
+
+const buildShareRemoval = (shareId) => ({
+    [`${SHARES_ROOT}/items/${shareId}`]: null,
+    [`${SHARES_ROOT}/images/${shareId}`]: null,
+    [`${SHARES_ROOT}/reactions/${shareId}`]: null
+});
+
+const removeShare = async (shareId, database = db) => {
+    if (!SHARE_ID_PATTERN.test(String(shareId || ''))) return false;
+    await database.ref().update(buildShareRemoval(shareId));
+    return true;
+};
+
+/** Deletes shares whose 24 hours are over, and reactions left behind by a removed share. */
+const cleanupExpiredShares = async ({ database = db, now = Date.now() } = {}) => {
+    const items = (await database.ref(`${SHARES_ROOT}/items`).once('value')).val() || {};
+    const reactions = (await database.ref(`${SHARES_ROOT}/reactions`).once('value')).val() || {};
+    const expired = new Set([
+        ...Object.keys(items).filter((shareId) => !isShareActive(items[shareId], now)),
+        ...Object.keys(reactions).filter((shareId) => !items[shareId])
+    ]);
+    if (expired.size > 0) {
+        await database.ref().update(Object.assign({}, ...[...expired].map(buildShareRemoval)));
+    }
+    return expired.size;
+};
+
+module.exports = {
+    SHARES_ROOT,
+    SHARE_ID_PATTERN,
+    SHARE_REACTIONS,
+    buildShareNotification,
+    cleanupExpiredShares,
+    createShare,
+    isShareActive,
+    normalizeShareRequest,
+    removeShare
+};

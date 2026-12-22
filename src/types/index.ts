@@ -456,9 +456,38 @@ export interface NotificationOptions {
   predictionReminder: boolean;
   liveGoals: boolean;
   liveMatchEvents: boolean;
+  shares: boolean;
   dailyCheck: boolean;
   updatedAt?: number;
 }
+
+// ─── Home screen shares ──────────────────────────────────
+
+export type ShareSite = 'x' | 'instagram' | 'youtube' | 'web';
+
+export interface ShareLink {
+  url: string;
+  site: ShareSite;
+  siteName: string;
+  title: string;
+  text: string;
+  author: string;
+  handle: string;
+}
+
+/** A photo or link an admin put on the home screen for 24 hours. */
+export interface ShareItem {
+  id: string;
+  kind: 'image' | 'link';
+  caption: string;
+  createdAt: number;
+  expiresAt: number;
+  hasImage: boolean;
+  thumb?: string;
+  link?: ShareLink;
+}
+
+export type ShareReaction = 'laugh' | 'fire' | 'heart';
 
 // ─── Formation Builder ───────────────────────────────────
 
