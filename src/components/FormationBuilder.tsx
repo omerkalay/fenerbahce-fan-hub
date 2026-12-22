@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { fetchSquad, subscribePlayerStatus } from '../services/api';
 import { toPng } from 'html-to-image';
+import { ChevronDown, Download, Share2 } from 'lucide-react';
 import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerImage from './PlayerImage';
@@ -16,6 +17,8 @@ interface FormationBuilderProps {
     initialDraft?: FormationDraft | null;
     onDraftChange?: (draft: FormationDraft) => void;
 }
+
+const CONTROL_BUTTON = 'flex h-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:text-slate-500 disabled:hover:bg-white/10';
 
 const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChange }: FormationBuilderProps) => {
     const [savedDraft] = useState(() => adminMode ? null : readFormationDraft());
@@ -299,71 +302,61 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     return (
         <div className="h-full flex flex-col pb-20">
             {/* Controls */}
-            <div className="flex flex-col gap-3 mb-4 px-2">
-                <div className="flex justify-between items-center">
+            <div className="mb-3 flex items-center gap-2 px-1">
+                <div className="relative">
                     <select
+                        aria-label="Diziliş"
                         value={formation}
                         onChange={(e) => setFormation(e.target.value as FormationName)}
-                        className="bg-slate-800 text-white text-sm rounded-lg px-3 py-2 border border-slate-700 focus:outline-none focus:border-yellow-400"
+                        className="h-10 w-[6.5rem] appearance-none rounded-full bg-white/10 pl-4 pr-9 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
                     >
                         {Object.keys(formations).map(f => (
                             <option key={f} value={f}>{f}</option>
                         ))}
                     </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-slate-400" />
+                </div>
+                <span className="text-sm text-slate-400" aria-label={`${filledSpots}/${totalSpots} oyuncu`}>{filledSpots}/{totalSpots}</span>
+                <div className="ml-auto flex items-center gap-2">
                     <button
+                        type="button"
                         onClick={() => setPitchPlayers({})}
-                        className="text-xs text-red-400 hover:text-red-300 font-medium px-3 py-2 bg-red-400/10 rounded-lg border border-red-400/20"
+                        disabled={!filledSpots}
+                        className={`${CONTROL_BUTTON} px-4`}
                     >
                         Temizle
                     </button>
-                </div>
-
-                {!adminMode && <div className="glass-panel rounded-xl p-4 flex flex-col gap-3 border border-white/5">
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div>
-                            <p className="text-sm font-semibold text-white">Kadro Paylaş</p>
-                            <p className="text-[11px] text-slate-400">
-                                Tamamlanan kadro: <span className="font-semibold text-white">{filledSpots}/{totalSpots}</span>
-                            </p>
-                        </div>
-                        <div className="flex gap-2">
+                    {!adminMode && (
+                        <>
                             <button
-                                onClick={shareLineupCard}
-                                disabled={!filledSpots || isExporting}
-                                className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors ${filledSpots && !isExporting
-                                    ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 hover:bg-yellow-500/30'
-                                    : 'bg-white/5 text-slate-500 border border-white/10 cursor-not-allowed'
-                                    }`}
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                                </svg>
-                                {isExporting ? 'Hazırlanıyor...' : 'Paylaş'}
-                            </button>
-                            <button
+                                type="button"
+                                aria-label="Kadroyu indir"
                                 onClick={downloadLineupCard}
                                 disabled={!filledSpots || isExporting}
-                                className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors ${filledSpots && !isExporting
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
-                                    : 'bg-white/5 text-slate-500 border border-white/10 cursor-not-allowed'
-                                    }`}
+                                className={`${CONTROL_BUTTON} w-10`}
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                İndir
+                                <Download className="h-[18px] w-[18px]" />
                             </button>
-                        </div>
-                    </div>
-                </div>}
-                {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} availability={availability} />}
-                {adminMode && (
-                    <div className="glass-panel rounded-xl p-3 border border-white/10">
-                        <p className="text-sm font-semibold text-white">Manuel Fenerbahçe kadrosu</p>
-                        <p className="text-[11px] text-slate-400 mt-1">Taslak durum: {filledSpots}/{totalSpots} oyuncu</p>
-                    </div>
-                )}
+                            <button
+                                type="button"
+                                aria-label="Kadroyu paylaş"
+                                onClick={shareLineupCard}
+                                disabled={!filledSpots || isExporting}
+                                className={`${CONTROL_BUTTON} w-10`}
+                            >
+                                <Share2 className="h-[18px] w-[18px]" />
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
+
+            {adminMode && (
+                <div className="glass-panel mb-4 rounded-xl p-3 border border-white/10">
+                    <p className="text-sm font-semibold text-white">Manuel Fenerbahçe kadrosu</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Taslak durum: {filledSpots}/{totalSpots} oyuncu</p>
+                </div>
+            )}
 
             {/* Pitch Container */}
             <div
@@ -383,7 +376,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         <div
                             key={posKey}
                             className="absolute transform -translate-x-1/2 -translate-y-1/2 w-16 h-16 flex items-center justify-center transition-all duration-200"
-                            style={style}
+                            // Lifted a little so the keeper's name stays inside the pitch.
+                            style={posKey === 'GK' ? { ...style, top: '91%' } : style}
                             onDrop={(e) => handleDrop(e, posKey)}
                             onDragOver={handleDragOver}
                             onClick={() => handlePositionClick(posKey)}
@@ -397,7 +391,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                         e.dataTransfer.setData('sourcePosition', posKey);
                                     }}
                                 >
-                                    <div className={`w-12 h-12 rounded-full border-2 border-yellow-400 overflow-hidden bg-slate-800 shadow-lg relative z-10 group-hover:scale-110 transition-transform ${adminMode ? 'cursor-default' : 'cursor-move'}`}>
+                                    <div className={`w-12 h-12 shrink-0 rounded-full border-2 border-yellow-400 overflow-hidden bg-slate-800 shadow-lg relative z-10 group-hover:scale-110 transition-transform ${adminMode ? 'cursor-default' : 'cursor-move'}`}>
                                         <PlayerImage
                                             src={player.photo}
                                             alt={player.name}
@@ -425,7 +419,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                             </svg>
                                         </button>
                                     )}
-                                    <div className="mt-1 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-white font-medium truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
+                                    <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-white font-medium truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
                                         {player.name.split(' ').pop()}
                                     </div>
                                 </div>
@@ -439,8 +433,10 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 })}
             </div>
 
-            {/* Player Pool */}
-            {!adminMode && (
+            {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} availability={availability} />}
+
+            {/* Dragging needs a mouse; on touch the + on the pitch opens the picker. */}
+            {!adminMode && !isTouchDevice && (
                 <PlayerPool
                     squad={squad}
                     loading={loading}
