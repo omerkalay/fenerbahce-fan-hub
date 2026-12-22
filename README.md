@@ -740,7 +740,9 @@ This is a personal fan project. Suggestions and feedback are welcome!
 
 ## License
 
-MIT License - Free to use and modify
+Copyright © 2025-2026 omerkalay. All rights reserved. The source is public for viewing only; please ask before using any of it. See [LICENSE](LICENSE).
+
+This is an unofficial fan project, not affiliated with or endorsed by Fenerbahçe SK. The Fenerbahçe name and crest, player photos and other third-party material belong to their respective owners.
 
 ## Credits
 
