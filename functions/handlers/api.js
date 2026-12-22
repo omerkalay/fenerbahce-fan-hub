@@ -16,6 +16,7 @@ const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
 const { handleScorePrediction, handleXiPrediction } = require('./predictions');
+const { handleShareImage, handleShareReaction } = require('./shares');
 const { handleHealth, handleRefresh } = require('./admin');
 const { handleReminder, handleReminderPreferences } = require('./reminders');
 const { handleAdminRoute } = require('./adminRouter');
@@ -118,6 +119,15 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'share-image':
+                return await handleShareImage(req, res, param);
+
+            case 'share-reaction':
+                if (req.method === 'POST') {
+                    return await handleShareReaction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'health':
                 return await handleHealth(req, res);
 
@@ -148,6 +158,8 @@ const api = onRequest({
                         '/motm-vote (POST)',
                         '/score-prediction (POST)',
                         '/xi-prediction (POST)',
+                        '/share-image/:id',
+                        '/share-reaction (POST)',
                         '/health',
                         '/refresh',
                         '/admin/*'

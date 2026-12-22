@@ -152,7 +152,8 @@ const resolveRateLimitProfile = (endpoint, method) => {
         endpoint === 'player-image' ||
         endpoint === 'playerImage' ||
         endpoint === 'team-image' ||
-        endpoint === 'teamImage'
+        endpoint === 'teamImage' ||
+        endpoint === 'share-image'
     ) {
         return 'asset';
     }
@@ -172,7 +173,8 @@ const resolveRateLimitProfile = (endpoint, method) => {
             endpoint === 'pollVote' ||
             endpoint === 'motm-vote' ||
             endpoint === 'score-prediction' ||
-            endpoint === 'xi-prediction'
+            endpoint === 'xi-prediction' ||
+            endpoint === 'share-reaction'
         )
     ) {
         return 'write';

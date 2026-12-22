@@ -19,6 +19,7 @@ import { resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
+import ShareStrip from './components/ShareStrip';
 import AdminPanel from './components/AdminPanel';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import UclNightBackdrop from './components/UclNightBackdrop';
@@ -204,6 +205,11 @@ function AppContent({ runtimeOverrides }: AppProps) {
           {activeTab === 'dashboard' && (
             <>
               {runtimeOverrides?.controls}
+              {!safeMode && (
+                <ErrorBoundary fallbackTitle="Paylaşımlar">
+                  <ShareStrip />
+                </ErrorBoundary>
+              )}
               <ErrorBoundary fallbackTitle="Pano">
                 <Dashboard
                   matchData={displayMatchData}

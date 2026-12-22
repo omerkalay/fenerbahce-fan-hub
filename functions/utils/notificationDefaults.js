@@ -20,6 +20,8 @@ const hasActiveNotification = (record) => {
 const isNotificationOptionOn = (record, optionKey) => {
     const value = record?.defaultOptions?.[optionKey];
     if (typeof value === 'boolean') return value;
+    // Shares follow "Önemli duyurular" until the fan makes a choice of their own.
+    if (optionKey === 'shares') return record?.generalNotifications === true;
     return DEFAULT_ON_OPTIONS.has(optionKey) && hasActiveNotification(record);
 };
 

@@ -16,7 +16,7 @@ describe('AdminUsagePanel', () => {
                 generalOn: 18,
                 options: {
                     threeHours: 4, oneHour: 10, thirtyMinutes: 3, fifteenMinutes: 2,
-                    dailyCheck: 6, predictionReminder: 15, liveGoals: 17, liveMatchEvents: 1
+                    dailyCheck: 6, predictionReminder: 15, liveGoals: 17, liveMatchEvents: 1, shares: 4
                 }
             },
             nextMatch: { id: '1', homeTeam: 'Fenerbahçe', awayTeam: 'Rakip', scorePredictions: 9, xiPredictions: 4, pollVotes: 11 },

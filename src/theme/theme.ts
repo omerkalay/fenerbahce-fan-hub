@@ -12,7 +12,7 @@ export const THEME_META_COLORS: Record<ThemeId, string> = {
 };
 
 /** Ground of the plain backdrop; index.css and index.html carry the same value. */
-export const PLAIN_BACKDROP_COLOR = '#070d24';
+export const PLAIN_BACKDROP_COLOR = '#040919';
 
 export const isThemeId = (value: unknown): value is ThemeId =>
   value === 'classic' || value === 'white-kit';

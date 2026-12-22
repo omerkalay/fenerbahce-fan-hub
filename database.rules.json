@@ -168,6 +168,26 @@
         }
       }
     },
+    "shares": {
+      "items": {
+        ".read": true,
+        ".write": false
+      },
+      "reactions": {
+        "$shareId": {
+          "counts": {
+            ".read": true,
+            ".write": false
+          },
+          "users": {
+            "$userId": {
+              ".read": "auth != null && auth.uid === $userId",
+              ".write": false
+            }
+          }
+        }
+      }
+    },
     "playerArchive": {
       ".read": true,
       ".write": false

@@ -6,16 +6,29 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.27.0-blue)
+![Version](https://img.shields.io/badge/version-2.29.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.27.0
+## What's New in v2.29.0
 
 - **Plain Backdrop** - Settings now offer three backdrops for the dark theme: moving, still, or one flat night navy with no pattern or motion. The choice now covers Champions League nights too
+
+<details>
+<summary>Previous: v2.28.0</summary>
+
 - **White Kit Switch** - Admins turn the `Beyaz Forma` theme on or off for everyone. It is off by default; fans who had picked it see the dark theme and get their choice back if it returns
+
+</details>
+
+<details>
+<summary>Previous: v2.27.0</summary>
+
+- **24-Hour Shares** - Admins post a photo, tweet or link from the home screen. It shows as a round story above the match card, takes 😂 🔥 💛 reactions, and disappears after 24 hours or when removed. The push is optional per share, with its own "Paylaşım bildirimleri" switch
+
+</details>
 
 <details>
 <summary>Previous: v2.26.0</summary>
@@ -733,4 +746,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.27.0** | December 2026
+**v2.29.0** | December 2026

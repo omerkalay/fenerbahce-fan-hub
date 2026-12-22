@@ -89,6 +89,11 @@ beforeEach(async () => {
         xiMonthly: { '2026-12': { 'uid-a': { name: 'A', points: 8 } } },
         xiHistory: { 'uid-a': { '700001': { correct: 8, points: 8 } } }
       },
+      shares: {
+        items: { 'share-1': { id: 'share-1', kind: 'image', expiresAt: 2 } },
+        images: { 'share-1': { contentType: 'image/jpeg', body: 'AAAA' } },
+        reactions: { 'share-1': { counts: { laugh: 1 }, users: { 'uid-a': 'laugh' } } }
+      },
       playerArchive: { 1: { id: 1, name: 'Former Player' } },
       liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
@@ -114,6 +119,21 @@ test('public sports cache and published player statuses are readable but not wri
   await assertFails(set(ref(database, 'admin/playerStatus/player1'), { status: 'fit' }));
   await assertFails(set(ref(userDatabase, 'admin/playerStatus/player1'), { status: 'fit' }));
   await assertFails(set(ref(adminDatabase, 'admin/playerStatus/player1'), { status: 'fit' }));
+});
+
+test('shares are readable, reactions stay private and nothing is client writable', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+  const adminDatabase = testEnvironment.authenticatedContext('uid-admin', { admin: true }).database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'shares/items')));
+  await assertSucceeds(get(ref(publicDatabase, 'shares/reactions/share-1/counts')));
+  await assertFails(get(ref(publicDatabase, 'shares/images/share-1')));
+  await assertSucceeds(get(ref(ownDatabase, 'shares/reactions/share-1/users/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'shares/reactions/share-1/users/uid-a')));
+  await assertFails(set(ref(adminDatabase, 'shares/items/share-2'), { id: 'share-2' }));
+  await assertFails(set(ref(ownDatabase, 'shares/reactions/share-1/users/uid-a'), 'fire'));
 });
 
 test('legacy Starting XI path is closed to public, user and admin clients', async () => {

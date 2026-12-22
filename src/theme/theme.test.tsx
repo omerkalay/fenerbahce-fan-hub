@@ -98,7 +98,7 @@ describe('theme storage', () => {
     const color = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
     applyThemeToDocument('classic', document);
     applyBackdropToDocument('plain', document);
-    expect(color()).toBe('#070d24');
+    expect(color()).toBe('#040919');
     applyMatchSkinToDocument(true, document);
     expect(color()).toBe('#0d2280');
     applyThemeToDocument('white-kit', document);
