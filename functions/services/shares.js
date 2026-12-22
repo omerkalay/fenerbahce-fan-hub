@@ -35,10 +35,8 @@ const normalizeShareRequest = (body) => {
 };
 
 const buildShareNotification = (share) => ({
-    title: '📸 Yeni paylaşım',
-    body: share.caption
-        || Array.from(share.link?.text || share.link?.title || '').slice(0, 120).join('')
-        || 'Ana ekranda 24 saat boyunca görebilirsin',
+    title: 'Yeni paylaşım 📸',
+    body: share.caption || 'Görmek için dokun',
     url: `${APP_URL}?paylasim=${share.id}`,
     type: 'share'
 });

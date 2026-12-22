@@ -15,6 +15,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 ## What's New in v2.30.1
 
 - **Safer Share Removal** - Removing a share now asks first, and the button moved to the bottom, away from the close button
+- **Shorter Share Push** - The push shows "Yeni paylaşım 📸" with the admin's note, or "Görmek için dokun" without one
 
 <details>
 <summary>Previous: v2.30.0</summary>
