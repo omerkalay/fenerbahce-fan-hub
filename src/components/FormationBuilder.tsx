@@ -4,6 +4,7 @@ import { toPng } from 'html-to-image';
 import { ChevronDown, Download, Share2 } from 'lucide-react';
 import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
 import PlayerSelectionModal from './PlayerSelectionModal';
+import PlayerActionSheet from './PlayerActionSheet';
 import PlayerImage from './PlayerImage';
 import PlayerPool from './PlayerPool';
 import { PlayerAvailabilityIcon } from './PlayerAvailabilityMark';
@@ -30,6 +31,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const [loading, setLoading] = useState<boolean>(true);
     const [showPlayerModal, setShowPlayerModal] = useState<boolean>(false);
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
+    const [actionPosition, setActionPosition] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<boolean>(false);
     const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
     const [playerStatuses, setPlayerStatuses] = useState<PlayerStatusEntry[]>([]);
@@ -124,10 +126,16 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         });
     };
 
+    const openPlayerPicker = (posKey: string) => {
+        setSelectedPosition(posKey);
+        setShowPlayerModal(true);
+    };
+
     const handlePositionClick = (posKey: string) => {
-        if (!pitchPlayers[posKey]) {
-            setSelectedPosition(posKey);
-            setShowPlayerModal(true);
+        if (pitchPlayers[posKey]) {
+            setActionPosition(posKey);
+        } else {
+            openPlayerPicker(posKey);
         }
     };
 
@@ -384,14 +392,23 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         >
                             {player ? (
                                 <div
-                                    className="relative w-full h-full flex flex-col items-center group"
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-haspopup="dialog"
+                                    aria-label={`${player.name}, değiştir veya kaldır`}
+                                    className="relative w-full h-full flex flex-col items-center rounded-xl group focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+                                    onKeyDown={(e) => {
+                                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                                        e.preventDefault();
+                                        handlePositionClick(posKey);
+                                    }}
                                     draggable={!adminMode && !isExporting && !isTouchDevice}
                                     onDragStart={(e) => {
                                         e.dataTransfer.setData('player', JSON.stringify(player));
                                         e.dataTransfer.setData('sourcePosition', posKey);
                                     }}
                                 >
-                                    <div className={`w-12 h-12 shrink-0 rounded-full border-2 border-yellow-400 overflow-hidden bg-slate-800 shadow-lg relative z-10 group-hover:scale-110 transition-transform ${adminMode ? 'cursor-default' : 'cursor-move'}`}>
+                                    <div className="w-12 h-12 shrink-0 rounded-full border-2 border-yellow-400 overflow-hidden bg-slate-800 shadow-lg relative z-10 group-hover:scale-110 transition-transform cursor-pointer">
                                         <PlayerImage
                                             src={player.photo}
                                             alt={player.name}
@@ -403,21 +420,6 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                     </div>
                                     {status && !isExporting && (
                                         <PlayerAvailabilityIcon status={status} className="left-0.5 top-0" />
-                                    )}
-                                    {!isExporting && (
-                                        <button
-                                            type="button"
-                                            aria-label={`${player.name} pozisyonundan çıkar`}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                removePlayer(posKey);
-                                            }}
-                                            className="absolute top-0 right-0 w-4 h-4 rounded-full bg-slate-900/90 backdrop-blur-sm border border-slate-600/50 flex items-center justify-center shadow-md active:scale-90 transition-all z-20 hover:border-yellow-400/60 hover:bg-slate-800"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="w-2.5 h-2.5 text-slate-400 group-hover:text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                            </svg>
-                                        </button>
                                     )}
                                     <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-white font-medium truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
                                         {player.name.split(' ').pop()}
@@ -443,6 +445,21 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                     isTouchDevice={isTouchDevice}
                     availability={availability}
                     onDragStart={handleDragStart}
+                />
+            )}
+
+            {actionPosition && pitchPlayers[actionPosition] && (
+                <PlayerActionSheet
+                    player={pitchPlayers[actionPosition]}
+                    onReplace={() => {
+                        setActionPosition(null);
+                        openPlayerPicker(actionPosition);
+                    }}
+                    onRemove={() => {
+                        setActionPosition(null);
+                        removePlayer(actionPosition);
+                    }}
+                    onClose={() => setActionPosition(null)}
                 />
             )}
 

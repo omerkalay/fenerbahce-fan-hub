@@ -54,8 +54,33 @@ describe('FormationBuilder touch editing', () => {
                 players: [expect.objectContaining({ id: 1, number: 1 })]
             }));
         });
-        const removeButton = screen.getByRole('button', { name: 'Test Goalkeeper pozisyonundan çıkar' });
-        expect(removeButton.parentElement).toHaveAttribute('draggable', 'false');
+        const placedPlayer = screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' });
+        expect(placedPlayer).toHaveAttribute('draggable', 'false');
+    });
+
+    it('removes or replaces a placed player from the bottom panel', async () => {
+        localStorage.setItem(FORMATION_STORAGE_KEY, JSON.stringify({
+            formation: '4-2-3-1', players: [{ slot: 'GK', id: 1, name: 'Test Goalkeeper', position: 'Goalkeeper', number: 1 }]
+        }));
+        render(<FormationBuilder />);
+        await waitFor(() => expect(fetchSquadMock).toHaveBeenCalledOnce());
+
+        fireEvent.click(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' }));
+        const panel = screen.getByRole('dialog', { name: 'Test Goalkeeper' });
+        fireEvent.keyDown(panel, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Değiştir' }));
+        // Nothing leaves the pitch until a new player is picked.
+        expect(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).toBeInTheDocument();
+        fireEvent.click(await screen.findByRole('button', { name: /^2 2 Midfielder$/ }));
+        expect(screen.queryByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player 2, değiştir veya kaldır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Kaldır' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('0/11 oyuncu')).toBeInTheDocument();
     });
 
     it('serializes a restored manual draft in canonical wire order', async () => {
@@ -92,12 +117,12 @@ describe('FormationBuilder touch editing', () => {
         fireEvent.change(screen.getByRole('combobox'), { target: { value: '4-3-3' } });
         fireEvent.click(screen.getAllByText('+')[0]);
         fireEvent.click(await screen.findByRole('button', { name: /1 Goalkeeper Goalkeeper/i }));
-        await screen.findByRole('button', { name: 'Test Goalkeeper pozisyonundan çıkar' });
+        await screen.findByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' });
         unmount();
 
         render(<FormationBuilder />);
         expect(screen.getByRole('combobox')).toHaveValue('4-3-3');
-        expect(screen.getByRole('button', { name: 'Test Goalkeeper pozisyonundan çıkar' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Temizle' }));
         await waitFor(() => expect(JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY)!).players).toEqual([]));
     });
@@ -112,13 +137,13 @@ describe('FormationBuilder touch editing', () => {
         fetchSquadMock.mockResolvedValueOnce([]);
         const { unmount } = render(<FormationBuilder />);
         await waitFor(() => expect(fetchSquadMock).toHaveBeenCalledOnce());
-        expect(screen.getByRole('button', { name: 'Old Name pozisyonundan çıkar' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Old Name, değiştir veya kaldır' })).toBeInTheDocument();
         expect(JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY)!).players).toHaveLength(2);
         unmount();
 
         render(<FormationBuilder />);
-        await screen.findByRole('button', { name: 'Test Goalkeeper pozisyonundan çıkar' });
-        expect(screen.queryByRole('button', { name: 'Departed Player pozisyonundan çıkar' })).not.toBeInTheDocument();
+        await screen.findByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' });
+        expect(screen.queryByRole('button', { name: 'Departed Player, değiştir veya kaldır' })).not.toBeInTheDocument();
         await waitFor(() => expect(JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY)!).players).toHaveLength(1));
     });
 

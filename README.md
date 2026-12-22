@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.32.0-blue)
+![Version](https://img.shields.io/badge/version-2.33.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.32.0
+## What's New in v2.33.0
+
+- **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
+
+<details>
+<summary>Previous: v2.32.0</summary>
 
 - **Simpler Kadro Kur** - Formation, clear, download and share sit in one plain row, the pitch comes first and the İlk 11 prediction moved below it. Touch screens no longer show the drag-only player list
+
+</details>
 
 <details>
 <summary>Previous: v2.31.0</summary>
@@ -25,24 +32,10 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.30.1</summary>
+<summary>Previous: v2.26.0 – v2.30.1</summary>
 
-- **Safer Share Removal** - Removing a share now asks first, and the button moved to the bottom, away from the close button
-- **Shorter Share Push** - The push shows "Yeni paylaşım 📸" with the admin's note, or "Görmek için dokun" without one
-
-</details>
-
-<details>
-<summary>Previous: v2.30.0</summary>
-
-- **New Settings Screen** - Settings open full screen with plain rows. Notifications come first and show how many are on; notifications and appearance each have their own page, with switches instead of checkboxes
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.29.0</summary>
-
-- **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push
+- **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page
+- **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push. Removing a share asks first
 - **Theme Choices** - Three backdrops for the dark theme (moving, still or plain night navy), and an admin switch for the `Beyaz Forma` theme, off by default
 - **Admin Health and Usage** - Admins get a push when the 06:00 refresh, SofaScore or the RapidAPI quota has a problem, and a "Kullanım" tab shows accounts, opt-ins and votes
 - **Google Analytics** - One screen view per tab through Firebase Analytics, loaded lazily and off without a measurement ID
@@ -661,4 +654,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.32.0** | December 2026
+**v2.33.0** | December 2026
