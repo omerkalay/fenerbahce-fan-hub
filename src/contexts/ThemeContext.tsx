@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { onValue, ref } from 'firebase/database';
+import { database } from '../firebase';
 import { ThemeContext } from './themeContextDef';
 import {
   applyThemeToDocument,
   DEFAULT_THEME,
   isThemeId,
   loadTheme,
+  loadWhiteKitEnabled,
   persistTheme,
-  readThemeFromDocument,
+  persistWhiteKitEnabled,
+  resolveTheme,
   THEME_STORAGE_KEY,
   type ThemeId,
 } from '../theme/theme';
@@ -21,34 +25,39 @@ const getBrowserStorage = (): Storage | undefined => {
   }
 };
 
-const getInitialTheme = (): ThemeId => {
-  if (typeof document === 'undefined') return DEFAULT_THEME;
-
-  const documentTheme = readThemeFromDocument(document);
-  if (document.documentElement.dataset.theme) return documentTheme;
-  return loadTheme(getBrowserStorage());
-};
-
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setThemeState] = useState<ThemeId>(getInitialTheme);
+  /* What this device picked. It survives while the white kit is switched off,
+     so those fans get it back if an admin turns the theme on again. */
+  const [preference, setPreference] = useState<ThemeId>(() => loadTheme(getBrowserStorage()));
+  /* Last known answer from the server, so the first paint matches it. */
+  const [whiteKitEnabled, setWhiteKitEnabled] = useState(() => loadWhiteKitEnabled(getBrowserStorage()));
+  const theme = resolveTheme(preference, whiteKitEnabled);
 
   const setTheme = useCallback((nextTheme: ThemeId) => {
-    applyThemeToDocument(nextTheme, typeof document === 'undefined' ? undefined : document);
     persistTheme(nextTheme, getBrowserStorage());
-    setThemeState(nextTheme);
+    setPreference(nextTheme);
   }, []);
 
   useEffect(() => {
     applyThemeToDocument(theme, document);
-    persistTheme(theme, getBrowserStorage());
   }, [theme]);
+
+  useEffect(() => onValue(
+    ref(database, 'cache/appearance/whiteKitEnabled'),
+    (snapshot) => {
+      const enabled = snapshot.val() === true;
+      persistWhiteKitEnabled(enabled, getBrowserStorage());
+      setWhiteKitEnabled(enabled);
+    },
+    (error) => {
+      console.warn('Theme availability could not be loaded; keeping the last known value:', error);
+    },
+  ), []);
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== THEME_STORAGE_KEY) return;
-      const nextTheme = isThemeId(event.newValue) ? event.newValue : DEFAULT_THEME;
-      applyThemeToDocument(nextTheme, document);
-      setThemeState(nextTheme);
+      setPreference(isThemeId(event.newValue) ? event.newValue : DEFAULT_THEME);
     };
 
     window.addEventListener('storage', handleStorage);
@@ -56,7 +65,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, whiteKitEnabled }}>
       {children}
     </ThemeContext.Provider>
   );

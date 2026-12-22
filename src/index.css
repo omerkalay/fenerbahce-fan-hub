@@ -1884,6 +1884,9 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+}
+
+.theme-options + .settings-motion-row {
     margin-top: 1rem;
     padding-top: 1rem;
     border-top: 1px solid var(--app-border);

@@ -16,7 +16,7 @@ interface NotificationSettingsProps {
 
 const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) => {
   const { user, signInWithGoogle } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, whiteKitEnabled } = useTheme();
   const [motionBackdrop, setMotionBackdrop] = useMotionBackdrop();
   const [showSettings, setShowSettings] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -250,36 +250,38 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
               <p className="settings-description">
                 Görünüm bu cihazda saklanır ve uygulamayı tekrar açtığında korunur.
               </p>
-              <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
-                {themeOptions.map((option) => {
-                  const selected = theme === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      className={`theme-option ${selected ? 'is-selected' : ''}`}
-                      onClick={() => setTheme(option.id)}
-                    >
-                      <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
-                        <span className="theme-preview-nav" />
-                        <span className="theme-preview-card">
-                          <span />
-                          <span />
+              {whiteKitEnabled && (
+                <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
+                  {themeOptions.map((option) => {
+                    const selected = theme === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`theme-option ${selected ? 'is-selected' : ''}`}
+                        onClick={() => setTheme(option.id)}
+                      >
+                        <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
+                          <span className="theme-preview-nav" />
+                          <span className="theme-preview-card">
+                            <span />
+                            <span />
+                          </span>
                         </span>
-                      </span>
-                      <span className="theme-option-copy">
-                        <strong>{option.label}</strong>
-                        <small>{option.description}</small>
-                      </span>
-                      <span className="theme-option-check" aria-hidden="true">
-                        {selected ? '✓' : ''}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <span className="theme-option-copy">
+                          <strong>{option.label}</strong>
+                          <small>{option.description}</small>
+                        </span>
+                        <span className="theme-option-check" aria-hidden="true">
+                          {selected ? '✓' : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="settings-motion-row">
                 <div>

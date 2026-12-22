@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.27.0-blue)
+![Version](https://img.shields.io/badge/version-2.28.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.27.0
+## What's New in v2.28.0
+
+- **White Kit Switch** - Admins turn the `Beyaz Forma` theme on or off for everyone. It is off by default; fans who had picked it see the dark theme and get their choice back if it returns
+
+<details>
+<summary>Previous: v2.27.0</summary>
 
 - **24-Hour Shares** - Admins post a photo, tweet or link from the home screen. It shows as a round story above the match card, takes 😂 🔥 💛 reactions, and disappears after 24 hours or when removed. The push is optional per share, with its own "Paylaşım bildirimleri" switch
+
+</details>
 
 <details>
 <summary>Previous: v2.26.0</summary>
@@ -196,7 +203,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Push Notifications**: Reliable match reminders via Firebase Cloud Functions. Requires Google sign-in to configure
 - **Upcoming Matches**: Display the next 3 fixtures in kickoff order with competition labels, including Türkiye Kupası when scheduled
 - **Automatic Data Cleanup**: Old polls and notification records cleaned up daily
-- **Selectable Visual System**: `Klasik Gece` preserves the original glassmorphic UI, while `Beyaz Forma` applies the 120th anniversary ivory, navy, and gold print style across every frontend surface
+- **Selectable Visual System**: `Klasik Gece` preserves the original glassmorphic UI, while `Beyaz Forma` applies the 120th anniversary ivory, navy, and gold print style across every frontend surface. `Beyaz Forma` is available only while an admin has it switched on
 - **Local Theme Persistence**: Theme selection is available without sign-in and remains on the current browser/PWA installation; it is not stored in Firebase or synchronized between devices
 
 ### Fixture Explorer
@@ -732,4 +739,4 @@ MIT License - Free to use and modify
 
 Made with passion for Fenerbahçe fans
 
-**v2.27.0** | December 2026
+**v2.28.0** | December 2026
