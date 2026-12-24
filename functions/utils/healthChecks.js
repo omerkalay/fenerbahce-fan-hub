@@ -32,15 +32,15 @@ const checkDailyRefresh = (record, now) => {
     if (record.status === 'error') {
         return {
             active: true,
-            title: '06:00 cache görevi hata verdi',
-            body: `Hata kodu: ${record.errorCode || 'bilinmiyor'}. Site dünkü verilerle çalışıyor.`
+            title: 'Sabah güncellemesi yapılamadı',
+            body: `Site dünkü bilgilerle çalışıyor. Hata kodu: ${record.errorCode || 'bilinmiyor'}`
         };
     }
     if (now - Number(record.lastRunAt) > DAILY_REFRESH_MAX_AGE_MS) {
         return {
             active: true,
-            title: '06:00 cache görevi çalışmadı',
-            body: 'Son 26 saatte günlük yenileme yapılmadı. Functions loglarına bak.'
+            title: 'Sabah güncellemesi çalışmadı',
+            body: 'Son güncelleme 26 saatten eski. Site eski bilgilerle çalışıyor.'
         };
     }
     return { active: false };
@@ -54,7 +54,7 @@ const checkSofascore = (record) => {
     return {
         active: true,
         title: 'SofaScore cevap vermiyor',
-        body: `Son istek başarısız (${reason}). Fikstür ve kadro eski verilerle gösteriliyor.`
+        body: `Fikstür ve kadro eski bilgilerle görünüyor. Hata: ${reason}`
     };
 };
 
@@ -66,15 +66,15 @@ const checkRapidApiQuota = (record) => {
     if (remaining > threshold) return { active: false };
     return {
         active: true,
-        title: 'RapidAPI kotası bitmek üzere',
-        body: `${limit} istekten ${remaining} kaldı. Dolarsa fikstür güncellenmez.`
+        title: 'SofaScore sorgu hakkı bitiyor',
+        body: `${limit} haktan ${remaining} kaldı. Biterse fikstür güncellenmez.`
     };
 };
 
 const HEALTH_CHECKS = Object.freeze({
     dailyRefresh: {
-        label: '06:00 cache görevi',
-        recovered: '06:00 cache görevi yeniden çalışıyor.',
+        label: 'Sabah güncellemesi',
+        recovered: 'Sabah güncellemesi yeniden çalışıyor.',
         run: (health, now) => checkDailyRefresh(health?.dailyDataRefresh, now)
     },
     sofascore: {
@@ -83,8 +83,8 @@ const HEALTH_CHECKS = Object.freeze({
         run: (health) => checkSofascore(health?.sofascore)
     },
     rapidApiQuota: {
-        label: 'RapidAPI kotası',
-        recovered: 'RapidAPI kotası yenilendi.',
+        label: 'SofaScore sorgu hakkı',
+        recovered: 'SofaScore sorgu hakkı yenilendi.',
         run: (health) => checkRapidApiQuota(health?.sofascore)
     }
 });

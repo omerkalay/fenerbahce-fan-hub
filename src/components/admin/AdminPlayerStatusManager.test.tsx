@@ -29,11 +29,11 @@ describe('AdminPlayerStatusManager', () => {
             />
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu durumu ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu ekle' }));
         fireEvent.click(screen.getByRole('button', { name: /Test Player/ }));
-        fireEvent.change(screen.getByLabelText('Durum'), { target: { value: 'suspended' } });
-        fireEvent.change(screen.getByLabelText('Açıklama (istersen düzenle)'), { target: { value: 'One match ban' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Taslağa ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cezalı' }));
+        fireEvent.change(screen.getByLabelText('Sebep'), { target: { value: 'One match ban' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Listeye ekle' }));
         fireEvent.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
 
         await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
@@ -70,8 +70,8 @@ describe('AdminPlayerStatusManager', () => {
         );
 
         expect(screen.getByText(/14 günden eski/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Test Player durumunu taslaktan çıkar' }));
-        expect(screen.getByText(/Taslakta oyuncu yok/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player listeden çıkar' }));
+        expect(screen.getByText('Listede oyuncu yok.')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
         await waitFor(() => expect(onSave).toHaveBeenCalledWith([], []));
     });
@@ -86,11 +86,11 @@ describe('AdminPlayerStatusManager', () => {
                 onPublish={vi.fn().mockResolvedValue(undefined)}
             />
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu durumu ekle' }));
-        fireEvent.click(screen.getByRole('button', { name: /Listede olmayan oyuncuyu manuel ekle/ }));
-        expect(screen.getByRole('button', { name: 'Taslağa ekle' })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Listede yok, adını yaz' }));
+        expect(screen.getByRole('button', { name: 'Listeye ekle' })).toBeDisabled();
         fireEvent.change(screen.getByLabelText('Oyuncu'), { target: { value: 'Manual Player' } });
-        expect(screen.getByRole('button', { name: 'Taslağa ekle' })).not.toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Listeye ekle' })).not.toBeDisabled();
     });
 
     it('offers status-specific description and estimated-return presets', async () => {
@@ -105,11 +105,11 @@ describe('AdminPlayerStatusManager', () => {
             />
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu durumu ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu ekle' }));
         fireEvent.click(screen.getByRole('button', { name: /Test Player/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Açıklama: Düşük kondisyon' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Tahmini dönüş: 2 hafta' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Taslağa ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Düşük kondisyon' }));
+        fireEvent.click(screen.getByRole('button', { name: '2 hafta' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Listeye ekle' }));
         fireEvent.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
 
         await waitFor(() => expect(onSave).toHaveBeenCalledWith([
@@ -127,15 +127,15 @@ describe('AdminPlayerStatusManager', () => {
                 onPublish={vi.fn().mockResolvedValue(undefined)}
             />
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu durumu ekle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Oyuncu ekle' }));
         fireEvent.click(screen.getByRole('button', { name: /Test Player/ }));
-        fireEvent.change(screen.getByLabelText('Durum'), { target: { value: 'card-risk' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Kart sınırında' }));
 
-        expect(screen.getByRole('button', { name: 'Açıklama: 3 sarı kart' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Açıklama: 7 sarı kart' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Açıklama: 11 sarı kart' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Açıklama: 15 sarı kart' })).not.toBeInTheDocument();
-        expect(screen.queryByText('Hazır tahmini dönüş')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '3 sarı kart' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '7 sarı kart' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '11 sarı kart' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '15 sarı kart' })).not.toBeInTheDocument();
+        expect(screen.queryByText('Ne zaman döner?')).not.toBeInTheDocument();
     });
 
     const autoState: AdminPlayerStatusState = {
@@ -163,12 +163,13 @@ describe('AdminPlayerStatusManager', () => {
 
     it('turns an edited automatic entry into the admin\'s own', () => {
         const { onPublish } = renderAuto();
-        expect(screen.getByText('Otomatik')).toBeInTheDocument();
+        expect(screen.getByText('Kart sayımından geldi')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /^Test Player.*Kart sınırında/ }));
-        fireEvent.change(screen.getByLabelText('Durum'), { target: { value: 'suspended' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Taslağa ekle' }));
-        expect(screen.queryByText('Otomatik')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cezalı' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tamam' }));
+        expect(screen.queryByText('Kart sayımından geldi')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Evet, yayınla' }));
         expect(onPublish).toHaveBeenCalledWith([expect.objectContaining({ playerId: '10', status: 'suspended' })], []);
         expect(onPublish.mock.calls[0][0][0]).not.toHaveProperty('auto');
     });
@@ -176,15 +177,17 @@ describe('AdminPlayerStatusManager', () => {
     it('reports a removed automatic entry and leaves untouched ones out of the draft', () => {
         const { onPublish } = renderAuto();
         fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Evet, yayınla' }));
         expect(onPublish).toHaveBeenLastCalledWith([], []);
-        fireEvent.click(screen.getByRole('button', { name: 'Test Player durumunu taslaktan çıkar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player listeden çıkar' }));
         fireEvent.click(screen.getByRole('button', { name: 'Yayınla' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Evet, yayınla' }));
         expect(onPublish).toHaveBeenLastCalledWith([], ['10']);
     });
 
     it('keeps live automatic entries next to a saved draft and corrects a count', () => {
         const { onAdjustCards } = renderAuto({ ...autoState, draft: { baseRevision: 0, entries: [], hiddenAuto: [] } });
-        expect(screen.getByText('Otomatik')).toBeInTheDocument();
+        expect(screen.getByText('Kart sayımından geldi')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Test Player sarı kart artır' }));
         expect(onAdjustCards).toHaveBeenCalledWith('276221', 1);
     });

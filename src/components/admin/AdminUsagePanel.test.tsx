@@ -30,7 +30,7 @@ describe('AdminUsagePanel', () => {
         render(<AdminUsagePanel />);
 
         expect(await screen.findByText('42')).toBeTruthy();
-        expect(screen.getByText('Son 7 gün aktif').nextElementSibling?.textContent).toBe('12');
+        expect(screen.getByText('Son 7 günde giren').nextElementSibling?.textContent).toBe('12');
         expect(screen.getByText('Skor tahmini').nextElementSibling?.textContent).toBe('9');
         expect(screen.getByText(/Fenerbahçe - Rakip/)).toBeTruthy();
     });
