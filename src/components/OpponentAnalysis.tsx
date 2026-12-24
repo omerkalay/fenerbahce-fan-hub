@@ -50,6 +50,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, []);

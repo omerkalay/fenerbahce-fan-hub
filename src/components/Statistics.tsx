@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFormResults, fetchPlayerStats, subscribePlayerStatus } from '../services/api';
 import type { FormResult, PlayerStat, PlayerStatusEntry } from '../types';
 import FormChart from './statistics/FormChart';
@@ -32,15 +32,21 @@ const Statistics: React.FC = () => {
     const [statusLoading, setStatusLoading] = useState(true);
     const [statusError, setStatusError] = useState<string | null>(null);
 
+    // Rankings already on screen stay there while the tab, coming back into view, refreshes them.
+    const shownRankingRef = useRef<string | null>(null);
+
     useEffect(() => {
         let cancelled = false;
+        const rankingKey = `${modes.statistics}-${selectedSeasonStartYear}`;
         const load = async () => {
-            setScorersLoading(true);
-            setAssistersLoading(true);
             setScorersError(null);
             setAssistersError(null);
-            setScorers([]);
-            setAssisters([]);
+            if (shownRankingRef.current !== rankingKey) {
+                setScorersLoading(true);
+                setAssistersLoading(true);
+                setScorers([]);
+                setAssisters([]);
+            }
 
             try {
                 const stats = modes.statistics === 'cache'
@@ -50,6 +56,7 @@ const Statistics: React.FC = () => {
                 if (!stats) throw new Error('Cached statistics are unavailable.');
                 setScorers(stats);
                 setAssisters(stats);
+                shownRankingRef.current = rankingKey;
             } catch {
                 if (!cancelled) {
                     setScorersError('Gol krallığı verileri yüklenemedi.');

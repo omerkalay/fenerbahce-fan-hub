@@ -78,6 +78,7 @@ const RankPredictionCard = () => {
     const panelId = useId();
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(timer);
     }, []);

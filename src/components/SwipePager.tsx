@@ -1,0 +1,308 @@
+import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { ownsSideways, SCREEN_EDGE } from '../utils/swipeAreas';
+
+/** Finger travel before the drag picks a direction. */
+const SLOP = 8;
+/** The sideways part must clearly win, so a slanted scroll never moves the page. */
+const DIRECTION_RATIO = 1.5;
+/** Past this part of the width the page changes even without speed. */
+const COMMIT_PART = 0.4;
+/** Pixels per millisecond that count as a flick. */
+const FLICK_SPEED = 0.3;
+const SPEED_WINDOW_MS = 100;
+const MIN_SETTLE_MS = 140;
+const MAX_SETTLE_MS = 280;
+/** How far a page gives way when nothing is on that side. */
+const EDGE_RESISTANCE = 0.25;
+const PREPARE_MS = 2_500;
+
+/** Drags an inner pager already took, so the one around it stays still. */
+const takenDrags = new WeakSet<Event>();
+
+interface Drag {
+    startX: number;
+    startY: number;
+    /** Where the sideways move began; null until the direction is clear. */
+    originX: number | null;
+    dx: number;
+    width: number;
+    samples: { x: number; at: number }[];
+}
+
+export interface SwipePage<Id extends string> {
+    id: Id;
+    content: ReactNode;
+}
+
+interface SwipePagerProps<Id extends string> {
+    pages: SwipePage<Id>[];
+    active: Id;
+    onChange: (id: Id) => void;
+    /** Called when the finger lets go and the next page is certain, before it has arrived. */
+    onSettle?: (id: Id) => void;
+    /** The area that listens to the finger, when it is larger than the moving part. */
+    areaRef?: RefObject<HTMLElement | null>;
+    /** Space between two pages while they move. */
+    gap?: number;
+    /** Draws the other pages in the background, so that a swipe finds them ready. */
+    prepare?: boolean;
+    pageClassName?: string;
+}
+
+/**
+ * Pages side by side: the page follows the finger and the next one comes in with it.
+ * Only the open page is live. The others keep their content, but their timers and
+ * listeners rest until they come into view.
+ */
+const SwipePager = <Id extends string>({
+    pages, active, onChange, onSettle, areaRef, gap = 0, prepare = true, pageClassName = '',
+}: SwipePagerProps<Id>) => {
+    const trackRef = useRef<HTMLDivElement>(null);
+    const pageElements = useRef(new Map<Id, HTMLDivElement>());
+    const [beside, setBeside] = useState<Id | null>(null);
+    const [prepared, setPrepared] = useState(false);
+    const [opened, setOpened] = useState<Id[]>([active]);
+    const shown = [active, beside].filter((id): id is Id => id !== null && !opened.includes(id));
+    if (shown.length > 0) setOpened([...opened, ...shown]);
+
+    const latest = useRef({ pages, active, onChange, onSettle, gap });
+    useLayoutEffect(() => { latest.current = { pages, active, onChange, onSettle, gap }; });
+
+    /** Another way to change the page, such as the menu, ends a move that is still running. */
+    const stop = useRef<() => void>(() => undefined);
+    useLayoutEffect(() => { stop.current(); }, [active]);
+
+    /** Puts both pages where the drag is; also run when the page beside has just appeared. */
+    const place = useRef<() => void>(() => undefined);
+    useLayoutEffect(() => { place.current(); }, [beside]);
+
+    useEffect(() => {
+        if (!prepare) return;
+        const timer = window.setTimeout(() => setPrepared(true), PREPARE_MS);
+        return () => window.clearTimeout(timer);
+    }, [prepare]);
+
+    useEffect(() => {
+        const track = trackRef.current;
+        const area = areaRef?.current ?? track;
+        if (!track || !area) return;
+
+        let drag: Drag | null = null;
+        let besideId: Id | null = null;
+        let besideStep: 1 | -1 = 1;
+        let offset = 0;
+        let finish: (() => void) | null = null;
+        let finishTimer = 0;
+
+        const elementOf = (id: Id | null) => (id === null ? undefined : pageElements.current.get(id));
+        const neighbour = (step: 1 | -1): Id | null => {
+            const { pages: list, active: current } = latest.current;
+            return list[list.findIndex(({ id }) => id === current) + step]?.id ?? null;
+        };
+
+        /** The scroll position the next page opens at: its top, or less while the header is in view. */
+        const openingScroll = () => {
+            const shell = track.closest('.app-shell');
+            const safeTop = shell ? parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0;
+            const top = track.getBoundingClientRect().top + window.scrollY - safeTop;
+            return Math.max(0, Math.min(window.scrollY, top));
+        };
+
+        const move = (element: HTMLElement | undefined, x: number, ms: number) => {
+            if (!element) return;
+            element.style.transition = ms > 0 ? `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
+            element.style.transform = `translate3d(${x}px, 0, 0)`;
+        };
+        const show = (x: number, ms = 0) => {
+            offset = x;
+            move(elementOf(latest.current.active), x, ms);
+            const width = track.clientWidth + latest.current.gap;
+            move(elementOf(besideId), x + besideStep * width, ms);
+        };
+        const clear = (id: Id | null) => {
+            const element = elementOf(id);
+            if (!element) return;
+            element.style.transition = '';
+            element.style.transform = '';
+            element.style.top = '';
+        };
+
+        place.current = () => {
+            const element = elementOf(besideId);
+            if (!element) return;
+            element.style.top = `${window.scrollY - openingScroll()}px`;
+            show(offset);
+        };
+
+        const rest = () => {
+            pageElements.current.forEach((_, id) => clear(id));
+            besideId = null;
+            offset = 0;
+            document.documentElement.removeAttribute('data-swiping');
+        };
+        const finishNow = () => {
+            window.clearTimeout(finishTimer);
+            const run = finish;
+            finish = null;
+            run?.();
+        };
+
+        stop.current = () => {
+            window.clearTimeout(finishTimer);
+            finish = null;
+            drag = null;
+            if (besideId !== null) setBeside(null);
+            rest();
+        };
+
+        const settle = (commit: boolean) => {
+            const target = commit ? besideId : null;
+            const width = track.clientWidth + latest.current.gap;
+            const goal = target === null ? 0 : -besideStep * width;
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const part = Math.min(1, Math.abs(goal - offset) / width);
+            const ms = still || goal === offset ? 0 : Math.round(MIN_SETTLE_MS + (MAX_SETTLE_MS - MIN_SETTLE_MS) * part);
+            show(goal, ms);
+
+            finish = () => {
+                const scroll = openingScroll();
+                flushSync(() => {
+                    setBeside(null);
+                    if (target !== null) latest.current.onChange(target);
+                });
+                rest();
+                // The scroll moves in the same frame, so the new page does not jump.
+                if (target !== null) window.scrollTo({ top: scroll, behavior: 'instant' });
+            };
+            if (ms === 0) {
+                finishNow();
+                return;
+            }
+            finishTimer = window.setTimeout(finishNow, ms + 20);
+            if (target !== null) {
+                // After the first frame of the move, so drawing the menu cannot hold it up.
+                requestAnimationFrame(() => window.setTimeout(() => {
+                    if (finish) latest.current.onSettle?.(target);
+                }));
+            }
+        };
+
+        const handleStart = (event: TouchEvent) => {
+            if (drag && drag.originX !== null) {
+                // A second finger ends the drag.
+                drag = null;
+                settle(false);
+                return;
+            }
+            finishNow();
+            const touch = event.touches[0];
+            const usable = event.touches.length === 1
+                && (window.visualViewport?.scale ?? 1) <= 1.01
+                && touch.clientX > SCREEN_EDGE
+                && touch.clientX < window.innerWidth - SCREEN_EDGE
+                && !ownsSideways(event.target, area);
+            drag = usable
+                ? { startX: touch.clientX, startY: touch.clientY, originX: null, dx: 0, width: track.clientWidth, samples: [] }
+                : null;
+        };
+
+        const handleMove = (event: TouchEvent) => {
+            if (!drag) return;
+            const touch = event.touches[0];
+            if (drag.originX === null) {
+                const dx = touch.clientX - drag.startX;
+                const dy = touch.clientY - drag.startY;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return;
+                const step = dx < 0 ? 1 : -1;
+                const inner = Boolean(track.parentElement?.closest('[data-swipe-pager]'));
+                // A move the browser already scrolls with cannot be cancelled any more.
+                if (Math.abs(dx) <= Math.abs(dy) * DIRECTION_RATIO || !event.cancelable
+                    || takenDrags.has(event) || (inner && neighbour(step) === null)) {
+                    drag = null;
+                    return;
+                }
+                drag.originX = touch.clientX;
+                document.documentElement.setAttribute('data-swiping', '');
+            }
+            event.preventDefault();
+            takenDrags.add(event);
+
+            const dx = touch.clientX - drag.originX;
+            drag.samples = [...drag.samples.filter(({ at }) => event.timeStamp - at <= SPEED_WINDOW_MS), { x: touch.clientX, at: event.timeStamp }];
+            if (dx !== 0) {
+                const step = dx < 0 ? 1 : -1;
+                const next = neighbour(step);
+                if (next !== besideId) {
+                    clear(besideId);
+                    besideId = next;
+                    besideStep = step;
+                    setBeside(next);
+                }
+            }
+            drag.dx = dx;
+            show(besideId === null ? dx * EDGE_RESISTANCE : Math.max(-drag.width, Math.min(drag.width, dx)));
+        };
+
+        const handleEnd = (event: TouchEvent) => {
+            const done = drag;
+            drag = null;
+            if (!done || done.originX === null) return;
+            const samples = done.samples.filter(({ at }) => event.timeStamp - at <= SPEED_WINDOW_MS);
+            const first = samples[0];
+            const last = samples[samples.length - 1];
+            const speed = first && last.at > first.at ? (last.x - first.x) / (last.at - first.at) : 0;
+            const forward = -besideStep;
+            const flick = speed * forward > FLICK_SPEED;
+            const back = speed * forward < -FLICK_SPEED;
+            settle(besideId !== null && !back && (flick || Math.abs(done.dx) > done.width * COMMIT_PART));
+        };
+        const handleCancel = () => {
+            const moving = drag !== null && drag.originX !== null;
+            drag = null;
+            if (moving) settle(false);
+        };
+
+        area.addEventListener('touchstart', handleStart, { passive: true });
+        area.addEventListener('touchmove', handleMove, { passive: false });
+        area.addEventListener('touchend', handleEnd, { passive: true });
+        area.addEventListener('touchcancel', handleCancel, { passive: true });
+        return () => {
+            area.removeEventListener('touchstart', handleStart);
+            area.removeEventListener('touchmove', handleMove);
+            area.removeEventListener('touchend', handleEnd);
+            area.removeEventListener('touchcancel', handleCancel);
+            window.clearTimeout(finishTimer);
+            rest();
+            setBeside(null);
+            place.current = () => undefined;
+            stop.current = () => undefined;
+        };
+    }, [areaRef]);
+
+    return (
+        <div ref={trackRef} data-swipe-pager className="relative flex-1">
+            {pages.map(({ id, content }) => {
+                const isActive = id === active;
+                const isBeside = !isActive && id === beside;
+                if (!isActive && !isBeside && !(prepare && prepared) && !opened.includes(id)) return null;
+                return (
+                    <Activity key={id} mode={isActive || isBeside ? 'visible' : 'hidden'}>
+                        <div
+                            ref={(element) => {
+                                if (element) pageElements.current.set(id, element);
+                                else pageElements.current.delete(id);
+                            }}
+                            className={`swipe-page ${isBeside ? 'is-beside' : ''} ${pageClassName}`}
+                            aria-hidden={isBeside || undefined}
+                        >
+                            {content}
+                        </div>
+                    </Activity>
+                );
+            })}
+        </div>
+    );
+};
+
+export default SwipePager;

@@ -185,6 +185,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const predictable = isPredictableMatch(matchData);
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(timer);
     }, []);

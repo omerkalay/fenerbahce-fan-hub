@@ -2651,3 +2651,19 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin='uc
         border-radius: var(--panel-radius);
     }
 }
+
+/* ── Pages that follow the finger ───────────────────────────────────────── */
+
+.swipe-page.is-beside {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+}
+
+html[data-swiping] .swipe-page { will-change: transform; }
+
+/* Blurring what is behind every card again on each frame is too much for weaker phones. */
+html[data-swiping] .swipe-page :is(.glass-card, .glass-panel, [class*='backdrop-blur']) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}

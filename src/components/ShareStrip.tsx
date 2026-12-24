@@ -71,6 +71,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     }, [uid]);
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, []);
