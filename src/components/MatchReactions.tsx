@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { limitToLast, onValue, orderByKey, query, ref } from 'firebase/database';
+import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
-import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import useMatchReactionStream from '../hooks/useMatchReactionStream';
 import { submitMatchReaction } from '../services/api';
 import { getSignInErrorMessage } from '../utils/authHelpers';
-import { areReactionsOpen, listReactionRows, REACTION_EMOJIS, REACTION_PHRASES } from '../utils/matchReactions';
+import { areReactionsOpen, REACTION_EMOJIS, REACTION_PHRASES } from '../utils/matchReactions';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
+import MatchReactionRow from './MatchReactionRow';
+import MatchReactionsSheet from './MatchReactionsSheet';
 import type { LiveMatchData, LiveMatchState, MatchData, MatchReactionItem } from '../types';
 
 export interface MatchReactionsPreview {
@@ -20,38 +21,36 @@ interface MatchReactionsProps {
     preview?: MatchReactionsPreview;
 }
 
-const STREAM_LIMIT = 30;
+const CARD_ROWS = 4;
 const PREVIEW_COOLDOWN_MS = 3000;
+
+/** Two triangles pointing at opposite corners. */
+const ExpandIcon = () => (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7.5 2H14v6.5zM2 7.5V14h6.5z" />
+    </svg>
+);
 
 /** Live stream of preset reactions. Takes no space outside the match window. */
 const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: MatchReactionsProps) => {
     const { user, signInWithGoogle } = useAuth();
     const matchId = String(matchData.id);
-    const [stored, setStored] = useState<unknown>(() => (preview ? { ...preview.items } : null));
     const [now, setNow] = useState(() => Date.now());
     const [sending, setSending] = useState(false);
     const [cooldownMs, setCooldownMs] = useState(0);
     const [lastSent, setLastSent] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [showAll, setShowAll] = useState(false);
     const [showSignIn, setShowSignIn] = useState(false);
     const [authError, setAuthError] = useState<string | null>(null);
     const isOpen = areReactionsOpen(matchData, liveMatchState, liveMatchData, now);
-    const isPreview = Boolean(preview);
-    const rows = useMemo(() => listReactionRows(stored), [stored]);
+    const { rows, hasOlder, isLoadingOlder, olderFailed, loadOlder, addPreviewItem } = useMatchReactionStream(matchId, isOpen, preview?.items);
 
     useEffect(() => {
         setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(timer);
     }, [liveMatchState]);
-
-    useEffect(() => {
-        if (isPreview || !isOpen) return;
-        const stream = query(ref(database, `matchReactions/${matchId}/items`), orderByKey(), limitToLast(STREAM_LIMIT));
-        return onValue(stream, (snapshot) => setStored(snapshot.val()), (loadError) => {
-            console.error('Match reactions could not be loaded:', loadError);
-        });
-    }, [isOpen, isPreview, matchId]);
 
     useEffect(() => {
         if (cooldownMs <= 0) return;
@@ -71,8 +70,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
         if (sending || cooldownMs > 0) return;
         if (preview) {
             setLastSent(reaction);
-            const item = { reaction, name: 'Sen', at: Date.now(), minute: liveMatchData?.displayClock };
-            setStored((current: unknown) => ({ ...(current as object), [`own-${item.at}`]: item }));
+            addPreviewItem({ reaction, name: 'Sen', at: Date.now(), minute: liveMatchData?.displayClock });
             setCooldownMs(PREVIEW_COOLDOWN_MS);
             return;
         }
@@ -123,27 +121,38 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
                 />
             </GoogleSignInModal>
 
+            {showAll && (
+                <MatchReactionsSheet
+                    rows={rows}
+                    hasOlder={hasOlder}
+                    isLoadingOlder={isLoadingOlder}
+                    olderFailed={olderFailed}
+                    onLoadOlder={loadOlder}
+                    onClose={() => setShowAll(false)}
+                />
+            )}
+
             <section className="glass-panel overflow-hidden rounded-2xl" aria-label="Maç tepkileri">
-                <h3 className="px-4 pb-1 pt-4 text-base font-bold text-white">Maç Tepkileri</h3>
+                <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-2">
+                    <h3 className="text-base font-bold text-white">Maç Tepkileri</h3>
+                    {rows.length > CARD_ROWS && (
+                        <button
+                            type="button"
+                            onClick={() => setShowAll(true)}
+                            aria-label="Tüm tepkileri aç"
+                            title="Tüm tepkileri aç"
+                            className={`-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-white active:text-white ${focusClass}`}
+                        >
+                            <ExpandIcon />
+                        </button>
+                    )}
+                </div>
 
                 {rows.length === 0 ? (
                     <p className="px-4 pb-4 pt-1 text-sm text-slate-400">Henüz tepki yok. İlk tepkiyi sen gönder.</p>
                 ) : (
-                    <ul aria-label="Son tepkiler" tabIndex={0} className={`custom-scrollbar max-h-60 overflow-y-auto overscroll-contain focus-visible:-outline-offset-2 ${focusClass}`}>
-                        {rows.map((row) => (
-                            <li key={row.id} className="flex gap-3 px-4 py-2">
-                                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-slate-200">
-                                    {row.name.charAt(0)}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="flex gap-1.5 text-[13px] leading-4 text-slate-400">
-                                        <span className="truncate font-semibold text-slate-200">{row.name}</span>
-                                        {row.minute && <span className="shrink-0 tabular-nums">· {row.minute}</span>}
-                                    </p>
-                                    <p className={row.isEmoji ? 'text-xl leading-7' : 'text-[15px] leading-6 text-white'}>{row.text}</p>
-                                </div>
-                            </li>
-                        ))}
+                    <ul aria-label="Son tepkiler" className="pb-2">
+                        {rows.slice(0, CARD_ROWS).map((row) => <MatchReactionRow key={row.id} row={row} />)}
                     </ul>
                 )}
 

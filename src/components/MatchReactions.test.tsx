@@ -1,18 +1,22 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { MatchData } from '../types';
 
 let user: { getIdToken: () => Promise<string> } | null = null;
 let publish: ((snapshot: { val: () => unknown }) => void) | null = null;
 const submit = vi.fn();
 const unsubscribe = vi.fn();
+const mockGet = vi.fn();
+const mockEndBefore = vi.fn();
 
 vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ user, signInWithGoogle: vi.fn() }) }));
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     query: (path: string) => path,
+    endBefore: (key: string) => mockEndBefore(key),
+    get: () => mockGet(),
     orderByKey: vi.fn(),
     limitToLast: vi.fn(),
     onValue: (_path: string, callback: typeof publish) => {
@@ -68,5 +72,50 @@ describe('MatchReactions', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Gooool!' }));
         expect(await screen.findByText('Biraz bekleyip tekrar dene.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Gooool!' })).toBeEnabled();
+    });
+
+    const reactions = (from: number, to: number) => Object.fromEntries(
+        Array.from({ length: to - from + 1 }, (_, index) => {
+            const at = from + index;
+            return [`k${String(at).padStart(3, '0')}`, { reaction: 'goal', name: `Fan${at}`, at }];
+        })
+    );
+
+    it('keeps the card short and opens the whole match back to the first reaction', async () => {
+        show();
+        act(() => publish?.({ val: () => reactions(21, 50) }));
+        expect(screen.getAllByRole('listitem')).toHaveLength(4);
+
+        mockGet.mockResolvedValue({ val: () => reactions(1, 20) });
+        fireEvent.click(screen.getByRole('button', { name: 'Tüm tepkileri aç' }));
+        const sheet = screen.getByRole('dialog', { name: 'Tüm Tepkiler' });
+        expect(within(sheet).getAllByRole('listitem')).toHaveLength(30);
+        fireEvent.click(within(sheet).getByRole('button', { name: 'Daha eskileri göster' }));
+        expect(await within(sheet).findByText('Maçın ilk tepkisine geldin')).toBeInTheDocument();
+        expect(mockEndBefore).toHaveBeenCalledWith('k021');
+        expect(within(sheet).getAllByRole('listitem')).toHaveLength(50);
+
+        // New reactions join the older ones already loaded.
+        act(() => publish?.({ val: () => reactions(22, 51) }));
+        expect(within(sheet).getAllByRole('listitem')).toHaveLength(51);
+    });
+
+    it('starts again from the newest reactions after a gap', () => {
+        show();
+        act(() => publish?.({ val: () => reactions(1, 10) }));
+        act(() => publish?.({ val: () => reactions(100, 129) }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tüm tepkileri aç' }));
+        const sheet = screen.getByRole('dialog');
+        expect(within(sheet).getAllByRole('listitem')).toHaveLength(30);
+        expect(within(sheet).getByRole('button', { name: 'Daha eskileri göster' })).toBeInTheDocument();
+    });
+
+    it('lets a fan retry when older reactions fail to load', async () => {
+        show();
+        act(() => publish?.({ val: () => reactions(21, 50) }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tüm tepkileri aç' }));
+        mockGet.mockRejectedValue(new Error('offline'));
+        fireEvent.click(screen.getByRole('button', { name: 'Daha eskileri göster' }));
+        expect(await screen.findByRole('button', { name: 'Yüklenemedi, tekrar dene' })).toBeEnabled();
     });
 });

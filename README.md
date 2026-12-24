@@ -14,7 +14,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 ## What's New in v2.34.0
 
-- **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream. There is no free text, and old streams are deleted daily
+- **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream that opens back to kickoff. There is no free text, and old streams are deleted daily
 
 <details>
 <summary>Previous: v2.33.0 – v2.33.1</summary>
