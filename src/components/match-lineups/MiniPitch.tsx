@@ -7,7 +7,9 @@ import type { SquadPhotoMaps } from '../../utils/squadPhotoLookup';
 import type { TeamLineup } from '../../types';
 import { buildRows } from './formation-engine';
 import PlayerBadges from './PlayerBadges';
-import { contributionFor, formatRating, ratingTone, type PlayerContribution } from '../../utils/lineupContributions';
+import RatingChip from './RatingChip';
+import SubArrow from './SubArrow';
+import { contributionFor, type PlayerContribution } from '../../utils/lineupContributions';
 
 export interface MiniPitchProps {
     lineup: TeamLineup;
@@ -51,7 +53,6 @@ export default function MiniPitch({
                         const subOutMinute = subOutByPlayer.get(normalizeLookupKey(player.name));
                         const displayName = localizePlayerName(player.name);
                         const shortName = displayName.split(' ').pop() || displayName;
-                        const rating = formatRating(player.rating);
                         const contribution = contributions ? contributionFor(contributions, player) : null;
                         return (
                             <div
@@ -72,17 +73,11 @@ export default function MiniPitch({
                                                 }
                                             />
                                         </span>
-                                        {rating && (
-                                            <span className={`lineup-rating-badge absolute -left-3 -top-2 rounded px-1 py-[1px] text-[9px] font-black shadow-lg ${ratingTone(player.rating!)}`} aria-label={`Puan ${rating}`}>
-                                                {rating}
-                                            </span>
-                                        )}
+                                        <RatingChip rating={player.rating} className="lineup-rating-badge absolute -right-4 -top-1.5 px-1 py-[1px] text-[10px] shadow-lg" />
                                         {subOutMinute && (
-                                            <span className="lineup-sub-out-badge absolute -right-3 -top-2 inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-slate-950/95 px-1 py-[2px] text-[8px] font-semibold text-rose-300 shadow-lg">
-                                                <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    <path d="M14 5H5" />
-                                                    <path d="m8 2-3 3 3 3" />
-                                                </svg>
+                                            <span className="lineup-sub-out-badge absolute -bottom-0.5 -right-4 inline-flex items-center gap-0.5 rounded-full bg-slate-950/90 py-[1px] pl-[1px] pr-1 text-[9px] font-semibold text-white tabular-nums shadow-lg">
+                                                <SubArrow direction="out" className="h-3 w-3" />
+                                                <span className="sr-only">Çıktı</span>
                                                 <span>{subOutMinute}</span>
                                             </span>
                                         )}
