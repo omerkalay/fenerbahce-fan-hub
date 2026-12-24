@@ -1,6 +1,8 @@
 import CloseButton from './CloseButton';
+import MatchCardSheet from './MatchCardSheet';
+import ShareCardButton from './ShareCardButton';
 import ModalViewport from './ModalViewport';
-import { useEffect, useMemo, useRef, useEffectEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
 import PlayerButton from './player/PlayerButton';
 import LiveMatchScore from './LiveMatchScore';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
@@ -33,6 +35,7 @@ function MatchSummaryModal({
 }: MatchSummaryModalProps) {
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+    const [cardMatch, setCardMatch] = useState<LiveMatchData | null>(null);
     const visible = activeSummaryMatch !== null;
     const useSquadPhotos = seasonStartYear == null || seasonStartYear === getCurrentSeasonStartYear();
 
@@ -125,7 +128,10 @@ function MatchSummaryModal({
             >
                 <header className="live-match-dialog-header flex shrink-0 items-center justify-between bg-[var(--app-surface)] py-2 pl-4 pr-2">
                     <h2 id="finished-match-dialog-title" className="truncate text-lg font-bold text-[var(--app-text)]">Maç Merkezi</h2>
-                    <CloseButton ref={closeButtonRef} onClick={onClose} label="Maç merkezini kapat" />
+                    <div className="flex items-center">
+                        {!summaryLoading && matchCenterData && <ShareCardButton onClick={() => setCardMatch(matchCenterData)} />}
+                        <CloseButton ref={closeButtonRef} onClick={onClose} label="Maç merkezini kapat" />
+                    </div>
                 </header>
 
                 <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
@@ -163,6 +169,15 @@ function MatchSummaryModal({
                         />
                     )}
                 </div>
+                {cardMatch && cardMatch === matchCenterData && (
+                    <MatchCardSheet
+                        match={cardMatch}
+                        competition={activeSummaryMatch.competitionLabel || activeSummaryMatch.competitionName}
+                        kickoffAt={new Date(activeSummaryMatch.date).getTime()}
+                        useSquadPhotos={useSquadPhotos}
+                        onClose={() => setCardMatch(null)}
+                    />
+                )}
             </div>
         </ModalViewport>
     );

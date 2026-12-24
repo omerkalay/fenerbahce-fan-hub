@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database';
 import DashboardMatchHero from './DashboardMatchHero';
 import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
+import MatchCardSheet from './MatchCardSheet';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
 import FanPolls from './FanPolls';
@@ -22,6 +23,7 @@ import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups, SeasonMeta, SeasonState } from '../types';
 import { normalizePublishedLineups } from '../utils/lineupData';
+import { localizeCompetitionName } from '../utils/localize';
 
 interface DashboardProps {
     matchData: MatchData | null;
@@ -63,6 +65,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
     const [liveModalSection, setLiveModalSection] = useState<'events' | 'lineups'>('events');
+    const [showMatchCard, setShowMatchCard] = useState(false);
     const [showStandingsModal, setShowStandingsModal] = useState(false);
     const [standingsLeague, setStandingsLeague] = useState('');
     const [standingsSeasonStartYear, setStandingsSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
@@ -198,6 +201,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     setLiveModalSection('lineups');
                     setShowLiveMatchModal(true);
                 }}
+                onShareCard={() => setShowMatchCard(true)}
             />
 
             {(liveMatchError || errorMessage) && (
@@ -305,7 +309,18 @@ const Dashboard: React.FC<DashboardProps> = ({
                 liveMatchData={liveMatchData}
                 useSquadPhotos={!safeMode}
                 initialSection={liveModalSection}
+                onShareCard={() => setShowMatchCard(true)}
             />
+            {showMatchCard && liveMatchData?.matchState === 'post' && (
+                <MatchCardSheet
+                    match={liveMatchData}
+                    competition={localizeCompetitionName(matchData.tournament.uniqueTournament?.name ?? matchData.tournament.name)}
+                    kickoffAt={matchData.startTimestamp * 1000}
+                    predictionMatchId={String(matchData.id)}
+                    useSquadPhotos={!safeMode}
+                    onClose={() => setShowMatchCard(false)}
+                />
+            )}
             {standingsModal}
         </div>
     );

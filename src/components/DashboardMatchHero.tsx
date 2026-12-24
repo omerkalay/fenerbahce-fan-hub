@@ -1,6 +1,6 @@
 import MatchCountdown from './MatchCountdown';
 import TeamLogo from './TeamLogo';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, Share2 } from 'lucide-react';
 import MatchEventFeed from './MatchEventFeed';
 import MatchScorers from './MatchScorers';
 import PostMatchStandouts from './PostMatchStandouts';
@@ -16,6 +16,8 @@ interface DashboardMatchHeroProps {
     onOpenDetails: () => void;
     /** Opens the match centre on the lineups, used by the post-match ratings. */
     onOpenLineups?: () => void;
+    /** Opens the picture of a finished match. */
+    onShareCard?: () => void;
     useModernUpcomingLayout?: boolean;
 }
 
@@ -34,6 +36,7 @@ export default function DashboardMatchHero({
     onCountdownEnd,
     onOpenDetails,
     onOpenLineups,
+    onShareCard,
     useModernUpcomingLayout = true,
 }: DashboardMatchHeroProps) {
     const matchDate = new Date(matchData.startTimestamp * 1000);
@@ -282,6 +285,16 @@ export default function DashboardMatchHero({
                                     fenerbahceSide={matchData.homeTeam.id === FENERBAHCE_ID ? 'home' : 'away'}
                                     onOpen={onOpenLineups ?? onOpenDetails}
                                 />
+                            )}
+                            {liveMatchState === 'post' && onShareCard && (
+                                <button
+                                    type="button"
+                                    onClick={onShareCard}
+                                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
+                                >
+                                    <Share2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                                    Maç kartını paylaş
+                                </button>
                             )}
                         </div>
                     )}

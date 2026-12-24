@@ -1,4 +1,5 @@
 import CloseButton from './CloseButton';
+import ShareCardButton from './ShareCardButton';
 import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useEffectEvent } from 'react';
 import LiveMatchScore from './LiveMatchScore';
@@ -11,9 +12,11 @@ interface LiveMatchModalProps {
     useSquadPhotos?: boolean;
     errorMessage?: string | null;
     initialSection?: 'events' | 'stats' | 'lineups';
+    /** Opens the picture of the match once it is over. */
+    onShareCard?: () => void;
 }
 
-const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveMatchData, useSquadPhotos = true, errorMessage = null, initialSection = 'events' }) => {
+const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveMatchData, useSquadPhotos = true, errorMessage = null, initialSection = 'events', onShareCard }) => {
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -69,7 +72,10 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
             >
                 <header className="live-match-dialog-header flex shrink-0 items-center justify-between bg-[var(--app-surface)] py-2 pl-4 pr-2">
                     <h2 id="live-match-dialog-title" className="truncate text-lg font-bold text-[var(--app-text)]">Maç Merkezi</h2>
-                    <CloseButton ref={closeButtonRef} onClick={onClose} label="Canlı maç merkezini kapat" />
+                    <div className="flex items-center">
+                        {liveMatchData?.matchState === 'post' && onShareCard && <ShareCardButton onClick={onShareCard} />}
+                        <CloseButton ref={closeButtonRef} onClick={onClose} label="Canlı maç merkezini kapat" />
+                    </div>
                 </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
