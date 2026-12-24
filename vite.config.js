@@ -12,6 +12,30 @@ const APP_VERSION = JSON.parse(
 const normalizeBaseUrl = (value = '') => value.replace(/\/+$/g, '');
 const escapeRegex = (value = '') => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Lets the browser fetch the site font and greet the data servers before the script runs. */
+const speedUpFirstLoad = (backendOrigin, databaseUrl) => ({
+  name: 'speed-up-first-load',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (_html, { bundle }) => [
+      ...Object.keys(bundle ?? {})
+        .filter((file) => /outfit-latin(-ext)?-.*\.woff2$/.test(file))
+        .map((file) => ({ rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: APP_BASE + file })),
+      ...[backendOrigin, databaseUrl]
+        .filter(Boolean)
+        .map((href) => ({ rel: 'preconnect', crossorigin: '', href })),
+    ].map((attrs) => ({ tag: 'link', attrs, injectTo: 'head' })),
+  },
+});
+
+/** Libraries change far less often than the site, so a release does not make fans fetch them again. */
+const splitLibraries = (id) => {
+  if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+  if (/node_modules\/(@firebase\/(app|auth|component|database|logger|util)|firebase\/(app|auth|database)|idb)\//.test(id)) return 'firebase';
+  return undefined;
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const backendOrigin = normalizeBaseUrl(env.VITE_BACKEND_ORIGIN || DEFAULT_BACKEND_ORIGIN);
@@ -20,16 +44,15 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      speedUpFirstLoad(backendOrigin, env.VITE_FIREBASE_DATABASE_URL),
       VitePWA({
         registerType: 'autoUpdate',
         devOptions: {
           enabled: true
         },
-        includeAssets: [
-          'pwa-192.png',
-          'pwa-512.png',
-          'pwa-maskable.png'
-        ],
+        includeAssets: ['pwa-192.png', 'icons/fenerbahce.png'],
+        // The system fetches these once, when the app is installed.
+        includeManifestIcons: false,
         manifest: {
           name: 'Fenerbahçe Fan Hub',
           short_name: 'FB Hub',
@@ -61,11 +84,18 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: [`${APP_BASE}firebase-messaging-sw.js`],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/firebase-messaging-sw.js', '**/firebase-messaging-sw-template.js'],
+          // Everything the site needs to open offline, and nothing a fan may never see.
+          globPatterns: ['**/*.{js,css,html,woff2}'],
+          globIgnores: [
+            '**/firebase-messaging-sw.js',
+            '**/firebase-messaging-sw-template.js',
+            '**/AdminPanel-*.js',
+            '**/*-vietnamese-*'
+          ],
           runtimeCaching: [
             {
-              urlPattern: new RegExp(`${backendPattern}/api/(match-status|next-match|next-3-matches|squad|uefa-journey)`),
+              // The match, squad and fixtures are kept by src/utils/savedData.ts, which also knows their age.
+              urlPattern: new RegExp(`${backendPattern}/api/uefa-journey`),
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'fb-api-cache',
@@ -80,23 +110,39 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              urlPattern: new RegExp(`${backendPattern}/api/(player|team)-image/\\d+`),
+              urlPattern: new RegExp(`^(${backendPattern}/api/(player|team)-image/\\d+|https://a\\.espncdn\\.com/(combiner/i|i/teamlogos/))`),
               handler: 'CacheFirst',
               options: {
-                cacheName: `fb-image-cache-${APP_VERSION}`,
+                cacheName: 'fb-images',
+                // Readable answers only: browsers count an opaque one as several megabytes.
+                fetchOptions: { mode: 'cors', credentials: 'omit' },
                 expiration: {
-                  maxEntries: 60,
-                  maxAgeSeconds: 60 * 60 * 24
+                  maxEntries: 250,
+                  maxAgeSeconds: 60 * 60 * 24 * 14,
+                  purgeOnQuotaError: true
                 },
                 cacheableResponse: {
                   statuses: [200]
                 }
+              }
+            },
+            {
+              // Still backdrops and the white kit crest, for the fans who use them.
+              urlPattern: new RegExp(`${APP_BASE}(assets|icons)/.*\\.(png|jpg|webp)$`),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'fb-site-images',
+                expiration: { maxEntries: 12, purgeOnQuotaError: true },
+                cacheableResponse: { statuses: [200] }
               }
             }
           ]
         }
       })
     ],
+    build: {
+      rollupOptions: { output: { manualChunks: splitLibraries } }
+    },
     define: {
       __APP_VERSION__: JSON.stringify(APP_VERSION)
     },

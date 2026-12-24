@@ -66,7 +66,7 @@ export default function LiveMatchScore({
                             <span className="tabular-nums">{liveData.awayTeam?.score ?? '0'}</span>
                         </p>
                         <p className={`mt-2 flex items-center justify-center gap-1.5 text-sm font-black tabular-nums ${isLive ? 'text-yellow-300' : 'text-slate-400'}`}>
-                            {isLive && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-pulse" aria-hidden="true" />}
+                            {isLive && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />}
                             {isLive && <span className="sr-only">Canlı</span>}
                             {clockLabel}
                         </p>

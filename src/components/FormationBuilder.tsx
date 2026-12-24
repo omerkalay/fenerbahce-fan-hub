@@ -12,6 +12,8 @@ import { PlayerAvailabilityIcon } from './PlayerAvailabilityMark';
 import XiPredictionPanel from './XiPredictionPanel';
 import type { Player, FormationDraft, FormationName, PitchPlayers, PlayerStatusEntry, PositionCoord } from '../types';
 import { readFormationDraft, saveFormationDraft } from '../utils/formationStorage';
+import useRetryCount from '../hooks/useRetryCount';
+import { readSaved } from '../utils/savedData';
 import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailability';
 
 interface FormationBuilderProps {
@@ -23,13 +25,14 @@ interface FormationBuilderProps {
 const CONTROL_BUTTON = 'flex h-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:text-slate-500 disabled:hover:bg-white/10';
 
 const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChange }: FormationBuilderProps) => {
+    const retryCount = useRetryCount();
     const [savedDraft] = useState(() => adminMode ? null : readFormationDraft());
-    const [squad, setSquad] = useState<Player[]>([]);
+    const [squad, setSquad] = useState<Player[]>(() => readSaved<Player[]>('squad') ?? []);
     const [pitchPlayers, setPitchPlayers] = useState<PitchPlayers>(() => Object.fromEntries(
         (savedDraft?.players ?? []).map(({ slot, ...player }) => [slot, player])
     ));
     const [formation, setFormation] = useState<FormationName>(savedDraft?.formation ?? '4-2-3-1');
-    const [loading, setLoading] = useState<boolean>(true);
+    const [loading, setLoading] = useState<boolean>(squad.length === 0);
     const [showPlayerModal, setShowPlayerModal] = useState<boolean>(false);
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
     const [actionPosition, setActionPosition] = useState<string | null>(null);
@@ -59,7 +62,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         };
         loadSquad();
         return () => { cancelled = true; };
-    }, [adminMode]);
+    }, [adminMode, retryCount]);
 
     useEffect(() => subscribePlayerStatus(
         setPlayerStatuses,

@@ -1,10 +1,6 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import Dashboard from './components/Dashboard';
-import FormationBuilder from './components/FormationBuilder';
 import NotificationSettings from './components/NotificationSettings';
-import FixtureSchedule from './components/FixtureSchedule';
-import Statistics from './components/Statistics';
-import PredictionLeague from './components/PredictionLeague';
 import ErrorBoundary from './components/ErrorBoundary';
 import UserAvatar from './components/UserAvatar';
 import { BarChart2, Trophy } from 'lucide-react';
@@ -19,12 +15,13 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
 import { DataSourceProvider } from './contexts/DataSourceContext';
 import { useTheme } from './contexts/themeContextDef';
-import { resolveTeamCrest } from './theme/teamCrest';
+import { FENERBAHCE_CREST_URL, resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
 import DesktopHint from './components/DesktopHint';
 import NotificationCenter from './components/NotificationCenter';
+import OfflineNotice from './components/OfflineNotice';
 import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
@@ -35,6 +32,18 @@ import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } 
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
 import { useLinkParam } from './utils/appLinks';
 import { trackScreen } from './services/analytics';
+import { lazyWithPreload } from './utils/lazyWithPreload';
+import { warmOfflineData } from './utils/warmOfflineData';
+import { getSavedAt, type SavedResource } from './utils/savedData';
+
+// The home screen opens first; the other tabs follow a moment later.
+const FixtureSchedule = lazyWithPreload(() => import('./components/FixtureSchedule'));
+const Statistics = lazyWithPreload(() => import('./components/Statistics'));
+const PredictionLeague = lazyWithPreload(() => import('./components/PredictionLeague'));
+const FormationBuilder = lazyWithPreload(() => import('./components/FormationBuilder'));
+
+const PRELOAD_TABS_MS = 2_500;
+const WARM_OFFLINE_DATA_MS = 10_000;
 
 // Only admins open this, so fans don't download it.
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
@@ -46,6 +55,14 @@ const TAB_ORDER: TabId[] = ['dashboard', 'fixtures', 'statistics', 'predictions'
 
 /** Tabs a notification link can name. */
 const LINKED_TABS = new Map<string | null, TabId>([['fikstur', 'fixtures'], ['tahmin', 'predictions']]);
+/** What each tab can show from this device without a connection. */
+const SAVED_ON_TAB: Record<TabId, SavedResource[]> = {
+  dashboard: ['match', 'standings'],
+  fixtures: ['fixtures'],
+  statistics: [],
+  predictions: [],
+  builder: ['squad'],
+};
 
 export interface AppRuntimeOverrides {
   safeMode: true;
@@ -83,7 +100,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const isWhiteKit = theme === 'white-kit';
   const headerCrest = resolveTeamCrest({
     theme,
-    defaultSrc: 'https://media.api-sports.io/football/teams/611.png',
+    defaultSrc: FENERBAHCE_CREST_URL,
     isFenerbahce: true,
   });
 
@@ -109,6 +126,18 @@ function AppContent({ runtimeOverrides }: AppProps) {
     () => [...(matchData ? [matchData] : []), ...next3Matches],
     [matchData, next3Matches],
   );
+
+  useEffect(() => {
+    if (runtimeOverrides?.safeMode) return;
+    const preload = window.setTimeout(() => {
+      [FixtureSchedule, Statistics, PredictionLeague, FormationBuilder].forEach((tab) => tab.preload());
+    }, PRELOAD_TABS_MS);
+    const warm = window.setTimeout(() => void warmOfflineData(), WARM_OFFLINE_DATA_MS);
+    return () => {
+      window.clearTimeout(preload);
+      window.clearTimeout(warm);
+    };
+  }, [runtimeOverrides?.safeMode]);
 
   useForegroundMessaging(!runtimeOverrides?.safeMode);
 
@@ -264,6 +293,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
         {/* Main Content */}
         <main ref={mainRef} className="flex-1 px-4 overflow-y-auto no-scrollbar [touch-action:pan-y_pinch-zoom]">
+          {!safeMode && <OfflineNotice resources={SAVED_ON_TAB[activeTab]} className="-mx-4 mb-4" />}
           {activeTab === 'dashboard' && (
             <>
               {runtimeOverrides?.controls}
@@ -279,7 +309,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
                   next3Matches={next3Matches}
                   loading={safeMode ? false : loading && !displayMatchData}
                   onRetry={safeMode ? undefined : loadMatchData}
-                  errorMessage={safeMode ? null : errorMessage}
+                  errorMessage={safeMode || (matchData && getSavedAt('match')) ? null : errorMessage}
                   liveMatchError={safeMode ? null : liveMatchError}
                   seasonState={safeMode ? 'active' : seasonState}
                   season={season}
@@ -295,6 +325,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
               </ErrorBoundary>
             </>
           )}
+          <Suspense fallback={<div className="min-h-screen" />}>
           {activeTab === 'fixtures' && (
             <ErrorBoundary fallbackTitle="Fikstür">
               <FixtureSchedule />
@@ -318,6 +349,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
               <FormationBuilder />
             </ErrorBoundary>
           )}
+          </Suspense>
         </main>
 
         {/* Bottom Navigation */}

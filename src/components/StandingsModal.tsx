@@ -9,6 +9,7 @@ import { fetchUefaJourney } from '../services/api';
 import type { UefaJourneyPayload } from '../types';
 import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
+import OfflineNotice from './OfflineNotice';
 import EmptyState from './uefa/EmptyState';
 import UefaPathView from './uefa/UefaPathView';
 import { UefaBracketView } from './UefaJourneyContent';
@@ -162,6 +163,8 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                         ))}
                     </nav>
                 )}
+
+                <OfflineNotice resources={isUefa ? [] : ['standings']} className="shrink-0 pt-3.5" />
 
                 <div ref={contentRef} className={`min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                     {!isUefa && leagueTab === 'standings' && (

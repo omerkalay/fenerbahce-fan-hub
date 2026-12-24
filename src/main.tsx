@@ -2,10 +2,13 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
+import { checkForUpdatesOnResume, deleteOldImageCaches, reloadOnMissingChunk } from './utils/appUpdates';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import '@fontsource/barlow-condensed/900.css';
 import './index.css';
+
+reloadOnMissingChunk();
 
 const renderApplication = async () => {
   let application = <App />;
@@ -26,7 +29,8 @@ const renderApplication = async () => {
   }
 
   if (!devLiveMockActive && 'serviceWorker' in navigator) {
-    registerSW({ immediate: true });
+    registerSW({ immediate: true, onRegistered: checkForUpdatesOnResume });
+    void deleteOldImageCaches().catch(() => undefined);
   }
 
   ReactDOM.createRoot(document.getElementById('root')!).render(

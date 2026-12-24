@@ -1,6 +1,7 @@
 import { BACKEND_URL, ensureAbsolutePhoto } from './base';
 import type { Player, MatchSummaryData, MatchStatusPayload } from '../../types';
 import { fetchWithTimeout } from '../../utils/fetchWithTimeout';
+import { readSaved, refreshSaved } from '../../utils/savedData';
 
 const normalizeMatchStatusPayload = (value: Partial<MatchStatusPayload> = {}): MatchStatusPayload => ({
     nextMatch: value.nextMatch ?? null,
@@ -24,18 +25,16 @@ export const fetchMatchStatus = async (): Promise<MatchStatusPayload> => {
 };
 
 export const fetchSquad = async (): Promise<Player[]> => {
-    try {
+    const { data, fresh } = await refreshSaved('squad', async () => {
         const response = await fetchWithTimeout(`${BACKEND_URL}/squad`);
         if (!response.ok) throw new Error('Backend fetch failed');
-        const squad: Player[] = await response.json();
-        return squad.map(player => ({
+        const players: Player[] = await response.json();
+        return players.map(player => ({
             ...player,
             photo: ensureAbsolutePhoto(player)
         }));
-    } catch (error) {
-        console.error("Error fetching squad from backend:", error);
-        return [];
-    }
+    }, { isGood: (players) => players.length > 0 });
+    return fresh && data ? data : readSaved<Player[]>('squad') ?? [];
 };
 
 /** The current squad plus archived players who have left, for past lineups. */

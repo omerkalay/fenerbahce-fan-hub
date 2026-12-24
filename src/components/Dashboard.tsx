@@ -18,7 +18,7 @@ import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { useTheme } from '../contexts/themeContextDef';
-import { resolveTeamCrest } from '../theme/teamCrest';
+import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups, SeasonMeta, SeasonState } from '../types';
 import { normalizePublishedLineups } from '../utils/lineupData';
@@ -71,7 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     const resolvedStartingXI = safeMode ? startingXIOverride : startingXI;
     const offseasonCrest = resolveTeamCrest({
         theme,
-        defaultSrc: 'https://media.api-sports.io/football/teams/611.png',
+        defaultSrc: FENERBAHCE_CREST_URL,
         isFenerbahce: true,
     });
 

@@ -1596,6 +1596,16 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
     animation: slideUp 0.3s ease-out;
 }
 
+/* Stepped on purpose: a smooth fade redraws the screen 60 times a second for the whole match. */
+@keyframes live-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+@utility animate-live-dot {
+    animation: live-dot 2s steps(3, jump-none) infinite;
+}
+
 @keyframes marquee {
     0% {
         transform: translateX(100%);

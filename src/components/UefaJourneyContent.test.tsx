@@ -56,7 +56,7 @@ describe('UefaPathView', () => {
         expect(screen.getByText('UEFA Şampiyonlar Ligi Elemeleri · Toplam 2-1')).toBeInTheDocument();
         expect(screen.getByAltText('Besiktas logosu')).toHaveAttribute(
             'src',
-            'https://a.espncdn.com/i/teamlogos/soccer/500/999.png'
+            'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/999.png&w=128&h=128'
         );
     });
 

@@ -8,16 +8,33 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions, isHistoricalSeason }
 import { localizeTeamName } from '../utils/localize';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedFixtures } from '../services/api/data-source';
+import { isCompleteFixtureList, readSaved, refreshSaved } from '../utils/savedData';
+import useRetryCount from './useRetryCount';
 
 const getMatchTimestamp = (match: FixtureMatch): number => {
     const value = new Date(match?.date).getTime();
     return Number.isFinite(value) ? value : 0;
 };
 
+const readSavedFixtures = (seasonStartYear: number) => (
+    isHistoricalSeason(seasonStartYear) ? null : readSaved<FixtureData>('fixtures', seasonStartYear)
+);
+
+/** The fresh list; when it can't be loaded in full, the last full one saved on this device. */
+const loadFixtureList = async (seasonStartYear: number, useSnapshot: boolean, force: boolean): Promise<FixtureData | null> => {
+    const load = () => (useSnapshot
+        ? readCachedFixtures(seasonStartYear, force)
+        : fetchFenerbahceFixtures(seasonStartYear, { force }));
+    if (isHistoricalSeason(seasonStartYear)) return load();
+    const { data, fresh } = await refreshSaved('fixtures', load, { season: seasonStartYear, isGood: isCompleteFixtureList });
+    return fresh ? data : readSavedFixtures(seasonStartYear) ?? data;
+};
+
 // ─── Hook ────────────────────────────────────────────────
 
 export function useFixtureData() {
     const { modes } = useDataSource();
+    const retryCount = useRetryCount();
     const [fixtureData, setFixtureData] = useState<FixtureData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -56,13 +73,13 @@ export function useFixtureData() {
         let isMounted = true;
 
         const loadFixtures = async () => {
-            setLoading(true);
+            const saved = readSavedFixtures(selectedSeasonStartYear);
+            if (saved) setFixtureData(saved);
+            setLoading(!saved);
             setError(null);
             setWarning(null);
 
-            const data = modes.fixtures === 'cache'
-                ? await readCachedFixtures(selectedSeasonStartYear)
-                : await fetchFenerbahceFixtures(selectedSeasonStartYear);
+            const data = await loadFixtureList(selectedSeasonStartYear, modes.fixtures === 'cache', false);
             if (!isMounted) return;
 
             if (!data || data.error) {
@@ -79,15 +96,13 @@ export function useFixtureData() {
         return () => {
             isMounted = false;
         };
-    }, [modes.fixtures, selectedSeasonStartYear]);
+    }, [modes.fixtures, retryCount, selectedSeasonStartYear]);
 
     const refreshAction = async () => {
         setError(null);
         setWarning(null);
         setIsRefreshing(true);
-        const data = modes.fixtures === 'cache'
-            ? await readCachedFixtures(selectedSeasonStartYear, true)
-            : await fetchFenerbahceFixtures(selectedSeasonStartYear, { force: true });
+        const data = await loadFixtureList(selectedSeasonStartYear, modes.fixtures === 'cache', true);
         if (!data || data.error) {
             setError('Fikstür verisi alınamadı. Lütfen tekrar dene.');
         }
