@@ -22,6 +22,7 @@ import { resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
+import DesktopHint from './components/DesktopHint';
 import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
@@ -207,6 +208,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         <ClassicBackdrop />
       )}
 
+      {!safeMode && <DesktopHint />}
       <div className="relative z-10 max-w-md mx-auto h-full min-h-screen flex flex-col">
         {/* Header */}
         <header className="app-header p-6 flex items-center justify-between">

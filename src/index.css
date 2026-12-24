@@ -1891,6 +1891,31 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
 
 button.page-section { width: calc(100% + 2rem); }
 
+.desktop-hint { display: none; }
+
+/* Only where the page leaves empty sides: a computer browser, not the installed app. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (display-mode: browser) {
+    .desktop-hint {
+        position: fixed;
+        top: 50%;
+        left: calc(50% + 14rem + 2.5rem);
+        display: block;
+        width: 11rem;
+        transform: translateY(-50%);
+        color: var(--app-muted);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
+
+    .desktop-hint svg {
+        width: 6.5rem;
+        margin-bottom: 0.875rem;
+        border-radius: 0.625rem;
+        background: #cbd5e1;
+        color: #040919;
+    }
+}
+
 /* The header already leaves room above, and the cards below need some. */
 .install-notice {
     display: flex;
