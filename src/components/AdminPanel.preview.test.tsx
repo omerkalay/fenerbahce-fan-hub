@@ -74,7 +74,7 @@ describe('AdminPanel development player status preview', () => {
             tournament: { name: 'Test League' }
         }]} onClose={vi.fn()} />);
 
-        expect(await screen.findByText('Yerel önizleme — Firebase’e yazılmaz')).toBeInTheDocument();
+        expect(await screen.findByText('Deneme modu, siteye bir şey gitmez')).toBeInTheDocument();
         expect(adminMocks.fetchAdminSession).not.toHaveBeenCalled();
         expect(adminMocks.fetchAdminOverview).not.toHaveBeenCalled();
         expect(apiMocks.fetchPlayerStatus).toHaveBeenCalledTimes(1);
@@ -83,10 +83,10 @@ describe('AdminPanel development player status preview', () => {
 
         await screen.findAllByText('Preview Player');
         fireEvent.click(screen.getAllByText('Preview Player')[0].closest('button')!);
-        fireEvent.change(screen.getByLabelText('Açıklama (istersen düzenle)'), { target: { value: 'Local edit' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Taslağa ekle' }));
+        fireEvent.change(screen.getByLabelText('Sebep'), { target: { value: 'Local edit' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Tamam' }));
         fireEvent.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
-        await screen.findByText('Yerel taslak güncellendi; Firebase’e yazılmadı.');
+        await screen.findByText('Deneme taslağı güncellendi, siteye gitmedi.');
         await waitFor(() => expect(adminMocks.saveAdminPlayerStatusDraft).not.toHaveBeenCalled());
         expect(adminMocks.publishAdminPlayerStatus).not.toHaveBeenCalled();
     });

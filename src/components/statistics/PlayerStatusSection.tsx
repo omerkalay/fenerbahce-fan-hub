@@ -3,8 +3,6 @@ import type { PlayerStatusEntry } from '../../types';
 
 interface PlayerStatusSectionProps {
     entries: PlayerStatusEntry[];
-    showEmpty?: boolean;
-    preview?: boolean;
 }
 
 const STATUS_META: Record<PlayerStatusEntry['status'], { label: string; text: string }> = {
@@ -23,7 +21,7 @@ const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     return `${Math.floor(hoursAgo / 24)} gün önce`;
 };
 
-const StatusRows = ({ entries, preview }: { entries: PlayerStatusEntry[]; preview: boolean }) => (
+const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
     <div className="space-y-0">
         {entries.map((entry, index) => {
             const badge = STATUS_META[entry.status];
@@ -32,7 +30,6 @@ const StatusRows = ({ entries, preview }: { entries: PlayerStatusEntry[]; previe
                     key={`${entry.playerId || entry.name}-${index}`}
                     name={entry.name}
                     playerId={entry.source === 'squad' && entry.playerId ? Number(entry.playerId) : undefined}
-                    enabled={!preview}
                     className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0"
                 >
                     <span className="min-w-0 flex-1">
@@ -53,7 +50,7 @@ const StatusRows = ({ entries, preview }: { entries: PlayerStatusEntry[]; previe
     </div>
 );
 
-const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: PlayerStatusSectionProps) => {
+const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
     const activeEntries = entries.filter((entry) => entry.status !== 'fit');
     const latestUpdatedAt = entries.reduce((latest, entry) => Math.max(latest, entry.updatedAt || 0), 0);
     const groups = [
@@ -66,25 +63,17 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
         .filter((group) => group.entries.length > 0);
     const cardRiskEntries = activeEntries.filter((entry) => entry.status === 'card-risk');
 
-    if (activeEntries.length === 0) {
-        if (!showEmpty) return null;
-        return (
-            <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
-                <h3 className="mb-2 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
-                <p className="text-xs text-slate-400">Yayınlanacak aktif oyuncu durumu yok.</p>
-            </section>
-        );
-    }
+    if (activeEntries.length === 0) return null;
 
     return (
-        <div className={preview ? 'space-y-4' : ''}>
+        <div>
             {visibleGroups.length > 0 && (
-                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
+                <section className="page-section">
                     <h3 className="mb-3 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
                             <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{group.title}</h4>
-                            <StatusRows entries={group.entries} preview={preview} />
+                            <StatusRows entries={group.entries} />
                         </div>
                     ))}
                     {latestUpdatedAt > 0 && (
@@ -94,9 +83,9 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
             )}
 
             {cardRiskEntries.length > 0 && (
-                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
+                <section className="page-section">
                     <h3 className="mb-3 text-[15px] font-bold text-white">Kart Sınırındakiler</h3>
-                    <StatusRows entries={cardRiskEntries} preview={preview} />
+                    <StatusRows entries={cardRiskEntries} />
                     {latestUpdatedAt > 0 && (
                         <p className="mt-3 text-right text-[13px] text-slate-500">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
                     )}
