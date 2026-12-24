@@ -13,6 +13,7 @@ export { getShareImageUrl, submitShareReaction } from './api/shares';
 export { submitScorePrediction, submitXiPrediction } from './api/predictions';
 export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchMatchSummary } from './api/fixtures';
 export { fetchEspnStandings } from './api/standings';
+export { fetchLeagueFixtures } from './api/league-fixtures';
 export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';
 export { fetchCupFixtures, normalizeCupFixtureMatch } from './api/cup-fixtures';
 export { fetchUefaJourney, fetchUefaJourneySummary } from './api/uefa-journey';

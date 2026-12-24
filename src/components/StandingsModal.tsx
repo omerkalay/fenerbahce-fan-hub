@@ -1,14 +1,23 @@
 import ModalViewport from './ModalViewport';
 import { useEffect, useMemo, useState } from 'react';
 import CustomStandings from './CustomStandings';
+import LeagueRace from './LeagueRace';
 import SeasonSelector from './SeasonSelector';
 import { fetchUefaJourney } from '../services/api';
 import type { UefaJourneyPayload } from '../types';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { EmptyState, UefaBracketView, UefaPathView } from './UefaJourneyContent';
+import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
 type UefaTab = 'path' | 'standings' | 'bracket';
+type LeagueTab = 'standings' | 'fixtures' | 'whatIf';
+
+const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
+    { key: 'standings', label: 'Puan Durumu' },
+    { key: 'fixtures', label: 'Kalan Maçlar' },
+    { key: 'whatIf', label: 'Ne Olursa' },
+];
 
 interface StandingsModalProps {
     visible: boolean;
@@ -25,6 +34,8 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const [uefaLoading, setUefaLoading] = useState(false);
     const [uefaError, setUefaError] = useState(false);
     const [activeUefaTab, setActiveUefaTab] = useState<UefaTab>('path');
+    const [activeLeagueTab, setActiveLeagueTab] = useState<LeagueTab>('standings');
+    const [raceEntries, setRaceEntries] = useState<ScoreEntries>({});
     const seasonOptions = useMemo(() => getRecentSeasonOptions(), []);
 
     useEffect(() => {
@@ -74,6 +85,12 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
         if (uefaData?.participation.competition) tabs.push({ key: 'bracket', label: 'Turnuva Ağacı' });
         return tabs;
     }, [uefaData]);
+    // Finished seasons have nothing left to play, so they keep the plain table.
+    const hasLeagueRace = !isUefa && selectedSeasonStartYear === getCurrentSeasonStartYear();
+    const leagueTab: LeagueTab = hasLeagueRace ? activeLeagueTab : 'standings';
+    const tabs = isUefa
+        ? uefaTabs.map((tab) => ({ ...tab, active: activeUefaTab === tab.key, open: () => setActiveUefaTab(tab.key) }))
+        : LEAGUE_TABS.map((tab) => ({ ...tab, active: leagueTab === tab.key, open: () => setActiveLeagueTab(tab.key) }));
 
     if (!visible) return null;
 
@@ -119,15 +136,16 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     </button>
                 </div>
 
-                {isUefa && !uefaLoading && uefaData && (
-                    <nav className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/10 px-4" aria-label="Avrupa yolculuğu bölümleri">
-                        {uefaTabs.map((tab) => (
+                {(hasLeagueRace || (isUefa && !uefaLoading && uefaData)) && (
+                    <nav className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/10 px-4" aria-label={isUefa ? 'Avrupa yolculuğu bölümleri' : 'Süper Lig bölümleri'}>
+                        {tabs.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"
-                                onClick={() => setActiveUefaTab(tab.key)}
+                                onClick={tab.open}
+                                aria-pressed={tab.active}
                                 className={`shrink-0 border-b-2 pb-3 pt-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${
-                                    activeUefaTab === tab.key
+                                    tab.active
                                         ? 'border-yellow-400 text-white'
                                         : 'border-transparent text-slate-500 hover:text-slate-300'
                                 }`}
@@ -139,8 +157,16 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                 )}
 
                 <div className={`min-h-0 w-full flex-1 ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-                    {!isUefa && (
+                    {!isUefa && leagueTab === 'standings' && (
                         <CustomStandings league="superlig" seasonStartYear={selectedSeasonStartYear} />
+                    )}
+                    {!isUefa && leagueTab !== 'standings' && (
+                        <LeagueRace
+                            view={leagueTab}
+                            seasonStartYear={selectedSeasonStartYear}
+                            entries={raceEntries}
+                            onEntriesChange={setRaceEntries}
+                        />
                     )}
                     {isUefa && uefaLoading && (
                         <div className="flex h-64 items-center justify-center">

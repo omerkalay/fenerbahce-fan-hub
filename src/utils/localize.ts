@@ -17,6 +17,9 @@ const TEAM_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bAnkaragucu\b/gi, 'Ankaragücü'],
     [/\bMKE Ankaragucu\b/gi, 'MKE Ankaragücü'],
     [/\bGenclerbirligi\b/gi, 'Gençlerbirliği'],
+    // ESPN's own short names
+    [/\bGenclerbirli\b/gi, 'Gençlerbirliği'],
+    [/\bIstanbul BB\b/gi, 'Başakşehir'],
     [/\bEskisehirspor\b/gi, 'Eskişehirspor'],
     [/\bBursaspor\b/gi, 'Bursaspor'],
     [/\bAntep\b/gi, 'Antep'],
