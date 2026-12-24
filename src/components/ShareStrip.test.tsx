@@ -11,6 +11,7 @@ const submitReaction = vi.fn();
 const deleteShare = vi.fn();
 const createShare = vi.fn();
 const previewLink = vi.fn();
+const createPoll = vi.fn();
 
 vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, signInWithGoogle: signIn }) }));
 vi.mock('../firebase', () => ({ database: {} }));
@@ -29,6 +30,7 @@ vi.mock('../services/api', () => ({
 vi.mock('../services/admin', () => ({
     deleteAdminShare: (...args: unknown[]) => deleteShare(...args),
     createAdminShare: (...args: unknown[]) => createShare(...args),
+    createAdminFanPoll: (...args: unknown[]) => createPoll(...args),
     previewAdminShareLink: (...args: unknown[]) => previewLink(...args)
 }));
 
@@ -146,5 +148,37 @@ describe('ShareStrip', () => {
         fireEvent.click(screen.getByText('24 saatliğine paylaş'));
         expect(await screen.findByText('Paylaşıldı.')).toBeInTheDocument();
         expect(createShare).toHaveBeenCalledWith({ kind: 'link', url: link.url, caption: '', notify: false });
+    });
+
+    it('gives only the admin the panel and poll buttons', () => {
+        const openAdmin = vi.fn();
+        const { unmount } = render(<ShareStrip onOpenAdmin={openAdmin} />);
+        publish([share('a')]);
+        expect(screen.queryByText('Yönetim')).not.toBeInTheDocument();
+        expect(screen.queryByText('Anket')).not.toBeInTheDocument();
+        unmount();
+        isAdmin = true;
+        render(<ShareStrip onOpenAdmin={openAdmin} />);
+        fireEvent.click(screen.getByText('Yönetim'));
+        expect(openAdmin).toHaveBeenCalledOnce();
+    });
+
+    it('starts a poll with a ready-made duration', async () => {
+        isAdmin = true;
+        createPoll.mockResolvedValue({ success: true, poll: {}, notification: null });
+        render(<ShareStrip />);
+        fireEvent.click(screen.getByText('Anket'));
+        const start = screen.getByText('Anketi başlat');
+        fireEvent.change(screen.getByLabelText('Soru'), { target: { value: 'Kaptan kim olsun?' } });
+        fireEvent.change(screen.getByLabelText('1. seçenek'), { target: { value: 'Fred' } });
+        expect(start).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('2. seçenek'), { target: { value: 'fred' } });
+        expect(start).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('2. seçenek'), { target: { value: 'Asensio' } });
+        fireEvent.click(screen.getByText('Seçenek ekle'));
+        fireEvent.click(screen.getByText('1 ay'));
+        fireEvent.click(start);
+        expect(await screen.findByText('Anket başladı.')).toBeInTheDocument();
+        expect(createPoll).toHaveBeenCalledWith({ question: 'Kaptan kim olsun?', options: ['Fred', 'Asensio'], duration: 'month', notify: false });
     });
 });

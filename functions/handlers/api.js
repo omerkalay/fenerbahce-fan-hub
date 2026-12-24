@@ -15,8 +15,9 @@ const { handleSquad } = require('./squad');
 const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
-const { handleScorePrediction, handleXiPrediction } = require('./predictions');
+const { handleRankPrediction, handleScorePrediction, handleXiPrediction } = require('./predictions');
 const { handleShareImage, handleShareReaction } = require('./shares');
+const { handleFanPollVote } = require('./fanPolls');
 const { handleMatchReaction } = require('./matchReactions');
 const { handleHealth, handleRefresh } = require('./admin');
 const { handleReminder, handleReminderDeviceRemoval, handleReminderPreferences } = require('./reminders');
@@ -123,12 +124,24 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'rank-prediction':
+                if (req.method === 'POST') {
+                    return await handleRankPrediction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'share-image':
                 return await handleShareImage(req, res, param);
 
             case 'share-reaction':
                 if (req.method === 'POST') {
                     return await handleShareReaction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
+            case 'fan-poll-vote':
+                if (req.method === 'POST') {
+                    return await handleFanPollVote(req, res);
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
@@ -168,8 +181,10 @@ const api = onRequest({
                         '/motm-vote (POST)',
                         '/score-prediction (POST)',
                         '/xi-prediction (POST)',
+                        '/rank-prediction (POST)',
                         '/share-image/:id',
                         '/share-reaction (POST)',
+                        '/fan-poll-vote (POST)',
                         '/match-reaction (POST)',
                         '/health',
                         '/refresh',

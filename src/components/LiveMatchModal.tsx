@@ -74,7 +74,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
 
                 <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
                     {errorMessage && (
-                        <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
+                        <p role="status" className="mx-4 mt-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
                     )}
                     {liveMatchData ? (
                         <LiveMatchScore data={liveMatchData} useSquadPhotos={useSquadPhotos} initialSection={initialSection} />

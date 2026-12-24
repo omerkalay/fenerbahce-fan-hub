@@ -183,7 +183,7 @@ describe('Poll', () => {
         renderPollAndExpand();
 
         await waitFor(() => {
-            expect(screen.getByText(/Oyunuz kullanıldı/)).toBeDefined();
+            expect(screen.getByText(/Oyunu kullandın/)).toBeDefined();
         });
     });
 

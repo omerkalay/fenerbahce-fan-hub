@@ -371,6 +371,8 @@ const refreshDataSnapshots = async ({
 };
 
 module.exports = {
+    ESPN_TEAM_ID,
+    fetchStandingsData,
     DEFAULT_DATA_SOURCE_MODES,
     DATA_RESOURCES,
     ESPN_COMPETITIONS,

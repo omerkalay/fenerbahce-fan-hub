@@ -101,7 +101,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
             {showLatest && latest && (
                 <section className="page-section" aria-label="İlk 11 tahmini sonucu">
                     <div className="flex items-center gap-3">
-                        <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+                        <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                             <ClipboardList className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
                         disabled={locked || !onOpenBuilder}
                         className="flex w-full items-center gap-3 text-left transition-colors enabled:hover:bg-white/[0.03]"
                     >
-                        <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+                        <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                             <ClipboardList className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">

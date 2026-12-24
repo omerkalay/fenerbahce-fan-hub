@@ -6,6 +6,7 @@ import type {
     DataSourceMode,
     DataSourceModes,
     DataSourceResource,
+    FanPoll,
     FormationDraft,
     MatchData,
     PublishedMatchLineups,
@@ -416,4 +417,30 @@ export const createAdminShare = (payload: AdminSharePayload) => (
 
 export const deleteAdminShare = (shareId: string) => (
     adminRequest<{ success: true }>(`shares/${shareId}`, { method: 'DELETE' })
+);
+
+export type AdminFanPollDuration = 'day' | 'week' | 'month';
+
+export interface AdminFanPollPayload {
+    question: string;
+    options: string[];
+    duration: AdminFanPollDuration;
+    notify: boolean;
+}
+
+export interface AdminFanPollResult {
+    success: true;
+    poll: FanPoll;
+    notification: { sent: number; failed: number } | null;
+}
+
+export const createAdminFanPoll = (payload: AdminFanPollPayload) => (
+    adminRequest<AdminFanPollResult>('fan-polls', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+    })
+);
+
+export const deleteAdminFanPoll = (pollId: string) => (
+    adminRequest<{ success: true }>(`fan-polls/${pollId}`, { method: 'DELETE' })
 );

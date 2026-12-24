@@ -12,6 +12,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
 import { useSwipeNavigation } from './hooks/useSwipeNavigation';
+import { slideIn } from './utils/slideIn';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
@@ -21,6 +22,7 @@ import { resolveTeamCrest } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
+import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import type { MatchReactionsPreview } from './components/MatchReactions';
@@ -112,14 +114,11 @@ function AppContent({ runtimeOverrides }: AppProps) {
   // The loading screen has no <main>, so the listeners wait for the fonts.
   useSwipeNavigation(mainRef, (step) => {
     const next = TAB_ORDER[TAB_ORDER.indexOf(activeTab) + step];
-    if (!next) return;
+    if (!next) return false;
     setActiveTab(next);
     window.scrollTo({ top: 0 });
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    mainRef.current?.animate?.(
-      [{ opacity: 0.3, transform: `translateX(${step * 28}px)` }, { opacity: 1, transform: 'none' }],
-      { duration: 200, easing: 'ease-out' },
-    );
+    slideIn(mainRef.current, step);
+    return true;
   }, fontsReady);
 
   useEffect(() => {
@@ -239,9 +238,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
           {activeTab === 'dashboard' && (
             <>
               {runtimeOverrides?.controls}
+              {!safeMode && <InstallNotice />}
               {!safeMode && (
                 <ErrorBoundary fallbackTitle="Paylaşımlar">
-                  <ShareStrip />
+                  <ShareStrip onOpenAdmin={openAdminPanel} />
                 </ErrorBoundary>
               )}
               <ErrorBoundary fallbackTitle="Pano">

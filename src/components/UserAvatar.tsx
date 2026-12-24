@@ -110,7 +110,7 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps)
                   setShowMenu(false);
                   onOpenAdmin();
                 }}
-                className="mb-1 w-full rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-yellow-300 hover:bg-yellow-400/10"
+                className="mb-1 w-full rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-yellow-300 hover:bg-white/10"
               >
                 Yönetim
               </button>

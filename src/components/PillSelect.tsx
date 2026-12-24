@@ -16,7 +16,7 @@ const PillSelect = ({ label, value, onChange, children, className = '' }: PillSe
             aria-label={label}
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            className="h-10 w-full appearance-none rounded-full bg-white/10 pl-4 pr-9 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+            className="h-10 w-full appearance-none rounded-full bg-white/10 pl-4 pr-9 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-400"
         >
             {children}
         </select>

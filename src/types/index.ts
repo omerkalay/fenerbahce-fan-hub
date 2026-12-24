@@ -531,6 +531,15 @@ export interface ShareItem {
   predictor?: SharePredictor;
 }
 
+/** A question the admin asks on the home screen; it closes by itself. */
+export interface FanPoll {
+  id: string;
+  question: string;
+  options: Array<{ key: string; label: string }>;
+  createdAt: number;
+  closesAt: number;
+}
+
 export interface MatchReactionItem {
   reaction: string;
   name: string;
@@ -795,6 +804,28 @@ export interface XiHistoryEntry {
   opponentName: string;
   fenerbahceIsHome: boolean;
   kickoffAt: number | null;
+}
+
+export interface RankLeaderboardEntry {
+  name: string;
+  points: number;
+}
+
+export interface RankHistoryEntry {
+  seasonStartYear: number;
+  round: 'summer' | 'winter';
+  rank: number;
+  actualRank: number;
+  points: number;
+  scoredAt: number;
+}
+
+export interface RankPredictionResult {
+  rank: number;
+  teamCount: number;
+  predictions: number;
+  exact: number;
+  scoredAt: number;
 }
 
 // ─── Opponent Analysis ───────────────────────────────────

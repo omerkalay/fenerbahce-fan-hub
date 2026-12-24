@@ -5,6 +5,7 @@ import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
+import FanPolls from './FanPolls';
 import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
 import MatchReactions, { type MatchReactionsPreview } from './MatchReactions';
 import ScorePrediction from './ScorePrediction';
@@ -120,7 +121,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         if (seasonState === 'offseason' && !errorMessage) {
             return (
                 <div className="min-h-screen space-y-4 pb-20">
-                    <div className="glass-panel w-full rounded-2xl border border-yellow-400/15 p-6 text-center">
+                    <div className="glass-panel w-full rounded-2xl p-6 text-center">
                         <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 p-0.5 shadow-lg shadow-yellow-500/20">
                             <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-950">
                                 <img src={offseasonCrest || undefined} alt="Fenerbahçe" className="h-11 w-11 object-contain" />
@@ -131,6 +132,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-slate-300">Yeni sezon fikstürü açıklandığında pano otomatik güncellenecek.</p>
                     </div>
+                    <FanPolls />
                     <DashboardStandingsPanel
                         onOpen={openStandingsModal}
                         seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
@@ -146,7 +148,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <p>Maç bilgisi bulunamadı.</p>
                 {errorMessage && <p className="text-sm text-slate-300">{errorMessage}</p>}
                 {onRetry && (
-                    <button onClick={onRetry} className="rounded-full border border-yellow-400/30 bg-yellow-400/20 px-4 py-2 text-yellow-300 transition-colors hover:bg-yellow-400 hover:text-black">
+                    <button onClick={onRetry} className="rounded-full bg-yellow-400 px-4 py-2 text-black transition-colors hover:bg-yellow-300">
                         Tekrar Dene
                     </button>
                 )}
@@ -189,7 +191,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             />
 
             {(liveMatchError || errorMessage) && (
-                <p role="status" className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+                <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-amber-200">
                     {liveMatchError || errorMessage}
                 </p>
             )}
@@ -205,6 +207,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     />
                 </div>
             )}
+
+            {!safeMode && <FanPolls />}
 
             {!safeMode && (
                 <div className="empty:hidden">

@@ -23,6 +23,7 @@ const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { cleanupMatchReactions } = require('../services/matchReactions');
 const { syncPlayerMatches } = require('../services/playerMatches');
+const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
 /**
@@ -183,6 +184,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🧩 Starting XI predictions: removed ${removed} old match records`);
         } catch (xiError) {
             console.error('Starting XI prediction cleanup failed:', xiError);
+        }
+
+        try {
+            const rankSummary = await refreshRankPredictions();
+            console.log(`🏁 Final place predictions: published ${rankSummary.published}, scored ${rankSummary.scored}`);
+        } catch (rankError) {
+            console.error('Final place prediction refresh failed:', rankError);
         }
 
         try {

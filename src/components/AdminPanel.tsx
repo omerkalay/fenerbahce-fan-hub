@@ -723,13 +723,13 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                                         <button type="button" disabled={busy} onClick={() => setLineupEditorOpen(false)} className={`${LINEUP_ACTION_BUTTON_CLASS} bg-slate-800 text-slate-100 hover:bg-slate-700`}>{publishedPreview ? 'Yayınlanan kadroya dön' : 'ESPN önizlemesine dön'}</button>
                                     )}
                                     <button type="button" disabled={busy || lineupDetail?.detection?.status !== 'ready'} onClick={() => publish('detected')} className={`${LINEUP_ACTION_BUTTON_CLASS} bg-blue-500/20 text-blue-200 hover:bg-blue-500/30`}>ESPN kadrosunu yayınla</button>
-                                    {lineupDetail?.manualLocked && <button type="button" disabled={busy} onClick={release} className={`${LINEUP_ACTION_BUTTON_CLASS} bg-amber-500/20 text-amber-200 hover:bg-amber-500/30`}>ESPN otomasyonuna dön</button>}
+                                    {lineupDetail?.manualLocked && <button type="button" disabled={busy} onClick={release} className={`${LINEUP_ACTION_BUTTON_CLASS} bg-slate-800 text-slate-100 hover:bg-slate-700`}>ESPN otomasyonuna dön</button>}
                                     {publishedPreview && <button type="button" disabled={busy} onClick={unpublish} className={`${LINEUP_ACTION_BUTTON_CLASS} bg-red-500/20 text-red-200 hover:bg-red-500/30`}>Yayınlanan İlk 11’i Kaldır</button>}
                                 </div>
                             </section>
 
                             {lineupEditorOpen && (
-                                <section className="rounded-xl border border-yellow-400/20 bg-yellow-400/[0.03] p-3">
+                                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                                     <div className="mb-3">
                                         <p className="text-sm font-black text-white">Manuel Fenerbahçe kadrosu</p>
                                         <p className="mt-1 text-[11px] text-slate-400">Oyuncuları yerleştir, taslağı kaydet ve hazır olduğunda yayınla.</p>

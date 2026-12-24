@@ -26,6 +26,7 @@ const { mergeCardStatuses } = require('../utils/cardTracking');
 const { version: APP_VERSION } = require('../package.json');
 const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, removeShare } = require('../services/shares');
+const { createFanPoll, removeFanPoll } = require('../services/fanPolls');
 const { buildLinkPreview } = require('../services/linkPreview');
 const { toImageDataUrl } = require('../utils/shareImage');
 const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
@@ -1163,6 +1164,25 @@ const handleShareDelete = async (_req, res, claims, shareId, database) => {
     return res.json({ success: true });
 };
 
+const handleFanPollCreate = async (req, res, claims, database, messaging) => {
+    const result = await createFanPoll({ body: req.body, database, messaging });
+    if (result.error) {
+        return res.status(result.status).json({ error: result.error, ...(result.message ? { message: result.message } : {}) });
+    }
+    await writeAudit(claims.uid, 'fanPoll.started', {
+        pollId: result.poll.id,
+        closesAt: result.poll.closesAt,
+        notified: result.notification?.sent ?? null
+    }, database);
+    return res.json({ success: true, ...result });
+};
+
+const handleFanPollDelete = async (_req, res, claims, pollId, database) => {
+    if (!await removeFanPoll(pollId, database)) return res.status(400).json({ error: 'Invalid poll ID' });
+    await writeAudit(claims.uid, 'fanPoll.removed', { pollId }, database);
+    return res.json({ success: true });
+};
+
 const getNotificationEligibility = (user, notificationRecord) => {
     if (user.disabled) return { status: 'disabled', eligible: false };
     if (listDeviceTokens(notificationRecord).length === 0) {
@@ -1563,6 +1583,15 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
             }
             if (segments.length === 2 && req.method === 'DELETE') {
                 return await handleShareDelete(req, res, claims, rawMatchId, database);
+            }
+            return res.status(405).json({ error: 'Method not allowed' });
+        }
+        if (resource === 'fan-polls') {
+            if (segments.length === 1 && req.method === 'POST') {
+                return await handleFanPollCreate(req, res, claims, database, messaging);
+            }
+            if (segments.length === 2 && req.method === 'DELETE') {
+                return await handleFanPollDelete(req, res, claims, rawMatchId, database);
             }
             return res.status(405).json({ error: 'Method not allowed' });
         }

@@ -93,7 +93,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, availability
                                         disabled={isAlreadyOnPitch}
                                         className={`rounded-lg p-2 flex flex-col items-center gap-1 transition-all bg-slate-900/75 border border-white/10 shadow-lg ${isAlreadyOnPitch
                                             ? 'opacity-50 cursor-not-allowed'
-                                            : 'hover:bg-yellow-400/15 hover:border-yellow-400/35 cursor-pointer'
+                                            : 'hover:bg-white/10 hover:border-white/20 cursor-pointer'
                                             }`}
                                     >
                                         <div className="relative">

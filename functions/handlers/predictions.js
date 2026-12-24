@@ -1,6 +1,7 @@
 const { requireAuthenticatedUser } = require('./middleware');
 const { savePrediction } = require('../services/predictions');
 const { saveXiPrediction } = require('../services/xiPredictions');
+const { saveRankPrediction } = require('../services/rankPredictions');
 const { toPublicName } = require('../utils/scorePredictions');
 
 const MATCH_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -68,4 +69,26 @@ async function handleXiPrediction(req, res) {
     }
 }
 
-module.exports = { handleScorePrediction, handleXiPrediction };
+async function handleRankPrediction(req, res) {
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) {
+        return;
+    }
+
+    try {
+        const outcome = await saveRankPrediction({
+            uid: user.uid,
+            name: toPublicName(user.name),
+            rank: req.body?.rank
+        });
+        if (outcome.status !== 200) {
+            return res.status(outcome.status).json({ error: outcome.error });
+        }
+        return res.json({ success: true, prediction: outcome.prediction });
+    } catch (error) {
+        console.error('Rank prediction error:', error);
+        return res.status(500).json({ error: 'Tahmin kaydedilemedi.' });
+    }
+}
+
+module.exports = { handleRankPrediction, handleScorePrediction, handleXiPrediction };

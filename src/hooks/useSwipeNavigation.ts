@@ -7,19 +7,25 @@ const DIRECTION_RATIO = 1.8;
 /** Phones use the screen edges for their own back gesture. */
 const EDGE = 24;
 
+/** Swipes an inner set of tabs already used, so the page around it leaves them alone. */
+const usedSwipes = new WeakSet<Event>();
+
 /** Areas that use sideways movement themselves keep it. */
 const ownsSideways = (target: EventTarget | null, root: HTMLElement): boolean => {
     let element = target instanceof Element ? target : null;
     while (element && element !== root) {
-        if (element.matches('[data-no-swipe], input, textarea, select')) return true;
+        if (element.matches('input, textarea, select')) return true;
         if (element.scrollWidth > element.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(element).overflowX)) return true;
         element = element.parentElement;
     }
     return false;
 };
 
-/** Calls back with 1 for a swipe to the left (next) and -1 for one to the right. */
-export const useSwipeNavigation = (ref: RefObject<HTMLElement | null>, onSwipe: (step: 1 | -1) => void, enabled = true): void => {
+/**
+ * Calls back with 1 for a swipe to the left (next) and -1 for one to the right.
+ * Return false when there is nothing on that side, and the swipe goes on to the tabs around this one.
+ */
+export const useSwipeNavigation = (ref: RefObject<HTMLElement | null>, onSwipe: (step: 1 | -1) => boolean, enabled = true): void => {
     const callback = useRef(onSwipe);
     useEffect(() => { callback.current = onSwipe; });
 
@@ -37,13 +43,15 @@ export const useSwipeNavigation = (ref: RefObject<HTMLElement | null>, onSwipe: 
             start = usable ? { x: touch.clientX, y: touch.clientY, at: Date.now() } : null;
         };
         const handleEnd = (event: TouchEvent) => {
-            if (!start) return;
+            if (!start || usedSwipes.has(event)) return;
             const touch = event.changedTouches[0];
             const dx = touch.clientX - start.x;
             const dy = touch.clientY - start.y;
             const quick = Date.now() - start.at <= MAX_DURATION_MS;
             start = null;
-            if (quick && Math.abs(dx) >= MIN_DISTANCE && Math.abs(dx) > Math.abs(dy) * DIRECTION_RATIO) callback.current(dx < 0 ? 1 : -1);
+            if (quick && Math.abs(dx) >= MIN_DISTANCE && Math.abs(dx) > Math.abs(dy) * DIRECTION_RATIO) {
+                if (callback.current(dx < 0 ? 1 : -1)) usedSwipes.add(event);
+            }
         };
         const cancel = () => { start = null; };
 

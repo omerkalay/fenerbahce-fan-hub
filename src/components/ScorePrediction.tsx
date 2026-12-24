@@ -103,7 +103,7 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
                         {distribution.topScores.map((score, index) => (
                             <div
                                 key={`${score.fenerbahce}-${score.opponent}`}
-                                className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-yellow-400/30 bg-yellow-400/10' : 'border-white/5 bg-white/5'}`}
+                                className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-white/10 bg-white/10' : 'border-white/5 bg-white/5'}`}
                             >
                                 <p className="text-base font-black tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
                                 <p className="text-[10px] text-slate-400">{score.count} kişi</p>
@@ -151,7 +151,7 @@ const Counter = ({ label, value, onChange, disabled }: {
 const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactNode }) => (
     <section className="page-section" aria-label="Skor tahmini">
         <div className="flex items-center gap-3">
-            <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+            <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                 <Target className="h-5 w-5" />
             </div>
             <div className="min-w-0 text-left">

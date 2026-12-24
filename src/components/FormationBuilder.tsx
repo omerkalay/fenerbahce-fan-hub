@@ -252,7 +252,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         const dataUrl = await toPng(pitchRef.current!, {
             quality: 1.0,
             pixelRatio: 2,
-            backgroundColor: '#030712',
+            backgroundColor: '#040919',
             style: { transform: 'scale(1)' }
         });
         const response = await fetch(dataUrl);
@@ -362,7 +362,6 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             {/* Pitch Container */}
             <div
                 ref={pitchRef}
-                data-no-swipe
                 className="relative w-full aspect-[2/3] overflow-hidden mx-auto max-w-sm rounded-xl mb-6"
                 style={{
                     backgroundImage: `url("${PITCH_SVG}")`,
