@@ -80,6 +80,13 @@ const parseSubstitutionEvents = (keyEvents = []) =>
         })
         .filter((sub) => sub.playerIn || sub.playerOut);
 
+// Late in a match nothing may happen for a while, but an hour in there has always been something.
+const FOLLOWED_UNTIL = 60;
+
+/** ESPN sometimes stops following a friendly at half-time, so later goals and substitutions are missing. */
+const hasEventsToTheEnd = (keyEvents) => (Array.isArray(keyEvents) ? keyEvents : [])
+    .some((item) => Number.parseInt(item?.clock?.displayValue, 10) >= FOLLOWED_UNTIL);
+
 const classifyPosition = (positionStr = '') => {
     const p = positionStr.toLowerCase();
     if (p.includes('goalkeeper') || p.includes('kaleci') || p === 'gk') return 'GK';
@@ -312,6 +319,7 @@ const buildSummaryPayloadFromEspnSummary = (
         stats: pickOrderedSummaryStats(homeStatMap, awayStatMap),
         events: normalizeSummaryEvents(events),
         lineups: lineups || null,
+        ...(hasEventsToTheEnd(summaryJson?.keyEvents) ? {} : { eventsIncomplete: true }),
         shots: extractShotsFromSummary(summaryJson),
         source,
         updatedAt: now

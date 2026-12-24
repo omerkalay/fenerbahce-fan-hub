@@ -8,7 +8,9 @@ const ESPN_COMPETITIONS = Object.freeze([
     { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' }
 ]);
 
-const ESPN_LEAGUES = Object.freeze(ESPN_COMPETITIONS.map(({ slug }) => slug));
+const ESPN_FRIENDLY_SLUG = 'club.friendly';
+// Where a match summary is looked up; friendlies come last because they are rare.
+const ESPN_LEAGUES = Object.freeze([...ESPN_COMPETITIONS.map(({ slug }) => slug), ESPN_FRIENDLY_SLUG]);
 const TURKEY_CUP_UNIQUE_TOURNAMENT_ID = 96;
 
 const isDomesticCupTournamentName = (value) => {
@@ -51,4 +53,4 @@ const getEspnLeaguesForMatch = (match) => {
     return [];
 };
 
-module.exports = { ESPN_COMPETITIONS, ESPN_LEAGUES, getEspnLeaguesForMatch };
+module.exports = { ESPN_COMPETITIONS, ESPN_FRIENDLY_SLUG, ESPN_LEAGUES, getEspnLeaguesForMatch };

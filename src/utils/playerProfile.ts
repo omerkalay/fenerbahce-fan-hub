@@ -1,8 +1,13 @@
 import { findByPlayerName } from './playerIdentity';
-import type { Player, PlayerMatchRecord, PlayerStat, PlayerStatusEntry, XiPicksRecord } from '../types';
+import type { Player, PlayerMatchRecord, PlayerMatchRow, PlayerStat, PlayerStatusEntry, XiPicksRecord } from '../types';
+
+/** Most important first; friendlies come last and never count towards a total. */
+const COMPETITIONS = ['Süper Lig', 'Şampiyonlar Ligi', 'Avrupa Ligi', 'Konferans Ligi', 'Türkiye Kupası', 'Hazırlık'] as const;
+export type PlayerCompetition = typeof COMPETITIONS[number];
 
 export interface PlayerProfileMatch {
     id: string;
+    competition: PlayerCompetition;
     date: number;
     opponentName: string;
     fenerbahceIsHome: boolean;
@@ -10,12 +15,30 @@ export interface PlayerProfileMatch {
     started: boolean;
     in: number | null;
     out: number | null;
+    /** Null when the source did not follow the match to the end. */
+    minutes: number | null;
     goals: number;
     assists: number;
     yellowCards: number;
     redCards: number;
     rating: number | null;
 }
+
+const competitionOf = (league: string | null | undefined): PlayerCompetition => {
+    if (league === 'club.friendly') return 'Hazırlık';
+    if (league === 'turkiye-kupasi') return 'Türkiye Kupası';
+    if (league?.startsWith('uefa.champions')) return 'Şampiyonlar Ligi';
+    if (league?.startsWith('uefa.europa.conf')) return 'Konferans Ligi';
+    return league?.startsWith('uefa.europa') ? 'Avrupa Ligi' : 'Süper Lig';
+};
+
+const minutesPlayed = (record: PlayerMatchRecord, row: PlayerMatchRow): number | null => {
+    if (row.out == null && record.minutesUnknown) return null;
+    const from = row.started ? 0 : row.in;
+    if (from == null) return null;
+    // Someone who came on in stoppage time still played.
+    return Math.max(1, (row.out ?? record.length ?? 90) - from);
+};
 
 /** The player's matches of a season, latest first. */
 export const listPlayerMatches = (records: Record<string, PlayerMatchRecord>, name: string): PlayerProfileMatch[] => (
@@ -25,6 +48,7 @@ export const listPlayerMatches = (records: Record<string, PlayerMatchRecord>, na
             if (!row) return [];
             return [{
                 id,
+                competition: competitionOf(record.league),
                 date: Number(record.date),
                 opponentName: record.opponentName,
                 fenerbahceIsHome: record.fenerbahceIsHome !== false,
@@ -32,6 +56,7 @@ export const listPlayerMatches = (records: Record<string, PlayerMatchRecord>, na
                 started: row.started,
                 in: row.in ?? null,
                 out: row.out ?? null,
+                minutes: minutesPlayed(record, row),
                 goals: row.goals || 0,
                 assists: row.assists || 0,
                 yellowCards: row.yellowCards || 0,
@@ -46,6 +71,51 @@ export const averageRating = (matches: PlayerProfileMatch[]): { value: number; c
     const ratings = matches.map((match) => match.rating).filter((rating): rating is number => rating != null);
     if (ratings.length === 0) return null;
     return { value: ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length, count: ratings.length };
+};
+
+export interface PlayingTime {
+    matches: number;
+    minutes: number;
+    /** False when some minutes are missing from the sum. */
+    complete: boolean;
+    goals: number;
+    assists: number;
+}
+
+const sumMatches = (played: PlayerProfileMatch[]): PlayingTime => ({
+    matches: played.length,
+    minutes: played.reduce((sum, match) => sum + (match.minutes ?? 0), 0),
+    complete: played.every((match) => match.minutes != null),
+    goals: played.reduce((sum, match) => sum + match.goals, 0),
+    assists: played.reduce((sum, match) => sum + match.assists, 0)
+});
+
+const isEuropean = (name: PlayerCompetition) => ['Şampiyonlar Ligi', 'Avrupa Ligi', 'Konferans Ligi'].includes(name);
+
+const listCompetitions = (matches: PlayerProfileMatch[]) => COMPETITIONS.flatMap((name) => {
+    const played = matches.filter((match) => match.competition === name);
+    return played.length > 0 ? [{ name, ...sumMatches(played) }] : [];
+});
+
+/**
+ * Playing time per competition and the total without friendlies. ESPN's count
+ * of league and European appearances tells whether a match row is still missing,
+ * and its goals and assists win, because Süper Lig match events lack assists.
+ */
+export const summarizePlayingTime = (matches: PlayerProfileMatch[], stat: PlayerStat | null) => {
+    const official = matches.filter((match) => match.competition !== 'Hazırlık');
+    const counted = official.filter((match) => match.competition !== 'Türkiye Kupası').length;
+    const total = sumMatches(official);
+    return {
+        total: { ...total, complete: total.complete && counted >= (stat?.appearances ?? 0) },
+        competitions: listCompetitions(matches).map((entry, _, all) => {
+            if (!stat) return entry;
+            if (entry.name === 'Süper Lig') return { ...entry, goals: stat.leagueGoals, assists: stat.leagueAssists };
+            // The season numbers hold all European cups together.
+            const onlyEuropean = isEuropean(entry.name) && all.filter(({ name }) => isEuropean(name)).length === 1;
+            return onlyEuropean ? { ...entry, goals: stat.europaGoals, assists: stat.europaAssists } : entry;
+        })
+    };
 };
 
 /** Share of the season's scored İlk 11 predictions that included the player. */

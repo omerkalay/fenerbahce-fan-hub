@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findByPlayerName } from './playerIdentity';
-import { averageRating, findPlayerStatus, listPlayerMatches, summarizeXiPicks } from './playerProfile';
+import { averageRating, findPlayerStatus, listPlayerMatches, summarizePlayingTime, summarizeXiPicks } from './playerProfile';
 import type { PlayerMatchRecord, PlayerStatusEntry } from '../types';
 
 const named = (...names: string[]) => names.map((name) => ({ name }));
@@ -34,6 +34,29 @@ describe('player season', () => {
         expect(averageRating(matches)).toEqual({ value: 7.5, count: 2 });
         expect(averageRating([])).toBeNull();
         expect(listPlayerMatches({ a: record(1, 7) }, 'Ederson')).toEqual([]);
+    });
+
+    it('adds up minutes per competition and leaves friendlies out of the total', () => {
+        const played = (league: string, row: Partial<PlayerMatchRecord['players'][number]>, extra: Partial<PlayerMatchRecord> = {}): PlayerMatchRecord => ({
+            ...record(1, null), league, players: [{ name: 'Fred', jersey: '13', started: true, ...row }], ...extra
+        });
+        const matches = listPlayerMatches({
+            a: played('tur.1', {}),
+            b: played('uefa.champions', { started: false, in: 61 }, { length: 120 }),
+            c: played('turkiye-kupasi', { started: false, in: 90 }),
+            d: played('club.friendly', { out: 74, goals: 1 }),
+            e: played('club.friendly', {}, { minutesUnknown: true })
+        }, 'Fred');
+        const { total, competitions } = summarizePlayingTime(matches, null);
+        expect(total).toMatchObject({ matches: 3, minutes: 150, complete: true });
+        expect(competitions.map(({ name, minutes, complete }) => [name, minutes, complete])).toEqual([
+            ['Süper Lig', 90, true], ['Şampiyonlar Ligi', 59, true], ['Türkiye Kupası', 1, true], ['Hazırlık', 74, false]
+        ]);
+
+        const stat = { playerId: '1', name: 'Fred', goals: 3, assists: 6, appearances: 3, leagueGoals: 1, leagueAssists: 5, europaGoals: 2, europaAssists: 1 };
+        const withStat = summarizePlayingTime(matches, stat);
+        expect(withStat.total.complete).toBe(false);
+        expect(withStat.competitions.map(({ goals, assists }) => [goals, assists])).toEqual([[1, 5], [2, 1], [0, 0], [1, 0]]);
     });
 
     it('counts how many predictions included the player', () => {

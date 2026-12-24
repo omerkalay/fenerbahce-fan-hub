@@ -15,7 +15,8 @@ const ESPN_COMPETITIONS = Object.freeze([
     { slug: 'uefa.europa_qual', group: 'europe', label: 'UEFA Avrupa Ligi Elemeleri' },
     { slug: 'uefa.europa', group: 'europe', label: 'UEFA Avrupa Ligi' },
     { slug: 'uefa.europa.conf_qual', group: 'europe', label: 'UEFA Konferans Ligi Elemeleri' },
-    { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' }
+    { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' },
+    { slug: 'club.friendly', group: 'friendly', label: 'Hazırlık Maçı' }
 ]);
 
 const asArray = (value) => Array.isArray(value)
@@ -170,11 +171,16 @@ const normalizeCupMatch = (match) => {
 
 const fetchFixtureData = async ({ seasonStartYear, database, fetchImpl }) => {
     const requests = ESPN_COMPETITIONS.flatMap((competition) => [
-        { competition, fixture: false },
-        { competition, fixture: true }
+        { competition, season: seasonStartYear, fixture: false },
+        { competition, season: seasonStartYear, fixture: true },
+        // ESPN files friendlies by calendar year, so winter camp games sit under the next one.
+        ...(competition.group === 'friendly' ? [
+            { competition, season: seasonStartYear + 1, fixture: false },
+            { competition, season: seasonStartYear + 1, fixture: true }
+        ] : [])
     ]);
-    const settled = await Promise.allSettled(requests.map(async ({ competition, fixture }) => {
-        const query = new URLSearchParams({ season: String(seasonStartYear) });
+    const settled = await Promise.allSettled(requests.map(async ({ competition, season, fixture }) => {
+        const query = new URLSearchParams({ season: String(season) });
         if (fixture) query.set('fixture', 'true');
         const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${competition.slug}/teams/${ESPN_TEAM_ID}/schedule?${query}`;
         return { competition, data: await fetchJson(url, fetchImpl) };
@@ -300,7 +306,7 @@ const fetchStatisticsData = async ({ seasonStartYear, database, fetchImpl }) => 
     const fixtureData = fixtureSnapshot.val() || await fetchFixtureData({ seasonStartYear, database, fetchImpl });
     const resultMap = { G: 'W', M: 'L', B: 'D' };
     const form = asArray(fixtureData.matches)
-        .filter((match) => match.status?.completed && match.resultCode)
+        .filter((match) => match.status?.completed && match.resultCode && match.competitionGroup !== 'friendly')
         .map((match) => ({
             matchId: String(match.id),
             date: match.date,
