@@ -88,6 +88,7 @@ describe('localizeCompetitionName', () => {
     it('converts knockout rounds', () => {
         expect(localizeCompetitionName('Knockout Round Playoffs')).toBe('Eleme Turu Play-off');
         expect(localizeCompetitionName('Round of 16')).toBe('Son 16');
+        expect(localizeCompetitionName('Round 5')).toBe('5. Tur');
         expect(localizeCompetitionName('Quarter-finals')).toBe('Çeyrek Final');
         expect(localizeCompetitionName('Semi-finals')).toBe('Yarı Final');
     });
