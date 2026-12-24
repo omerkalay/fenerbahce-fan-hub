@@ -20,7 +20,7 @@ interface NotificationSettingsProps {
 }
 
 const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) => {
-  const { user, signInWithGoogle } = useAuth();
+  const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const { theme, setTheme, whiteKitEnabled } = useTheme();
   const [backdrop, setBackdrop] = useBackdrop();
   const [page, setPage] = useState<SettingsPage | null>(null);
@@ -42,7 +42,7 @@ const NotificationSettings = ({ themeOnly = false }: NotificationSettingsProps) 
     openDraft,
     closeDraft,
     saveNotifications
-  } = useNotificationPreferences(user, !themeOnly);
+  } = useNotificationPreferences(user, !themeOnly && !authLoading);
 
   useBodyScrollLock(page !== null || (!themeOnly && showNotificationAuth));
 

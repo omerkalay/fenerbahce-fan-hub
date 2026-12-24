@@ -93,7 +93,7 @@ const runCheckMatchNotifications = async (_event) => {
 
         for (const [userId, playerData] of Object.entries(allNotifications)) {
             const token = playerData.fcmToken;
-            if (!token) {
+            if (typeof token !== 'string' || !token) {
                 console.log(`Skipping ${userId.slice(0, 8)}... (no valid fcmToken)`);
                 continue;
             }
@@ -179,7 +179,8 @@ const runCheckMatchNotifications = async (_event) => {
 
         console.log(`🔔 Sending ${pendingNotifications.length} notifications...`);
         const results = await Promise.allSettled(
-            pendingNotifications.map(item => admin.messaging().send(item.message))
+            // send() throws on a malformed message; async keeps that to its own fan.
+            pendingNotifications.map(async (item) => admin.messaging().send(item.message))
         );
         const success = results.filter(r => r.status === 'fulfilled').length;
         const failed = results.filter(r => r.status === 'rejected').length;

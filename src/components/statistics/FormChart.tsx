@@ -6,7 +6,8 @@ import { localizeTeamName } from '../../utils/localize';
 const SVG_W = 320;
 const SVG_H = 100;
 const SVG_L = 36;
-const SVG_R = 12;
+// Leaves room for the last opponent name, which is centred under its dot.
+const SVG_R = 28;
 const SVG_T = 14;
 const SVG_B = 14;
 

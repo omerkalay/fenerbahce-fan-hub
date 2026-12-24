@@ -6,15 +6,23 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.33.0-blue)
+![Version](https://img.shields.io/badge/version-2.33.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.33.0
+## What's New in v2.33.1
+
+- **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
+- **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
+
+<details>
+<summary>Previous: v2.33.0</summary>
 
 - **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
+
+</details>
 
 <details>
 <summary>Previous: v2.32.0</summary>
@@ -24,16 +32,10 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.31.0</summary>
+<summary>Previous: v2.26.0 – v2.31.0</summary>
 
 - **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
 - **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.30.1</summary>
-
 - **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page
 - **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push. Removing a share asks first
 - **Theme Choices** - Three backdrops for the dark theme (moving, still or plain night navy), and an admin switch for the `Beyaz Forma` theme, off by default
@@ -654,4 +656,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.33.0** | December 2026
+**v2.33.1** | December 2026

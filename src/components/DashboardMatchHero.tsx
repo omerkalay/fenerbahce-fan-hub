@@ -84,7 +84,7 @@ export default function DashboardMatchHero({
                         <div className="h-16 w-16 rounded-full border border-white/10 bg-white/5 p-2 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
                             <TeamLogo teamId={homeId} name={homeName} wrapperClassName="h-full w-full" imageClassName="object-contain" />
                         </div>
-                        <span className="line-clamp-2 break-words text-center text-sm font-bold leading-tight">{homeName}</span>
+                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[10px] font-bold leading-tight">{homeName}</span>
                     </div>
 
                     <div className="-mt-4 flex w-1/3 flex-col items-center justify-center">
@@ -100,7 +100,7 @@ export default function DashboardMatchHero({
                         <div className="h-16 w-16 rounded-full border border-white/10 bg-white/5 p-2 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
                             <TeamLogo teamId={awayId} name={awayName} wrapperClassName="h-full w-full" imageClassName="object-contain" />
                         </div>
-                        <span className="line-clamp-2 break-words text-center text-sm font-bold leading-tight">{awayName}</span>
+                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[10px] font-bold leading-tight">{awayName}</span>
                     </div>
                 </div>
 
@@ -177,7 +177,7 @@ export default function DashboardMatchHero({
                                 imageClassName="object-contain"
                             />
                         </div>
-                        <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{homeName}</p>
+                        <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs max-[359px]:text-[10px] font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{homeName}</p>
                     </div>
 
                     <div className="min-w-[104px] px-1 pt-2 text-center sm:min-w-[132px]">
@@ -210,7 +210,7 @@ export default function DashboardMatchHero({
                                 imageClassName="object-contain"
                             />
                         </div>
-                        <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{awayName}</p>
+                        <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs max-[359px]:text-[10px] font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{awayName}</p>
                     </div>
                 </div>
 

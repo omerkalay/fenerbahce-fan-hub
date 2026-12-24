@@ -29,7 +29,7 @@ const SeasonSelector: React.FC<SeasonSelectorProps> = ({
                     <select
                         value={value}
                         onChange={(event) => onChange(Number(event.target.value))}
-                        className="season-select appearance-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-bold text-white focus:outline-none"
+                        className="season-select appearance-none border-0 bg-transparent -my-2 py-2 pl-0 pr-5 text-xs font-bold text-white focus:outline-none"
                         aria-label="Sezon seç"
                     >
                         {options.map((option) => (
@@ -60,7 +60,7 @@ const SeasonSelector: React.FC<SeasonSelectorProps> = ({
                     <select
                         value={value}
                         onChange={(event) => onChange(Number(event.target.value))}
-                        className="season-select w-full appearance-none border-0 bg-transparent py-0 pl-0 pr-6 text-sm font-bold text-white focus:outline-none"
+                        className="season-select w-full appearance-none border-0 bg-transparent -my-2 py-2 pl-0 pr-6 text-sm font-bold text-white focus:outline-none"
                         aria-label="Sezon seç"
                     >
                         {options.map((option) => (

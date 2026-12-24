@@ -58,7 +58,7 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
                         {rows.map((award, index) => (
                             <div key={award.name} className="flex items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
                                 <span className="text-xs text-slate-500 w-5 text-right font-medium">{index + 1}</span>
-                                <span className="text-sm text-white truncate flex-1 max-w-[200px]">{localizePlayerName(award.name)}</span>
+                                <span className="text-sm text-white truncate flex-1">{localizePlayerName(award.name)}</span>
                                 <span className="text-sm font-bold text-yellow-400">{award.count}</span>
                             </div>
                         ))}
