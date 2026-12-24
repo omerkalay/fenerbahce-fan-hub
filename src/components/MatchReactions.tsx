@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { Maximize2, MessageCircle } from 'lucide-react';
 import { useAuth } from '../contexts/authContextDef';
 import useMatchReactionStream from '../hooks/useMatchReactionStream';
 import { submitMatchReaction } from '../services/api';
@@ -23,13 +23,6 @@ interface MatchReactionsProps {
 
 const CARD_ROWS = 4;
 const PREVIEW_COOLDOWN_MS = 3000;
-
-/** Two triangles pointing at opposite corners. */
-const ExpandIcon = () => (
-    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
-        <path d="M7.5 2H14v6.5zM2 7.5V14h6.5z" />
-    </svg>
-);
 
 /** Live stream of preset reactions. Takes no space outside the match window. */
 const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: MatchReactionsProps) => {
@@ -143,7 +136,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
                             title="Tüm tepkileri aç"
                             className={`-mr-3 flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-white active:text-white ${focusClass}`}
                         >
-                            <ExpandIcon />
+                            <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
                         </button>
                     )}
                 </div>

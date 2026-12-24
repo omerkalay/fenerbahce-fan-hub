@@ -39,7 +39,7 @@ const shortName = (name: string) => {
 const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     const items = [
         ...Array.from({ length: candidate.goals }, (_, index) => <MatchEventIcon key={`g${index}`} event={{ isGoal: true }} className="h-3.5 w-3.5" />),
-        ...Array.from({ length: candidate.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-3.5 w-3.5" />),
+        ...Array.from({ length: candidate.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-4 w-4" />),
         ...Array.from({ length: candidate.yellowCards }, (_, index) => <MatchEventIcon key={`y${index}`} event={{ isYellowCard: true }} className="h-3.5 w-3.5" />),
         ...Array.from({ length: candidate.redCards }, (_, index) => <MatchEventIcon key={`r${index}`} event={{ isRedCard: true }} className="h-3.5 w-3.5" />)
     ];

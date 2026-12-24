@@ -12,8 +12,8 @@ export default function PlayerBadges({ contribution, className = '' }: { contrib
                 ? <span className="inline-flex items-center text-[9px] font-black text-yellow-300"><MatchEventIcon event={{ isGoal: true }} className="h-3 w-3" />×{contribution.goals}</span>
                 : Array.from({ length: contribution.goals }, (_, index) => <MatchEventIcon key={`g${index}`} event={{ isGoal: true }} className="h-3 w-3" />))}
             {contribution.assists > 0 && (contribution.assists > 2
-                ? <span className="inline-flex items-center text-[9px] font-black text-yellow-300"><AssistBootIcon className="h-3.5 w-3.5" />×{contribution.assists}</span>
-                : Array.from({ length: contribution.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-3.5 w-3.5" />))}
+                ? <span className="inline-flex items-center text-[9px] font-black text-yellow-300"><AssistBootIcon className="h-4 w-4" />×{contribution.assists}</span>
+                : Array.from({ length: contribution.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-4 w-4" />))}
         </span>
     );
 }
