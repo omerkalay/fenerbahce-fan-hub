@@ -14,7 +14,7 @@ const {
 } = require('../services/espn');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { isSameMatch } = require('../utils/matchIdentity');
-const { buildFinalMatchCachePlan, shouldStopFinalPolling } = require('../utils/finalMatchCache');
+const { buildFinalMatchCachePlan, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
 const { isLateMatchStillOpen, isUnplayedMatch } = require('../utils/matchPhase');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
@@ -573,8 +573,8 @@ const runUpdateLiveMatch = async (_event) => {
             }
 
             const summaryRef = db.ref(`cache/matchSummaries/${String(liveData.matchId)}`);
-            const summarySnapshot = await summaryRef.once('value');
-            if (!summarySnapshot.val()) {
+            const storedSummary = (await summaryRef.once('value')).val();
+            if (!storedSummary || isUnfinishedSummary(storedSummary)) {
                 const summaryPayload = buildSummaryPayloadFromLiveData({ ...liveData, lineups: ratedLineups }, now, 'live-post-final');
                 await summaryRef.set(summaryPayload);
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);

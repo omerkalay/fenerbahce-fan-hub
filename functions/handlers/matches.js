@@ -2,6 +2,7 @@ const { db } = require('../config');
 const { fetchEspnSummaryForMatch, MATCH_SUMMARY_SCHEMA_VERSION } = require('../services/espn');
 const { carryLineupRatings } = require('../utils/lineupRatings');
 const { buildSeasonMeta, getSeasonStartYear, resolveLegacySeasonState } = require('../utils/seasonState');
+const { isUnfinishedSummary } = require('../utils/finalMatchCache');
 const { isSameMatch } = require('../utils/matchIdentity');
 const {
     TURKEY_CUP_COVERAGE_START_YEAR,
@@ -213,7 +214,10 @@ function lineupsNeedRefresh(lineups) {
     return !teamLineupHasDetailedSlots(lineups.home) || !teamLineupHasDetailedSlots(lineups.away);
 }
 
-async function handleMatchSummary(req, res, matchId) {
+const createMatchSummaryHandler = ({
+    database = db,
+    fetchSummary = fetchEspnSummaryForMatch
+} = {}) => async function matchSummaryHandler(req, res, matchId) {
     if (!matchId) {
         return res.status(400).json({ error: 'Match ID required' });
     }
@@ -224,9 +228,9 @@ async function handleMatchSummary(req, res, matchId) {
     const normalizedMatchId = String(matchId);
 
     try {
-        const snapshot = await db.ref(`cache/matchSummaries/${normalizedMatchId}`).once('value');
+        const snapshot = await database.ref(`cache/matchSummaries/${normalizedMatchId}`).once('value');
         const cachedSummary = snapshot.val();
-        if (cachedSummary) {
+        if (cachedSummary && !isUnfinishedSummary(cachedSummary)) {
             // Some old matches have no detailed lineup on ESPN; don't ask on every view.
             const lineupsCheckedRecently = Date.now() - Number(cachedSummary.lineupsCheckedAt || 0) < LINEUP_RECHECK_MS;
             const shouldRefreshLineups = lineupsNeedRefresh(cachedSummary.lineups) && !lineupsCheckedRecently;
@@ -235,7 +239,7 @@ async function handleMatchSummary(req, res, matchId) {
             // Lazy enrichment: backfill stale lineups and normalized event/stat payloads.
             if (shouldRefreshLineups || shouldRefreshSummarySchema) {
                 try {
-                    const enriched = await fetchEspnSummaryForMatch(normalizedMatchId);
+                    const enriched = await fetchSummary(normalizedMatchId);
                     if (enriched) {
                         const updates = {
                             updatedAt: enriched.updatedAt || Date.now(),
@@ -254,7 +258,7 @@ async function handleMatchSummary(req, res, matchId) {
                         }
 
                         Object.assign(cachedSummary, updates);
-                        await db.ref(`cache/matchSummaries/${normalizedMatchId}`).update(updates);
+                        await database.ref(`cache/matchSummaries/${normalizedMatchId}`).update(updates);
                     }
                 } catch (enrichErr) {
                     console.warn(`Match summary enrichment skipped for ${normalizedMatchId}:`, enrichErr.message);
@@ -263,7 +267,7 @@ async function handleMatchSummary(req, res, matchId) {
             return res.json(cachedSummary);
         }
 
-        const fetchedSummary = await fetchEspnSummaryForMatch(normalizedMatchId);
+        const fetchedSummary = await fetchSummary(normalizedMatchId);
         if (!fetchedSummary) {
             return res.status(404).json({ error: 'Match summary not found' });
         }
@@ -271,15 +275,17 @@ async function handleMatchSummary(req, res, matchId) {
         // Only our own finished matches are worth keeping in the cache.
         const isFenerbahceMatch = [fetchedSummary.homeTeam, fetchedSummary.awayTeam]
             .some((team) => String(team?.id) === FENERBAHCE_ESPN_ID);
-        if (isFenerbahceMatch) {
-            await db.ref(`cache/matchSummaries/${normalizedMatchId}`).set(fetchedSummary);
+        if (isFenerbahceMatch && !isUnfinishedSummary(fetchedSummary)) {
+            await database.ref(`cache/matchSummaries/${normalizedMatchId}`).set(fetchedSummary);
         }
         return res.json(fetchedSummary);
     } catch (error) {
         console.error('Match summary error:', error);
         return res.status(500).json({ error: 'Failed to fetch match summary' });
     }
-}
+};
+
+const handleMatchSummary = createMatchSummaryHandler();
 
 module.exports = {
     handleNextMatch,
@@ -290,6 +296,7 @@ module.exports = {
     createUefaJourneyHandler,
     handleLiveMatch,
     createLiveMatchHandler,
+    createMatchSummaryHandler,
     handleMatchSummary,
     handleStandings
 };
