@@ -6,18 +6,30 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.38.0-blue)
+![Version](https://img.shields.io/badge/version-2.39.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.38.0
+## What's New in v2.39.0
+
+- **Notification List** - A bell in the header keeps the last two weeks of notifications, tapping one opens its poll or share, and the installed app's icon shows the unread count. Sign-in and the account menu moved to the logo
+- **Live Rivals and Tables** - Running scores of Galatasaray, Beşiktaş and Trabzonspor on the home screen, and Süper Lig and European tables that follow the live matches
+- **Match Card to Share** - After full time a picture card shows the score, the best rated player and the fan's own prediction
+- **Fan Profiles** - Tapping a name in Tahmin Ligi opens that fan's points, badges and form
+- **Faster and Offline** - The site opens faster, and the last fixtures, standings and Kadro Kur stay available without a connection
+- **Small Touches** - Calmer Fikstür rows, a phone QR code on computers, and an upcoming list that starts after the match on the card
+
+<details>
+<summary>Previous: v2.38.0</summary>
 
 - **Fan Polls** - Admins start a poll of 1 day, 1 week or 1 month from the home screen, fans vote once below the match card, and it closes and cleans up by itself
 - **Season-End Prediction** - Twice a season fans guess Fenerbahçe's final place in Tahmin Ligi, and the points are added when the league ends
 - **Add to Home Screen** - Phone browser visitors get one line that installs the site or shows the iPhone steps
 - **Swipes and Colours** - A swipe moves the inner tabs before the page, Kadro Kur swipes back, and every screen shares the same navy with plain icon circles
+
+</details>
 
 <details>
 <summary>Previous: v2.37.0</summary>
@@ -29,18 +41,12 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.36.0</summary>
+<summary>Previous: v2.26.0 – v2.36.0</summary>
 
 - **Flatter Design** - Pages use hairlines instead of boxes, every window has the same shade, a sideways swipe changes tabs, and the home screen shows the standings around Fenerbahçe
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis that everyone sees live. There is no free text, and old streams are deleted daily
 - **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of any two teams side by side, and a what-if table that recalculates from the scores a fan enters
 - **Notifications and Poll** - Pushes reach every device a fan turned them on with, signing out stops them there, and the match poll closes at kickoff
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.35.1</summary>
-
 - **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
 - **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
 - **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
@@ -670,4 +676,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.38.0** | December 2026
+**v2.39.0** | December 2026
