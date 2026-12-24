@@ -29,6 +29,12 @@ export const predictionPoints = (prediction: ScorePredictionValue, result: Score
         : 0;
 };
 
+/** How a scored prediction went, told to the fan who made it. */
+export const predictionVerdict = (points: number): string => {
+    if (points === EXACT_SCORE_POINTS) return 'Tam bildin';
+    return points === CORRECT_OUTCOME_POINTS ? 'Sonucu bildin' : 'Tutmadı';
+};
+
 export interface RankedEntry extends PredictionLeaderboardEntry {
     uid: string;
     rank: number;
