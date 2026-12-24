@@ -6,19 +6,28 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.40.0-blue)
+![Version](https://img.shields.io/badge/version-2.41.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.40.0
+## What's New in v2.41.0
+
+- **Friendlies and Minutes** - Friendlies have their own filter in Fikstür, and player pages split minutes by competition
+- **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers
+- **European Path** - Green and red mark match results only, and matches not played yet show a dash
+
+<details>
+<summary>Previous: v2.40.0</summary>
 
 - **Swipe Between Pages** - Pages follow the finger and the next one comes in with it, also between the Fikstür tabs
 - **Story-Style Shares** - Full-screen shares for signed-in fans, with any emoji as a reaction, YouTube played in place and a swipe down to close
 - **Real Player Positions** - Positions come from ESPN lineups, and Kadro Kur suggests the players who fit the tapped place
 - **Match Centre** - A shot map where ESPN has the data, clearer substitutions, and ratings that stay on past matches
 - **Simpler Admin Panel** - Plain words in the site's own design, and a button on the home screen for sending notifications
+
+</details>
 
 <details>
 <summary>Previous: v2.39.0</summary>
@@ -43,17 +52,11 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.37.0</summary>
+<summary>Previous: v2.26.0 – v2.37.0</summary>
 
 - **Clearer Match Centre** - Every goal shows under the score, the match card and Maç Merkezi use the site's own colours for live and past matches, and all fan windows close with the same icon
 - **Matching Windows** - Every window opens in the home screen's own colour, and the season picker opens in place like the formation picker
 - **European Journey** - The newest round comes first, and on phones the knockout tree shows one round at a time
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.36.0</summary>
-
 - **Flatter Design** - Pages use hairlines instead of boxes, every window has the same shade, a sideways swipe changes tabs, and the home screen shows the standings around Fenerbahçe
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis that everyone sees live. There is no free text, and old streams are deleted daily
 - **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of any two teams side by side, and a what-if table that recalculates from the scores a fan enters
@@ -687,4 +690,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.40.0** | December 2026
+**v2.41.0** | December 2026
