@@ -275,6 +275,33 @@ describe('useNotificationPreferences', () => {
         consoleSpy.mockRestore();
     });
 
+    it('does not save over choices that could not be loaded', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const alertSpy = vi.fn();
+        vi.stubGlobal('alert', alertSpy);
+        const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+        fetchMock.mockRejectedValue(new Error('network fail'));
+        const user = makeUser();
+
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        act(() => result.current.openDraft());
+
+        let saved = true;
+        await act(async () => { saved = await result.current.saveNotifications(); });
+        expect(saved).toBe(false);
+        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('henüz yüklenemedi'));
+        // It only reads again, nothing is written.
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+        expect(fetchMock.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the saved choices while sign-in is still being checked', () => {
+        renderHook(() => useNotificationPreferences(null, false));
+        expect(mockClearNotificationStorage).not.toHaveBeenCalled();
+    });
+
     it('logs non-abort errors', async () => {
         const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         const user = makeUser();

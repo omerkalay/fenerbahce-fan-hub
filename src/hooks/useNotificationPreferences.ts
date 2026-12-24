@@ -45,6 +45,10 @@ const useNotificationPreferences = (
     const [draftOptions, setDraftOptions] = useState<NotificationOptions | null>(null);
     const [hasActiveNotifications, setHasActiveNotifications] = useState(loadHasNotifications);
 
+    const [loadedUid, setLoadedUid] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const serverLoaded = Boolean(user && loadedUid === user.uid);
+
     // Load server preferences when user changes
     useEffect(() => {
         if (!enabled) return;
@@ -60,6 +64,7 @@ const useNotificationPreferences = (
 
         const loadServerPreferences = async () => {
             if (!user) {
+                setLoadedUid(null);
                 clearLocalState();
                 return;
             }
@@ -74,7 +79,9 @@ const useNotificationPreferences = (
                 });
 
                 if (response.status === 404) {
+                    if (abortController.signal.aborted) return;
                     clearLocalState();
+                    setLoadedUid(user.uid);
                     return;
                 }
 
@@ -100,6 +107,7 @@ const useNotificationPreferences = (
                 } else {
                     clearFcmToken();
                 }
+                setLoadedUid(user.uid);
             } catch (err) {
                 if ((err as Error).name === 'AbortError') return;
                 console.error('Notification preferences load error:', err);
@@ -109,10 +117,10 @@ const useNotificationPreferences = (
         loadServerPreferences();
 
         return () => { abortController.abort(); };
-    }, [enabled, user]);
+    }, [enabled, user, loadAttempt]);
 
-    // FCM token sync
-    useNotificationTokenSync(hasActiveNotifications, user, enabled);
+    // Sync the token only after the saved choices are known, never from an older local copy.
+    useNotificationTokenSync(hasActiveNotifications, user, enabled && serverLoaded);
 
     const toggleOption = (optionId: keyof NotificationOptions) => {
         setDraftOptions((previous) => {
@@ -141,6 +149,12 @@ const useNotificationPreferences = (
 
     const saveNotifications = async (): Promise<boolean> => {
         if (isSaving) return false;
+        if (user && !serverLoaded) {
+            // Saving now could replace the fan's real choices with the defaults on screen.
+            setLoadAttempt((attempt) => attempt + 1);
+            alert('Kayıtlı bildirim ayarların henüz yüklenemedi. Birazdan tekrar dene.');
+            return false;
+        }
 
         setIsSaving(true);
         const optionsToSave = normalizeOptions(currentDraftOptions);

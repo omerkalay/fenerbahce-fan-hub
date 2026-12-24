@@ -13,6 +13,8 @@ const {
 } = require('../services/uefaJourney');
 
 const UEFA_CACHE_MAX_AGE_MS = 36 * 60 * 60 * 1000;
+const LINEUP_RECHECK_MS = 24 * 60 * 60 * 1000;
+const FENERBAHCE_ESPN_ID = '436';
 const uefaRefreshes = new Map();
 
 async function handleNextMatch(req, res) {
@@ -123,6 +125,9 @@ const createUefaJourneyHandler = ({
     const summaryOnly = String(req.query?.summary || '').toLowerCase() === 'true';
     const requestTime = now();
     const currentSeasonStartYear = getSeasonStartYear(new Date(requestTime));
+    if (seasonStartYear > currentSeasonStartYear + 1) {
+        return res.status(400).json({ error: 'Valid seasonStartYear required' });
+    }
     let cached = await readCache(seasonStartYear);
     const cacheAge = cached?.lastUpdate ? requestTime - Number(cached.lastUpdate) : Infinity;
     const shouldRefresh = !cached
@@ -211,6 +216,9 @@ async function handleMatchSummary(req, res, matchId) {
     if (!matchId) {
         return res.status(400).json({ error: 'Match ID required' });
     }
+    if (!/^\d{1,20}$/.test(String(matchId))) {
+        return res.status(400).json({ error: 'Invalid match ID' });
+    }
 
     const normalizedMatchId = String(matchId);
 
@@ -218,7 +226,9 @@ async function handleMatchSummary(req, res, matchId) {
         const snapshot = await db.ref(`cache/matchSummaries/${normalizedMatchId}`).once('value');
         const cachedSummary = snapshot.val();
         if (cachedSummary) {
-            const shouldRefreshLineups = lineupsNeedRefresh(cachedSummary.lineups);
+            // Some old matches have no detailed lineup on ESPN; don't ask on every view.
+            const lineupsCheckedRecently = Date.now() - Number(cachedSummary.lineupsCheckedAt || 0) < LINEUP_RECHECK_MS;
+            const shouldRefreshLineups = lineupsNeedRefresh(cachedSummary.lineups) && !lineupsCheckedRecently;
             const shouldRefreshSummarySchema = Number(cachedSummary.schemaVersion || 0) < MATCH_SUMMARY_SCHEMA_VERSION;
 
             // Lazy enrichment: backfill stale lineups and normalized event/stat payloads.
@@ -227,7 +237,8 @@ async function handleMatchSummary(req, res, matchId) {
                     const enriched = await fetchEspnSummaryForMatch(normalizedMatchId);
                     if (enriched) {
                         const updates = {
-                            updatedAt: enriched.updatedAt || Date.now()
+                            updatedAt: enriched.updatedAt || Date.now(),
+                            lineupsCheckedAt: Date.now()
                         };
 
                         if (shouldRefreshLineups && enriched.lineups) {
@@ -255,7 +266,12 @@ async function handleMatchSummary(req, res, matchId) {
             return res.status(404).json({ error: 'Match summary not found' });
         }
 
-        await db.ref(`cache/matchSummaries/${normalizedMatchId}`).set(fetchedSummary);
+        // Only our own finished matches are worth keeping in the cache.
+        const isFenerbahceMatch = [fetchedSummary.homeTeam, fetchedSummary.awayTeam]
+            .some((team) => String(team?.id) === FENERBAHCE_ESPN_ID);
+        if (isFenerbahceMatch) {
+            await db.ref(`cache/matchSummaries/${normalizedMatchId}`).set(fetchedSummary);
+        }
         return res.json(fetchedSummary);
     } catch (error) {
         console.error('Match summary error:', error);

@@ -89,6 +89,9 @@ const ShareStrip = () => {
         setNotice('Paylaşım kaldırıldı.');
     };
 
+    // A share can expire or be removed while it is open.
+    const activeItemExists = items.some((item) => item.id === activeId);
+
     if (items.length === 0 && !isAdmin) return null;
 
     return (
@@ -123,7 +126,7 @@ const ShareStrip = () => {
                 ))}
             </div>
             {notice && <p role="status" className="share-strip-notice">{notice}</p>}
-            {activeId && (
+            {activeId && activeItemExists && (
                 <ShareViewer
                     items={items}
                     activeId={activeId}

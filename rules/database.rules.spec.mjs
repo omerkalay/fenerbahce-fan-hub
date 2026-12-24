@@ -190,7 +190,7 @@ test('user profiles remain isolated by authenticated uid', async () => {
   const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
 
   await assertSucceeds(get(ref(ownerDatabase, 'users/uid-a')));
-  await assertSucceeds(set(ref(ownerDatabase, 'users/uid-a/displayName'), 'Updated'));
+  await assertFails(set(ref(ownerDatabase, 'users/uid-a/displayName'), 'Updated'));
   await assertFails(get(ref(otherDatabase, 'users/uid-a')));
   await assertFails(set(ref(otherDatabase, 'users/uid-a/displayName'), 'Attacker'));
 });

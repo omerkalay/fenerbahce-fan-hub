@@ -2,6 +2,7 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const {
     PREDICTIONS_ROOT,
+    addMatchScore,
     applyScoreToStanding,
     buildPredictionDistribution,
     getMonthKeyForMs,
@@ -118,11 +119,11 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
             };
             if (seasonStartYear != null) {
                 await database.ref(`${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`)
-                    .transaction((current) => applyScoreToStanding(current, { name, scored, now }));
+                    .transaction((current) => addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now }));
             }
             if (monthKey) {
                 await database.ref(`${PREDICTIONS_ROOT}/monthly/${monthKey}/${uid}`)
-                    .transaction((current) => applyScoreToStanding(current, { name, scored, now }));
+                    .transaction((current) => addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now }));
             }
         }
 

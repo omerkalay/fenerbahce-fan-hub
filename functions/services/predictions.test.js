@@ -7,7 +7,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const { savePrediction, scoreMatchPredictions, cleanupPredictions, publishPredictionDistribution } = await import('./predictions.js');
-const { buildPredictionDistribution, getMonthKeyForMs, scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
+const { addMatchScore, applyScoreToStanding, buildPredictionDistribution, getMonthKeyForMs, scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
 
 const createDatabase = (initial = {}) => {
     const data = JSON.parse(JSON.stringify(initial));
@@ -110,6 +110,17 @@ describe('scoreMatchPredictions', () => {
         expect(board.wrong).toMatchObject({ points: 0, played: 1 });
         expect(database.data.predictions.matches['14000001'].entries.exact.points).toBe(3);
         expect(database.data.predictions.latest).toBe('14000001');
+    });
+
+    it('does not count a fan twice when a halfway scoring run starts over', async () => {
+        const database = createDatabase();
+        const details = { name: 'Ali', scored: { points: 3, exact: true, correct: true }, now: KICKOFF };
+        const first = addMatchScore(null, '1', applyScoreToStanding, details);
+        expect(first).toMatchObject({ points: 3, lastMatchId: '1' });
+        await database.ref('row').set(first);
+        const retry = await database.ref('row').transaction((current) => addMatchScore(current, 1, applyScoreToStanding, details));
+        expect(retry.committed).toBe(false);
+        expect(addMatchScore(first, '2', applyScoreToStanding, details).points).toBe(6);
     });
 
     it('keeps a private history, a monthly table, streaks and the distribution', async () => {

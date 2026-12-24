@@ -4,7 +4,7 @@ const {
     buildNotificationOptions,
     countActiveOptions,
     isDisablingAll,
-    hasPathTraversal,
+    isValidTokenFormat,
     resolveTrustedOldToken,
     canCleanupOldTokenNow,
     buildSavedOptions
@@ -23,7 +23,7 @@ async function handleReminder(req, res) {
         return res.status(403).json({ error: 'UID mismatch' });
     }
 
-    if (!options) {
+    if (!options || typeof options !== 'object') {
         return res.status(400).json({ error: 'Missing options' });
     }
 
@@ -31,7 +31,7 @@ async function handleReminder(req, res) {
         return res.status(400).json({ error: 'Missing fcmToken' });
     }
 
-    if (hasPathTraversal(fcmToken) || hasPathTraversal(oldFcmToken)) {
+    if (!isValidTokenFormat(fcmToken) || !isValidTokenFormat(oldFcmToken)) {
         return res.status(400).json({ error: 'Invalid token format' });
     }
 

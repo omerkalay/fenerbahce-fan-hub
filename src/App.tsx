@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, type ReactNode } from 'react';
 import Dashboard from './components/Dashboard';
 import FormationBuilder from './components/FormationBuilder';
 import NotificationSettings from './components/NotificationSettings';
@@ -20,13 +20,15 @@ import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
 import ShareStrip from './components/ShareStrip';
-import AdminPanel from './components/AdminPanel';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
 import { trackScreen } from './services/analytics';
+
+// Only admins open this, so fans don't download it.
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
 type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder';
 
@@ -48,6 +50,11 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const [fontsReady, setFontsReady] = useState(typeof window === 'undefined');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [adminPanelRequested, setAdminPanelRequested] = useState(false);
+  const openAdminPanel = () => {
+    setAdminPanelRequested(true);
+    setShowAdminPanel(true);
+  };
   const { theme } = useTheme();
   const isWhiteKit = theme === 'white-kit';
   const [backdrop] = useBackdrop();
@@ -73,6 +80,12 @@ function AppContent({ runtimeOverrides }: AppProps) {
     cachedData,
     matchData,
     { enabled: !runtimeOverrides?.safeMode },
+  );
+
+  // A new list on every render would make the open admin panel reload itself.
+  const adminMatches = useMemo(
+    () => [...(matchData ? [matchData] : []), ...next3Matches],
+    [matchData, next3Matches],
   );
 
   useForegroundMessaging(!runtimeOverrides?.safeMode);
@@ -119,8 +132,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
     const timeoutMs = 1200;
     Promise.race([
       Promise.all([
-        document.fonts.load('400 1em "Outfit"').catch(() => null),
-        document.fonts.load('700 1em "Outfit"').catch(() => null),
+        // Turkish letters live in a second file, so ask for both.
+        document.fonts.load('400 1em "Outfit"', 'ağ').catch(() => null),
         document.fonts.ready.catch(() => null)
       ]),
       new Promise((resolve) => setTimeout(resolve, timeoutMs))
@@ -178,16 +191,16 @@ function AppContent({ runtimeOverrides }: AppProps) {
         {/* Header */}
         <header className="app-header p-6 flex items-center justify-between">
           <div>
-            <h1 className="app-brand text-2xl font-bold">
+            <h1 className="app-brand text-2xl max-[359px]:text-lg font-bold">
               Fenerbahçe Hub
             </h1>
             <p className="app-tagline text-xs">
               {isWhiteKit ? '120. Yıla Özel' : 'Taraftar İçin'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-[359px]:gap-2">
             <NotificationSettings themeOnly={safeMode} />
-            {!safeMode && <UserAvatar onOpenAdmin={() => setShowAdminPanel(true)} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE} />}
+            {!safeMode && <UserAvatar onOpenAdmin={openAdminPanel} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE} />}
             <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
               <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
                 <img
@@ -309,12 +322,16 @@ function AppContent({ runtimeOverrides }: AppProps) {
             <span className="text-[10px] mt-1 font-medium">Kadro Kur</span>
           </button>
         </nav>
-        {!safeMode && (
-          <AdminPanel
-            visible={showAdminPanel}
-            matches={[...(matchData ? [matchData] : []), ...next3Matches]}
-            onClose={() => setShowAdminPanel(false)}
-          />
+        {!safeMode && adminPanelRequested && (
+          <ErrorBoundary fallbackTitle="Yönetim paneli">
+            <Suspense fallback={null}>
+              <AdminPanel
+                visible={showAdminPanel}
+                matches={adminMatches}
+                onClose={() => setShowAdminPanel(false)}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </div>
     </div>
