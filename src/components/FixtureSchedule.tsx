@@ -8,7 +8,7 @@ import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
 import { useRef, useState } from 'react';
-import { Award, BarChart3, ListFilter, RefreshCw, Search, X } from 'lucide-react';
+import { Award, ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { COMPETITION_FILTERS } from './fixtureFilters';
@@ -122,6 +122,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
     const scored = isScoredMatch(match);
     const isFinished = match.status.completed || match.status.state === 'post';
     const venueName = getDisplayVenueName(match);
+    const competitionLabel = match.competitionLabel || match.competitionName;
     const motmWinner = isFinished && motmResult?.winnerName ? localizePlayerName(motmResult.winnerName) : null;
 
     return (
@@ -129,26 +130,22 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
             ref={cardRef}
             className="page-row"
         >
-            <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                <div className="min-w-0 text-left">
-                    <span
-                        className={`block truncate text-[10px] font-semibold sm:text-[11px] ${match.competitionGroup === 'cup'
-                        ? 'text-yellow-200'
-                        : 'text-white'
-                        }`}
-                        title={match.competitionLabel || match.competitionName}
-                    >
-                        {match.competitionLabel || match.competitionName}
-                    </span>
-                    {match.roundLabel && (
-                        <span className="block truncate text-[9px] text-slate-500">{match.roundLabel}</span>
-                    )}
-                </div>
-                <p className={`shrink-0 whitespace-nowrap text-right text-[10px] sm:text-[12px] ${featured ? 'text-slate-300' : 'text-slate-400'}`}>
-                    <span className="hidden min-[400px]:inline">{dateInfo.full}</span>
-                    <span className="min-[400px]:hidden">{dateInfo.compact}</span>
-                    {' • '}
-                    {match.timeValid ? dateInfo.time : <span className="text-slate-500 italic">Saat belirlenmedi</span>}
+            <div className="mb-3 flex items-center justify-center gap-1.5 text-xs">
+                <span className="min-w-0 truncate font-semibold text-white" title={competitionLabel}>
+                    {competitionLabel.replace(/^UEFA /, '')}
+                </span>
+                {match.roundLabel && (
+                    <>
+                        <span className="text-slate-600" aria-hidden="true">·</span>
+                        <span className="min-w-0 truncate text-slate-400">{match.roundLabel}</span>
+                    </>
+                )}
+                <span className="text-slate-600" aria-hidden="true">·</span>
+                <p className={`shrink-0 whitespace-nowrap ${featured ? 'text-slate-300' : 'text-slate-400'}`}>
+                    <span className="hidden sm:inline">{dateInfo.full}</span>
+                    <span className="sm:hidden">{dateInfo.compact}</span>
+                    {', '}
+                    {match.timeValid ? dateInfo.time : 'Saat belirlenmedi'}
                 </p>
             </div>
 
@@ -194,11 +191,10 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                         <button
                             type="button"
                             onClick={() => onOpenSummary(match)}
-                            className="relative inline-flex h-9 items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-2.5 text-[10px] font-bold text-slate-200 transition-colors after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] hover:border-white/25 hover:bg-white/[0.07] hover:text-white active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 whitespace-nowrap"
-                            aria-label="Maç Detayları"
+                            className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-slate-200 transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
                         >
-                            <BarChart3 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                            Maç Detayları
+                            Maç detayı
+                            <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
                         </button>
                     )}
                 </div>
