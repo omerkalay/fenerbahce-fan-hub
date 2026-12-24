@@ -3,7 +3,7 @@ import {
     buildNotificationOptions,
     countActiveOptions,
     isDisablingAll,
-    hasPathTraversal,
+    isValidTokenFormat,
     resolveTrustedOldToken,
     canCleanupOldTokenNow,
     buildSavedOptions
@@ -210,27 +210,22 @@ describe('isDisablingAll', () => {
     });
 });
 
-// ─── hasPathTraversal ────────────────────────────────────
+// ─── isValidTokenFormat ──────────────────────────────────
 
-describe('hasPathTraversal', () => {
-    it('detects slash in string', () => {
-        expect(hasPathTraversal('abc/def')).toBe(true);
-        expect(hasPathTraversal('../etc/passwd')).toBe(true);
+describe('isValidTokenFormat', () => {
+    it('accepts a registration token or no token', () => {
+        expect(isValidTokenFormat('abc123:APA91b-def_456')).toBe(true);
+        [undefined, null, ''].forEach((value) => expect(isValidTokenFormat(value)).toBe(true));
     });
 
-    it('returns false for clean token', () => {
-        expect(hasPathTraversal('abc123def')).toBe(false);
+    it('rejects paths, spaces and oversized strings', () => {
+        ['abc/def', '../etc/passwd', 'abc def', 'a'.repeat(4097)]
+            .forEach((value) => expect(isValidTokenFormat(value)).toBe(false));
     });
 
-    it('returns false for non-string values', () => {
-        expect(hasPathTraversal(null)).toBe(false);
-        expect(hasPathTraversal(undefined)).toBe(false);
-        expect(hasPathTraversal(123)).toBe(false);
-        expect(hasPathTraversal(true)).toBe(false);
-    });
-
-    it('returns false for empty string', () => {
-        expect(hasPathTraversal('')).toBe(false);
+    it('rejects anything that is not a string', () => {
+        [123, true, {}, ['abc'], { token: 'abc' }]
+            .forEach((value) => expect(isValidTokenFormat(value)).toBe(false));
     });
 });
 

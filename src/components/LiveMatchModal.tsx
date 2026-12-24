@@ -1,5 +1,5 @@
 import ModalViewport from './ModalViewport';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useEffectEvent } from 'react';
 import LiveMatchScore from './LiveMatchScore';
 import type { LiveMatchData } from '../types';
 
@@ -16,6 +16,9 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
 
+    // The parent re-renders with every live update; that must not move the focus again.
+    const closeFromKeyboard = useEffectEvent(() => onClose());
+
     useEffect(() => {
         if (!visible) return;
         const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -24,7 +27,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                onClose();
+                closeFromKeyboard();
                 return;
             }
 
@@ -49,7 +52,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
             document.removeEventListener('keydown', handleKeyDown);
             previouslyFocused?.focus();
         };
-    }, [onClose, visible]);
+    }, [visible]);
 
     if (!visible) return null;
 

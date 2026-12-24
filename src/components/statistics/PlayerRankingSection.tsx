@@ -75,7 +75,7 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
                                     setActiveTab(key);
                                     setExpanded(false);
                                 }}
-                                className={`relative text-xs font-medium pb-2 transition-all duration-200 tracking-wide ${activeTab === key
+                                className={`tap-area relative text-xs font-medium pb-2 transition-all duration-200 tracking-wide ${activeTab === key
                                     ? 'text-yellow-300'
                                     : 'text-slate-500 hover:text-slate-400'}`}
                             >
@@ -95,7 +95,7 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
                                 {sorted.slice(0, expanded ? 10 : 5).map((player, index) => (
                                     <PlayerButton key={player.playerId} name={player.name} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
                                         <span className="text-xs text-slate-500 w-5 text-right font-medium">{index + 1}</span>
-                                        <span className="text-sm text-white truncate flex-1 max-w-[200px]">{player.name}</span>
+                                        <span className="text-sm text-white truncate flex-1">{player.name}</span>
                                         <span className="text-sm font-bold text-yellow-400">
                                             {getPlayerValue(player, metric, activeTab)}
                                         </span>

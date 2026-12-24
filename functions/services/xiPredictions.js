@@ -1,6 +1,6 @@
 const { db } = require('../config');
 const { buildPredictionMeta, isPredictableMatch } = require('./predictions');
-const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
+const { addMatchScore, getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
     XI_LOCK_BEFORE_KICKOFF_MS,
     XI_ROOT,
@@ -160,11 +160,11 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
             const name = entry?.name;
             if (seasonStartYear != null) {
                 await database.ref(`predictions/xiLeaderboard/${seasonStartYear}/${uid}`)
-                    .transaction((current) => applyXiScoreToStanding(current, { name, scored, now }));
+                    .transaction((current) => addMatchScore(current, matchId, applyXiScoreToStanding, { name, scored, now }));
             }
             if (monthKey) {
                 await database.ref(`predictions/xiMonthly/${monthKey}/${uid}`)
-                    .transaction((current) => applyXiScoreToStanding(current, { name, scored, now }));
+                    .transaction((current) => addMatchScore(current, matchId, applyXiScoreToStanding, { name, scored, now }));
             }
         }
 

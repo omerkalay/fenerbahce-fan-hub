@@ -3,6 +3,9 @@ const { sortMatchesChronologically } = require('./cupFixtures');
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
+// SofaScore keeps a postponed or cancelled match in the list with its old date.
+const isStillScheduled = (match) => !/^(postponed|cancell?ed)$/i.test(String(match?.status?.type || ''));
+
 const createRefreshCache = ({
     existingCache = {},
     now = Date.now(),
@@ -26,7 +29,7 @@ const applyMatchFetchSuccess = (cache, events, {
     now = Date.now(),
     referenceDate = new Date(now)
 } = {}) => {
-    const normalizedEvents = sortMatchesChronologically(asArray(events));
+    const normalizedEvents = sortMatchesChronologically(asArray(events)).filter(isStillScheduled);
 
     return {
         ...cache,

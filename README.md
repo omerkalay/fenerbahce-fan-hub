@@ -17,6 +17,14 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
 
 <details>
+<summary>Previous: v2.33.1</summary>
+
+- **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
+- **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
+
+</details>
+
+<details>
 <summary>Previous: v2.33.0</summary>
 
 - **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X

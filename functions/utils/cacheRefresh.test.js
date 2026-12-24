@@ -93,4 +93,12 @@ describe('cacheRefresh', () => {
 
         expect(refreshed.next3Matches.map(({ id }) => id)).toEqual([30, 31, 32]);
     });
+
+    it('skips postponed and cancelled matches when picking the next one', () => {
+        const event = (id, type) => ({ id, startTimestamp: 1_800_000_000 + id, status: { type } });
+        const cache = createRefreshCache({ existingCache: {}, now: 1, referenceDate: new Date('2026-12-24T03:00:00Z') });
+        const refreshed = applyMatchFetchSuccess(cache, [event(1, 'postponed'), event(2, 'canceled'), event(3, 'notstarted')]);
+        expect(refreshed.nextMatch.id).toBe(3);
+        expect(refreshed.next3Matches.map(({ id }) => id)).toEqual([3]);
+    });
 });

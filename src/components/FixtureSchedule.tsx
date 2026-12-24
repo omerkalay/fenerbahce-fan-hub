@@ -302,7 +302,7 @@ function FixtureSchedule() {
                             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12m-9 8h6" />
                             </svg>
-                            <span>Filtre</span>
+                            <span className="max-[359px]:sr-only">Filtre</span>
                             {activeAdvancedFilterCount > 0 && (
                                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-yellow-400 text-black text-[9px] inline-flex items-center justify-center font-bold">
                                     {activeAdvancedFilterCount}
@@ -325,7 +325,7 @@ function FixtureSchedule() {
                             >
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v6h6M20 20v-6h-6M20 9a8 8 0 00-13.66-3.66L4 7m16 10l-2.34 2.34A8 8 0 014 15" />
                             </svg>
-                            <span>{isRefreshing ? 'Yenileniyor' : 'Yenile'}</span>
+                            <span className="max-[359px]:sr-only">{isRefreshing ? 'Yenileniyor' : 'Yenile'}</span>
                         </button>
                     </div>
                 </div>

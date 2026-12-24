@@ -14,6 +14,7 @@ const {
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { isSameMatch } = require('../utils/matchIdentity');
 const { buildFinalMatchCachePlan, shouldStopFinalPolling } = require('../utils/finalMatchCache');
+const { isLateMatchStillOpen, isUnplayedMatch } = require('../utils/matchPhase');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
@@ -65,11 +66,14 @@ const runUpdateLiveMatch = async (_event) => {
         if (now < ninetyMinBefore || now > threeHoursAfter) {
             // Remove only the transient live payload outside the match window.
             const liveSnapshot = await db.ref('cache/liveMatch').once('value');
-            if (liveSnapshot.val()) {
-                await db.ref('cache/liveMatch').remove();
-                console.log('🗑️ Live match cache cleaned (outside match window)');
+            const liveMatch = liveSnapshot.val();
+            if (!isLateMatchStillOpen({ liveMatch, scheduledMatch: nextMatch, matchTime, now })) {
+                if (liveMatch) {
+                    await db.ref('cache/liveMatch').remove();
+                    console.log('🗑️ Live match cache cleaned (outside match window)');
+                }
+                return;
             }
-            return;
         }
 
         if (lineupOnly && !shouldPollLineups({ matchTime, now })) {
@@ -194,6 +198,20 @@ const runUpdateLiveMatch = async (_event) => {
 
         // Resolve the event state and teams.
         const matchState = fenerbahceMatch.status?.type?.state; // 'pre' | 'in' | 'post'
+        if (isUnplayedMatch(fenerbahceMatch.status?.type)) {
+            // A postponed or abandoned match also reads "post"; nothing may be scored from it.
+            await db.ref('cache/liveMatch').remove();
+            await db.ref('ops/health/liveMatchScheduler').update({
+                lastRunAt: now,
+                completedAt: Date.now(),
+                status: 'not-played',
+                matchId: String(nextMatch.id || ''),
+                espnEventId: String(fenerbahceMatch.id || ''),
+                lineupsAvailable: false
+            });
+            console.log(`ℹ️ ESPN lists the match as ${fenerbahceMatch.status?.type?.name || 'not played'}`);
+            return;
+        }
         const competition = fenerbahceMatch.competitions?.[0];
         const homeTeam = competition?.competitors?.find(c => c.homeAway === 'home');
         const awayTeam = competition?.competitors?.find(c => c.homeAway === 'away');

@@ -124,13 +124,13 @@ const Counter = ({ label, value, onChange, disabled }: {
 }) => (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
         <span className="max-w-full truncate text-xs font-semibold text-slate-300">{label}</span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-[359px]:gap-1">
             <button
                 type="button"
                 onClick={() => onChange(clampGoals(value - 1))}
                 disabled={disabled || value <= 0}
                 aria-label={`${label} golünü azalt`}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
+                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
             >
                 <Minus className="h-4 w-4" />
             </button>
@@ -140,7 +140,7 @@ const Counter = ({ label, value, onChange, disabled }: {
                 onClick={() => onChange(clampGoals(value + 1))}
                 disabled={disabled}
                 aria-label={`${label} golünü artır`}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
+                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
             >
                 <Plus className="h-4 w-4" />
             </button>
@@ -305,7 +305,6 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         setError(null);
         try {
             const saved = await submitScorePrediction(matchId, draft.fenerbahce, draft.opponent, await user.getIdToken());
-            if (!entry) setCount((value) => value + 1);
             setEntry(saved);
             setDirty(false);
         } catch (submitError) {
