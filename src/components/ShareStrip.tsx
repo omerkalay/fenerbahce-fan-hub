@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { BarChart3, Plus, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, Megaphone, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useLinkParam } from '../utils/appLinks';
@@ -12,6 +12,9 @@ import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
 import ShareViewer from './ShareViewer';
+
+// Only admins open this, so fans don't download it.
+const NotificationComposer = lazy(() => import('./NotificationComposer'));
 
 interface ShareStripProps {
     onOpenAdmin?: () => void;
@@ -25,7 +28,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     const [seen, setSeen] = useState(loadSeenShares);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [requestedId, clearRequestedId] = useLinkParam(SHARE_QUERY_PARAM);
-    const [composing, setComposing] = useState<'share' | 'poll' | null>(null);
+    const [composing, setComposing] = useState<'share' | 'poll' | 'notification' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
 
@@ -97,7 +100,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
         <section className="share-strip" aria-label="Paylaşımlar">
             <div className="share-strip-row no-scrollbar">
                 {isAdmin && (
-                    <>
+                    <div className="share-admin">
                         <button type="button" className="share-bubble" onClick={() => setComposing('share')}>
                             <span className="share-ring is-add"><Plus className="h-6 w-6" aria-hidden="true" /></span>
                             <span className="share-bubble-label">Paylaş</span>
@@ -106,13 +109,17 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
                             <span className="share-ring is-add"><BarChart3 className="h-6 w-6" aria-hidden="true" /></span>
                             <span className="share-bubble-label">Anket</span>
                         </button>
+                        <button type="button" className="share-bubble" onClick={() => setComposing('notification')}>
+                            <span className="share-ring is-add"><Megaphone className="h-6 w-6" aria-hidden="true" /></span>
+                            <span className="share-bubble-label">Bildirim</span>
+                        </button>
                         {onOpenAdmin && (
                             <button type="button" className="share-bubble" onClick={onOpenAdmin}>
                                 <span className="share-ring is-add"><SlidersHorizontal className="h-6 w-6" aria-hidden="true" /></span>
                                 <span className="share-bubble-label">Yönetim</span>
                             </button>
                         )}
-                    </>
+                    </div>
                 )}
                 {items.map((item) => (
                     <button
@@ -150,6 +157,17 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
             )}
             {composing === 'share' && <ShareComposer onClose={() => setComposing(null)} onShared={handleShared} />}
             {composing === 'poll' && <FanPollComposer onClose={() => setComposing(null)} onStarted={handlePollStarted} />}
+            {composing === 'notification' && (
+                <Suspense fallback={null}>
+                    <NotificationComposer
+                        onClose={() => setComposing(null)}
+                        onSent={(sentNotice) => {
+                            setComposing(null);
+                            setNotice(sentNotice);
+                        }}
+                    />
+                </Suspense>
+            )}
         </section>
     );
 };
