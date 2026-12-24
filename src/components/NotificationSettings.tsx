@@ -364,7 +364,7 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                   <fieldset className="settings-section notify-group">
                     <legend>Canlı maç</legend>
                     <p className="settings-description">
-                      Maç sırasında anlık bildirim gelir.
+                      Maç sırasında anlık bildirim alırsın.
                     </p>
                     <div className="notify-list">
                       {renderNotificationOption(
@@ -386,7 +386,7 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                       {renderNotificationOption(
                         'predictionReminder',
                         'Tahmin hatırlatması',
-                        'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatır',
+                        'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatma alırsın',
                       )}
                     </div>
                   </fieldset>
@@ -397,7 +397,7 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                       {renderNotificationOption(
                         'dailyCheck',
                         'Sabah 09:00 maç kontrolü',
-                        'O gün maç varsa haber verir',
+                        'O gün maç varsa haber alırsın',
                       )}
                     </div>
                   </fieldset>

@@ -53,3 +53,20 @@ export const submitXiPrediction = async (
         updatedAt: Number(payload.prediction.updatedAt) || Date.now()
     };
 };
+
+export const submitRankPrediction = async (rank: number, idToken: string): Promise<number> => {
+    const response = await fetch(`${BACKEND_URL}/rank-prediction`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ rank })
+    });
+
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.prediction) {
+        throw new Error(payload?.error || 'Tahmin kaydedilemedi.');
+    }
+    return Number(payload.prediction.rank);
+};

@@ -1,11 +1,13 @@
 import { useFixtureData } from '../hooks/useFixtureData';
+import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
+import { slideIn } from '../utils/slideIn';
 import MatchSummaryModal from './MatchSummaryModal';
 import { localizeTeamName } from '../utils/localize';
 import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Award, BarChart3, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -96,7 +98,7 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
                 </span>
             )}
 
-            <div className={`w-9 h-9 rounded-full overflow-hidden border flex items-center justify-center shrink-0 ${isFenerbahce ? 'border-yellow-400/40 bg-yellow-400/10' : 'border-white/10 bg-white/5'}`}>
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-white/5 flex items-center justify-center shrink-0">
                 {teamCrest ? (
                     <img src={teamCrest} alt={localizeTeamName(team.name)} className="w-full h-full object-contain p-1" loading="lazy" />
                 ) : (
@@ -219,6 +221,7 @@ function FixtureSchedule() {
         setSelectedSeasonStartYear,
         seasonOptions,
         historicalSeasonSelected,
+        hasUpcomingMatches,
         statusFilter,
         setStatusFilter,
         showFilters,
@@ -247,9 +250,22 @@ function FixtureSchedule() {
     } = useFixtureData();
     const motmResults = useMotmResults();
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
+    const pageRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLElement>(null);
+
+    // Kalan, Biten and Tümü come first; past either end the swipe changes the page.
+    useSwipeNavigation(pageRef, (step) => {
+        const filters = STATUS_FILTERS.filter(({ id }) => id !== 'upcoming' || hasUpcomingMatches);
+        const next = filters[filters.findIndex(({ id }) => id === statusFilter) + step];
+        if (!next) return false;
+        setStatusFilter(next.id);
+        window.scrollTo({ top: 0 });
+        slideIn(listRef.current, step);
+        return true;
+    });
 
     return (
-        <div className="min-h-screen pb-24">
+        <div ref={pageRef} className="min-h-screen pb-24">
             <section className="fixture-toolbar sticky top-0 z-30">
                 <div className="flex h-11 items-center gap-1">
                     {searchOpen ? (
@@ -267,7 +283,7 @@ function FixtureSchedule() {
                         </label>
                     ) : (
                         <>
-                            <h2 className="mr-auto text-xl font-bold text-white">Fikstür</h2>
+                            <h2 className="mr-auto text-base font-bold text-white">Fikstür</h2>
                             <SeasonSelector
                                 value={selectedSeasonStartYear}
                                 options={seasonOptions}
@@ -362,7 +378,7 @@ function FixtureSchedule() {
                                         key={item.id}
                                         onClick={() => setVenueFilter(item.id)}
                                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${venueFilter === item.id
-                                            ? 'bg-yellow-400/10 text-yellow-200 border border-yellow-400/25'
+                                            ? 'bg-yellow-400 text-black border border-yellow-400'
                                             : 'bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10'
                                             }`}
                                     >
@@ -380,7 +396,7 @@ function FixtureSchedule() {
                                         key={item.id}
                                         onClick={() => setCompetitionFilter(item.id)}
                                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${competitionFilter === item.id
-                                            ? 'bg-blue-400/10 text-blue-200 border border-blue-400/25'
+                                            ? 'bg-yellow-400 text-black border border-yellow-400'
                                             : 'bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10'
                                             }`}
                                     >
@@ -415,7 +431,7 @@ function FixtureSchedule() {
                     ))}
                 </div>
             ) : (
-                <section>
+                <section ref={listRef}>
                     {error && (
                         <div className="page-row border-rose-400/20">
                             <p className="text-sm text-rose-200">{error}</p>
@@ -473,9 +489,9 @@ function FixtureSchedule() {
                                     )}
 
                                     <div className="flex items-center gap-2 px-1">
-                                        <div className="h-px bg-yellow-400/20 flex-1" />
+                                        <div className="h-px bg-white/10 flex-1" />
                                         <p className="text-[11px] uppercase tracking-[0.14em] text-yellow-300">Sıradaki Maç</p>
-                                        <div className="h-px bg-yellow-400/20 flex-1" />
+                                        <div className="h-px bg-white/10 flex-1" />
                                     </div>
                                     <FixtureMatchCard match={allFilterNextMatch} featured cardRef={nextMatchFocusRef} onOpenSummary={openSummaryModal} />
 

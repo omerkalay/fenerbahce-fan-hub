@@ -1,11 +1,13 @@
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import CustomStandings from './CustomStandings';
 import LeagueRace from './LeagueRace';
 import SeasonSelector from './SeasonSelector';
+import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
 import { fetchUefaJourney } from '../services/api';
 import type { UefaJourneyPayload } from '../types';
+import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import EmptyState from './uefa/EmptyState';
 import UefaPathView from './uefa/UefaPathView';
@@ -94,18 +96,29 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const tabs = isUefa
         ? uefaTabs.map((tab) => ({ ...tab, active: activeUefaTab === tab.key, open: () => setActiveUefaTab(tab.key) }))
         : LEAGUE_TABS.map((tab) => ({ ...tab, active: leagueTab === tab.key, open: () => setActiveLeagueTab(tab.key) }));
+    const hasTabs = isUefa ? !uefaLoading && uefaData !== null : hasLeagueRace;
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useSwipeNavigation(contentRef, (step) => {
+        const next = tabs[tabs.findIndex((tab) => tab.active) + step];
+        if (!next) return false;
+        next.open();
+        contentRef.current?.scrollTo?.({ top: 0 });
+        slideIn(contentRef.current, step);
+        return true;
+    }, visible && hasTabs);
 
     if (!visible) return null;
 
     return (
         <ModalViewport
-            className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm animate-fadeIn ${isUefa ? 'p-0 sm:p-4' : 'p-4'}`}
+            className={`fixed inset-0 z-[100] flex items-center justify-center animate-fadeIn ${isUefa ? 'bg-[var(--app-surface)] p-0 sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm' : 'bg-black/70 p-4 backdrop-blur-sm'}`}
             onClick={onClose}
         >
             <div
-                className={`standings-dialog-surface relative flex w-full flex-col overflow-hidden border animate-slideUp ${isUefa
-                    ? 'h-[100dvh] sm:h-[90vh] sm:max-w-7xl sm:rounded-2xl'
-                    : 'max-h-[88vh] max-w-2xl rounded-2xl'
+                className={`standings-dialog-surface relative flex w-full flex-col overflow-hidden animate-slideUp ${isUefa
+                    ? 'h-[100dvh] sm:border sm:h-[90vh] sm:max-w-7xl sm:rounded-2xl'
+                    : 'max-h-[88vh] max-w-2xl border rounded-2xl'
                 }`}
                 data-testid="standings-modal-surface"
                 data-mobile-layout={isUefa ? 'fullscreen' : 'compact'}
@@ -130,7 +143,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     <CloseButton onClick={onClose} className="-mr-2" />
                 </div>
 
-                {(hasLeagueRace || (isUefa && !uefaLoading && uefaData)) && (
+                {hasTabs && (
                     <nav className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/10 px-4" aria-label={isUefa ? 'Avrupa yolculuğu bölümleri' : 'Süper Lig bölümleri'}>
                         {tabs.map((tab) => (
                             <button
@@ -150,7 +163,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     </nav>
                 )}
 
-                <div className={`min-h-0 w-full flex-1 ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+                <div ref={contentRef} className={`min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                     {!isUefa && leagueTab === 'standings' && (
                         <CustomStandings league="superlig" seasonStartYear={selectedSeasonStartYear} />
                     )}

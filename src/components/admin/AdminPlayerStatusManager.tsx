@@ -197,7 +197,7 @@ const AdminPlayerStatusManager = ({
     return (
         <div className="mx-auto max-w-2xl space-y-4">
             {stale && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-100">
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-amber-100">
                     Canlı oyuncu durumları 14 günden eski. Yayınlamadan önce kayıtları kontrol et.
                 </div>
             )}

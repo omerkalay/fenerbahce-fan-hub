@@ -26,6 +26,8 @@ vi.mock('./XiPredictionCard', () => ({
     default: ({ onOpenBuilder }: { onOpenBuilder?: () => void }) => <button type="button" onClick={onOpenBuilder}>İlk 11 kartı</button>
 }));
 
+vi.mock('./RankPredictionCard', () => ({ default: () => <div>Sezon sonu kartı</div> }));
+
 const { default: PredictionLeague } = await import('./PredictionLeague');
 const { getCurrentSeasonStartYear } = await import('../utils/seasons');
 const { getRecentMonthKeys, formatMonthKey } = await import('../utils/predictions');
@@ -77,6 +79,21 @@ describe('PredictionLeague', () => {
         fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
         expect(await screen.findByText('Sıran: 2. · 7 puan')).toBeInTheDocument();
         expect(screen.getByText('en iyi 10/11')).toBeInTheDocument();
+    });
+
+    it('adds season-end points to the overall season table and the history', async () => {
+        render(<PredictionLeague />);
+        await waitFor(() => expect(listeners.has(`predictions/rankLeaderboard/${season}`)).toBe(true));
+        publish(`predictions/leaderboard/${season}`, scoreTable);
+        publish(`predictions/xiLeaderboard/${season}`, xiTable);
+        publish(`predictions/rankLeaderboard/${season}`, { 'fan-1': { name: 'Ömer K.', points: 20 }, 'fan-3': { name: 'Can A.', points: 8 } });
+        publish('predictions/history/fan-1', null);
+        publish('predictions/rankHistory/fan-1', { '2026-summer': { seasonStartYear: 2026, round: 'summer', rank: 2, actualRank: 2, points: 20, scoredAt: 5 } });
+
+        expect(await screen.findByText('Sıran: 1. · 35,5 puan')).toBeInTheDocument();
+        expect(screen.getByText('Skor 12 · İlk 11 7 · Sezon sonu 20')).toBeInTheDocument();
+        expect(screen.getByText('Can A.')).toBeInTheDocument();
+        expect(screen.getByText(/Eylül tahminin 2\./)).toBeInTheDocument();
     });
 
     it('switches to the monthly tables', async () => {

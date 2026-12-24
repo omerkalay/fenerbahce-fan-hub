@@ -171,7 +171,7 @@ const useNotificationPreferences = (
 
                     const permission = await Notification.requestPermission();
                     if (permission !== 'granted') {
-                        alert('Bildirim izni reddedildi! Tarayıcı ayarlarından izin vermelisiniz.');
+                        alert('Bildirim izni reddedildi! Tarayıcı ayarlarından izin verebilirsin.');
                         return false;
                     }
 
@@ -214,7 +214,7 @@ const useNotificationPreferences = (
                     persistFcmToken(token);
                 }
             } else if (!isDisablingAll) {
-                alert('Bildirim tokeni alınamadı. Lütfen tekrar deneyin.');
+                alert('Bildirim tokeni alınamadı. Tekrar dene.');
                 return false;
             }
 
@@ -234,7 +234,7 @@ const useNotificationPreferences = (
             return true;
         } catch (saveError) {
             console.error('Notification preference save failed:', saveError);
-            alert('Bağlantı hatası! Lütfen tekrar deneyin.');
+            alert('Bağlantı hatası! Tekrar dene.');
             return false;
         } finally {
             setIsSaving(false);

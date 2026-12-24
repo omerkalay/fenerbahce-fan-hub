@@ -178,13 +178,13 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
             setUserVote(result.userVote);
         } catch (voteError) {
             console.error('Man of the match vote failed:', voteError);
-            alert(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Lütfen tekrar deneyin.');
+            alert(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const subtitle = hasVoted ? 'Oyunuz kullanıldı' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
+    const subtitle = hasVoted ? 'Oyunu kullandın' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
 
     const choiceButtonClass = (candidate: MotmCandidate) => {
         const isUserChoice = userVote === candidate.key;
@@ -192,7 +192,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
         return isUserChoice
             ? 'border-green-400/40 bg-green-500/10'
             : isLeader
-                ? 'border-yellow-400/40 bg-yellow-400/10'
+                ? 'border-white/20 bg-white/10'
                 : 'border-white/10 bg-white/5';
     };
 
@@ -248,7 +248,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                     className="flex w-full items-center justify-between"
                 >
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+                        <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                             <Award className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 text-left">
@@ -275,10 +275,10 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                                         onClick={() => void handleVote(candidate)}
                                         disabled={showResults || submitting}
                                         aria-label={`${localizePlayerName(candidate.name)} için oy ver`}
-                                        className={`relative flex min-h-[124px] flex-col items-center gap-1.5 overflow-hidden rounded-xl border p-3 transition-all ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-yellow-400/40 hover:bg-yellow-400/10 active:scale-[0.98]'}`}
+                                        className={`relative flex min-h-[124px] flex-col items-center gap-1.5 overflow-hidden rounded-xl border p-3 transition-all ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-white/20 hover:bg-white/10 active:scale-[0.98]'}`}
                                     >
                                         {showResults && (
-                                            <span className="absolute inset-x-0 bottom-0 bg-yellow-400/15 transition-all duration-700" style={{ height: `${percentage(candidate.key)}%` }} aria-hidden="true" />
+                                            <span className="absolute inset-x-0 bottom-0 bg-white/10 transition-all duration-700" style={{ height: `${percentage(candidate.key)}%` }} aria-hidden="true" />
                                         )}
                                         {Number.isFinite(candidate.rating) && ballot.featuredBy === 'rating' && (
                                             <span className="absolute right-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-black text-yellow-300">{candidate.rating!.toFixed(1)}</span>
@@ -325,10 +325,10 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                                                     onClick={() => void handleVote(candidate)}
                                                     disabled={showResults || submitting}
                                                     aria-label={`${localizePlayerName(candidate.name)} için oy ver`}
-                                                    className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-xl border px-3 text-left transition-colors ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-yellow-400/40 hover:bg-yellow-400/10'}`}
+                                                    className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-xl border px-3 text-left transition-colors ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-white/20 hover:bg-white/10'}`}
                                                 >
                                                     {showResults && (
-                                                        <span className="absolute inset-y-0 left-0 bg-yellow-400/10" style={{ width: `${percentage(candidate.key)}%` }} aria-hidden="true" />
+                                                        <span className="absolute inset-y-0 left-0 bg-white/10" style={{ width: `${percentage(candidate.key)}%` }} aria-hidden="true" />
                                                     )}
                                                     <span className="relative w-6 text-center text-xs font-black text-slate-500">{candidate.jersey}</span>
                                                     <span className="relative min-w-0 flex-1 truncate text-sm text-white">

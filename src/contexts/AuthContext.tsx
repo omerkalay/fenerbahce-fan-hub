@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { stopDeviceNotifications } from '../utils/deviceSignOut';
 import { AuthContext } from './authContextDef';
+import { isStandaloneDisplayMode } from '../utils/installNotice';
 
 type SignInOutcome = 'success' | 'redirect' | 'cancelled';
 type SignInErrorCode =
@@ -26,13 +27,6 @@ const DEFAULT_SIGN_IN_ERROR_MESSAGE = 'Google girişi başlatılamadı. Lütfen 
 const createSignInError = (code: SignInErrorCode, message: string) => (
     Object.assign(new Error(message), { code })
 );
-
-const isStandaloneDisplayMode = (): boolean => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(display-mode: standalone)').matches ||
-        window.matchMedia('(display-mode: fullscreen)').matches ||
-        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-};
 
 const shouldStartWithRedirect = (): boolean => {
     if (typeof window === 'undefined') return false;

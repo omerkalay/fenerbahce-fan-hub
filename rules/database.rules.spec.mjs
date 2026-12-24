@@ -94,6 +94,10 @@ beforeEach(async () => {
         images: { 'share-1': { contentType: 'image/jpeg', body: 'AAAA' } },
         reactions: { 'share-1': { counts: { laugh: 1 }, users: { 'uid-a': 'laugh' } } }
       },
+      fanPolls: {
+        items: { 'poll-1': { id: 'poll-1', closesAt: 2 } },
+        ballots: { 'poll-1': { votes: { o1: 1 }, users: { 'uid-a': 'o1' } } }
+      },
       matchReactions: {
         '700001': {
           items: { 'item-1': { reaction: 'goal', name: 'A', at: 1 } },
@@ -140,6 +144,21 @@ test('shares are readable, reactions stay private and nothing is client writable
   await assertFails(get(ref(otherDatabase, 'shares/reactions/share-1/users/uid-a')));
   await assertFails(set(ref(adminDatabase, 'shares/items/share-2'), { id: 'share-2' }));
   await assertFails(set(ref(ownDatabase, 'shares/reactions/share-1/users/uid-a'), 'fire'));
+});
+
+test('fan polls and totals are readable, votes stay private and nothing is client writable', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+  const adminDatabase = testEnvironment.authenticatedContext('uid-admin', { admin: true }).database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'fanPolls/items')));
+  await assertSucceeds(get(ref(publicDatabase, 'fanPolls/ballots/poll-1/votes')));
+  await assertFails(get(ref(publicDatabase, 'fanPolls/ballots/poll-1/users')));
+  await assertSucceeds(get(ref(ownDatabase, 'fanPolls/ballots/poll-1/users/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'fanPolls/ballots/poll-1/users/uid-a')));
+  await assertFails(set(ref(adminDatabase, 'fanPolls/items/poll-2'), { id: 'poll-2' }));
+  await assertFails(set(ref(ownDatabase, 'fanPolls/ballots/poll-1/users/uid-a'), 'o2'));
 });
 
 test('match reactions are readable, senders stay private and nothing is client writable', async () => {
@@ -258,6 +277,25 @@ test('score predictions are owner-only while results and the leaderboard are pub
   await assertFails(set(ref(ownerDatabase, 'predictions/history/uid-a/700001/points'), 9));
   await assertFails(get(ref(publicDatabase, 'liveAlerts/700001')));
   await assertFails(get(ref(ownerDatabase, 'liveAlerts/700001')));
+});
+
+test('season-end place predictions keep entries and history private', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownerDatabase = testEnvironment.authenticatedContext('uid-a').database();
+  const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
+  const round = 'predictions/rank/2026/rounds/winter';
+
+  await assertSucceeds(get(ref(publicDatabase, `${round}/count`)));
+  await assertSucceeds(get(ref(publicDatabase, `${round}/distribution`)));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/rank/2026/result')));
+  await assertSucceeds(get(ref(publicDatabase, 'predictions/rankLeaderboard/2026')));
+  await assertFails(get(ref(publicDatabase, `${round}/entries`)));
+  await assertSucceeds(get(ref(ownerDatabase, `${round}/entries/uid-a`)));
+  await assertFails(get(ref(otherDatabase, `${round}/entries/uid-a`)));
+  await assertSucceeds(get(ref(ownerDatabase, 'predictions/rankHistory/uid-a')));
+  await assertFails(get(ref(otherDatabase, 'predictions/rankHistory/uid-a')));
+  await assertFails(set(ref(ownerDatabase, `${round}/entries/uid-a`), { rank: 1 }));
+  await assertFails(set(ref(ownerDatabase, 'predictions/rankLeaderboard/2026/uid-a/points'), 99));
 });
 
 test('starting XI predictions keep entries and history private and tables public', async () => {

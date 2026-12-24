@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Plus } from 'lucide-react';
+import { BarChart3, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
-import { deleteAdminShare, type AdminShareResult } from '../services/admin';
+import { deleteAdminShare, type AdminFanPollResult, type AdminShareResult } from '../services/admin';
 import { getShareImageUrl } from '../services/api';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
+import FanPollComposer from './FanPollComposer';
 import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
@@ -22,15 +23,19 @@ const takeRequestedShareId = (): string | null => {
     return shareId;
 };
 
-/** Round 24-hour shares above the match card. Takes no space when there are none. */
-const ShareStrip = () => {
+interface ShareStripProps {
+    onOpenAdmin?: () => void;
+}
+
+/** Round 24-hour shares above the match card, after the admin's own buttons. Takes no space when empty. */
+const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     const { isAdmin } = useAuth();
     const [stored, setStored] = useState<unknown>(null);
     const [now, setNow] = useState(() => Date.now());
     const [seen, setSeen] = useState(loadSeenShares);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [requestedId, setRequestedId] = useState<string | null>(null);
-    const [composing, setComposing] = useState(false);
+    const [composing, setComposing] = useState<'share' | 'poll' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
 
@@ -75,12 +80,21 @@ const ShareStrip = () => {
     }, [items, requestedId]);
 
     const handleShared = ({ notification }: AdminShareResult) => {
-        setComposing(false);
+        setComposing(null);
         setNotice(notification
             ? notification.sent > 0
                 ? `Paylaşıldı, ${notification.sent} cihaza bildirim gitti.`
                 : 'Paylaşıldı ama bildirim hiçbir cihaza gitmedi.'
             : 'Paylaşıldı.');
+    };
+
+    const handlePollStarted = ({ notification }: AdminFanPollResult) => {
+        setComposing(null);
+        setNotice(notification
+            ? notification.sent > 0
+                ? `Anket başladı, ${notification.sent} cihaza bildirim gitti.`
+                : 'Anket başladı ama bildirim hiçbir cihaza gitmedi.'
+            : 'Anket başladı.');
     };
 
     const handleRemove = async (shareId: string) => {
@@ -98,10 +112,22 @@ const ShareStrip = () => {
         <section className="share-strip" aria-label="Paylaşımlar">
             <div className="share-strip-row no-scrollbar">
                 {isAdmin && (
-                    <button type="button" className="share-bubble" onClick={() => setComposing(true)}>
-                        <span className="share-ring is-add"><Plus className="h-6 w-6" aria-hidden="true" /></span>
-                        <span className="share-bubble-label">Paylaş</span>
-                    </button>
+                    <>
+                        <button type="button" className="share-bubble" onClick={() => setComposing('share')}>
+                            <span className="share-ring is-add"><Plus className="h-6 w-6" aria-hidden="true" /></span>
+                            <span className="share-bubble-label">Paylaş</span>
+                        </button>
+                        <button type="button" className="share-bubble" onClick={() => setComposing('poll')}>
+                            <span className="share-ring is-add"><BarChart3 className="h-6 w-6" aria-hidden="true" /></span>
+                            <span className="share-bubble-label">Anket</span>
+                        </button>
+                        {onOpenAdmin && (
+                            <button type="button" className="share-bubble" onClick={onOpenAdmin}>
+                                <span className="share-ring is-add"><SlidersHorizontal className="h-6 w-6" aria-hidden="true" /></span>
+                                <span className="share-bubble-label">Yönetim</span>
+                            </button>
+                        )}
+                    </>
                 )}
                 {items.map((item) => (
                     <button
@@ -137,7 +163,8 @@ const ShareStrip = () => {
                     onRemove={handleRemove}
                 />
             )}
-            {composing && <ShareComposer onClose={() => setComposing(false)} onShared={handleShared} />}
+            {composing === 'share' && <ShareComposer onClose={() => setComposing(null)} onShared={handleShared} />}
+            {composing === 'poll' && <FanPollComposer onClose={() => setComposing(null)} onStarted={handlePollStarted} />}
         </section>
     );
 };

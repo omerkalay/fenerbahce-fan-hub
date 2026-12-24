@@ -230,6 +230,7 @@ export function useFixtureData() {
         setSelectedSeasonStartYear,
         seasonOptions,
         historicalSeasonSelected,
+        hasUpcomingMatches: upcomingMatches.length > 0,
 
         // Filters
         statusFilter,

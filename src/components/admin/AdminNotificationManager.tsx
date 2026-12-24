@@ -286,7 +286,7 @@ const AdminNotificationManager = () => {
                     <input aria-label="Bağlantı" value={url} maxLength={300} onChange={(event) => setUrl(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white" />
                     <span className="mt-1 block text-[10px] font-normal text-slate-500">Fan Hub, resmî Fenerbahçe X profili/gönderisi veya Instagram profil/gönderi bağlantısı.</span>
                 </label>
-                <div className="rounded-xl border border-yellow-400/20 bg-yellow-400/5 p-4">
+                <div className="rounded-xl border border-white/10 bg-slate-900 p-4">
                     <p className="text-sm font-black text-white">{title || 'Bildirim başlığı'}</p>
                     <p className="mt-1 text-xs text-slate-300">{body || 'Bildirim mesajı burada görünür.'}</p>
                     <p className="mt-2 truncate text-[10px] text-slate-500">Hedef: {targetLabel}</p>
@@ -325,7 +325,7 @@ const AdminNotificationManager = () => {
                             <button type="button" onClick={openAudiencePicker} className="rounded-lg bg-slate-800 px-3 py-2 text-[11px] font-bold text-white hover:bg-slate-700">Kullanıcıları seç</button>
                         </div>
                         {selectedUserUids.length > 0 && (
-                            <button type="button" onClick={() => openGroupPicker(null, selectedUserUids)} className="mt-3 w-full rounded-lg border border-yellow-400/25 bg-yellow-400/10 px-3 py-2 text-[11px] font-bold text-yellow-200">Bu seçimi grup olarak kaydet</button>
+                            <button type="button" onClick={() => openGroupPicker(null, selectedUserUids)} className="mt-3 w-full rounded-lg bg-slate-800 px-3 py-2 text-[11px] font-bold text-white hover:bg-slate-700">Bu seçimi grup olarak kaydet</button>
                         )}
                     </div>
                 )}
@@ -339,7 +339,7 @@ const AdminNotificationManager = () => {
                                 key={group.id}
                                 type="button"
                                 onClick={() => setSelectedGroupId(group.id)}
-                                className={`flex w-full items-center justify-between rounded-lg border px-3 py-3 text-left ${selectedGroupId === group.id ? 'border-yellow-400/60 bg-yellow-400/10' : 'border-white/10 bg-slate-950/50'}`}
+                                className={`flex w-full items-center justify-between rounded-lg border px-3 py-3 text-left ${selectedGroupId === group.id ? 'border-yellow-400/60 bg-white/5' : 'border-white/10 bg-slate-950/50'}`}
                             >
                                 <span>
                                     <span className="block text-xs font-bold text-white">{group.name}</span>
@@ -375,7 +375,7 @@ const AdminNotificationManager = () => {
             </section>
 
             {picker && (
-                <section className="space-y-3 rounded-xl border border-yellow-400/30 bg-yellow-400/[0.04] p-4">
+                <section className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <p className="text-sm font-black text-white">{picker.type === 'audience' ? 'Kullanıcı seç' : picker.group ? 'Grubu düzenle' : 'Yeni grup'}</p>
@@ -401,7 +401,7 @@ const AdminNotificationManager = () => {
                         {filteredUsers.map((user) => {
                             const selected = picker.selectedUserUids.includes(user.id);
                             return (
-                                <label key={user.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${selected ? 'border-yellow-400/50 bg-yellow-400/10' : 'border-white/10 bg-slate-950/60'} ${user.eligible ? 'cursor-pointer' : 'opacity-55'}`}>
+                                <label key={user.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${selected ? 'border-yellow-400/50 bg-white/5' : 'border-white/10 bg-slate-950/60'} ${user.eligible ? 'cursor-pointer' : 'opacity-55'}`}>
                                     <input type="checkbox" checked={selected} disabled={!user.eligible} onChange={() => togglePickerUser(user)} className="h-4 w-4 accent-yellow-400" />
                                     <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/15 bg-slate-800">
                                         <PlayerImage src={user.photoURL} alt={user.displayName} className="h-full w-full object-cover" fallback={<span className="flex h-full w-full items-center justify-center text-xs font-black text-slate-300">{user.displayName.slice(0, 1).toUpperCase()}</span>} />

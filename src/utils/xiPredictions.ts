@@ -1,4 +1,4 @@
-import type { XiLeaderboardEntry } from '../types';
+import type { RankLeaderboardEntry, XiLeaderboardEntry } from '../types';
 import type { RankedEntry } from './predictions';
 
 export const XI_SIZE = 11;
@@ -53,23 +53,34 @@ export interface OverallEntry {
     points: number;
     scorePoints: number;
     xiPoints: number;
+    rankPoints: number;
     exact: number;
     rank: number;
 }
 
-/** Score points plus half of the İlk 11 points, per fan. */
-export const buildOverallTable = (score: RankedEntry[], xi: RankedXiEntry[]): OverallEntry[] => {
+/** Score points, half of the İlk 11 points and the season-end place points, per fan. */
+export const buildOverallTable = (
+    score: RankedEntry[],
+    xi: RankedXiEntry[],
+    finalRank: Record<string, Partial<RankLeaderboardEntry>> = {}
+): OverallEntry[] => {
     const byUid = new Map<string, Omit<OverallEntry, 'rank'>>();
     for (const entry of score) {
-        byUid.set(entry.uid, { uid: entry.uid, name: entry.name, points: entry.points, scorePoints: entry.points, xiPoints: 0, exact: entry.exact });
+        byUid.set(entry.uid, { uid: entry.uid, name: entry.name, points: entry.points, scorePoints: entry.points, xiPoints: 0, rankPoints: 0, exact: entry.exact });
     }
     for (const entry of xi) {
-        const current = byUid.get(entry.uid) ?? { uid: entry.uid, name: entry.name, points: 0, scorePoints: 0, xiPoints: 0, exact: 0 };
+        const current = byUid.get(entry.uid) ?? { uid: entry.uid, name: entry.name, points: 0, scorePoints: 0, xiPoints: 0, rankPoints: 0, exact: 0 };
         byUid.set(entry.uid, {
             ...current,
             xiPoints: entry.points,
             points: current.scorePoints + entry.points * XI_OVERALL_WEIGHT
         });
+    }
+    for (const [uid, entry] of Object.entries(finalRank)) {
+        const rankPoints = Number(entry?.points) || 0;
+        if (rankPoints <= 0) continue;
+        const current = byUid.get(uid) ?? { uid, name: String(entry.name || 'Taraftar'), points: 0, scorePoints: 0, xiPoints: 0, rankPoints: 0, exact: 0 };
+        byUid.set(uid, { ...current, rankPoints, points: current.points + rankPoints });
     }
     const sorted = Array.from(byUid.values()).sort((left, right) => right.points - left.points
         || right.exact - left.exact

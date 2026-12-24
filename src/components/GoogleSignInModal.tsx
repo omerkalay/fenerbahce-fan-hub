@@ -61,7 +61,7 @@ const GoogleSignInModal = ({
           <CloseButton onClick={onClose} className="-mr-3 -mt-2" />
         </div>
         <div className="text-center py-4">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-400/10 flex items-center justify-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/10 flex items-center justify-center">
             {icon}
           </div>
           <h3 className="text-lg font-bold text-white mb-2">{heading}</h3>

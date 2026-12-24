@@ -153,6 +153,42 @@
           }
         }
       },
+      "rank": {
+        "$season": {
+          "result": {
+            ".read": true,
+            ".write": false
+          },
+          "rounds": {
+            "$round": {
+              "count": {
+                ".read": true,
+                ".write": false
+              },
+              "distribution": {
+                ".read": true,
+                ".write": false
+              },
+              "entries": {
+                "$userId": {
+                  ".read": "auth != null && auth.uid === $userId",
+                  ".write": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "rankLeaderboard": {
+        ".read": true,
+        ".write": false
+      },
+      "rankHistory": {
+        "$userId": {
+          ".read": "auth != null && auth.uid === $userId",
+          ".write": false
+        }
+      },
       "xiLeaderboard": {
         ".read": true,
         ".write": false
@@ -176,6 +212,26 @@
       "reactions": {
         "$shareId": {
           "counts": {
+            ".read": true,
+            ".write": false
+          },
+          "users": {
+            "$userId": {
+              ".read": "auth != null && auth.uid === $userId",
+              ".write": false
+            }
+          }
+        }
+      }
+    },
+    "fanPolls": {
+      "items": {
+        ".read": true,
+        ".write": false
+      },
+      "ballots": {
+        "$pollId": {
+          "votes": {
             ".read": true,
             ".write": false
           },

@@ -19,12 +19,21 @@ const SECTIONS = [
         ]
     },
     {
+        title: 'Sezon Sonu Tahmini',
+        rules: [
+            'Fenerbahçe\'nin ligi kaçıncı bitireceğini tahmin et. Sezonda iki kez açılır: 20 Eylül\'de ve 15 Şubat\'ta, transfer dönemleri kapandıktan sonra.',
+            'Her biri iki hafta açık kalır, bu sürede tahminini istediğin kadar değiştirebilirsin.',
+            'Eylülde doğru sıra 20, bir sıra farkla 8 puan. Şubatta sezonun çoğu bittiği için doğru sıra 10, bir sıra farkla 4 puan.',
+            'İkisine de katılırsan ikisinden de puan alırsın. Puanlar lig bitince Genel tabloya eklenir.'
+        ]
+    },
+    {
         title: 'Tablolar',
         rules: [
             'Skor ve İlk 11 tablolarında kendi puanları görünür. Genel tabloda skor puanına İlk 11 puanının yarısı eklenir, böylece iki oyun dengeli kalır.',
             'Puanlar maç bitince otomatik eklenir. Sezon tablosunun yanında her ay sıfırdan başlayan aylık tablo var.',
             'Rozetler: sezon rozetleri her sezon sıfırlanır, kariyer rozetleri bütün sezonlar boyunca birikir.',
-            'Bildirim ayarlarından tahmin hatırlatmasını açarsan, tahmin yapmadığın maçlardan 1,5 saat önce haber veririz.'
+            'Bildirim ayarlarından tahmin hatırlatmasını açarsan, tahmin yapmadığın maçlardan 1,5 saat önce haber alırsın.'
         ]
     }
 ];

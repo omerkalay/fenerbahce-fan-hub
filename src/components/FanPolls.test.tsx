@@ -1,0 +1,104 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { FanPoll } from '../types';
+
+let isAdmin = false;
+let user: { uid: string; getIdToken: () => Promise<string> } | null = null;
+let ownVote: string | null = null;
+const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
+const submitVote = vi.fn();
+const deletePoll = vi.fn();
+
+vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, signInWithGoogle: vi.fn() }) }));
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({
+    ref: (_database: unknown, path: string) => path,
+    onValue: (path: string, callback: (snapshot: { val: () => unknown }) => void) => {
+        listeners.set(path, callback);
+        return vi.fn();
+    },
+    get: vi.fn(async () => ({ val: () => ownVote }))
+}));
+vi.mock('../services/api', () => ({ submitFanPollVote: (...args: unknown[]) => submitVote(...args) }));
+vi.mock('../services/admin', () => ({ deleteAdminFanPoll: (...args: unknown[]) => deletePoll(...args) }));
+
+const { default: FanPolls } = await import('./FanPolls');
+
+const DAY = 86_400_000;
+const poll = (id: string, extra: Partial<FanPoll> = {}): FanPoll => ({
+    id, question: `Soru ${id}`, createdAt: Date.now() - DAY, closesAt: Date.now() + 6 * DAY + 60_000,
+    options: [{ key: 'o1', label: 'Stoper' }, { key: 'o2', label: 'Sol bek' }], ...extra
+});
+const emit = (path: string, value: unknown) => act(() => listeners.get(path)?.({ val: () => value }));
+const publish = (...polls: FanPoll[]) => emit('fanPolls/items', Object.fromEntries(polls.map((item) => [item.id, item])));
+const optionButton = (name: RegExp) => screen.getByRole('button', { name });
+
+describe('FanPolls', () => {
+    beforeEach(() => {
+        isAdmin = false;
+        user = { uid: 'fan', getIdToken: async () => 'token' };
+        ownVote = null;
+        listeners.clear();
+        vi.clearAllMocks();
+        window.history.replaceState(null, '', '/');
+    });
+
+    it('takes no space without polls or after the result time is over', () => {
+        const { container } = render(<FanPolls />);
+        publish(poll('old', { closesAt: Date.now() - 3 * DAY }));
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it('hides the result until the fan votes', async () => {
+        submitVote.mockResolvedValue({ userVote: 'o1', votes: { o1: 3, o2: 1 } });
+        render(<FanPolls />);
+        publish(poll('a'));
+        emit('fanPolls/ballots/a/votes', { o1: 2, o2: 1 });
+        expect(screen.getByText('6 gün kaldı')).toBeInTheDocument();
+        expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+        fireEvent.click(optionButton(/^Stoper/));
+        expect(await screen.findByText('75%')).toBeInTheDocument();
+        expect(submitVote).toHaveBeenCalledWith('a', 'o1', 'token');
+        expect(optionButton(/^Stoper ✓/)).toBeDisabled();
+        expect(screen.queryByText('Anketi kaldır')).not.toBeInTheDocument();
+    });
+
+    it('asks a signed-out fan to sign in first', () => {
+        user = null;
+        render(<FanPolls />);
+        publish(poll('a'));
+        fireEvent.click(optionButton(/^Stoper/));
+        expect(screen.getByText('Oy vermek için giriş yap')).toBeInTheDocument();
+        expect(submitVote).not.toHaveBeenCalled();
+    });
+
+    it('folds a poll the fan already answered, and a closed one', async () => {
+        ownVote = 'o2';
+        render(<FanPolls />);
+        publish(poll('a'), poll('b', { closesAt: Date.now() - 1 }));
+        await waitFor(() => expect(screen.queryByText('Stoper')).not.toBeInTheDocument());
+        fireEvent.click(screen.getByText('Soru b'));
+        expect(screen.getByText('Anket bitti')).toBeInTheDocument();
+        expect(optionButton(/^Stoper/)).toBeDisabled();
+    });
+
+    it('opens the poll a notification points to', () => {
+        window.history.replaceState(null, '', '/?anket=b');
+        render(<FanPolls />);
+        publish(poll('b', { closesAt: Date.now() - 1 }));
+        expect(screen.getByText('Stoper')).toBeInTheDocument();
+        expect(window.location.search).toBe('');
+    });
+
+    it('asks before an admin removes a poll', async () => {
+        isAdmin = true;
+        deletePoll.mockResolvedValue({ success: true });
+        render(<FanPolls />);
+        publish(poll('a'));
+        fireEvent.click(screen.getByText('Anketi kaldır'));
+        expect(deletePoll).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Evet, sil'));
+        await waitFor(() => expect(deletePoll).toHaveBeenCalledWith('a'));
+    });
+});

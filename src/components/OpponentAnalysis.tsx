@@ -88,7 +88,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                 className="block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
             >
                 <span className="flex items-center gap-3">
-                    <span className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+                    <span className="rounded-full bg-white/10 p-2 text-yellow-400">
                         <Swords className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">

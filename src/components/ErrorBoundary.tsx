@@ -39,7 +39,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
                     </p>
                     <button
                         onClick={this.handleReset}
-                        className="px-4 py-2 rounded-full bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 hover:bg-yellow-400 hover:text-black transition-colors text-sm font-semibold"
+                        className="px-4 py-2 rounded-full bg-yellow-400 text-black hover:bg-yellow-300 transition-colors text-sm font-semibold"
                     >
                         Tekrar Dene
                     </button>

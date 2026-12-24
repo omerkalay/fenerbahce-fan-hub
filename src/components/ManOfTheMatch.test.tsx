@@ -94,7 +94,7 @@ describe('ManOfTheMatch', () => {
 
         fireEvent.click(await screen.findByRole('button', { name: 'Winger Seven için oy ver' }));
         await waitFor(() => expect(mockSubmitMotmVote).toHaveBeenCalledWith('700001', '7', 'token'));
-        expect(await screen.findByText('Oyunuz kullanıldı')).toBeInTheDocument();
+        expect(await screen.findByText('Oyunu kullandın')).toBeInTheDocument();
         expect(screen.getByText('%60')).toBeInTheDocument();
         expect(screen.getByText('%40')).toBeInTheDocument();
     });

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSwipeNavigation } from '../../hooks/useSwipeNavigation';
 import type { UefaBracketTie, UefaJourneyTeam } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
+import { slideIn } from '../../utils/slideIn';
 import type { UefaBracketStageLayout } from '../../utils/uefaBracketLayout';
 import { hasFenerbahce, isFenerbahce, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
 import UefaTeamCrest from '../UefaTeamCrest';
@@ -110,7 +112,16 @@ const UefaRoundsView = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
     const stageIndex = selected ?? getInitialStage(layout);
     const stage = layout[stageIndex];
     const next = layout[stageIndex + 1];
+    const viewRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
+
+    // Rounds come first; before the first one the swipe goes back to the window's own tabs.
+    useSwipeNavigation(viewRef, (step) => {
+        if (!layout[stageIndex + step]) return false;
+        setSelected(stageIndex + step);
+        slideIn(viewRef.current, step);
+        return true;
+    });
 
     // Fenerbahçe's tie can sit far down the list, so each round opens on it.
     useEffect(() => {
@@ -123,7 +134,7 @@ const UefaRoundsView = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
     const feeders = next ? stage.slotCount / next.slotCount : 1;
 
     return (
-        <div className="flex h-full min-h-0 flex-col" aria-label="UEFA turnuva ağacı" data-density="compact">
+        <div ref={viewRef} className="flex h-full min-h-0 flex-col" aria-label="UEFA turnuva ağacı" data-density="compact">
             <div className="flex shrink-0 border-b border-[var(--app-border)]" role="tablist" aria-label="Turlar">
                 {layout.map((item, index) => (
                     <button
