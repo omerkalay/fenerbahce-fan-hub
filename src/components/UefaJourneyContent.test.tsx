@@ -79,6 +79,32 @@ describe('UefaPathView', () => {
         expect(screen.getByText(/Toplam 6-4/)).toBeInTheDocument();
     });
 
+    it('shows a dash instead of 0-0 before kick-off and keeps the round status white', () => {
+        render(<UefaPathView stages={[{
+            key: 'league-phase',
+            label: 'Lig Aşaması',
+            competitionKey: 'europa',
+            competitionName: 'UEFA Avrupa Ligi',
+            status: 'active',
+            matches: [{
+                ...match,
+                date: '2027-01-20T17:45:00Z',
+                status: { state: 'pre', completed: false, detail: null },
+                homeTeam: { ...match.homeTeam, score: '0' },
+                awayTeam: { ...match.awayTeam, score: '0' },
+            }],
+            aggregate: null,
+            winnerTeamId: null,
+            position: 17,
+            points: 9,
+        }]} />);
+
+        expect(screen.getByText('-')).toBeInTheDocument();
+        expect(screen.queryByText('0-0')).not.toBeInTheDocument();
+        expect(screen.getByText('İç saha · 20:45')).toBeInTheDocument();
+        expect(screen.getByText('Devam ediyor')).toHaveClass('text-white');
+    });
+
     it('leaves out the rounds that will not be played after elimination', () => {
         const stages: UefaPathStage[] = [
             {

@@ -159,6 +159,20 @@ describe('UEFA knockout ties and bracket', () => {
         expect(tie.winnerTeamId).toBe('393');
     });
 
+    it('leaves out the aggregate until a tie has kicked off', () => {
+        const legs = ['2026-02-19T17:45:00Z', '2026-02-26T20:00:00Z'].map((date, index) => normalize(rawEvent({
+            id: `leg-${index}`,
+            date,
+            stage: 'Knockout Round Playoffs',
+            homeScore: 0,
+            awayScore: 0,
+            homeAggregate: 0,
+            awayAggregate: 0
+        })));
+
+        expect(buildTies(legs)[0].aggregate).toBeNull();
+    });
+
     it('links a completed tie to the next published round without predicting missing ties', () => {
         const playoff = normalize(rawEvent({
             id: 'playoff',

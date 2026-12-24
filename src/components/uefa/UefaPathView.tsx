@@ -15,17 +15,6 @@ const STATUS_LABELS: Record<UefaPathStageStatus, string> = {
     locked: 'Henüz belli değil',
 };
 
-const STATUS_TONES: Record<UefaPathStageStatus, string> = {
-    completed: 'text-emerald-400',
-    active: 'text-yellow-400',
-    upcoming: 'text-slate-300',
-    awaiting: 'text-slate-400',
-    bypassed: 'text-emerald-400',
-    transferred: 'text-orange-300',
-    eliminated: 'text-red-400',
-    locked: 'text-slate-500',
-};
-
 const RESULT_TONES = { win: 'text-emerald-400', draw: 'text-slate-300', loss: 'text-red-400' } as const;
 
 const formatPart = (date: string | null, options: Intl.DateTimeFormatOptions): string | null => {
@@ -45,6 +34,7 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
     const opponent = isHome ? match.awayTeam : match.homeTeam;
     const isLive = match.status.state === 'in';
     const hasScore = (match.status.completed || isLive) && match.homeTeam.score != null && match.awayTeam.score != null;
+    const kickoff = hasScore ? null : formatPart(match.date, { hour: '2-digit', minute: '2-digit' });
 
     return (
         <li className="flex min-h-[3.25rem] items-center gap-3 border-t border-[var(--app-border)] py-2">
@@ -54,7 +44,7 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
             <UefaTeamCrest team={opponent} className="h-6 w-6" />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
-                <p className="text-xs text-slate-400">{isHome ? 'İç saha' : 'Deplasman'}</p>
+                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="shrink-0 text-right">
                 {hasScore ? (
@@ -62,9 +52,7 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
                         {match.homeTeam.score}-{match.awayTeam.score}
                     </p>
                 ) : (
-                    <p className="text-sm tabular-nums text-slate-300">
-                        {formatPart(match.date, { hour: '2-digit', minute: '2-digit' }) ?? 'Saat bekleniyor'}
-                    </p>
+                    <p className="text-[15px] font-bold text-slate-300">-</p>
                 )}
                 {isLive && <p className="text-xs text-yellow-400">Canlı</p>}
             </div>
@@ -109,7 +97,7 @@ const UefaPathView = ({ stages }: { stages: UefaPathStage[] }) => {
                     >
                         <div className="flex items-baseline justify-between gap-3">
                             <h3 className="text-base font-bold text-white">{stage.label}</h3>
-                            <span className={`shrink-0 text-[13px] font-semibold ${STATUS_TONES[stage.status]}`}>
+                            <span className="shrink-0 text-[13px] font-semibold text-white">
                                 {stage.key === 'league-phase' && stage.status === 'completed' ? 'Tamamlandı' : STATUS_LABELS[stage.status]}
                             </span>
                         </div>
