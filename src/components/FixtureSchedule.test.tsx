@@ -57,7 +57,7 @@ describe('FixtureSchedule competition UI', () => {
         expect(competitionLabel).toHaveClass('truncate');
         expect(fullDate.parentElement).toHaveClass('whitespace-nowrap');
         expect(screen.getByText('5. Tur')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /Maç İstatistikleri/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Maç detayı' })).not.toBeInTheDocument();
     });
 
     it('renders European competition labels in white', () => {
@@ -75,9 +75,16 @@ describe('FixtureSchedule competition UI', () => {
         render(<FixtureMatchCard match={europeanFixture} />);
 
         expect(screen.getByTitle('UEFA Şampiyonlar Ligi Elemeleri')).toHaveClass('text-white');
+        expect(screen.getByText('Şampiyonlar Ligi Elemeleri')).toBeInTheDocument();
     });
 
-    it('opens a finished match summary with a chart icon instead of a chevron', async () => {
+    it('says so when the kickoff time is not set', () => {
+        render(<FixtureMatchCard match={{ ...cupFixture, timeValid: false }} />);
+
+        expect(screen.getByText(/Saat belirlenmedi/)).toBeInTheDocument();
+    });
+
+    it('opens a finished match summary from a plain text link', () => {
         const onOpenSummary = vi.fn();
         const finishedMatch: FixtureMatch = {
             ...cupFixture,
@@ -87,11 +94,8 @@ describe('FixtureSchedule competition UI', () => {
 
         render(<FixtureMatchCard match={finishedMatch} onOpenSummary={onOpenSummary} />);
 
-        const action = screen.getByRole('button', { name: 'Maç Detayları' });
-        expect(action.querySelector('svg.lucide')).toBeInTheDocument();
-        expect(action).toHaveTextContent('Maç Detayları');
-        expect(action).toHaveClass('h-9', 'rounded-md', 'border', 'bg-white/[0.04]', 'text-slate-200');
-        expect(action.querySelector('span')).not.toBeInTheDocument();
+        const action = screen.getByRole('button', { name: 'Maç detayı' });
+        expect(action).not.toHaveClass('border');
 
         action.click();
         expect(onOpenSummary).toHaveBeenCalledWith(finishedMatch);
