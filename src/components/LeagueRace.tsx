@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { fetchEspnStandings, fetchLeagueFixtures } from '../services/api';
 import { readCachedStandings } from '../services/api/data-source';
 import { useDataSource } from '../contexts/dataSourceContextDef';
@@ -69,27 +69,43 @@ const Notice = ({ text }: { text: string }) => (
     <p className="px-5 py-12 text-center text-sm text-slate-400">{text}</p>
 );
 
-interface RaceFixturesProps {
-    race: StandingsRow[];
-    weeks: LeagueMatch[][];
-    pending: LeagueMatch[];
-    logos: Map<string, string>;
-}
+const TeamPicker = ({ label, team, rows, right = false, onPick }: {
+    label: string;
+    team: StandingsRow;
+    rows: StandingsRow[];
+    right?: boolean;
+    onPick: (teamId: string) => void;
+}) => (
+    <div className="relative min-w-0 rounded-lg focus-within:outline focus-within:outline-2 focus-within:outline-white">
+        <div className={`flex items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`} aria-hidden="true">
+            <Crest team={team.team} logo={team.team.logo} className="h-9 w-9" />
+            <div className="min-w-0">
+                <p className={`flex items-center gap-1 text-sm font-bold ${right ? 'justify-end' : ''} ${isFenerbahceTeamName(team.team.name) ? 'text-yellow-400' : 'text-white'}`}>
+                    <span className="truncate">{localizeTeamName(team.team.name)}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                </p>
+                <p className="text-xs text-slate-400">{team.rank}. sıra, {team.points} puan</p>
+            </div>
+        </div>
+        {/* The phone's own list opens on a tap anywhere on the team. */}
+        <select
+            aria-label={label}
+            value={team.team.id}
+            onChange={(event) => onPick(event.target.value)}
+            className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+        >
+            {rows.map((row) => (
+                <option key={row.team.id} value={row.team.id} className="bg-slate-900 text-white">
+                    {row.rank}. {localizeTeamName(row.team.name)}
+                </option>
+            ))}
+        </select>
+    </div>
+);
 
-const useRaceWeeks = (race: StandingsRow[], weeks: LeagueMatch[][]) => {
-    const [showAll, setShowAll] = useState(false);
-    const raceIds = new Set(race.map((row) => row.team.id));
-    const raceWeeks = weeks.filter((week) => week.some((match) => raceIds.has(match.home.id) || raceIds.has(match.away.id)));
-    const toggle = raceWeeks.length > VISIBLE_WEEKS && (
-        <button type="button" onClick={() => setShowAll((value) => !value)} className="min-h-11 w-full text-xs font-semibold text-slate-300">
-            {showAll ? 'İlk haftaları göster' : `Kalan ${raceWeeks.length} haftanın tamamını göster`}
-        </button>
-    );
-    return { raceIds, visibleWeeks: showAll ? raceWeeks : raceWeeks.slice(0, VISIBLE_WEEKS), toggle };
-};
-
-const WeekSide = ({ teamId, week, raceIds, logos, right = false }: {
+const WeekSide = ({ teamId, otherId, week, raceIds, logos, right = false }: {
     teamId: string;
+    otherId: string;
     week: LeagueMatch[];
     raceIds: Set<string>;
     logos: Map<string, string>;
@@ -99,15 +115,17 @@ const WeekSide = ({ teamId, week, raceIds, logos, right = false }: {
         {getTeamMatches(week, teamId).map((match) => {
             const isHome = match.home.id === teamId;
             const opponent = isHome ? match.away : match.home;
-            const direct = raceIds.has(opponent.id);
+            const note = opponent.id === otherId
+                ? 'Birbirleriyle'
+                : raceIds.has(teamId) && raceIds.has(opponent.id) ? 'Yarış maçı' : null;
             return (
                 <div key={match.id} className={`flex items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`}>
                     <Crest team={opponent} logo={logos.get(opponent.id)} className="h-7 w-7" />
                     <div className="min-w-0">
-                        <p className={`truncate text-sm ${direct ? 'font-bold text-white' : 'text-slate-300'}`}>{localizeTeamName(opponent.shortName)}</p>
+                        <p className={`truncate text-sm ${note ? 'font-bold text-white' : 'text-slate-300'}`}>{localizeTeamName(opponent.shortName)}</p>
                         <p className="text-xs text-slate-500">
                             {isHome ? 'İç saha' : 'Deplasman'}
-                            {direct && <span className="block font-medium text-slate-300">Yarış maçı</span>}
+                            {note && <span className="block font-medium text-slate-300">{note}</span>}
                         </p>
                     </div>
                 </div>
@@ -116,59 +134,58 @@ const WeekSide = ({ teamId, week, raceIds, logos, right = false }: {
     </div>
 );
 
-/** Fenerbahçe against one rival at a time, so nothing has to scroll sideways. */
-const RaceFixtures = ({ race, weeks, pending, logos }: RaceFixturesProps) => {
-    const { raceIds, visibleWeeks, toggle } = useRaceWeeks(race, weeks);
-    const own = race.find((row) => isFenerbahceTeamName(row.team.name)) ?? race[race.length - 1];
-    const rivals = race.filter((row) => row !== own);
-    const [rivalId, setRivalId] = useState(rivals[0]?.team.id);
-    const rival = rivals.find((row) => row.team.id === rivalId) ?? rivals[0];
+/** Any two teams face to face, opening with Fenerbahçe against the best placed rival. */
+const RaceFixtures = ({ race, rows, weeks, logos }: {
+    race: StandingsRow[];
+    rows: StandingsRow[];
+    weeks: LeagueMatch[][];
+    logos: Map<string, string>;
+}) => {
+    const sorted = useMemo(() => [...rows].sort((a, b) => a.rank - b.rank), [rows]);
+    const [pair, setPair] = useState<[string, string]>(() => {
+        const own = sorted.find((row) => isFenerbahceTeamName(row.team.name)) ?? sorted[0];
+        const rival = sorted.find((row) => row !== own) ?? own;
+        return [own.team.id, rival.team.id];
+    });
+    const [showAll, setShowAll] = useState(false);
+    const raceIds = new Set(race.map((row) => row.team.id));
+    const [left, right] = pair.map((id) => sorted.find((row) => row.team.id === id) ?? sorted[0]);
+    const pairWeeks = weeks.filter((week) => pair.some((id) => getTeamMatches(week, id).length > 0));
+    const visibleWeeks = showAll ? pairWeeks : pairWeeks.slice(0, VISIBLE_WEEKS);
+
+    // Picking the team from the other side swaps the two instead of showing it twice.
+    const pick = (side: 0 | 1, teamId: string) => setPair((current) => {
+        const other = current[1 - side] === teamId ? current[side] : current[1 - side];
+        return side === 0 ? [teamId, other] : [other, teamId];
+    });
 
     return (
         <div>
-            <div className="sticky top-0 z-10 bg-[var(--standings-dialog-bg)]">
-                <div className="flex border-b border-white/10 px-2" role="group" aria-label="Karşılaştırılacak rakip">
-                    {rivals.map((row) => {
-                        const active = row === rival;
-                        return (
-                            <button
-                                key={row.team.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setRivalId(row.team.id)}
-                                className={`min-w-0 flex-1 border-b-2 px-0.5 pb-2 pt-3 transition-colors ${active ? 'border-white text-white' : 'border-transparent text-slate-500'}`}
-                            >
-                                <Crest team={row.team} logo={row.team.logo} className={`mx-auto h-8 w-8 ${active ? '' : 'opacity-60'}`} />
-                                <span className="mt-1 block truncate text-[11px] font-medium">{localizeTeamName(row.team.name)}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-                <div className="grid grid-cols-2 gap-4 border-b border-white/10 px-4 py-2.5">
-                    {[own, rival].map((row, index) => (
-                        <div key={row.team.id} className={`min-w-0 ${index === 1 ? 'text-right' : ''}`}>
-                            <p className={`truncate text-sm font-bold ${isFenerbahceTeamName(row.team.name) ? 'text-yellow-400' : 'text-white'}`}>{localizeTeamName(row.team.name)}</p>
-                            <p className="text-xs text-slate-400">{row.rank}. sıra, {row.points} puan</p>
-                            <p className="text-xs text-slate-500">{getTeamMatches(pending, row.team.id).length} maç kaldı</p>
-                        </div>
-                    ))}
-                </div>
+            <div className="sticky top-0 z-10 grid grid-cols-2 gap-4 border-b border-white/10 bg-[var(--standings-dialog-bg)] px-4 py-3">
+                <TeamPicker label="Soldaki takım" team={left} rows={sorted} onPick={(id) => pick(0, id)} />
+                <TeamPicker label="Sağdaki takım" team={right} rows={sorted} onPick={(id) => pick(1, id)} right />
             </div>
+            {pairWeeks.length === 0 && <Notice text="Bu iki takımın oynayacağı lig maçı kalmadı." />}
             <ul aria-label="Kalan maçlar">
                 {visibleWeeks.map((week) => (
                     <li key={week[0].id} className="border-b border-white/10 px-4 py-3">
                         <p className="mb-2 text-center text-xs text-slate-500">{formatWeek(week)}</p>
                         <div className="grid grid-cols-2 gap-4">
-                            <WeekSide teamId={own.team.id} week={week} raceIds={raceIds} logos={logos} />
-                            <WeekSide teamId={rival.team.id} week={week} raceIds={raceIds} logos={logos} right />
+                            <WeekSide teamId={left.team.id} otherId={right.team.id} week={week} raceIds={raceIds} logos={logos} />
+                            <WeekSide teamId={right.team.id} otherId={left.team.id} week={week} raceIds={raceIds} logos={logos} right />
                         </div>
                     </li>
                 ))}
             </ul>
-            {toggle}
+            {pairWeeks.length > VISIBLE_WEEKS && (
+                <button type="button" onClick={() => setShowAll((value) => !value)} className="min-h-11 w-full text-xs font-semibold text-slate-300">
+                    {showAll ? 'İlk haftaları göster' : `Kalan ${pairWeeks.length} haftanın tamamını göster`}
+                </button>
+            )}
         </div>
     );
 };
+
 const GoalRow = ({ team, logo, goals, onStep }: {
     team: LeagueMatchTeam;
     logo?: string;
@@ -372,8 +389,7 @@ const LeagueRace = ({ view, seasonStartYear, entries, onEntriesChange }: LeagueR
         return () => { cancelled = true; };
     }, [modes.standings, seasonStartYear]);
 
-    const pending = useMemo(() => getPendingMatches(data?.matches ?? []), [data]);
-    const weeks = useMemo(() => groupByWeek(pending), [pending]);
+    const weeks = useMemo(() => groupByWeek(getPendingMatches(data?.matches ?? [])), [data]);
 
     if (loading) {
         return (
@@ -388,7 +404,7 @@ const LeagueRace = ({ view, seasonStartYear, entries, onEntriesChange }: LeagueR
     const race = pickRaceTeams(data.rows);
     const logos = new Map(data.rows.map((row) => [row.team.id, row.team.logo]));
     return view === 'fixtures'
-        ? <RaceFixtures race={race} weeks={weeks} pending={pending} logos={logos} />
+        ? <RaceFixtures race={race} rows={data.rows} weeks={weeks} logos={logos} />
         : (
             <WhatIf
                 race={race}

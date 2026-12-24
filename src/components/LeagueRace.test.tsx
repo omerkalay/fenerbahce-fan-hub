@@ -46,18 +46,23 @@ describe('LeagueRace', () => {
         ]);
     });
 
-    it('puts Fenerbahçe next to the chosen rival and names the race matches', async () => {
+    it('compares any two teams, starting with Fenerbahçe and the leader', async () => {
         await open('Kalan Maçlar');
         const list = await screen.findByRole('list', { name: 'Kalan maçlar' });
         const weeks = () => within(list).getAllByRole('listitem');
-        expect(screen.getByRole('button', { name: 'Galatasaray' })).toHaveAttribute('aria-pressed', 'true');
-        expect(weeks()[0]).toHaveTextContent('16-17 Ocak');
-        expect(weeks()[0]).toHaveTextContent('Galatasarayİç sahaYarış maçıFenerbahçeDeplasmanYarış maçı');
+        const left = screen.getByRole('combobox', { name: 'Soldaki takım' });
+        const right = screen.getByRole('combobox', { name: 'Sağdaki takım' });
+        expect([left, right].map((select) => (select as HTMLSelectElement).value)).toEqual(['Fenerbahce', 'Galatasaray']);
+        expect(within(left).getAllByRole('option')).toHaveLength(6);
+        expect(weeks()[0]).toHaveTextContent('16-17 OcakGalatasarayİç sahaBirbirleriyleFenerbahçeDeplasmanBirbirleriyle');
         expect(weeks()[1]).toHaveTextContent('7 Şubat haftasıKonyasporDeplasman');
-        expect(weeks()[1]).not.toHaveTextContent('Yarış maçı');
 
-        await userEvent.click(screen.getByRole('button', { name: 'Beşiktaş' }));
-        expect(weeks()[0]).not.toHaveTextContent('Fenerbahçe');
+        await userEvent.selectOptions(left, 'Goztepe');
+        expect(weeks()).toHaveLength(1);
+        expect(weeks()[0]).toHaveTextContent('Konyasporİç sahaFenerbahçeDeplasmanYarış maçı');
+
+        await userEvent.selectOptions(left, 'Galatasaray');
+        expect([left, right].map((select) => (select as HTMLSelectElement).value)).toEqual(['Galatasaray', 'Goztepe']);
     });
 
     it('recalculates the table from an entered score and keeps it across tabs', async () => {

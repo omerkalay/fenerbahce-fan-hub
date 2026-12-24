@@ -14,7 +14,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 ## What's New in v2.34.0
 
-- **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of the top teams side by side, and a what-if table that recalculates from the scores a fan enters
+- **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of any two teams side by side, and a what-if table that recalculates from the scores a fan enters
 
 <details>
 <summary>Previous: v2.33.0</summary>
