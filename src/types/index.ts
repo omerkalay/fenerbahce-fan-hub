@@ -93,6 +93,8 @@ export interface Player {
   id: number;
   name: string;
   position: string;
+  /** Where the player really starts, missing while there are too few lineups to tell. */
+  role?: string | null;
   number?: number;
   photo?: string;
   former?: boolean;

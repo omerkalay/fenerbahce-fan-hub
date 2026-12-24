@@ -9,7 +9,7 @@ const CANONICAL_SLOTS = ['GK', 'RB', 'LB', 'CDM1', 'CB2', 'CB1', 'RAM', 'CDM2', 
 const squad = CANONICAL_SLOTS.map((slot, index) => ({
     id: index + 1,
     name: index === 0 ? 'Test Goalkeeper' : `Test Player ${index + 1}`,
-    position: index === 0 ? 'Goalkeeper' : 'Midfielder',
+    position: index === 0 ? 'G' : 'M',
     number: index + 1,
     slot
 }));
@@ -46,7 +46,7 @@ describe('FormationBuilder touch editing', () => {
         expect(screen.getByRole('dialog', { name: 'Oyuncu Seç' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Oyuncular' })).not.toBeInTheDocument();
 
-        fireEvent.click(await screen.findByRole('button', { name: /1 Goalkeeper Goalkeeper/i }));
+        fireEvent.click(await screen.findByRole('button', { name: /1 Goalkeeper Kaleci/i }));
 
         await waitFor(() => {
             expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -74,7 +74,7 @@ describe('FormationBuilder touch editing', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Değiştir' }));
         // Nothing leaves the pitch until a new player is picked.
         expect(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).toBeInTheDocument();
-        fireEvent.click(await screen.findByRole('button', { name: /^2 2 Midfielder$/ }));
+        fireEvent.click(await screen.findByRole('button', { name: /^2 2 Orta saha$/ }));
         expect(screen.queryByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Test Player 2, değiştir veya kaldır' }));
@@ -116,7 +116,7 @@ describe('FormationBuilder touch editing', () => {
         const { unmount } = render(<FormationBuilder />);
         fireEvent.change(screen.getByRole('combobox'), { target: { value: '4-3-3' } });
         fireEvent.click(screen.getAllByText('+')[0]);
-        fireEvent.click(await screen.findByRole('button', { name: /1 Goalkeeper Goalkeeper/i }));
+        fireEvent.click(await screen.findByRole('button', { name: /1 Goalkeeper Kaleci/i }));
         await screen.findByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' });
         unmount();
 

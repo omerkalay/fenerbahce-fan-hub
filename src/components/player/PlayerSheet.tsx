@@ -8,12 +8,11 @@ import { usePlayerProfile } from '../../hooks/usePlayerProfile';
 import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
+import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
 import type { PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
 import type { PlayerProfileMatch } from '../../utils/playerProfile';
 import type { PlayerStat, PlayerStatusEntry } from '../../types';
-
-const POSITIONS: Record<string, string> = { G: 'Kaleci', D: 'Defans', M: 'Orta saha', F: 'Forvet' };
 
 const STATUS: Record<Exclude<PlayerStatusEntry['status'], 'fit'>, { label: string; dot: string }> = {
     injured: { label: 'Sakat', dot: 'bg-red-400' },
@@ -99,7 +98,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const name = localizePlayerName(player?.name || target.name);
     const subtitle = [
         player?.number ? `${player.number} numara` : null,
-        player?.position ? POSITIONS[player.position] ?? null : null,
+        player ? describePosition(player) : null,
         player?.former ? 'Eski oyuncu' : null,
         formatSeasonLabel(season)
     ].filter(Boolean).join(' · ');
