@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { PlayerStat } from '../../types';
+import PlayerButton from '../player/PlayerButton';
 import SkeletonCard from './SkeletonCard';
 
 type CompetitionTab = 'total' | 'league' | 'europa';
@@ -14,6 +15,7 @@ interface PlayerRankingSectionProps {
     metric: RankingMetric;
     emptyMessage: string;
     emptyTabMessage: string;
+    seasonStartYear?: number;
 }
 
 const getPlayerValue = (player: PlayerStat, metric: RankingMetric, tab: CompetitionTab): number => {
@@ -42,6 +44,7 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
     metric,
     emptyMessage,
     emptyTabMessage,
+    seasonStartYear,
 }) => {
     const [activeTab, setActiveTab] = useState<CompetitionTab>('total');
     const [expanded, setExpanded] = useState(false);
@@ -90,13 +93,13 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
                         <>
                             <div className="space-y-1">
                                 {sorted.slice(0, expanded ? 10 : 5).map((player, index) => (
-                                    <div key={player.playerId} className="flex items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
+                                    <PlayerButton key={player.playerId} name={player.name} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
                                         <span className="text-xs text-slate-500 w-5 text-right font-medium">{index + 1}</span>
                                         <span className="text-sm text-white truncate flex-1 max-w-[200px]">{player.name}</span>
                                         <span className="text-sm font-bold text-yellow-400">
                                             {getPlayerValue(player, metric, activeTab)}
                                         </span>
-                                    </div>
+                                    </PlayerButton>
                                 ))}
                             </div>
 

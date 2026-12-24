@@ -1,5 +1,6 @@
 import ModalViewport from './ModalViewport';
 import { useEffect, useMemo, useRef } from 'react';
+import PlayerButton from './player/PlayerButton';
 import LiveMatchScore from './LiveMatchScore';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import { Award } from 'lucide-react';
@@ -156,7 +157,7 @@ function MatchSummaryModal({
                             <div className="min-w-0">
                                 <p className="text-[10px] font-black uppercase tracking-wide text-yellow-300">Maçın Oyuncusu</p>
                                 <p className="truncate text-sm font-bold text-white">
-                                    {localizePlayerName(motmResult.winnerName)}
+                                    <PlayerButton name={motmResult.winnerName} seasonStartYear={seasonStartYear}>{localizePlayerName(motmResult.winnerName)}</PlayerButton>
                                     {motmResult.totalVotes ? <span className="ml-1.5 text-xs font-medium text-slate-300">· {motmResult.votes ?? 0}/{motmResult.totalVotes} oy</span> : null}
                                 </p>
                             </div>

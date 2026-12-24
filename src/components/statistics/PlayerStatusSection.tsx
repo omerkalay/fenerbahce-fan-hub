@@ -1,3 +1,4 @@
+import PlayerButton from '../player/PlayerButton';
 import type { PlayerStatusEntry } from '../../types';
 
 interface PlayerStatusSectionProps {
@@ -22,25 +23,31 @@ const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     return `${Math.floor(hoursAgo / 24)} gün önce`;
 };
 
-const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
+const StatusRows = ({ entries, preview }: { entries: PlayerStatusEntry[]; preview: boolean }) => (
     <div className="space-y-0">
         {entries.map((entry, index) => {
             const badge = STATUS_META[entry.status];
             return (
-                <div key={`${entry.playerId || entry.name}-${index}`} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-                    <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <PlayerButton
+                    key={`${entry.playerId || entry.name}-${index}`}
+                    name={entry.name}
+                    playerId={entry.source === 'squad' && entry.playerId ? Number(entry.playerId) : undefined}
+                    enabled={!preview}
+                    className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0"
+                >
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             <span className="truncate text-sm font-semibold text-white">{entry.name}</span>
                             {entry.detail && <span className="text-[13px] text-slate-400">{entry.detail}</span>}
-                        </div>
+                        </span>
                         {entry.returnDate && (entry.status === 'injured' || entry.status === 'doubtful') && (
                             <span className="mt-0.5 block text-[13px] text-slate-500">Tahmini dönüş: {entry.returnDate}</span>
                         )}
-                    </div>
+                    </span>
                     <span className={`shrink-0 text-[13px] font-semibold uppercase tracking-wider opacity-70 ${badge.text}`}>
                         {badge.label}
                     </span>
-                </div>
+                </PlayerButton>
             );
         })}
     </div>
@@ -77,7 +84,7 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
                             <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{group.title}</h4>
-                            <StatusRows entries={group.entries} />
+                            <StatusRows entries={group.entries} preview={preview} />
                         </div>
                     ))}
                     {latestUpdatedAt > 0 && (
@@ -89,7 +96,7 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
             {cardRiskEntries.length > 0 && (
                 <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03]' : 'glass-panel rounded-2xl'} p-4`}>
                     <h3 className="mb-3 text-[15px] font-bold text-white">Kart Sınırındakiler</h3>
-                    <StatusRows entries={cardRiskEntries} />
+                    <StatusRows entries={cardRiskEntries} preview={preview} />
                     {latestUpdatedAt > 0 && (
                         <p className="mt-3 text-right text-[13px] text-slate-500">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
                     )}
