@@ -35,7 +35,7 @@ const MatchReactionsSheet = ({ rows, hasOlder, isLoadingOlder, olderFailed, onLo
                 aria-modal="true"
                 aria-labelledby="match-reactions-title"
                 tabIndex={-1}
-                className="flex h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#061225] shadow-2xl outline-none animate-slideUp"
+                className="flex h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--app-surface)] shadow-2xl outline-none animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => {
                     if (event.key === 'Escape') onClose();
