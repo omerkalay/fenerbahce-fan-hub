@@ -108,9 +108,9 @@ describe('AdminPanel notices', () => {
 
     it('dismisses a success notice after ten seconds and clears it when closed', async () => {
         const { rerender } = render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
-        await screen.findByText('Canlı sürüm');
-        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
-        const autoPublishCheckbox = screen.getByRole('checkbox', { name: 'ESPN kadrosunu otomatik yayınla' });
+        await screen.findByText(/^Sürüm/);
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
+        const autoPublishCheckbox = screen.getByRole('checkbox', { name: 'Kadroyu otomatik yayınla' });
         await waitFor(() => expect(autoPublishCheckbox).not.toBeDisabled());
 
         const nativeSetTimeout = window.setTimeout.bind(window);
@@ -123,17 +123,17 @@ describe('AdminPanel notices', () => {
         });
 
         fireEvent.click(autoPublishCheckbox);
-        expect(await screen.findByText('Otomasyon ayarları güncellendi.')).toBeInTheDocument();
+        expect(await screen.findByText('Ayar kaydedildi.')).toBeInTheDocument();
         await waitFor(() => expect(dismissNotice).not.toBeNull());
         act(() => { dismissNotice?.(); });
-        expect(screen.queryByText('Otomasyon ayarları güncellendi.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Ayar kaydedildi.')).not.toBeInTheDocument();
 
         fireEvent.click(autoPublishCheckbox);
-        expect(await screen.findByText('Otomasyon ayarları güncellendi.')).toBeInTheDocument();
+        expect(await screen.findByText('Ayar kaydedildi.')).toBeInTheDocument();
 
         rerender(<AdminPanel visible={false} matches={matches} onClose={vi.fn()} />);
         rerender(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
-        expect(screen.queryByText('Otomasyon ayarları güncellendi.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Ayar kaydedildi.')).not.toBeInTheDocument();
         timeoutSpy.mockRestore();
     });
 
@@ -158,25 +158,25 @@ describe('AdminPanel notices', () => {
     it('refreshes a selected cache from the system tab', async () => {
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
-        expect(await screen.findByText('ESPN / Cache Kontrolü')).toBeInTheDocument();
-        expect(screen.getByText('2.39.0')).toBeInTheDocument();
-        fireEvent.click(screen.getAllByRole('button', { name: 'Cache’i şimdi yenile' })[0]);
+        expect(await screen.findByText('Maç bilgileri')).toBeInTheDocument();
+        expect(screen.getByText('Sürüm 2.39.0')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Fikstür kaydını yenile' }));
 
         await waitFor(() => expect(mocks.refreshAdminDataCache).toHaveBeenCalledWith('fixtures', 2026));
-        expect(await screen.findByText('Fikstür cache’i yenilendi.')).toBeInTheDocument();
+        expect(await screen.findByText('Fikstür yenilendi.')).toBeInTheDocument();
     });
 
     it('switches the white kit theme from the system tab', async () => {
         mocks.updateAdminAppearance.mockResolvedValue({ success: true, whiteKitEnabled: true });
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
-        const toggle = await screen.findByRole('checkbox', { name: 'Beyaz Forma teması' });
+        const toggle = await screen.findByRole('checkbox', { name: 'Beyaz Forma' });
         await waitFor(() => expect(toggle).not.toBeDisabled());
         expect(toggle).not.toBeChecked();
         fireEvent.click(toggle);
 
         await waitFor(() => expect(mocks.updateAdminAppearance).toHaveBeenCalledWith(true));
-        expect(await screen.findByText('Beyaz Forma teması açıldı.')).toBeInTheDocument();
+        expect(await screen.findByText('Beyaz Forma açıldı.')).toBeInTheDocument();
     });
 
     it('refreshes lineup status manually and schedules background refreshes every thirty seconds', async () => {
@@ -190,16 +190,16 @@ describe('AdminPanel notices', () => {
         });
 
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
-        await screen.findByText('Canlı sürüm');
-        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
+        await screen.findByText(/^Sürüm/);
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
 
-        expect(await screen.findByText(/30 saniyede otomatik yenilenir/)).toBeInTheDocument();
+        expect(await screen.findByText('Kadro henüz açıklanmadı')).toBeInTheDocument();
         await waitFor(() => expect(autoRefresh).not.toBeNull());
 
         const initialCalls = mocks.fetchAdminLineup.mock.calls.length;
         fireEvent.click(screen.getByRole('button', { name: 'İlk 11 durumunu yenile' }));
         await waitFor(() => expect(mocks.fetchAdminLineup).toHaveBeenCalledTimes(initialCalls + 1));
-        expect(await screen.findByText('İlk 11 durumu yenilendi.')).toBeInTheDocument();
+        expect(await screen.findByText('Yenilendi.')).toBeInTheDocument();
 
         const manualCalls = mocks.fetchAdminLineup.mock.calls.length;
         act(() => { autoRefresh?.(); });
@@ -218,19 +218,19 @@ describe('AdminPanel notices', () => {
         });
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
-        await screen.findByText('Canlı sürüm');
-        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
+        await screen.findByText(/^Sürüm/);
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
 
-        expect(await screen.findByText('Yayınlanan İlk 11')).toBeInTheDocument();
+        expect(await screen.findByText('Kadro sitede yayında')).toBeInTheDocument();
         expect(screen.getByText('Lineup preview')).toBeInTheDocument();
         expect(screen.queryByText('Formation builder')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Yayınlanan İlk 11’i Kaldır' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Kadroyu siteden kaldır' })).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Manuel düzenle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Kadroyu kendin kur' }));
         expect(screen.getByText('Formation builder')).toBeInTheDocument();
         expect(screen.queryByText('Lineup preview')).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Yayınlanan kadroya dön' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Kadroya geri dön' }));
         expect(screen.getByText('Lineup preview')).toBeInTheDocument();
         expect(screen.queryByText('Formation builder')).not.toBeInTheDocument();
     });
@@ -253,19 +253,18 @@ describe('AdminPanel notices', () => {
                 manualLocked: true,
                 notification: null
             });
-        const confirmSpy = vi.fn().mockReturnValue(true);
-        vi.stubGlobal('confirm', confirmSpy);
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
-        await screen.findByText('Canlı sürüm');
-        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Yayınlanan İlk 11’i Kaldır' }));
+        await screen.findByText(/^Sürüm/);
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Kadroyu siteden kaldır' }));
+        expect(mocks.unpublishAdminLineup).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Evet, kaldır' }));
 
         await waitFor(() => expect(mocks.unpublishAdminLineup).toHaveBeenCalledWith('12345'));
-        expect(await screen.findByText(/Yayınlanan İlk 11 kaldırıldı/)).toBeInTheDocument();
+        expect(await screen.findByText(/Kadro siteden kaldırıldı/)).toBeInTheDocument();
         expect(screen.getByText('Formation builder')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Yayınlanan İlk 11’i Kaldır' })).not.toBeInTheDocument();
-        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('button', { name: 'Kadroyu siteden kaldır' })).not.toBeInTheDocument();
     });
 
     it('saves the current editor draft before manually publishing it', async () => {
@@ -279,13 +278,28 @@ describe('AdminPanel notices', () => {
         });
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
-        await screen.findByText('Canlı sürüm');
-        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Manuel yayınla' }));
+        await screen.findByText(/^Sürüm/);
+        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Bu kadroyu yayınla' }));
 
         await waitFor(() => expect(mocks.publishAdminLineup).toHaveBeenCalledWith('12345', 'manual'));
         expect(mocks.saveAdminLineupDraft).toHaveBeenCalledWith('12345', manualDraft);
         expect(mocks.saveAdminLineupDraft.mock.invocationCallOrder[0])
             .toBeLessThan(mocks.publishAdminLineup.mock.invocationCallOrder[0]);
+    });
+
+    it('says plainly when a part of the site has a problem', async () => {
+        const overview = await mocks.fetchAdminOverview();
+        const { unmount } = render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
+        expect(await screen.findByText('Her şey yolunda')).toBeInTheDocument();
+        unmount();
+
+        mocks.fetchAdminOverview.mockResolvedValue({
+            ...overview,
+            health: { notificationScheduler: { status: 'error', lastRunAt: Date.now() } }
+        });
+        render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
+        expect(await screen.findByText('Bakman gereken bir şey var')).toBeInTheDocument();
+        expect(screen.getByText('Hata verdi')).toBeInTheDocument();
     });
 });

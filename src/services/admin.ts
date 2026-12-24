@@ -210,13 +210,13 @@ export interface AdminPlayerStatusState {
 
 const ADMIN_ERROR_MESSAGES: Record<number, string> = {
     400: 'Gönderilen bilgiler geçersiz.',
-    401: 'Yönetici oturumu doğrulanamadı. Tekrar giriş yap.',
-    403: 'Bu hesapta yönetici yetkisi yok.',
-    404: 'İstenen yönetim kaydı bulunamadı.',
+    401: 'Oturumun kapanmış. Tekrar giriş yap.',
+    403: 'Bu hesap yönetici değil.',
+    404: 'Aranan kayıt bulunamadı.',
     405: 'Bu işlem desteklenmiyor.',
-    409: 'İşlem mevcut durumla çakıştı. Paneli yenileyip tekrar dene.',
-    429: 'Çok fazla istek gönderildi. Biraz bekleyip tekrar dene.',
-    502: 'Firebase bildirimi kabul etmedi.'
+    409: 'Bu arada bir şey değişmiş. Sayfayı kapatıp aç ve tekrar dene.',
+    429: 'Çok hızlı oldu. Biraz bekleyip tekrar dene.',
+    502: 'Bildirim gönderilemedi. Tekrar dene.'
 };
 
 const adminRequest = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -233,7 +233,7 @@ const adminRequest = async <T>(path: string, init: RequestInit = {}): Promise<T>
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-        throw new Error(data.message || ADMIN_ERROR_MESSAGES[response.status] || 'Yönetim işlemi tamamlanamadı.');
+        throw new Error(data.message || ADMIN_ERROR_MESSAGES[response.status] || 'Bu işlem yapılamadı. Tekrar dene.');
     }
     return data as T;
 };

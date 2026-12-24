@@ -355,13 +355,6 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 </div>
             </div>
 
-            {adminMode && (
-                <div className="glass-panel mb-4 rounded-xl p-3 border border-white/10">
-                    <p className="text-sm font-semibold text-white">Manuel Fenerbahçe kadrosu</p>
-                    <p className="text-[11px] text-slate-400 mt-1">Taslak durum: {filledSpots}/{totalSpots} oyuncu</p>
-                </div>
-            )}
-
             {/* Pitch Container */}
             <div
                 ref={pitchRef}

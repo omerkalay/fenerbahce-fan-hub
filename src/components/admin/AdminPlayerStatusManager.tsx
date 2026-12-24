@@ -1,13 +1,15 @@
-import ModalViewport from '../ModalViewport';
 import { useEffect, useMemo, useState } from 'react';
+import { Plus, Search, X } from 'lucide-react';
 import type { Player } from '../../types';
 import type {
     AdminPlayerStatus,
     AdminPlayerStatusEntry,
     AdminPlayerStatusState
 } from '../../services/admin';
+import BottomSheet from '../BottomSheet';
+import PlayerImage from '../PlayerImage';
 import AdminCardCounts from './AdminCardCounts';
-import PlayerStatusSection from '../statistics/PlayerStatusSection';
+import { ADMIN_BUTTON, ADMIN_PRIMARY_BUTTON, AdminConfirmButton, AdminSection } from './AdminUi';
 
 interface AdminPlayerStatusManagerProps {
     state: AdminPlayerStatusState | null;
@@ -64,6 +66,8 @@ const RETURN_DATE_PRESETS = [
     'Milli ara sonrası',
     'Sezonu kapattı'
 ];
+const FIELD_CLASS = 'min-h-11 w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-wash)] px-3.5 text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)] focus:border-yellow-400 disabled:opacity-60';
+const LABEL_CLASS = 'mb-1.5 block text-sm font-bold text-[var(--app-text)]';
 const SESSION_STARTED_AT = Date.now();
 
 const normalizeName = (value: string) => value.trim().toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ');
@@ -115,12 +119,36 @@ const createManualEntry = (): AdminPlayerStatusEntry => ({
 });
 
 const PlayerAvatar = ({ player, name }: { player?: Player; name: string }) => (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-slate-800 text-sm font-black text-slate-300">
-        {player?.photo
-            ? <img src={player.photo} alt="" className="h-full w-full object-cover" />
-            : <span>{name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>}
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--app-wash-strong)] text-sm font-bold text-[var(--app-text-soft)]">
+        <PlayerImage
+            src={player?.photo}
+            alt=""
+            className="h-full w-full object-cover"
+            fallback={<span>{name.trim().charAt(0).toLocaleUpperCase('tr-TR') || '?'}</span>}
+        />
+    </span>
+);
+
+const Chips = ({ label, options, value, onChange }: {
+    label: string;
+    options: Array<{ value: string; label: string }>;
+    value: string;
+    onChange: (value: string) => void;
+}) => (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+        {options.map((option) => (
+            <button
+                key={option.value}
+                type="button"
+                aria-pressed={value === option.value}
+                onClick={() => onChange(option.value)}
+                className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold ${value === option.value ? 'bg-yellow-400 text-slate-950' : 'bg-[var(--app-wash-strong)] text-[var(--app-text-soft)]'}`}
+            >{option.label}</button>
+        ))}
     </div>
 );
+
+const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
 const AdminPlayerStatusManager = ({
     state,
@@ -192,80 +220,84 @@ const AdminPlayerStatusManager = ({
         setEditingIndex(null);
     };
 
-    const previewEntries = entries.map((entry) => ({ ...entry, updatedAt: entry.updatedAt || latestPublishedAt }));
+    const changeEditor = (changes: Partial<AdminPlayerStatusEntry>) => (
+        setEditor((current) => current ? { ...current, ...changes } : current)
+    );
+    const hint = dirty || state?.draft
+        ? 'Değişikliklerin henüz sitede değil.'
+        : stale ? 'Liste 14 günden eski, bir kontrol et.' : 'Sitede bu liste görünüyor.';
 
     return (
-        <div className="mx-auto max-w-2xl space-y-4">
-            {stale && (
-                <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-amber-100">
-                    Canlı oyuncu durumları 14 günden eski. Yayınlamadan önce kayıtları kontrol et.
-                </div>
-            )}
+        <>
+            <AdminSection
+                title="Sakat ve cezalılar"
+                hint={state ? hint : undefined}
+                action={(
+                    <button
+                        type="button"
+                        disabled={busy || entries.length >= 40}
+                        onClick={() => { setSearch(''); setPickerOpen(true); }}
+                        className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--app-wash-strong)] pl-3 pr-4 text-sm font-bold text-[var(--app-text)] disabled:opacity-40"
+                        aria-label="Oyuncu ekle"
+                    >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Ekle
+                    </button>
+                )}
+            >
+                {entries.length === 0 ? (
+                    state && <p className="py-5 text-center text-sm text-[var(--app-muted)]">Listede oyuncu yok.</p>
+                ) : (
+                    <ul className="divide-y divide-white/5">
+                        {entries.map((entry, index) => {
+                            const player = entry.source === 'squad' ? squadById.get(entry.playerId) : undefined;
+                            return (
+                                <li key={`${entry.source}-${entry.playerId || entry.name}-${index}`} className="flex items-center gap-1">
+                                    <button type="button" onClick={() => openEditor(entry, index)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
+                                        <PlayerAvatar player={player} name={entry.name} />
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{entry.name}</span>
+                                            <span className="block text-[13px] text-[var(--app-muted)]">
+                                                {[
+                                                    STATUS_OPTIONS.find((option) => option.value === entry.status)?.label,
+                                                    entry.detail,
+                                                    entry.returnDate && `Dönüş: ${entry.returnDate}`
+                                                ].filter(Boolean).join(' · ')}
+                                            </span>
+                                            {entry.auto && <span className="block text-[13px] text-[var(--app-subtle)]">Kart sayımından geldi</span>}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setEntries((current) => current.filter((_, entryIndex) => entryIndex !== index))}
+                                        className="-mr-2.5 grid h-11 w-11 shrink-0 place-items-center text-[var(--app-muted)]"
+                                        aria-label={`${entry.name} listeden çıkar`}
+                                    >
+                                        <X className="h-[18px] w-[18px]" aria-hidden="true" />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
 
-            <div className="flex items-center justify-between gap-3">
-                <div>
-                    <p className="text-sm font-black text-white">Oyuncu durumları</p>
-                    <p className="text-xs text-slate-400">Taslak: {entries.length}/40 oyuncu{dirty ? ' · kaydedilmemiş değişiklik' : ''}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                        type="button"
+                        disabled={busy || !dirty}
+                        onClick={() => void onSave(ownEntries, hiddenAuto)}
+                        className={ADMIN_BUTTON}
+                    >Taslağı kaydet</button>
+                    <AdminConfirmButton
+                        label="Yayınla"
+                        question="Sitedeki liste bununla değişir, bildirim gitmez."
+                        confirmLabel="Evet, yayınla"
+                        disabled={busy || !state}
+                        className={ADMIN_PRIMARY_BUTTON}
+                        onConfirm={() => void onPublish(ownEntries, hiddenAuto)}
+                    />
                 </div>
-                <button
-                    type="button"
-                    disabled={busy || entries.length >= 40}
-                    onClick={() => { setSearch(''); setPickerOpen(true); }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 text-2xl font-light text-slate-950 disabled:opacity-40"
-                    aria-label="Oyuncu durumu ekle"
-                >+</button>
-            </div>
-
-            {entries.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
-                    Taslakta oyuncu yok. Kadrodan eklemek için + düğmesini kullan.
-                </div>
-            ) : (
-                <div className="space-y-2">
-                    {entries.map((entry, index) => {
-                        const player = entry.source === 'squad' ? squadById.get(entry.playerId) : undefined;
-                        return (
-                            <div key={`${entry.source}-${entry.playerId || entry.name}-${index}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                                <PlayerAvatar player={player} name={entry.name} />
-                                <button type="button" onClick={() => openEditor(entry, index)} className="min-w-0 flex-1 text-left">
-                                    <p className="truncate text-sm font-bold text-white">
-                                        {entry.name}
-                                        {entry.auto && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">Otomatik</span>}
-                                    </p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-400">
-                                        {STATUS_OPTIONS.find((option) => option.value === entry.status)?.label}{entry.detail ? ` · ${entry.detail}` : ''}
-                                    </p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setEntries((current) => current.filter((_, entryIndex) => entryIndex !== index))}
-                                    className="rounded-lg px-2 py-1 text-xs font-bold text-red-300 hover:bg-red-500/10"
-                                    aria-label={`${entry.name} durumunu taslaktan çıkar`}
-                                >Sil</button>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-2">
-                <button
-                    type="button"
-                    disabled={busy || !dirty}
-                    onClick={() => void onSave(ownEntries, hiddenAuto)}
-                    className="rounded-xl bg-white/10 px-3 py-3 text-xs font-bold text-white disabled:opacity-40"
-                >Taslağı kaydet</button>
-                <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void onPublish(ownEntries, hiddenAuto)}
-                    className="rounded-xl bg-yellow-400 px-3 py-3 text-xs font-black text-slate-950 disabled:opacity-40"
-                >Yayınla</button>
-            </div>
-            <p className="text-[11px] leading-relaxed text-slate-500">
-                Silme işlemi yalnızca bu taslaktan çıkarır. “Yayınla” mevcut canlı listeyi bu önizlemeyle değiştirir ve otomatik bildirim göndermez.
-                “Otomatik” kayıtları lig maçlarından sonra kart sayımı günceller. Birini düzenlersen senin kaydın geçerli kalır, silersen kart durumu değişene kadar geri gelmez.
-            </p>
+            </AdminSection>
 
             {state?.cards && onRefreshCards && onAdjustCards && (
                 <AdminCardCounts
@@ -277,123 +309,83 @@ const AdminPlayerStatusManager = ({
                 />
             )}
 
-            <div className="border-t border-white/10 pt-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Yayın öncesi önizleme</p>
-                <PlayerStatusSection entries={previewEntries} showEmpty preview />
-            </div>
-
             {pickerOpen && (
-                <ModalViewport className="fixed inset-0 z-[150] flex items-end bg-slate-950/80 p-3 backdrop-blur-sm sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label="Oyuncu seç">
-                    <div className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[var(--app-surface)] p-4 shadow-2xl">
-                        <div className="mb-3 flex items-center justify-between">
-                            <p className="text-base font-black text-white">Oyuncu seç</p>
-                            <button type="button" onClick={() => setPickerOpen(false)} className="p-2 text-white" aria-label="Oyuncu seçimini kapat">✕</button>
-                        </div>
-                        <input
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Oyuncu ara"
-                            className="mb-3 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-yellow-400/50"
-                        />
-                        <button type="button" onClick={() => openEditor(createManualEntry(), null)} className="mb-3 w-full rounded-xl border border-dashed border-white/20 px-3 py-3 text-left text-sm font-bold text-slate-200">
-                            + Listede olmayan oyuncuyu manuel ekle
-                        </button>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <BottomSheet title="Oyuncu seç" onClose={() => setPickerOpen(false)}>
+                    <div className="px-5">
+                        <label className="relative block">
+                            <Search className="pointer-events-none absolute left-3.5 top-3 h-5 w-5 text-[var(--app-muted)]" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="İsim ara"
+                                aria-label="İsim ara"
+                                className={`${FIELD_CLASS} !pl-11`}
+                            />
+                        </label>
+                        <ul className="mt-2 divide-y divide-white/5">
                             {filteredSquad.map((player) => (
-                                <button key={player.id} type="button" onClick={() => openEditor(createSquadEntry(player), null)} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2 text-left">
-                                    <PlayerAvatar player={player} name={player.name} />
-                                    <span className="min-w-0 truncate text-xs font-bold text-white">{player.name}</span>
-                                </button>
+                                <li key={player.id}>
+                                    <button type="button" onClick={() => openEditor(createSquadEntry(player), null)} className="flex w-full items-center gap-3 py-2 text-left">
+                                        <PlayerAvatar player={player} name={player.name} />
+                                        <span className="min-w-0 truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
+                                    </button>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
+                        <button type="button" onClick={() => openEditor(createManualEntry(), null)} className={`${ADMIN_BUTTON} mt-3`}>
+                            Listede yok, adını yaz
+                        </button>
                     </div>
-                </ModalViewport>
+                </BottomSheet>
             )}
 
             {editor && (
-                <ModalViewport className="fixed inset-0 z-[160] flex items-end bg-slate-950/80 p-3 backdrop-blur-sm sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label="Oyuncu durumunu düzenle">
-                    <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[var(--app-surface)] p-4 shadow-2xl">
-                        <div className="mb-4 flex items-center justify-between">
-                            <p className="text-base font-black text-white">{editingIndex === null ? 'Durum ekle' : 'Durumu düzenle'}</p>
-                            <button type="button" onClick={() => setEditor(null)} className="p-2 text-white" aria-label="Durum düzenlemeyi kapat">✕</button>
+                <BottomSheet
+                    title={editor.source === 'squad' ? editor.name : 'Oyuncu durumu'}
+                    subtitle={editor.auto ? 'Kart sayımından geldi, değiştirirsen seninki geçerli olur' : undefined}
+                    onClose={() => setEditor(null)}
+                >
+                    <div className="space-y-5 px-5">
+                        {editor.source !== 'squad' && (
+                            <label className="block">
+                                <span className={LABEL_CLASS}>Oyuncu</span>
+                                <input value={editor.name} maxLength={80} onChange={(event) => changeEditor({ name: event.target.value })} className={FIELD_CLASS} />
+                            </label>
+                        )}
+                        <div>
+                            <p className={LABEL_CLASS}>Durum</p>
+                            <Chips
+                                label="Durum"
+                                options={STATUS_OPTIONS}
+                                value={editor.status}
+                                onChange={(status) => {
+                                    if (status !== editor.status) changeEditor({ status: status as AdminPlayerStatus, detail: '', returnDate: '' });
+                                }}
+                            />
                         </div>
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-slate-300">Oyuncu
-                                <input
-                                    value={editor.name}
-                                    disabled={editor.source === 'squad'}
-                                    maxLength={80}
-                                    onChange={(event) => setEditor((current) => current ? { ...current, name: event.target.value } : current)}
-                                    className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white disabled:text-slate-400"
-                                />
-                            </label>
-                            <label className="block text-xs font-semibold text-slate-300">Durum
-                                <select
-                                    value={editor.status}
-                                    onChange={(event) => setEditor((current) => current ? {
-                                        ...current,
-                                        status: event.target.value as AdminPlayerStatus,
-                                        detail: '',
-                                        returnDate: ''
-                                    } : current)}
-                                    className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white"
-                                >
-                                    {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                                </select>
-                            </label>
-                            <fieldset>
-                                <legend className="text-xs font-semibold text-slate-300">Hazır açıklama</legend>
-                                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {DESCRIPTION_PRESETS[editor.status].map((preset) => (
-                                        <button
-                                            key={preset}
-                                            type="button"
-                                            onClick={() => setEditor((current) => current ? { ...current, detail: preset } : current)}
-                                            aria-label={`Açıklama: ${preset}`}
-                                            className={`rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${editor.detail === preset
-                                                ? 'border-yellow-400 bg-yellow-400 text-slate-950'
-                                                : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:text-white'}`}
-                                        >{preset}</button>
-                                    ))}
-                                </div>
-                            </fieldset>
-                            <label className="block text-xs font-semibold text-slate-300">Açıklama (istersen düzenle)
-                                <textarea value={editor.detail} maxLength={160} rows={3} onChange={(event) => setEditor((current) => current ? { ...current, detail: event.target.value } : current)} className="mt-1 w-full resize-none rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white" />
-                            </label>
-                            {(editor.status === 'injured' || editor.status === 'doubtful') && (
-                                <>
-                                    <fieldset>
-                                        <legend className="text-xs font-semibold text-slate-300">Hazır tahmini dönüş</legend>
-                                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                            {RETURN_DATE_PRESETS.map((preset) => (
-                                                <button
-                                                    key={preset}
-                                                    type="button"
-                                                    onClick={() => setEditor((current) => current ? { ...current, returnDate: preset } : current)}
-                                                    aria-label={`Tahmini dönüş: ${preset}`}
-                                                    className={`rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${editor.returnDate === preset
-                                                        ? 'border-sky-400 bg-sky-400 text-slate-950'
-                                                        : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:text-white'}`}
-                                                >{preset}</button>
-                                            ))}
-                                        </div>
-                                    </fieldset>
-                                    <label className="block text-xs font-semibold text-slate-300">Tahmini dönüş (istersen düzenle)
-                                        <input value={editor.returnDate} maxLength={60} placeholder="Örn. 2 hafta" onChange={(event) => setEditor((current) => current ? { ...current, returnDate: event.target.value } : current)} className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-sm text-white" />
-                                    </label>
-                                </>
-                            )}
+                        <div>
+                            <p className={LABEL_CLASS}>Sebep</p>
+                            <Chips label="Hazır sebepler" options={toOptions(DESCRIPTION_PRESETS[editor.status])} value={editor.detail} onChange={(detail) => changeEditor({ detail })} />
+                            <input value={editor.detail} maxLength={160} aria-label="Sebep" placeholder="Ya da kendin yaz" onChange={(event) => changeEditor({ detail: event.target.value })} className={`${FIELD_CLASS} mt-2.5`} />
                         </div>
+                        {(editor.status === 'injured' || editor.status === 'doubtful') && (
+                            <div>
+                                <p className={LABEL_CLASS}>Ne zaman döner?</p>
+                                <Chips label="Hazır dönüş zamanları" options={toOptions(RETURN_DATE_PRESETS)} value={editor.returnDate} onChange={(returnDate) => changeEditor({ returnDate })} />
+                                <input value={editor.returnDate} maxLength={60} aria-label="Ne zaman döner?" placeholder="Ya da kendin yaz" onChange={(event) => changeEditor({ returnDate: event.target.value })} className={`${FIELD_CLASS} mt-2.5`} />
+                            </div>
+                        )}
                         <button
                             type="button"
                             disabled={editor.name.trim().length < 2}
                             onClick={saveEditor}
-                            className="mt-4 w-full rounded-xl bg-yellow-400 px-3 py-3 text-sm font-black text-slate-950 disabled:opacity-40"
-                        >Taslağa ekle</button>
+                            className={ADMIN_PRIMARY_BUTTON}
+                        >{editingIndex === null ? 'Listeye ekle' : 'Tamam'}</button>
                     </div>
-                </ModalViewport>
+                </BottomSheet>
             )}
-        </div>
+        </>
     );
 };
 
