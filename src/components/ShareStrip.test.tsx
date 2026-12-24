@@ -140,6 +140,27 @@ describe('ShareStrip', () => {
         expect(fetchImage).toHaveBeenCalledWith('resim', 'token');
     });
 
+    it('closes with a swipe down, not with a short pull or a sideways move', async () => {
+        render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        const swipe = (dx: number, dy: number) => {
+            const target = screen.getByLabelText('Güldüm');
+            const at = (x: number, y: number) => [{ clientX: x, clientY: y, identifier: 0, target }] as unknown as Touch[];
+            fireEvent.touchStart(target, { touches: at(100, 100) });
+            fireEvent.touchMove(target, { touches: at(100 + dx, 100 + dy), cancelable: true });
+            fireEvent.touchEnd(target, { touches: [], changedTouches: at(100 + dx, 100 + dy) });
+        };
+        swipe(150, 20);
+        swipe(0, 30);
+        swipe(0, -200);
+        await new Promise((resolve) => setTimeout(resolve, 260));
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        swipe(10, 200);
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(submitReaction).not.toHaveBeenCalled();
+    });
+
     it('sends a reaction', async () => {
         submitReaction.mockResolvedValue({ reaction: 'laugh', counts: { laugh: 3 } });
         render(<ShareStrip />);
