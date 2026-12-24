@@ -6,13 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.39.0-blue)
+![Version](https://img.shields.io/badge/version-2.40.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.39.0
+## What's New in v2.40.0
+
+- **Swipe Between Pages** - Pages follow the finger and the next one comes in with it, also between the Fikstür tabs
+- **Story-Style Shares** - Full-screen shares for signed-in fans, with any emoji as a reaction, YouTube played in place and a swipe down to close
+- **Real Player Positions** - Positions come from ESPN lineups, and Kadro Kur suggests the players who fit the tapped place
+- **Match Centre** - A shot map where ESPN has the data, clearer substitutions, and ratings that stay on past matches
+- **Simpler Admin Panel** - Plain words in the site's own design, and a button on the home screen for sending notifications
+
+<details>
+<summary>Previous: v2.39.0</summary>
 
 - **Notification List** - A bell in the header keeps the last two weeks of notifications, tapping one opens its poll or share, and the installed app's icon shows the unread count. Sign-in and the account menu moved to the logo
 - **Live Rivals and Tables** - Running scores of Galatasaray, Beşiktaş and Trabzonspor on the home screen, and Süper Lig and European tables that follow the live matches
@@ -20,6 +29,8 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Fan Profiles** - Tapping a name in Tahmin Ligi opens that fan's points, badges and form
 - **Faster and Offline** - The site opens faster, and the last fixtures, standings and Kadro Kur stay available without a connection
 - **Small Touches** - Calmer Fikstür rows, a phone QR code on computers, and an upcoming list that starts after the match on the card
+
+</details>
 
 <details>
 <summary>Previous: v2.38.0</summary>
@@ -676,4 +687,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.39.0** | December 2026
+**v2.40.0** | December 2026
