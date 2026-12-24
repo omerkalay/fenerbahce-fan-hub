@@ -1354,7 +1354,9 @@ const handleNotificationGroupUpdate = async (req, res, claims, groupId, database
     if (!existingSnapshot.val()) return res.status(404).json({ error: 'Notification group not found' });
     const now = Date.now();
     const result = await groupRef.transaction((current) => {
-        if (!current || Number(current.revision || 1) !== input.baseRevision) return;
+        // The first call only sees an empty local copy; returning nothing there would stop too early.
+        if (!current) return null;
+        if (Number(current.revision || 1) !== input.baseRevision) return;
         return {
             ...current,
             name: input.name,
@@ -1364,7 +1366,7 @@ const handleNotificationGroupUpdate = async (req, res, claims, groupId, database
             updatedBy: claims.uid
         };
     });
-    if (!result.committed) return res.status(409).json({ error: 'Notification group changed' });
+    if (!result.committed || !result.snapshot.val()) return res.status(409).json({ error: 'Notification group changed' });
     const group = sanitizeNotificationGroup(groupId, result.snapshot.val());
     await writeAudit(claims.uid, 'notification.group.updated', {
         groupId,
@@ -1384,7 +1386,7 @@ const handleNotificationGroupDelete = async (req, res, claims, groupId, database
     const existingSnapshot = await groupRef.once('value');
     if (!existingSnapshot.val()) return res.status(404).json({ error: 'Notification group not found' });
     const result = await groupRef.transaction((current) => {
-        if (!current || Number(current.revision || 1) !== input.baseRevision) return;
+        if (current && Number(current.revision || 1) !== input.baseRevision) return;
         return null;
     });
     if (!result.committed) return res.status(409).json({ error: 'Notification group changed' });
@@ -1404,7 +1406,8 @@ const validateNotificationAudience = async (audience, claims, database) => {
 const clearInvalidNotificationToken = async (database, recipient, errorCode) => {
     if (!isGoneTokenCode(errorCode)) return;
     await database.ref(`notifications/${recipient.userId}`).transaction((current) => {
-        if (!current || !listDeviceTokens(current).includes(recipient.token)) return;
+        if (!current) return null;
+        if (!listDeviceTokens(current).includes(recipient.token)) return;
         const next = { ...current };
         if (current.devices) next.devices = { ...current.devices, [getDeviceKey(recipient.token)]: null };
         if (current.fcmToken === recipient.token) {

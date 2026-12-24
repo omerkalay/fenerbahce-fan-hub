@@ -67,6 +67,8 @@ const createMemoryDatabase = (initial = {}) => {
                     }
                 },
                 transaction: async (updater) => {
+                    // Like Firebase: the first call gets null, and nothing back from it ends the transaction.
+                    if (updater(null) === undefined) return { committed: false, snapshot: snapshot(null) };
                     const current = clone(getValue(path));
                     const next = updater(current);
                     if (next === undefined) return { committed: false, snapshot: snapshot(current) };
