@@ -10,6 +10,7 @@ export type { PollVoteOption, PollVoteResponse } from './api/poll';
 export { submitMotmVote } from './api/motm';
 export type { MotmVoteResponse } from './api/motm';
 export { getShareImageUrl, submitShareReaction } from './api/shares';
+export { submitMatchReaction } from './api/matchReactions';
 export { submitScorePrediction, submitXiPrediction } from './api/predictions';
 export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchMatchSummary } from './api/fixtures';
 export { fetchEspnStandings } from './api/standings';

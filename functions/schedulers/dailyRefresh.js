@@ -21,6 +21,7 @@ const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
+const { cleanupMatchReactions } = require('../services/matchReactions');
 const { cleanupXiPredictions } = require('../services/xiPredictions');
 
 /**
@@ -181,6 +182,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🔔 Live alerts: removed ${removed} old match states`);
         } catch (liveAlertError) {
             console.error('Live alert cleanup failed:', liveAlertError);
+        }
+
+        try {
+            const removed = await cleanupMatchReactions({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
+            console.log(`💬 Match reactions: removed ${removed} old match streams`);
+        } catch (reactionError) {
+            console.error('Match reaction cleanup failed:', reactionError);
         }
 
         // 6. Remove sent-notification records for matches outside the active window.

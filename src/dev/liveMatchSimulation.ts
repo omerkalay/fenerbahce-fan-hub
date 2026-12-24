@@ -1,4 +1,5 @@
 import type { ManOfTheMatchPreview } from '../components/ManOfTheMatch';
+import type { MatchReactionsPreview } from '../components/MatchReactions';
 import type {
     LineupPlayer,
     LiveMatchData,
@@ -42,6 +43,7 @@ export interface DevLiveSimulation {
     liveMatchData: LiveMatchData;
     startingXI: PublishedMatchLineups | null;
     motmPreview?: ManOfTheMatchPreview;
+    reactionsPreview?: MatchReactionsPreview;
 }
 
 const MATCH_ID = 9900213;
@@ -318,6 +320,17 @@ const buildMotmPreview = (): ManOfTheMatchPreview => {
     };
 };
 
+const buildReactionsPreview = (): MatchReactionsPreview => {
+    const now = Date.now();
+    const stream: Array<[string, string, string]> = [
+        ['Kerem A.', 'hold', "55'"], ['Merve T.', 'referee', "56'"], ['Burak S.', 'emoji-angry', "56'"], ['Elif K.', 'come-on', "57'"],
+        ['Can D.', 'goal', "57'"], ['Zeynep Y.', 'goal', "57'"], ['Mert B.', 'emoji-love', "58'"], ['Selin A.', 'emoji-fire', "68'"],
+    ];
+    return {
+        items: stream.map(([name, reaction, minute], index) => ({ name, reaction, minute, at: now - (stream.length - index) * 9000 })),
+    };
+};
+
 const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
     if (scenario === 'countdown' || scenario === 'pre-match') {
         const secondsUntilKickoff = scenario === 'countdown' ? (25 * 60 * 60) + (20 * 60) : 3 * 60;
@@ -362,6 +375,7 @@ const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
     if (scenario === 'second-half') {
         return {
             ...common,
+            reactionsPreview: buildReactionsPreview(),
             liveMatchData: createLiveData({ displayClock: "68'", statusDetail: '2nd Half', score: ['2', '1'], eventCount: 7, lineups: buildLineups({ homeSubstitutionCount: 1, awaySubstitutionCount: 1 }) }),
             startingXI: buildStartingXI(initialLineups),
         };

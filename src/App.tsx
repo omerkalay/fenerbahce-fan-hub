@@ -22,6 +22,7 @@ import useBackdrop from './hooks/useBackdrop';
 import ShareStrip from './components/ShareStrip';
 import AdminPanel from './components/AdminPanel';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
+import type { MatchReactionsPreview } from './components/MatchReactions';
 import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
@@ -37,6 +38,7 @@ export interface AppRuntimeOverrides {
   liveMatchData: LiveMatchData;
   startingXI: PublishedMatchLineups | null;
   motmPreview?: ManOfTheMatchPreview;
+  reactionsPreview?: MatchReactionsPreview;
   controls?: ReactNode;
 }
 
@@ -226,6 +228,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
                   safeMode={safeMode}
                   startingXIOverride={runtimeOverrides?.startingXI}
                   motmPreview={runtimeOverrides?.motmPreview}
+                  reactionsPreview={runtimeOverrides?.reactionsPreview}
                   onOpenBuilder={() => setActiveTab('builder')}
                 />
               </ErrorBoundary>
