@@ -1,5 +1,6 @@
 const { db } = require('../config');
 const { fetchEspnSummaryForMatch, MATCH_SUMMARY_SCHEMA_VERSION } = require('../services/espn');
+const { carryLineupRatings } = require('../utils/lineupRatings');
 const { buildSeasonMeta, getSeasonStartYear, resolveLegacySeasonState } = require('../utils/seasonState');
 const { isSameMatch } = require('../utils/matchIdentity');
 const {
@@ -242,7 +243,7 @@ async function handleMatchSummary(req, res, matchId) {
                         };
 
                         if (shouldRefreshLineups && enriched.lineups) {
-                            updates.lineups = enriched.lineups;
+                            updates.lineups = carryLineupRatings(cachedSummary.lineups, enriched.lineups);
                         }
 
                         if (shouldRefreshSummarySchema) {
