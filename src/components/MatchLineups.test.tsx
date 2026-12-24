@@ -33,7 +33,7 @@ describe('MatchLineups team navigation', () => {
 
         render(<MatchLineups lineups={lineups} homeTeamName="Fenerbahce" awayTeamName="Rakip" matchId="401888313" useSquadPhotos={false} />);
 
-        expect(screen.getByRole('button', { name: 'Fenerbahçe' })).toHaveClass('bg-yellow-400');
+        expect(screen.getByRole('button', { name: 'Fenerbahçe' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('FB1')).toBeInTheDocument();
     });
 
@@ -47,11 +47,11 @@ describe('MatchLineups team navigation', () => {
 
         const fenerTab = screen.getByRole('button', { name: 'Fenerbahçe' });
         const opponentTab = screen.getByRole('button', { name: 'Rakip' });
-        expect(fenerTab).toHaveClass('bg-yellow-400');
+        expect(fenerTab).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('FB1')).toBeInTheDocument();
 
         fireEvent.click(opponentTab);
-        expect(opponentTab).toHaveClass('bg-yellow-400');
+        expect(opponentTab).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('R1')).toBeInTheDocument();
     });
 

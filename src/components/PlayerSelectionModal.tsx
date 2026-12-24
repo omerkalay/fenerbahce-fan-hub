@@ -1,3 +1,4 @@
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import { useState } from 'react';
 import PlayerImage from './PlayerImage';
@@ -60,15 +61,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, availability
                             )}
                         </div>
                     </div>
-                    <button
-                        onClick={handleClose}
-                        className="text-slate-400 hover:text-white"
-                        aria-label="Oyuncu seçimini kapat"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <CloseButton onClick={handleClose} label="Oyuncu seçimini kapat" className="-mr-2" />
                 </div>
                 <div className="flex-1 overflow-y-auto no-scrollbar overscroll-contain [-webkit-overflow-scrolling:touch]">
                     <div className="grid grid-cols-3 gap-2">

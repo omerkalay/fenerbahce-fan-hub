@@ -1,3 +1,4 @@
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useEffectEvent } from 'react';
 import LiveMatchScore from './LiveMatchScore';
@@ -63,35 +64,22 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="live-match-dialog-title"
-                className="live-match-dialog flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[var(--app-surface)] shadow-2xl sm:rounded-3xl"
+                className="live-match-dialog flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl sm:rounded-3xl"
                 onMouseDown={(event) => event.stopPropagation()}
             >
-                <header className="live-match-dialog-header flex shrink-0 items-center justify-between border-b border-white/10 bg-[var(--app-surface)] px-4 py-3 backdrop-blur-md sm:px-5">
-                    <div className="min-w-0">
-                        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-yellow-300">Fenerbahçe Hub</p>
-                        <h2 id="live-match-dialog-title" className="mt-0.5 truncate text-base font-black text-white">Canlı Maç Merkezi</h2>
-                    </div>
-                    <button
-                        ref={closeButtonRef}
-                        type="button"
-                        onClick={onClose}
-                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
-                        aria-label="Canlı maç merkezini kapat"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                <header className="live-match-dialog-header flex shrink-0 items-center justify-between bg-[var(--app-surface)] py-2 pl-4 pr-2">
+                    <h2 id="live-match-dialog-title" className="truncate text-lg font-bold text-[var(--app-text)]">Maç Merkezi</h2>
+                    <CloseButton ref={closeButtonRef} onClick={onClose} label="Canlı maç merkezini kapat" />
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto p-3 custom-scrollbar sm:p-5">
+                <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
                     {errorMessage && (
-                        <p role="status" className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
+                        <p role="status" className="mx-4 mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
                     )}
                     {liveMatchData ? (
                         <LiveMatchScore data={liveMatchData} useSquadPhotos={useSquadPhotos} initialSection={initialSection} />
                     ) : (
-                        <div className="rounded-2xl border border-dashed border-slate-600/70 px-4 py-10 text-center text-sm text-slate-400">
+                        <div className="px-4 py-10 text-center text-sm text-slate-400">
                             Canlı maç verisi bulunamadı.
                         </div>
                     )}
