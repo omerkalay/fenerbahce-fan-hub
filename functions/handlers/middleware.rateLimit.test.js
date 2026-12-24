@@ -6,7 +6,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { enforceRateLimit, getClientAddress } = await import('./middleware.js');
+const { enforceRateLimit, getClientAddress, resolveRateLimitProfile } = await import('./middleware.js');
 
 const makeRes = () => {
     const res = {
@@ -45,5 +45,12 @@ describe('rate limit client address', () => {
             enforceRateLimit(makeReq(`10.0.0.${attempt}, 198.51.100.9`), res, 'health');
         }
         expect(res.statusCode).toBe(429);
+    });
+});
+
+describe('rate limit profiles', () => {
+    it('does not let emoji reactions use up the limit of votes and predictions', () => {
+        expect(resolveRateLimitProfile('share-reaction', 'POST')).toBe('reaction');
+        expect(resolveRateLimitProfile('score-prediction', 'POST')).toBe('write');
     });
 });
