@@ -463,6 +463,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             <PlayerSelectionModal
                 visible={showPlayerModal}
                 squad={squad}
+                slot={selectedPosition}
                 activePitchPlayers={activePitchPlayers}
                 availability={availability}
                 onSelect={handlePlayerSelect}
