@@ -6,16 +6,16 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.41.0-blue)
+![Version](https://img.shields.io/badge/version-2.41.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.41.0
+## What's New in v2.41.1
 
 - **Friendlies and Minutes** - Friendlies have their own filter in Fikstür, and player pages split minutes by competition
-- **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers
+- **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers. It shows both crests and sits above the predictions on the home screen
 - **European Path** - Green and red mark match results only, and matches not played yet show a dash
 
 <details>
@@ -690,4 +690,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.41.0** | December 2026
+**v2.41.1** | December 2026
