@@ -187,30 +187,8 @@ html[data-theme='white-kit'] {
         box-shadow: var(--standings-dialog-shadow);
     }
 
-    .premium-gradient {
-        @apply bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600;
-    }
-
     .text-glow {
         text-shadow: 0 0 20px rgba(234, 179, 8, 0.5);
-    }
-
-    .nav-item-active {
-        @apply text-yellow-400 relative;
-    }
-
-    .nav-item-active::after {
-        content: '';
-        position: absolute;
-        bottom: -0.5rem;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 0.25rem;
-        height: 0.25rem;
-        background-color: #facc15;
-        /* yellow-400 */
-        border-radius: 9999px;
-        box-shadow: 0 0 10px rgba(234, 179, 8, 0.8);
     }
 }
 
@@ -1689,20 +1667,6 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 @utility animate-live-dot {
     animation: live-dot 2s steps(3, jump-none) infinite;
-}
-
-@keyframes marquee {
-    0% {
-        transform: translateX(100%);
-    }
-
-    100% {
-        transform: translateX(-100%);
-    }
-}
-
-.animate-marquee {
-    animation: marquee 20s linear infinite;
 }
 
 @keyframes shimmer {
