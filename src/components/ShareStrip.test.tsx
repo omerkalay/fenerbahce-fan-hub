@@ -8,6 +8,8 @@ let user: { uid: string; getIdToken: () => Promise<string> } | null = null;
 const signIn = vi.fn().mockResolvedValue('cancelled');
 const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
 const submitReaction = vi.fn();
+const fetchImage = vi.fn();
+const fan = { uid: 'fan', getIdToken: async () => 'token' };
 const deleteShare = vi.fn();
 const createShare = vi.fn();
 const previewLink = vi.fn();
@@ -24,7 +26,7 @@ vi.mock('firebase/database', () => ({
     get: vi.fn().mockResolvedValue({ val: () => null })
 }));
 vi.mock('../services/api', () => ({
-    getShareImageUrl: (id: string) => `https://api.test/share-image/${id}`,
+    fetchShareImage: (...args: unknown[]) => fetchImage(...args),
     submitShareReaction: (...args: unknown[]) => submitReaction(...args)
 }));
 vi.mock('../services/admin', () => ({
@@ -48,10 +50,11 @@ const publish = (items: ShareItem[]) => act(() => {
 describe('ShareStrip', () => {
     beforeEach(() => {
         isAdmin = false;
-        user = null;
+        user = fan;
         listeners.clear();
         localStorage.clear();
         vi.clearAllMocks();
+        fetchImage.mockResolvedValue(new Blob(['x']));
         window.history.replaceState(null, '', '/');
     });
 
@@ -102,16 +105,42 @@ describe('ShareStrip', () => {
         expect(window.location.search).toBe('');
     });
 
-    it('sends a reaction, and asks a signed-out fan to sign in first', async () => {
-        const { unmount } = render(<ShareStrip />);
-        publish([share('a')]);
-        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
-        fireEvent.click(screen.getByLabelText('Güldüm'));
-        await waitFor(() => expect(signIn).toHaveBeenCalled());
-        expect(submitReaction).not.toHaveBeenCalled();
+    it('says so when the share of a notification is over', () => {
+        window.history.replaceState(null, '', '/?paylasim=gone');
+        render(<ShareStrip />);
+        publish([]);
+        expect(screen.getByText('Bu paylaşım artık yok.')).toBeInTheDocument();
+    });
+
+    it('reads nothing for a signed-out visitor and offers sign-in on a share link', async () => {
+        user = null;
+        const { container, unmount } = render(<ShareStrip />);
+        expect(listeners.size).toBe(0);
+        expect(container).toBeEmptyDOMElement();
         unmount();
 
-        user = { uid: 'fan', getIdToken: async () => 'token' };
+        window.history.replaceState(null, '', '/?paylasim=a');
+        const { rerender } = render(<ShareStrip />);
+        expect(listeners.size).toBe(0);
+        fireEvent.click(screen.getByText('Google ile Giriş Yap'));
+        await waitFor(() => expect(signIn).toHaveBeenCalled());
+        user = fan;
+        rerender(<ShareStrip />);
+        publish([share('a')]);
+        expect(screen.getByText('Not a')).toBeInTheDocument();
+        expect(screen.queryByText('Görmek için giriş yap')).not.toBeInTheDocument();
+    });
+
+    it('loads the picture with the fan\'s sign-in, once', async () => {
+        render(<ShareStrip />);
+        publish([share('resim')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        expect(await screen.findByAltText('Not resim')).toHaveAttribute('src', expect.stringMatching(/^blob:/));
+        expect(fetchImage).toHaveBeenCalledTimes(1);
+        expect(fetchImage).toHaveBeenCalledWith('resim', 'token');
+    });
+
+    it('sends a reaction', async () => {
         submitReaction.mockResolvedValue({ reaction: 'laugh', counts: { laugh: 3 } });
         render(<ShareStrip />);
         publish([share('a')]);

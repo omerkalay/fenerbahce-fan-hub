@@ -206,13 +206,13 @@
     },
     "shares": {
       "items": {
-        ".read": true,
+        ".read": "auth != null",
         ".write": false
       },
       "reactions": {
         "$shareId": {
           "counts": {
-            ".read": true,
+            ".read": "auth != null",
             ".write": false
           },
           "users": {
@@ -255,6 +255,10 @@
     "notificationFeed": {
       "items": {
         ".read": true,
+        ".write": false
+      },
+      "memberItems": {
+        ".read": "auth != null",
         ".write": false
       }
     },

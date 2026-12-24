@@ -70,6 +70,29 @@ describe('NotificationCenter', () => {
         window.history.replaceState(null, '', '/');
     });
 
+    it('lists and counts shares only for a signed-in fan', () => {
+        const now = Date.now();
+        const shareRow = row('foto', now, { kind: 'share' });
+        localStorage.setItem('fb_feed_seen_at', '1');
+        const { rerender } = render(<NotificationCenter onGoHome={vi.fn()} />);
+        // A row written before shares moved to their own list.
+        emitFeed({ ...row('a', now - HOUR), ...shareRow });
+        expect(mocks.listeners.has('notificationFeed/memberItems')).toBe(false);
+        expect(bell()).toHaveAccessibleName('Bildirimler, 1 yeni');
+
+        mocks.user = { uid: 'u1' };
+        rerender(<NotificationCenter onGoHome={vi.fn()} />);
+        emitFeed(row('a', now - HOUR));
+        emit('notificationFeed/memberItems', shareRow);
+        expect(bell()).toHaveAccessibleName('Bildirimler, 2 yeni');
+
+        mocks.user = null;
+        rerender(<NotificationCenter onGoHome={vi.fn()} />);
+        expect(mocks.listeners.has('notificationFeed/memberItems')).toBe(false);
+        fireEvent.click(bell());
+        expect(screen.queryByText('Satır foto')).toBeNull();
+    });
+
     it('hides the prediction reminder after the fan predicted, and rows that are over', () => {
         const now = Date.now();
         mocks.user = { uid: 'u1' };

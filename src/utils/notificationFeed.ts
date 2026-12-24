@@ -22,6 +22,9 @@ const FEED_TTL_MS = 14 * DAY_MS;
 const MATCH_ON_HOME_MS = DAY_MS;
 const MATCH_KINDS = new Set<FeedKind>(['goal', 'disallowed', 'fulltime', 'lineup']);
 
+/** Rows about shares, which only signed-in fans see. Matches MEMBER_KINDS on the server. */
+export const isMemberFeedItem = (item: FeedItem): boolean => item.kind === 'share' || item.kind === 'predictor';
+
 /** Rows that still lead somewhere, newest first. */
 export const listFeedItems = (value: unknown, now: number): FeedItem[] => (
     Object.values((value && typeof value === 'object' ? value : {}) as Record<string, FeedItem>)

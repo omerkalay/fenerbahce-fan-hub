@@ -104,7 +104,10 @@ beforeEach(async () => {
           senders: { 'uid-a': { count: 1, lastAt: 1 } }
         }
       },
-      notificationFeed: { items: { 'poll-1': { id: 'poll-1', kind: 'poll', at: 1 } } },
+      notificationFeed: {
+        items: { 'poll-1': { id: 'poll-1', kind: 'poll', at: 1 } },
+        memberItems: { 'share-1': { id: 'share-1', kind: 'share', at: 1 } }
+      },
       playerArchive: { 1: { id: 1, name: 'Former Player' } },
       liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
@@ -132,14 +135,18 @@ test('public sports cache and published player statuses are readable but not wri
   await assertFails(set(ref(adminDatabase, 'admin/playerStatus/player1'), { status: 'fit' }));
 });
 
-test('shares are readable, reactions stay private and nothing is client writable', async () => {
+test('shares are readable for signed-in fans only, own reactions stay private and nothing is client writable', async () => {
   const publicDatabase = testEnvironment.unauthenticatedContext().database();
   const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
   const otherDatabase = testEnvironment.authenticatedContext('uid-b').database();
   const adminDatabase = testEnvironment.authenticatedContext('uid-admin', { admin: true }).database();
 
-  await assertSucceeds(get(ref(publicDatabase, 'shares/items')));
-  await assertSucceeds(get(ref(publicDatabase, 'shares/reactions/share-1/counts')));
+  await assertFails(get(ref(publicDatabase, 'shares/items')));
+  await assertFails(get(ref(publicDatabase, 'shares/items/share-1')));
+  await assertFails(get(ref(publicDatabase, 'shares/reactions/share-1/counts')));
+  await assertSucceeds(get(ref(otherDatabase, 'shares/items')));
+  await assertSucceeds(get(ref(otherDatabase, 'shares/reactions/share-1/counts')));
+  await assertFails(get(ref(otherDatabase, 'shares/images/share-1')));
   await assertFails(get(ref(publicDatabase, 'shares/images/share-1')));
   await assertSucceeds(get(ref(ownDatabase, 'shares/reactions/share-1/users/uid-a')));
   await assertFails(get(ref(otherDatabase, 'shares/reactions/share-1/users/uid-a')));
@@ -162,11 +169,15 @@ test('fan polls and totals are readable, votes stay private and nothing is clien
   await assertFails(set(ref(ownDatabase, 'fanPolls/ballots/poll-1/users/uid-a'), 'o2'));
 });
 
-test('the notification list is readable by everyone and never client writable', async () => {
+test('the notification list is readable by everyone, share rows by signed-in fans, and never client writable', async () => {
   const publicDatabase = testEnvironment.unauthenticatedContext().database();
   const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
 
   await assertSucceeds(get(ref(publicDatabase, 'notificationFeed/items')));
+  await assertFails(get(ref(publicDatabase, 'notificationFeed')));
+  await assertFails(get(ref(publicDatabase, 'notificationFeed/memberItems')));
+  await assertSucceeds(get(ref(ownDatabase, 'notificationFeed/memberItems')));
+  await assertFails(set(ref(ownDatabase, 'notificationFeed/memberItems/share-1'), null));
   await assertFails(set(ref(ownDatabase, 'notificationFeed/items/poll-1'), null));
   await assertFails(set(ref(ownDatabase, 'notificationFeed/items/item-2'), { id: 'item-2', kind: 'goal', at: 2 }));
 });

@@ -9,7 +9,7 @@ export { submitPollVote } from './api/poll';
 export type { PollVoteOption, PollVoteResponse } from './api/poll';
 export { submitMotmVote } from './api/motm';
 export type { MotmVoteResponse } from './api/motm';
-export { getShareImageUrl, submitShareReaction } from './api/shares';
+export { fetchShareImage, submitShareReaction } from './api/shares';
 export { submitFanPollVote } from './api/fanPolls';
 export { submitMatchReaction } from './api/matchReactions';
 export { submitRankPrediction, submitScorePrediction, submitXiPrediction } from './api/predictions';

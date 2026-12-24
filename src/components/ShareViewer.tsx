@@ -3,9 +3,9 @@ import { get, onValue, ref } from 'firebase/database';
 import { ExternalLink, Trash2, X } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
-import { getShareImageUrl, submitShareReaction } from '../services/api';
+import { submitShareReaction } from '../services/api';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
-import { getSignInErrorMessage } from '../utils/authHelpers';
+import useShareImage from '../hooks/useShareImage';
 import { formatShareAge, formatShareTimeLeft, SHARE_OPEN_LABELS } from '../utils/shares';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
@@ -30,7 +30,7 @@ interface ShareViewerProps {
 }
 
 const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemove }: ShareViewerProps) => {
-    const { user, signInWithGoogle } = useAuth();
+    const { user } = useAuth();
     const [counts, setCounts] = useState<Partial<Record<ShareReaction, number>>>({});
     const [ownReaction, setOwnReaction] = useState<ShareReaction | null>(null);
     const [busy, setBusy] = useState(false);
@@ -39,6 +39,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     const closeRef = useRef<HTMLButtonElement>(null);
     const index = Math.max(0, items.findIndex((item) => item.id === activeId));
     const item = items[index];
+    const image = useShareImage(item?.hasImage ? item.id : null);
 
     useBodyScrollLock(true);
 
@@ -88,15 +89,10 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     if (!item) return null;
 
     const handleReaction = async (reaction: ShareReaction) => {
-        if (busy) return;
+        if (busy || !user) return;
         setBusy(true);
         setError(null);
         try {
-            if (!user) {
-                // The fan taps the emoji again once signed in.
-                await signInWithGoogle();
-                return;
-            }
             const result = await submitShareReaction(
                 item.id,
                 ownReaction === reaction ? null : reaction,
@@ -105,9 +101,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
             setOwnReaction(result.reaction);
             setCounts(result.counts);
         } catch (reactionError) {
-            setError(user && reactionError instanceof Error
-                ? reactionError.message
-                : getSignInErrorMessage(reactionError));
+            setError(reactionError instanceof Error ? reactionError.message : 'Tepki kaydedilemedi.');
         } finally {
             setBusy(false);
         }
@@ -160,8 +154,10 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                         : item.kind === 'link' && item.link
                             ? item.link.site === 'x'
                                 ? <ShareTweet link={item.link} />
-                                : <ShareLinkCard link={item.link} imageUrl={item.hasImage ? getShareImageUrl(item.id) : null} />
-                            : <img key={item.id} src={getShareImageUrl(item.id)} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />}
+                                : <ShareLinkCard link={item.link} imageUrl={image.url} />
+                            : image.url
+                                ? <img key={item.id} src={image.url} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />
+                                : image.failed && <p className="share-viewer-error">Fotoğraf yüklenemedi.</p>}
                     {items.length > 1 && (
                         <>
                             <button type="button" className="share-viewer-side is-left" onClick={() => goTo(-1)} disabled={index === 0} aria-label="Önceki paylaşım" />
