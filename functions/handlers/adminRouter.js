@@ -1439,7 +1439,10 @@ const handleNotificationTest = async (req, res, claims, database = db, messaging
     if (!audienceState.valid) return res.status(409).json({ error: 'Notification group changed or was removed' });
     const recordSnapshot = await database.ref(`notifications/${claims.uid}`).once('value');
     const tokens = listDeviceTokens(recordSnapshot.val());
-    if (tokens.length === 0) return res.status(409).json({ error: 'No notification token is registered for this admin device' });
+    if (tokens.length === 0) return res.status(409).json({
+        error: 'No notification token is registered for this admin device',
+        message: 'Hesabında kayıtlı cihaz yok. Önce Ayarlar’dan bildirimleri aç.'
+    });
 
     const data = notificationData(payload, 'adminTest');
     const results = await Promise.allSettled(tokens.map(async (token) => messaging.send({ token, data })));
