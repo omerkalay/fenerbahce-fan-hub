@@ -45,6 +45,7 @@ const useNotificationTokenSync = (
                     body: JSON.stringify({
                         fcmToken: currentToken,
                         oldFcmToken: storedToken || undefined,
+                        multiDevice: true,
                         options
                     }),
                     signal: abortController.signal

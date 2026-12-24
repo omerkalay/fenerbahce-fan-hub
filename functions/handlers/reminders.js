@@ -9,6 +9,8 @@ const {
     canCleanupOldTokenNow,
     buildSavedOptions
 } = require('./notificationLogic');
+const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
+const { getDeviceKey, listDeviceTokens, planDeviceRegistration } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 async function handleReminder(req, res) {
@@ -17,7 +19,7 @@ async function handleReminder(req, res) {
         return;
     }
 
-    const { uid, fcmToken, oldFcmToken, options } = req.body || {};
+    const { uid, fcmToken, oldFcmToken, multiDevice, options } = req.body || {};
 
     if (uid && uid !== authenticatedUid) {
         return res.status(403).json({ error: 'UID mismatch' });
@@ -41,8 +43,26 @@ async function handleReminder(req, res) {
 
         const basePath = `notifications/${authenticatedUid}`;
         const rootUpdates = {};
+        const now = Date.now();
+
+        const storedTokens = listDeviceTokens(currentData);
+        const trustedOldFcmToken = resolveTrustedOldToken({ oldFcmToken, fcmToken, storedTokens, multiDevice });
+        const registration = fcmToken
+            ? planDeviceRegistration({ record: currentData, token: fcmToken, replacedToken: trustedOldFcmToken, now })
+            : { tokens: storedTokens, dropped: [] };
+        const leftTokens = [...registration.dropped, ...(trustedOldFcmToken ? [trustedOldFcmToken] : [])];
 
         if (fcmToken) {
+            for (const [deviceKey, device] of Object.entries(registration.devices)) {
+                rootUpdates[`${basePath}/devices/${deviceKey}`] = device;
+            }
+            for (const token of leftTokens) {
+                rootUpdates[`${basePath}/devices/${getDeviceKey(token)}`] = null;
+            }
+            // This device is back, so a leftover cleanup must not take it off the topic.
+            if (currentData.topicSync?.allFans?.oldTokenToCleanup === fcmToken) {
+                rootUpdates[`${basePath}/topicSync/allFans/oldTokenToCleanup`] = null;
+            }
             rootUpdates[`${basePath}/fcmToken`] = fcmToken;
             rootUpdates[`${basePath}/tokenInvalidAt`] = null;
             rootUpdates[`${basePath}/tokenInvalidCode`] = null;
@@ -61,21 +81,15 @@ async function handleReminder(req, res) {
                 : isNotificationOptionOn(currentData, key) && !isDisablingAll(options);
         }
         rootUpdates[`${basePath}/defaultOptions/liveMatchEvents`] = !!options.liveMatchEvents;
-        rootUpdates[`${basePath}/defaultOptions/updatedAt`] = Date.now();
+        rootUpdates[`${basePath}/defaultOptions/updatedAt`] = now;
         rootUpdates[`${basePath}/generalNotifications`] = !!options.generalNotifications;
 
         if (currentData.matches) {
             rootUpdates[`${basePath}/matches`] = null;
         }
 
-        const trustedOldFcmToken = resolveTrustedOldToken({
-            oldFcmToken,
-            fcmToken,
-            storedFcmToken: currentData.fcmToken
-        });
-
         // DB-first: include topic sync pending state in the atomic write
-        const topicToken = fcmToken || currentData.fcmToken;
+        const topicToken = registration.tokens[0];
         const desiredTopicState = !!options.generalNotifications;
         rootUpdates[`${basePath}/topicSync/allFans/pending`] = true;
         rootUpdates[`${basePath}/topicSync/allFans/desired`] = desiredTopicState;
@@ -85,73 +99,41 @@ async function handleReminder(req, res) {
 
         await db.ref().update(rootUpdates);
 
-        // Attempt topic sync after DB commit
+        // Attempt topic sync after DB commit. Without any device, only "unsubscribed" counts as synced.
         let topicSyncPending = true;
-        if (topicToken) {
-            try {
-                const topicResult = desiredTopicState
-                    ? await admin.messaging().subscribeToTopic(topicToken, 'all_fans')
-                    : await admin.messaging().unsubscribeFromTopic(topicToken, 'all_fans');
-                if (topicResult.failureCount > 0) {
-                    const reasons = topicResult.errors?.map(e => e.error?.message || e.error?.code).join(', ') || 'unknown';
-                    await db.ref(`${basePath}/topicSync/allFans`).update({
-                        lastAttemptAt: Date.now(),
-                        lastError: reasons
-                    });
-                } else {
-                    await db.ref(`${basePath}/topicSync/allFans`).update({
-                        pending: false,
-                        lastAttemptAt: Date.now(),
-                        lastSyncedAt: Date.now(),
-                        lastError: null
-                    });
-                    topicSyncPending = false;
-                }
-            } catch (topicErr) {
-                await db.ref(`${basePath}/topicSync/allFans`).update({
-                    lastAttemptAt: Date.now(),
-                    lastError: topicErr.message || 'unknown error'
-                });
-            }
-        } else if (!desiredTopicState) {
-            // No token + unsubscribe desired = effectively synced
-            await db.ref(`${basePath}/topicSync/allFans`).update({
-                pending: false,
-                lastAttemptAt: Date.now(),
-                lastSyncedAt: Date.now(),
-                lastError: null
+        if (topicToken || !desiredTopicState) {
+            const { error, gone } = await syncAccountTopic({
+                messaging: admin.messaging(),
+                tokens: registration.tokens,
+                desired: desiredTopicState
             });
-            topicSyncPending = false;
+            // The device in use has just been saved; if FCM refuses it, the reconciler decides later.
+            const deviceRefused = gone.find(({ token }) => token === fcmToken);
+            const goneElsewhere = gone.filter(({ token }) => token !== fcmToken);
+            if (goneElsewhere.length > 0) {
+                await db.ref().update(buildGoneDeviceUpdates({
+                    userId: authenticatedUid,
+                    record: fcmToken ? { fcmToken, devices: registration.devices } : currentData,
+                    gone: goneElsewhere,
+                    now
+                }));
+            }
+            const lastError = error || deviceRefused?.code || null;
+            topicSyncPending = Boolean(lastError);
+            await db.ref(`${basePath}/topicSync/allFans`).update({
+                ...(lastError ? {} : { pending: false, lastSyncedAt: Date.now() }),
+                lastAttemptAt: Date.now(),
+                lastError
+            });
         }
 
-        // Old token topic cleanup: defer if current subscribe is pending to avoid coverage gap
-        if (trustedOldFcmToken) {
-            if (canCleanupOldTokenNow({ topicSyncPending, desiredTopicState })) {
-                // Safe: new token confirmed, or unsubscribing anyway
-                try {
-                    const oldResult = await admin.messaging().unsubscribeFromTopic(trustedOldFcmToken, 'all_fans');
-                    if (oldResult.failureCount > 0) {
-                        const code = oldResult.errors?.[0]?.error?.code;
-                        if (code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered') {
-                            console.info(`Old token expired, cleanup skipped for ${authenticatedUid.slice(0, 8)}...`);
-                        } else {
-                            console.warn('Old token topic unsubscribe partial failure:', oldResult.errors);
-                            await db.ref(`${basePath}/topicSync/allFans/oldTokenToCleanup`).set(trustedOldFcmToken);
-                        }
-                    }
-                } catch (oldTopicErr) {
-                    const code = oldTopicErr.code || oldTopicErr.errorInfo?.code;
-                    if (code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered') {
-                        console.info(`Old token expired, cleanup skipped for ${authenticatedUid.slice(0, 8)}...`);
-                    } else {
-                        console.error('Old token topic unsubscribe failed:', oldTopicErr);
-                        await db.ref(`${basePath}/topicSync/allFans/oldTokenToCleanup`).set(trustedOldFcmToken);
-                    }
-                }
-            } else {
-                // Defer: reconciler will clean up after current sync succeeds
-                await db.ref(`${basePath}/topicSync/allFans/oldTokenToCleanup`).set(trustedOldFcmToken);
-            }
+        // Take devices that left the account off the topic. While the current
+        // subscribe is pending this waits for the reconciler, so no push is missed.
+        const canCleanupNow = canCleanupOldTokenNow({ topicSyncPending, desiredTopicState });
+        for (const token of leftTokens) {
+            const cleared = canCleanupNow
+                && await unsubscribeLeftDevice({ messaging: admin.messaging(), token, userId: authenticatedUid });
+            if (!cleared) await db.ref(`${basePath}/topicSync/allFans/oldTokenToCleanup`).set(token);
         }
 
         const savedOptions = buildSavedOptions({
@@ -191,9 +173,11 @@ async function handleReminderPreferences(req, res) {
         }
 
         const options = buildNotificationOptions(data);
+        const fcmTokens = listDeviceTokens(data);
         return res.json({
             uid: authenticatedUid,
-            fcmToken: data.fcmToken || null,
+            fcmToken: fcmTokens[0] || null,
+            fcmTokens,
             activeNotifications: countActiveOptions(options),
             topicSyncPending: !!data.topicSync?.allFans?.pending,
             options
@@ -204,4 +188,40 @@ async function handleReminderPreferences(req, res) {
     }
 }
 
-module.exports = { handleReminder, handleReminderPreferences };
+/** Signs one device out of the account's notifications; the saved choices stay. */
+async function handleReminderDeviceRemoval(req, res) {
+    const authenticatedUid = await requireAuthenticatedUid(req, res);
+    if (!authenticatedUid) {
+        return;
+    }
+
+    const { fcmToken } = req.body || {};
+    if (!fcmToken || !isValidTokenFormat(fcmToken)) {
+        return res.status(400).json({ error: 'Invalid token format' });
+    }
+
+    try {
+        const basePath = `notifications/${authenticatedUid}`;
+        const record = (await db.ref(basePath).once('value')).val() || {};
+        const tokens = listDeviceTokens(record);
+        if (!tokens.includes(fcmToken)) {
+            return res.json({ success: true, removed: false });
+        }
+
+        const nextToken = tokens.find((token) => token !== fcmToken) || null;
+        await db.ref().update({
+            [`${basePath}/devices/${getDeviceKey(fcmToken)}`]: null,
+            [`${basePath}/fcmToken`]: nextToken,
+            [`${basePath}/topicSync/allFans/token`]: nextToken
+        });
+        if (!await unsubscribeLeftDevice({ messaging: admin.messaging(), token: fcmToken, userId: authenticatedUid })) {
+            await db.ref(`${basePath}/topicSync/allFans/oldTokenToCleanup`).set(fcmToken);
+        }
+        return res.json({ success: true, removed: true });
+    } catch (error) {
+        console.error('Reminder device removal error:', error);
+        return res.status(500).json({ error: 'Failed to remove device' });
+    }
+}
+
+module.exports = { handleReminder, handleReminderPreferences, handleReminderDeviceRemoval };

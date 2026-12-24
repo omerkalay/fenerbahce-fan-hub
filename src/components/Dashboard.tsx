@@ -271,7 +271,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             />
 
             <div>
-                <Poll opponentName={opponent.name} matchId={matchData.id} previewOnly={safeMode} />
+                <Poll opponentName={opponent.name} matchId={matchData.id} startTimestamp={matchData.startTimestamp} previewOnly={safeMode} />
             </div>
 
             {resolvedStartingXI && (

@@ -19,7 +19,7 @@ const { handleScorePrediction, handleXiPrediction } = require('./predictions');
 const { handleShareImage, handleShareReaction } = require('./shares');
 const { handleMatchReaction } = require('./matchReactions');
 const { handleHealth, handleRefresh } = require('./admin');
-const { handleReminder, handleReminderPreferences } = require('./reminders');
+const { handleReminder, handleReminderDeviceRemoval, handleReminderPreferences } = require('./reminders');
 const { handleAdminRoute } = require('./adminRouter');
 const { version: APP_VERSION } = require('../package.json');
 const { PRIMARY_REGION, US_ROLLBACK_REGION } = require('../regions');
@@ -93,6 +93,9 @@ const api = onRequest({
                 if (req.method === 'GET') {
                     return await handleReminderPreferences(req, res);
                 }
+                if (req.method === 'DELETE') {
+                    return await handleReminderDeviceRemoval(req, res);
+                }
                 return res.status(405).json({ error: 'Method not allowed' });
 
             case 'poll-vote':
@@ -160,7 +163,7 @@ const api = onRequest({
                         '/match-summary/:matchId',
                         '/player-image/:id',
                         '/team-image/:id',
-                        '/reminder (GET, POST)',
+                        '/reminder (GET, POST, DELETE)',
                         '/poll-vote (POST)',
                         '/motm-vote (POST)',
                         '/score-prediction (POST)',

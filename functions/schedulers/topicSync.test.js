@@ -64,7 +64,7 @@ describe('topic sync reconciler', () => {
             now: () => 123
         })();
 
-        expect(messaging.subscribeToTopic).toHaveBeenCalledWith('token-1', 'all_fans');
+        expect(messaging.subscribeToTopic).toHaveBeenCalledWith(['token-1'], 'all_fans');
         expect(dbMock.ref).toHaveBeenCalledWith('notifications/uid-1/topicSync/allFans');
         expect(dbMock.update).toHaveBeenCalledWith({
             pending: false,
@@ -88,7 +88,7 @@ describe('topic sync reconciler', () => {
 
         await createTopicSyncReconciler({ database: dbMock.database, messaging })();
 
-        expect(messaging.unsubscribeFromTopic).toHaveBeenCalledWith('old-token', 'all_fans');
+        expect(messaging.unsubscribeFromTopic).toHaveBeenCalledWith(['old-token'], 'all_fans');
         expect(dbMock.ref).toHaveBeenCalledWith(
             'notifications/uid-1/topicSync/allFans/oldTokenToCleanup'
         );

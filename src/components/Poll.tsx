@@ -10,6 +10,8 @@ import { submitPollVote } from '../services/api';
 interface PollProps {
   opponentName?: string;
   matchId: number | string;
+  /** Kickoff in seconds; the poll takes no votes after it. */
+  startTimestamp?: number;
   previewOnly?: boolean;
 }
 
@@ -21,7 +23,27 @@ interface Votes {
   draw: number;
 }
 
-const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: PollProps) => {
+// Longest delay a browser timer can take.
+const MAX_TIMER_MS = 2_147_483_647;
+
+const useKickoffPassed = (startTimestamp?: number): boolean => {
+  const kickoffMs = Number(startTimestamp) * 1000 || 0;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const remaining = kickoffMs - Date.now();
+    if (!kickoffMs || remaining <= 0) {
+      setNow(Date.now());
+      return;
+    }
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(remaining, MAX_TIMER_MS));
+    return () => clearTimeout(timer);
+  }, [kickoffMs]);
+
+  return kickoffMs > 0 && now >= kickoffMs;
+};
+
+const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewOnly = false }: PollProps) => {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const [votes, setVotes] = useState<Votes>({ home: 0, away: 0, draw: 0 });
   const [hasVoted, setHasVoted] = useState(false);
@@ -32,6 +54,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
   const [authError, setAuthError] = useState<string | null>(null);
   const [signInSuccess, setSignInSuccess] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const isClosed = useKickoffPassed(startTimestamp);
   const voteBlockedUntil = useRef(0);
 
   const match = {
@@ -109,7 +132,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
 
   const handleVote = async (option: VoteOption) => {
     if (previewOnly) return;
-    if (hasVoted || !matchId) return;
+    if (hasVoted || isClosed || !matchId) return;
     if (Date.now() < voteBlockedUntil.current) return;
 
     if (!user) {
@@ -135,6 +158,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
     }
   };
 
+  const showResults = hasVoted || isClosed;
   const totalVotes = (votes.home || 0) + (votes.away || 0) + (votes.draw || 0);
 
   const getPercentage = (count: number): number => {
@@ -202,7 +226,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
             <div className="text-left">
               <h3 className="text-base font-bold text-white">Maçı Kim Kazanır?</h3>
               <p className="text-xs text-slate-400">
-                {hasVoted ? 'Oyunuz kullanıldı' : !user ? 'Oy vermek için giriş yap' : 'Tahminini yap'}
+                {isClosed ? 'Maç başladı, anket kapandı' : hasVoted ? 'Oyunuz kullanıldı' : !user ? 'Oy vermek için giriş yap' : 'Tahminini yap'}
                 <span className="text-slate-500 ml-2">· Toplam: {totalVotes} oy</span>
               </p>
             </div>
@@ -221,8 +245,8 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
               count={votes.home}
               percentage={getPercentage(votes.home)}
               onClick={() => handleVote('home')}
-              disabled={hasVoted}
-              isWinner={hasVoted && votes.home >= votes.away && votes.home >= votes.draw}
+              disabled={showResults}
+              isWinner={showResults && votes.home >= votes.away && votes.home >= votes.draw}
               isUserChoice={userVote === 'home'}
             />
             <PollOption
@@ -230,8 +254,8 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
               count={votes.draw}
               percentage={getPercentage(votes.draw)}
               onClick={() => handleVote('draw')}
-              disabled={hasVoted}
-              isWinner={hasVoted && votes.draw >= votes.home && votes.draw >= votes.away}
+              disabled={showResults}
+              isWinner={showResults && votes.draw >= votes.home && votes.draw >= votes.away}
               isUserChoice={userVote === 'draw'}
             />
             <PollOption
@@ -239,8 +263,8 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
               count={votes.away}
               percentage={getPercentage(votes.away)}
               onClick={() => handleVote('away')}
-              disabled={hasVoted}
-              isWinner={hasVoted && votes.away >= votes.home && votes.away >= votes.draw}
+              disabled={showResults}
+              isWinner={showResults && votes.away >= votes.home && votes.away >= votes.draw}
               isUserChoice={userVote === 'away'}
             />
           </div>

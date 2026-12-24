@@ -8,6 +8,7 @@ import {
     signOut as firebaseSignOut,
     type User,
 } from 'firebase/auth';
+import { stopDeviceNotifications } from '../utils/deviceSignOut';
 import { AuthContext } from './authContextDef';
 
 type SignInOutcome = 'success' | 'redirect' | 'cancelled';
@@ -238,6 +239,7 @@ export const AuthProvider = ({ children, enabled = true }: { children: ReactNode
         if (!enabled) return;
         clearRedirectPending();
         setIsAdmin(false);
+        await stopDeviceNotifications(auth.currentUser);
         await firebaseSignOut(auth);
     }, [clearRedirectPending, enabled]);
 

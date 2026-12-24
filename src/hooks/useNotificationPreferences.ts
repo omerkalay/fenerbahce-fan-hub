@@ -102,11 +102,9 @@ const useNotificationPreferences = (
                 setHasActiveNotifications(enabledCount > 0);
                 persistOptions(serverOptions, enabledCount > 0);
 
-                if (result.fcmToken) {
-                    persistFcmToken(result.fcmToken);
-                } else {
-                    clearFcmToken();
-                }
+                // Forget a token the server no longer has, so this device registers itself again.
+                const serverTokens: unknown[] = Array.isArray(result.fcmTokens) ? result.fcmTokens : [result.fcmToken];
+                if (!serverTokens.includes(loadFcmToken())) clearFcmToken();
                 setLoadedUid(user.uid);
             } catch (err) {
                 if ((err as Error).name === 'AbortError') return;
@@ -199,7 +197,7 @@ const useNotificationPreferences = (
                         Authorization: `Bearer ${idToken}`
                     },
                     body: JSON.stringify({
-                        ...(token ? { fcmToken: token, oldFcmToken } : {}),
+                        ...(token ? { fcmToken: token, oldFcmToken, multiDevice: true } : {}),
                         options: optionsToSave
                     })
                 });

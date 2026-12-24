@@ -186,4 +186,22 @@ describe('Poll', () => {
             expect(screen.getByText(/Oyunuz kullanıldı/)).toBeDefined();
         });
     });
+
+    it('closes at kickoff and shows the result without a vote', () => {
+        vi.useFakeTimers();
+        try {
+            render(<Poll opponentName="Galatasaray" matchId={123} startTimestamp={Date.now() / 1000 + 60} />);
+            act(() => { onValueCallback?.({ val: () => ({ home: 5, away: 3, draw: 2 }) }); });
+            expect(screen.queryByText('50%')).toBeNull();
+
+            act(() => { vi.advanceTimersByTime(60_000); });
+            expect(screen.getByText(/anket kapandı/)).toBeTruthy();
+            expect(screen.getByText('50%')).toBeTruthy();
+            fireEvent.click(screen.getByText('Beraberlik'));
+            expect(mockSubmitPollVote).not.toHaveBeenCalled();
+            expect(screen.queryByTestId('sign-in-modal')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
