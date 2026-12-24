@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.35.0-blue)
+![Version](https://img.shields.io/badge/version-2.36.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.35.0
+## What's New in v2.36.0
 
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream that opens back to kickoff. There is no free text, and old streams are deleted daily
+
+<details>
+<summary>Previous: v2.35.0</summary>
+
+- **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
+
+</details>
 
 <details>
 <summary>Previous: v2.34.0</summary>
@@ -24,24 +31,12 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.33.0 – v2.33.1</summary>
+<summary>Previous: v2.26.0 – v2.33.1</summary>
 
 - **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
 - **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
 - **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
-
-</details>
-
-<details>
-<summary>Previous: v2.32.0</summary>
-
 - **Simpler Kadro Kur** - Formation, clear, download and share sit in one plain row, the pitch comes first and the İlk 11 prediction moved below it. Touch screens no longer show the drag-only player list
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.31.0</summary>
-
 - **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
 - **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
 - **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page
@@ -664,4 +659,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.35.0** | December 2026
+**v2.36.0** | December 2026

@@ -478,16 +478,39 @@ export interface ShareLink {
   handle: string;
 }
 
-/** A photo or link an admin put on the home screen for 24 hours. */
+export interface SharePredictorWinner {
+  name: string;
+  points: number;
+  /** Missing when the fan did not play that game. */
+  scorePoints?: number | null;
+  xiPoints?: number | null;
+  xiCorrect?: number | null;
+}
+
+/** The fan, or fans level on points, who predicted a match best. */
+export interface SharePredictor {
+  winners: SharePredictorWinner[];
+  /** Fans level with the winners who did not fit in the list. */
+  others: number;
+  points: number;
+  participants: number;
+  opponentName: string;
+  fenerbahceIsHome: boolean;
+  fenerbahce?: number | null;
+  opponent?: number | null;
+}
+
+/** A 24-hour home screen share: an admin's photo or link, or the automatic predictor card. */
 export interface ShareItem {
   id: string;
-  kind: 'image' | 'link';
+  kind: 'image' | 'link' | 'predictor';
   caption: string;
   createdAt: number;
   expiresAt: number;
   hasImage: boolean;
   thumb?: string;
   link?: ShareLink;
+  predictor?: SharePredictor;
 }
 
 export interface MatchReactionItem {
