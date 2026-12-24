@@ -57,7 +57,7 @@ const RATE_LIMIT_CONFIGS = {
     expensive: { windowMs: 60 * 1000, max: 20 },
     asset: { windowMs: 60 * 1000, max: 240 },
     write: { windowMs: 15 * 60 * 1000, max: 25 },
-    // Several fans may share one address during a match; each fan also has a cooldown.
+    // Kept apart from votes and predictions, and roomier: several fans may share one address.
     reaction: { windowMs: 60 * 1000, max: 40 },
     admin: { windowMs: 15 * 60 * 1000, max: 60 },
     health: { windowMs: 60 * 1000, max: 10 }
@@ -133,7 +133,7 @@ const enforceRateLimit = (req, res, profile = 'default') => {
 
     if (bucket.count > config.max) {
         res.set('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
-        res.status(429).json({ error: 'Too many requests. Please try again later.' });
+        res.status(429).json({ error: 'Çok sık denedin. Biraz bekleyip tekrar dene.' });
         return false;
     }
 
@@ -164,7 +164,7 @@ const resolveRateLimitProfile = (endpoint, method) => {
         return 'health';
     }
 
-    if (endpoint === 'match-reaction' && method === 'POST') {
+    if ((endpoint === 'match-reaction' || endpoint === 'share-reaction') && method === 'POST') {
         return 'reaction';
     }
 
@@ -181,7 +181,6 @@ const resolveRateLimitProfile = (endpoint, method) => {
             endpoint === 'score-prediction' ||
             endpoint === 'xi-prediction' ||
             endpoint === 'rank-prediction' ||
-            endpoint === 'share-reaction' ||
             endpoint === 'fan-poll-vote'
         )
     ) {
