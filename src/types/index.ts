@@ -223,7 +223,6 @@ export interface FixtureData {
 }
 
 export type EspnTeam = FixtureTeam;
-export type EspnMatchStatus = FixtureMatchStatus;
 export type EspnFixtureMatch = FixtureMatch;
 export type EspnFixtureData = FixtureData;
 
@@ -740,15 +739,6 @@ export interface MotmBallot {
   candidates: MotmCandidate[];
   featuredKeys?: string[];
   featuredBy?: 'rating' | 'contributions';
-}
-
-export interface MotmResult {
-  winnerKey: string | null;
-  winnerName?: string;
-  votes?: number;
-  totalVotes: number;
-  seasonStartYear: number | null;
-  seasonCount?: number | null;
 }
 
 export interface MotmResultSummary {
