@@ -1,5 +1,6 @@
 const { admin, db } = require('../config');
 const { evaluateHealth, planHealthAlerts } = require('../utils/healthChecks');
+const { listAccountRecipients } = require('../utils/deviceTokens');
 const { sendToRecipients } = require('./pushDelivery');
 
 const ALERTS_ROOT = 'ops/healthAlerts';
@@ -29,9 +30,8 @@ const loadAdminRecipients = async (database, authService) => {
             await database.ref(`${ALERTS_ROOT}/recipients/${uid}`).remove();
             continue;
         }
-        const tokenSnapshot = await database.ref(`notifications/${uid}/fcmToken`).once('value');
-        const token = tokenSnapshot.val();
-        if (typeof token === 'string' && token) recipients.push({ userId: uid, token });
+        const recordSnapshot = await database.ref(`notifications/${uid}`).once('value');
+        recipients.push(...listAccountRecipients(uid, recordSnapshot.val()));
     }
     return recipients;
 };

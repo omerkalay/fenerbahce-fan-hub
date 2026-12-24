@@ -6,16 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.33.1-blue)
+![Version](https://img.shields.io/badge/version-2.36.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.33.1
+## What's New in v2.36.0
+
+- **Notifications on Every Device** - Pushes reach every device a fan turned them on with, not only the last one opened, and signing out stops them on that device
+- **Match Poll Closes at Kickoff** - The "Maçı Kim Kazanır?" poll takes no votes after kickoff and shows its result
+
+<details>
+<summary>Previous: v2.33.1</summary>
 
 - **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
 - **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
+
+</details>
 
 <details>
 <summary>Previous: v2.33.0</summary>
@@ -656,4 +664,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.33.1** | December 2026
+**v2.36.0** | December 2026

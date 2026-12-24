@@ -37,7 +37,7 @@ Object.defineProperty(config.admin, 'auth', {
     configurable: true,
 });
 
-const { handleReminder, handleReminderPreferences } = await import('./reminders.js');
+const { handleReminder, handleReminderDeviceRemoval, handleReminderPreferences } = await import('./reminders.js');
 
 // ─── Helpers ─────────────────────────────────────────────
 
@@ -137,7 +137,7 @@ describe('handleReminder', () => {
         const res = makeRes();
         await handleReminder(makeReq({
             authUid: 'uid-1',
-            body: { fcmToken: 'clean', oldFcmToken: '../bad', options: { generalNotifications: true } },
+            body: { fcmToken: 'clean', oldFcmToken: '../bad', multiDevice: true, options: { generalNotifications: true } },
         }), res);
         expect(res._status).toBe(400);
         expect(res._json).toEqual({ error: 'Invalid token format' });
@@ -313,7 +313,7 @@ describe('handleReminder', () => {
             authUid: 'uid-1',
             body: { fcmToken: 'tok-sub', options: { generalNotifications: true } },
         }), res);
-        expect(mockSubscribeToTopic).toHaveBeenCalledWith('tok-sub', 'all_fans');
+        expect(mockSubscribeToTopic).toHaveBeenCalledWith(['tok-sub'], 'all_fans');
     });
 
     it('unsubscribes from all_fans topic when generalNotifications is false', async () => {
@@ -323,7 +323,7 @@ describe('handleReminder', () => {
             authUid: 'uid-1',
             body: { fcmToken: 'tok-unsub', options: { generalNotifications: false, dailyCheck: true } },
         }), res);
-        expect(mockUnsubscribeFromTopic).toHaveBeenCalledWith('tok-unsub', 'all_fans');
+        expect(mockUnsubscribeFromTopic).toHaveBeenCalledWith(['tok-unsub'], 'all_fans');
     });
 
     it('defers old token cleanup to topicSync/allFans/oldTokenToCleanup when sync is pending', async () => {
@@ -337,7 +337,7 @@ describe('handleReminder', () => {
         await handleReminder(makeReq({
             authUid: 'uid-1',
             body: {
-                fcmToken: 'new-tok', oldFcmToken: 'old-tok',
+                fcmToken: 'new-tok', oldFcmToken: 'old-tok', multiDevice: true,
                 options: { generalNotifications: true },
             },
         }), res);
@@ -362,18 +362,62 @@ describe('handleReminder', () => {
             authUid: 'uid-1',
             body: {
                 fcmToken: 'own-new-token',
-                oldFcmToken: 'victim-uid',
+                oldFcmToken: 'victim-uid', multiDevice: true,
                 options: { generalNotifications: true },
             },
         }), res);
 
         expect(res._status).toBe(200);
         expect(mockRef).not.toHaveBeenCalledWith('notifications/victim-uid');
-        expect(mockUnsubscribeFromTopic).not.toHaveBeenCalledWith('victim-uid', 'all_fans');
+        expect(mockUnsubscribeFromTopic).not.toHaveBeenCalledWith(['victim-uid'], 'all_fans');
 
         const rootUpdate = mockUpdate.mock.calls[0][0];
         expect(rootUpdate['notifications/victim-uid']).toBeUndefined();
         expect(Object.keys(rootUpdate).every((path) => path.startsWith('notifications/uid-1/'))).toBe(true);
+    });
+
+    it('keeps the other device when a second one registers', async () => {
+        setupAuth('uid-1');
+        mockOnce.mockResolvedValue(snapshotVal({ fcmToken: 'phone' }));
+        const res = makeRes();
+        await handleReminder(makeReq({
+            authUid: 'uid-1',
+            // An older site version sends the other device's token as the old one.
+            body: { fcmToken: 'laptop', oldFcmToken: 'phone', options: { generalNotifications: true } },
+        }), res);
+
+        expect(res._status).toBe(200);
+        const devices = Object.entries(mockUpdate.mock.calls[0][0])
+            .filter(([path]) => path.includes('/devices/'))
+            .map(([, device]) => device?.token);
+        expect(devices).toEqual(['laptop', 'phone']);
+        expect(mockSubscribeToTopic).toHaveBeenCalledWith(['laptop', 'phone'], 'all_fans');
+        expect(mockUnsubscribeFromTopic).not.toHaveBeenCalled();
+    });
+
+    it('signs one device out and keeps the others', async () => {
+        setupAuth('uid-1');
+        mockOnce.mockResolvedValue(snapshotVal({
+            fcmToken: 'laptop',
+            devices: { a: { token: 'laptop', updatedAt: 2 }, b: { token: 'phone', updatedAt: 1 } },
+        }));
+        const res = makeRes();
+        await handleReminderDeviceRemoval(makeReq({ authUid: 'uid-1', method: 'DELETE', body: { fcmToken: 'laptop' } }), res);
+
+        expect(res._json).toEqual({ success: true, removed: true });
+        expect(mockUpdate.mock.calls[0][0]['notifications/uid-1/fcmToken']).toBe('phone');
+        expect(mockUnsubscribeFromTopic).toHaveBeenCalledWith(['laptop'], 'all_fans');
+    });
+
+    it('never removes a token of another account', async () => {
+        setupAuth('uid-1');
+        mockOnce.mockResolvedValue(snapshotVal({ fcmToken: 'own' }));
+        const res = makeRes();
+        await handleReminderDeviceRemoval(makeReq({ authUid: 'uid-1', method: 'DELETE', body: { fcmToken: 'victim' } }), res);
+
+        expect(res._json).toEqual({ success: true, removed: false });
+        expect(mockUpdate).not.toHaveBeenCalled();
+        expect(mockUnsubscribeFromTopic).not.toHaveBeenCalled();
     });
 
     it('unsubscribes only the old token already stored for the authenticated user', async () => {
@@ -385,13 +429,13 @@ describe('handleReminder', () => {
             authUid: 'uid-1',
             body: {
                 fcmToken: 'own-new-token',
-                oldFcmToken: 'own-old-token',
+                oldFcmToken: 'own-old-token', multiDevice: true,
                 options: { generalNotifications: true },
             },
         }), res);
 
         expect(res._status).toBe(200);
-        expect(mockUnsubscribeFromTopic).toHaveBeenCalledWith('own-old-token', 'all_fans');
+        expect(mockUnsubscribeFromTopic).toHaveBeenCalledWith(['own-old-token'], 'all_fans');
         expect(mockRef).not.toHaveBeenCalledWith('notifications/own-old-token');
     });
 

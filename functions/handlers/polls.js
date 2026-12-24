@@ -36,9 +36,13 @@ async function handlePollVote(req, res) {
     const pollRef = db.ref(`match_polls/${normalizedMatchId}`);
 
     try {
-        const currentMatchId = (await db.ref('cache/nextMatch/id').once('value')).val();
-        if (String(currentMatchId) !== normalizedMatchId) {
+        const nextMatch = (await db.ref('cache/nextMatch').once('value')).val();
+        if (String(nextMatch?.id) !== normalizedMatchId) {
             return res.status(404).json({ error: 'Bu maç için anket açık değil.' });
+        }
+        const kickoffMs = Number(nextMatch.startTimestamp) * 1000;
+        if (kickoffMs > 0 && Date.now() >= kickoffMs) {
+            return res.status(409).json({ error: 'Maç başladı, anket kapandı.' });
         }
 
         let existingVote = null;

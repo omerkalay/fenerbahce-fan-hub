@@ -28,6 +28,7 @@ const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, removeShare } = require('../services/shares');
 const { buildLinkPreview } = require('../services/linkPreview');
 const { toImageDataUrl } = require('../utils/shareImage');
+const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 
@@ -50,10 +51,6 @@ const NOTIFICATION_USER_PAGE_SIZE = 100;
 const NOTIFICATION_URL_MAX_LENGTH = 300;
 const NOTIFICATION_GROUP_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const NOTIFICATION_USER_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const INVALID_NOTIFICATION_TOKEN_CODES = new Set([
-    'messaging/invalid-registration-token',
-    'messaging/registration-token-not-registered'
-]);
 const PLAYER_STATUS_VALUES = new Set(['injured', 'suspended', 'doubtful', 'card-risk']);
 const PLAYER_STATUS_SOURCES = new Set(['squad', 'manual']);
 const PLAYER_STATUS_MAX_ENTRIES = 40;
@@ -729,7 +726,7 @@ const summarizeHealthAlerts = (value, uid, hasDevice) => {
 };
 
 const handleOverview = async (_req, res, claims, database = db) => {
-    const [lastUpdate, nextMatch, uefaJourney, health, settings, pending, cleanup, dataSourceModes, season, dataSnapshots, healthAlerts, adminToken] = await Promise.all([
+    const [lastUpdate, nextMatch, uefaJourney, health, settings, pending, cleanup, dataSourceModes, season, dataSnapshots, healthAlerts, adminNotifications] = await Promise.all([
         database.ref('cache/lastUpdate').once('value'),
         database.ref('cache/nextMatch').once('value'),
         database.ref('cache/uefaJourney').once('value'),
@@ -741,7 +738,7 @@ const handleOverview = async (_req, res, claims, database = db) => {
         database.ref('cache/season').once('value'),
         database.ref('cache/dataSnapshots').once('value'),
         database.ref('ops/healthAlerts').once('value'),
-        database.ref(`notifications/${claims.uid}/fcmToken`).once('value')
+        database.ref(`notifications/${claims.uid}`).once('value')
     ]);
     const nextMatchValue = nextMatch.val() || null;
     const nextMatchId = validateMatchId(nextMatchValue?.id);
@@ -755,7 +752,7 @@ const handleOverview = async (_req, res, claims, database = db) => {
         nextMatch: nextMatchValue,
         uefaJourney: summarizeUefaJourney(uefaJourney.val()),
         health: health.val() || {},
-        healthAlerts: summarizeHealthAlerts(healthAlerts.val(), claims.uid, Boolean(adminToken.val())),
+        healthAlerts: summarizeHealthAlerts(healthAlerts.val(), claims.uid, listDeviceTokens(adminNotifications.val()).length > 0),
         settings,
         dataSources: {
             modes: { ...DEFAULT_DATA_SOURCE_MODES, ...(dataSourceModes.val() || {}) },
@@ -825,7 +822,7 @@ const summarizeNotifications = (records) => {
         options: Object.fromEntries(USAGE_NOTIFICATION_OPTIONS.map((key) => [key, 0]))
     };
     for (const record of Object.values(records || {})) {
-        if (!record || typeof record !== 'object' || !record.fcmToken) continue;
+        if (!record || typeof record !== 'object' || listDeviceTokens(record).length === 0) continue;
         summary.withDevice += 1;
         if (record.generalNotifications === true) summary.generalOn += 1;
         for (const key of USAGE_NOTIFICATION_OPTIONS) {
@@ -1168,8 +1165,7 @@ const handleShareDelete = async (_req, res, claims, shareId, database) => {
 
 const getNotificationEligibility = (user, notificationRecord) => {
     if (user.disabled) return { status: 'disabled', eligible: false };
-    const token = typeof notificationRecord?.fcmToken === 'string' ? notificationRecord.fcmToken : '';
-    if (!token || token !== token.trim()) {
+    if (listDeviceTokens(notificationRecord).length === 0) {
         return { status: 'no_device', eligible: false };
     }
     if (notificationRecord.generalNotifications !== true) {
@@ -1251,6 +1247,7 @@ const loadEligibleRecipients = async (userUids, database, authService) => {
     const usersByUid = new Map(authResult.users.map((user) => [user.uid, user]));
     const seenTokens = new Set();
     const recipients = [];
+    let eligible = 0;
 
     for (const uid of userUids) {
         const user = usersByUid.get(uid);
@@ -1258,16 +1255,17 @@ const loadEligibleRecipients = async (userUids, database, authService) => {
         const snapshot = await database.ref(`notifications/${uid}`).once('value');
         const notificationRecord = snapshot.val() || {};
         const eligibility = getNotificationEligibility(user, notificationRecord);
-        const token = typeof notificationRecord.fcmToken === 'string' ? notificationRecord.fcmToken : '';
-        if (!eligibility.eligible || !token || seenTokens.has(token)) continue;
-        seenTokens.add(token);
-        recipients.push({ uid, token });
+        const devices = listAccountRecipients(uid, notificationRecord).filter(({ token }) => !seenTokens.has(token));
+        if (!eligibility.eligible || devices.length === 0) continue;
+        devices.forEach(({ token }) => seenTokens.add(token));
+        recipients.push(...devices);
+        eligible += 1;
     }
 
     return {
         requested: userUids.length,
-        eligible: recipients.length,
-        skipped: userUids.length - recipients.length,
+        eligible,
+        skipped: userUids.length - eligible,
         recipients
     };
 };
@@ -1380,16 +1378,34 @@ const validateNotificationAudience = async (audience, claims, database) => {
 };
 
 const clearInvalidNotificationToken = async (database, recipient, errorCode) => {
-    if (!INVALID_NOTIFICATION_TOKEN_CODES.has(errorCode)) return;
-    await database.ref(`notifications/${recipient.uid}`).transaction((current) => {
-        if (!current || current.fcmToken !== recipient.token) return;
-        return {
-            ...current,
-            fcmToken: null,
-            tokenInvalidAt: Date.now(),
-            tokenInvalidCode: errorCode
-        };
+    if (!isGoneTokenCode(errorCode)) return;
+    await database.ref(`notifications/${recipient.userId}`).transaction((current) => {
+        if (!current || !listDeviceTokens(current).includes(recipient.token)) return;
+        const next = { ...current };
+        if (current.devices) next.devices = { ...current.devices, [getDeviceKey(recipient.token)]: null };
+        if (current.fcmToken === recipient.token) {
+            Object.assign(next, { fcmToken: null, tokenInvalidAt: Date.now(), tokenInvalidCode: errorCode });
+        }
+        return next;
     });
+};
+
+/** Sends to every device; the counts are people, reached when any of their devices accepted. */
+const sendToDevices = async ({ recipients, data, database, messaging }) => {
+    if (recipients.length === 0) return { accepted: 0, failed: 0 };
+    const result = await messaging.sendEachForMulticast({ tokens: recipients.map(({ token }) => token), data });
+    const reached = new Set();
+    await Promise.all((result.responses || []).map(async (response, index) => {
+        const recipient = recipients[index];
+        if (!recipient) return;
+        if (response.success) {
+            reached.add(recipient.userId);
+            return;
+        }
+        await clearInvalidNotificationToken(database, recipient, response.error?.code || 'messaging/unknown');
+    }));
+    const people = new Set(recipients.map(({ userId }) => userId)).size;
+    return { accepted: reached.size, failed: people - reached.size };
 };
 
 const handleNotificationTest = async (req, res, claims, database = db, messaging = admin.messaging()) => {
@@ -1397,11 +1413,15 @@ const handleNotificationTest = async (req, res, claims, database = db, messaging
     if (!payload || payload.testId) return res.status(400).json({ error: 'Invalid notification payload' });
     const audienceState = await validateNotificationAudience(payload.audience, claims, database);
     if (!audienceState.valid) return res.status(409).json({ error: 'Notification group changed or was removed' });
-    const tokenSnapshot = await database.ref(`notifications/${claims.uid}/fcmToken`).once('value');
-    const token = tokenSnapshot.val();
-    if (!token) return res.status(409).json({ error: 'No notification token is registered for this admin device' });
+    const recordSnapshot = await database.ref(`notifications/${claims.uid}`).once('value');
+    const tokens = listDeviceTokens(recordSnapshot.val());
+    if (tokens.length === 0) return res.status(409).json({ error: 'No notification token is registered for this admin device' });
 
-    const messageId = await messaging.send({ token, data: notificationData(payload, 'adminTest') });
+    const data = notificationData(payload, 'adminTest');
+    const results = await Promise.allSettled(tokens.map(async (token) => messaging.send({ token, data })));
+    const delivered = results.find((result) => result.status === 'fulfilled');
+    if (!delivered) throw results[0].reason;
+    const messageId = delivered.value;
     const testId = crypto.randomUUID();
     const testedAt = Date.now();
     await database.ref(`ops/adminNotificationTests/${claims.uid}/${testId}`).set({
@@ -1476,22 +1496,12 @@ const handleNotificationSend = async (
             ? audienceState.group.userUids
             : payload.audience.userUids;
         const resolved = await loadEligibleRecipients(userUids, database, authService);
-        let accepted = 0;
-        let failed = 0;
-        if (resolved.recipients.length > 0) {
-            const multicastResult = await messaging.sendEachForMulticast({
-                tokens: resolved.recipients.map((recipient) => recipient.token),
-                data: notificationData(payload, 'adminTargeted')
-            });
-            accepted = Number(multicastResult.successCount || 0);
-            failed = Number(multicastResult.failureCount || 0);
-            await Promise.all((multicastResult.responses || []).map(async (response, index) => {
-                if (response.success) return;
-                const recipient = resolved.recipients[index];
-                if (!recipient) return;
-                await clearInvalidNotificationToken(database, recipient, response.error?.code || 'messaging/unknown');
-            }));
-        }
+        const { accepted, failed } = await sendToDevices({
+            recipients: resolved.recipients,
+            data: notificationData(payload, 'adminTargeted'),
+            database,
+            messaging
+        });
         const delivery = {
             requested: resolved.requested,
             eligible: resolved.eligible,

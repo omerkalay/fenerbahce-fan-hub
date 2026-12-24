@@ -236,7 +236,7 @@ describe('resolveTrustedOldToken', () => {
         expect(resolveTrustedOldToken({
             oldFcmToken: 'old-tok',
             fcmToken: 'new-tok',
-            storedFcmToken: 'old-tok'
+            storedTokens: ['old-tok'], multiDevice: true
         })).toBe('old-tok');
     });
 
@@ -244,20 +244,28 @@ describe('resolveTrustedOldToken', () => {
         expect(resolveTrustedOldToken({
             oldFcmToken: 'victim-token',
             fcmToken: 'new-tok',
-            storedFcmToken: 'own-old-token'
+            storedTokens: ['own-old-token'], multiDevice: true
+        })).toBeNull();
+    });
+
+    it('ignores the old token of an older site version, which may belong to another device', () => {
+        expect(resolveTrustedOldToken({
+            oldFcmToken: 'phone-token',
+            fcmToken: 'laptop-token',
+            storedTokens: ['phone-token']
         })).toBeNull();
     });
 
     it('returns null when oldFcmToken is null/undefined', () => {
-        expect(resolveTrustedOldToken({ oldFcmToken: null, fcmToken: 'x', storedFcmToken: 'y' })).toBeNull();
-        expect(resolveTrustedOldToken({ oldFcmToken: undefined, fcmToken: 'x', storedFcmToken: 'y' })).toBeNull();
+        expect(resolveTrustedOldToken({ oldFcmToken: null, fcmToken: 'x', storedTokens: ['y'], multiDevice: true })).toBeNull();
+        expect(resolveTrustedOldToken({ oldFcmToken: undefined, fcmToken: 'x', storedTokens: ['y'], multiDevice: true })).toBeNull();
     });
 
     it('returns null when oldFcmToken equals fcmToken', () => {
         expect(resolveTrustedOldToken({
             oldFcmToken: 'same',
             fcmToken: 'same',
-            storedFcmToken: 'same'
+            storedTokens: ['same'], multiDevice: true
         })).toBeNull();
     });
 
@@ -265,7 +273,7 @@ describe('resolveTrustedOldToken', () => {
         expect(resolveTrustedOldToken({
             oldFcmToken: 'old-tok',
             fcmToken: null,
-            storedFcmToken: 'old-tok'
+            storedTokens: ['old-tok'], multiDevice: true
         })).toBeNull();
     });
 
@@ -273,7 +281,7 @@ describe('resolveTrustedOldToken', () => {
         expect(resolveTrustedOldToken({
             oldFcmToken: '',
             fcmToken: 'new',
-            storedFcmToken: 'old'
+            storedTokens: ['old'], multiDevice: true
         })).toBeNull();
     });
 });
@@ -427,7 +435,7 @@ describe('notification decision contracts', () => {
 
     it('old token cleanup deferred when new subscribe is still pending', () => {
         const trustedOldToken = resolveTrustedOldToken({
-            oldFcmToken: 'old', fcmToken: 'new', storedFcmToken: 'old'
+            oldFcmToken: 'old', fcmToken: 'new', storedTokens: ['old'], multiDevice: true
         });
         expect(trustedOldToken).toBe('old');
 

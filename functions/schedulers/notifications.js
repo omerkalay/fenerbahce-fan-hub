@@ -4,6 +4,7 @@ const { buildNotificationSchedule } = require('../utils/notificationSchedule');
 const { PRIMARY_REGION } = require('../regions');
 const { isPredictableMatch } = require('../services/predictions');
 const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
+const { buildGoneTokenUpdates, isGoneTokenCode, listAccountRecipients } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 /**
@@ -67,16 +68,16 @@ const runCheckMatchNotifications = async (_event) => {
         const queueNotification = (key, payload) => {
             if (!pendingNotificationsMap.has(key)) {
                 pendingNotificationsMap.set(key, {
-                    token: payload.token,
+                    token: payload.recipient.token,
                     message: payload.message,
                     successUpdates: {},
                     sentTargets: [],
-                    userIds: new Set()
+                    recipients: new Map()
                 });
             }
 
             const entry = pendingNotificationsMap.get(key);
-            entry.userIds.add(payload.userId);
+            entry.recipients.set(payload.recipient.userId, payload.recipient);
 
             if (payload.successUpdates) {
                 Object.assign(entry.successUpdates, payload.successUpdates);
@@ -92,9 +93,9 @@ const runCheckMatchNotifications = async (_event) => {
         };
 
         for (const [userId, playerData] of Object.entries(allNotifications)) {
-            const token = playerData.fcmToken;
-            if (typeof token !== 'string' || !token) {
-                console.log(`Skipping ${userId.slice(0, 8)}... (no valid fcmToken)`);
+            const devices = listAccountRecipients(userId, playerData);
+            if (devices.length === 0) {
+                console.log(`Skipping ${userId.slice(0, 8)}... (no valid device token)`);
                 continue;
             }
 
@@ -110,21 +111,22 @@ const runCheckMatchNotifications = async (_event) => {
                         timeZone: ISTANBUL_TIMEZONE
                     });
 
-                    queueNotification(`daily:${token}:${todayStr}`, {
-                        userId,
-                        token,
-                        message: {
-                            token,
-                            data: {
-                                title: '📅 Bugün Maç Var!',
-                                body: `💛💙 ${nextMatch.homeTeam.name} - ${nextMatch.awayTeam.name} | ${timeString}`,
-                                url: 'https://omerkalay.com/fenerbahce-fan-hub/'
+                    for (const recipient of devices) {
+                        queueNotification(`daily:${recipient.token}:${todayStr}`, {
+                            recipient,
+                            message: {
+                                token: recipient.token,
+                                data: {
+                                    title: '📅 Bugün Maç Var!',
+                                    body: `💛💙 ${nextMatch.homeTeam.name} - ${nextMatch.awayTeam.name} | ${timeString}`,
+                                    url: 'https://omerkalay.com/fenerbahce-fan-hub/'
+                                }
+                            },
+                            successUpdates: {
+                                [`notifications/${userId}/lastDailyNotification`]: todayStr
                             }
-                        },
-                        successUpdates: {
-                            [`notifications/${userId}/lastDailyNotification`]: todayStr
-                        }
-                    });
+                        });
+                    }
                 }
             }
 
@@ -148,27 +150,28 @@ const runCheckMatchNotifications = async (_event) => {
                 });
 
                 const sentPath = `notifications/${userId}/sentNotifications/${matchId}`;
-                queueNotification(`${matchId}:${optionKey}:${token}`, {
-                    userId,
-                    token,
-                    message: {
-                        token,
-                        data: {
-                            title: window.predictionOnly
-                                ? '🎯 Skor tahminini yapmadın'
-                                : `💛💙 ${match.homeTeam.name} - ${match.awayTeam.name}`,
-                            body: window.predictionOnly
-                                ? `${match.homeTeam.name} - ${match.awayTeam.name} · ${timeString}. Tahminler maç başlayınca kilitlenir.`
-                                : `${timeString} · ${timeText}`,
-                            matchId: matchId,
-                            type: optionKey,
-                            url: 'https://omerkalay.com/fenerbahce-fan-hub/'
-                        }
-                    },
-                    sentPath,
-                    optionKey,
-                    baseSentList: sentForMatch
-                });
+                for (const recipient of devices) {
+                    queueNotification(`${matchId}:${optionKey}:${recipient.token}`, {
+                        recipient,
+                        message: {
+                            token: recipient.token,
+                            data: {
+                                title: window.predictionOnly
+                                    ? '🎯 Skor tahminini yapmadın'
+                                    : `💛💙 ${match.homeTeam.name} - ${match.awayTeam.name}`,
+                                body: window.predictionOnly
+                                    ? `${match.homeTeam.name} - ${match.awayTeam.name} · ${timeString}. Tahminler maç başlayınca kilitlenir.`
+                                    : `${timeString} · ${timeText}`,
+                                matchId: matchId,
+                                type: optionKey,
+                                url: 'https://omerkalay.com/fenerbahce-fan-hub/'
+                            }
+                        },
+                        sentPath,
+                        optionKey,
+                        baseSentList: sentForMatch
+                    });
+                }
             }
         }
 
@@ -207,11 +210,13 @@ const runCheckMatchNotifications = async (_event) => {
             }
 
             const errorCode = result.reason?.code || result.reason?.errorInfo?.code;
-            if (errorCode === 'messaging/registration-token-not-registered' || errorCode === 'messaging/invalid-registration-token') {
-                item.userIds.forEach((userId) => {
-                    invalidTokenDeletes[`notifications/${userId}/fcmToken`] = null;
-                    invalidTokenDeletes[`notifications/${userId}/tokenInvalidAt`] = Date.now();
-                    invalidTokenDeletes[`notifications/${userId}/tokenInvalidCode`] = errorCode;
+            if (isGoneTokenCode(errorCode)) {
+                item.recipients.forEach((recipient) => {
+                    Object.assign(invalidTokenDeletes, buildGoneTokenUpdates({
+                        ...recipient,
+                        code: errorCode,
+                        now: Date.now()
+                    }));
                 });
                 console.log(`🧹 Marking invalid token: ${item.token.slice(0, 10)}...`);
             }

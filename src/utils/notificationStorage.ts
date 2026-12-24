@@ -3,7 +3,9 @@ import { normalizeOptions, createEmptyOptions } from './notificationHelpers';
 
 const OPTIONS_KEY = 'fb_notification_options';
 const ACTIVE_KEY = 'fb_has_notifications';
-export const FCM_TOKEN_KEY = 'fb_fcm_token';
+// Always this device's own token. The older 'fb_fcm_token' key could hold the
+// token of the fan's other device, so it is no longer read.
+export const FCM_TOKEN_KEY = 'fb_device_fcm_token';
 
 export const loadSavedOptions = (): NotificationOptions => {
     const saved = localStorage.getItem(OPTIONS_KEY);

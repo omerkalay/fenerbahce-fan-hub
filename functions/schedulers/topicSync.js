@@ -3,9 +3,8 @@ const { admin, db } = require('../config');
 const { PRIMARY_REGION } = require('../regions');
 const { runScheduledHealthCheck } = require('../services/healthAlerts');
 const { cleanupExpiredShares } = require('../services/shares');
-
-const isTerminalTokenCode = (code) =>
-    code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered';
+const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
+const { listDeviceTokens } = require('../utils/deviceTokens');
 
 const readTopicSyncWork = async (database) => {
     const notificationsRef = database.ref('notifications');
@@ -29,31 +28,6 @@ const readTopicSyncWork = async (database) => {
     return Array.from(workByUser, ([userId, data]) => ({ userId, data }));
 };
 
-const clearOldTopicToken = async ({ database, messaging, userId, syncPath, oldToken }) => {
-    if (!oldToken) return;
-
-    try {
-        const oldResult = await messaging.unsubscribeFromTopic(oldToken, 'all_fans');
-        if (oldResult.failureCount > 0) {
-            const code = oldResult.errors?.[0]?.error?.code;
-            if (!isTerminalTokenCode(code)) {
-                console.warn(`Old token cleanup partial failure for ${userId.slice(0, 8)}...`, oldResult.errors);
-                return;
-            }
-            console.info(`Old token expired, cleanup cleared for ${userId.slice(0, 8)}...`);
-        }
-        await database.ref(`${syncPath}/oldTokenToCleanup`).set(null);
-    } catch (cleanupErr) {
-        const code = cleanupErr.code || cleanupErr.errorInfo?.code;
-        if (isTerminalTokenCode(code)) {
-            console.info(`Old token expired, cleanup cleared for ${userId.slice(0, 8)}...`);
-            await database.ref(`${syncPath}/oldTokenToCleanup`).set(null);
-            return;
-        }
-        console.error(`Old token cleanup failed for ${userId.slice(0, 8)}...`, cleanupErr.message);
-    }
-};
-
 const createTopicSyncReconciler = ({
     database = db,
     messaging = admin.messaging(),
@@ -74,9 +48,23 @@ const createTopicSyncReconciler = ({
 
             if (allFans.pending) {
                 const { desired, token } = allFans;
+                const deviceTokens = listDeviceTokens(data);
+                const tokens = deviceTokens.length > 0 || !token ? deviceTokens : [token];
 
-                if (!token) {
-                    if (!desired) {
+                if (tokens.length === 0 && desired) {
+                    await database.ref(syncPath).update({
+                        lastAttemptAt: now(),
+                        lastError: 'no token available'
+                    });
+                } else {
+                    const { error, gone } = await syncAccountTopic({ messaging, tokens, desired });
+                    if (gone.length > 0) {
+                        await database.ref().update(buildGoneDeviceUpdates({ userId, record: data, gone, now: now() }));
+                    }
+                    if (error) {
+                        await database.ref(syncPath).update({ lastAttemptAt: now(), lastError: error });
+                        console.error(`Topic sync failed for ${userId.slice(0, 8)}...`, error);
+                    } else {
                         await database.ref(syncPath).update({
                             pending: false,
                             lastAttemptAt: now(),
@@ -84,53 +72,13 @@ const createTopicSyncReconciler = ({
                             lastError: null
                         });
                         primarySyncReady = true;
-                    } else {
-                        await database.ref(syncPath).update({
-                            lastAttemptAt: now(),
-                            lastError: 'no token available'
-                        });
-                    }
-                } else {
-                    try {
-                        const result = desired
-                            ? await messaging.subscribeToTopic(token, 'all_fans')
-                            : await messaging.unsubscribeFromTopic(token, 'all_fans');
-
-                        if (result.failureCount > 0) {
-                            const reasons = result.errors
-                                ?.map((entry) => entry.error?.message || entry.error?.code)
-                                .join(', ') || 'unknown';
-                            await database.ref(syncPath).update({
-                                lastAttemptAt: now(),
-                                lastError: reasons
-                            });
-                        } else {
-                            await database.ref(syncPath).update({
-                                pending: false,
-                                lastAttemptAt: now(),
-                                lastSyncedAt: now(),
-                                lastError: null
-                            });
-                            primarySyncReady = true;
-                        }
-                    } catch (syncErr) {
-                        await database.ref(syncPath).update({
-                            lastAttemptAt: now(),
-                            lastError: syncErr.message || 'unknown error'
-                        });
-                        console.error(`Topic sync failed for ${userId.slice(0, 8)}...`, syncErr.message);
                     }
                 }
             }
 
             if (primarySyncReady && allFans.oldTokenToCleanup) {
-                await clearOldTopicToken({
-                    database,
-                    messaging,
-                    userId,
-                    syncPath,
-                    oldToken: allFans.oldTokenToCleanup
-                });
+                const cleared = await unsubscribeLeftDevice({ messaging, token: allFans.oldTokenToCleanup, userId });
+                if (cleared) await database.ref(`${syncPath}/oldTokenToCleanup`).set(null);
             }
         }
     } catch (error) {

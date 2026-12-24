@@ -1,16 +1,13 @@
 const { admin, db } = require('../config');
+const { buildGoneTokenUpdates, isGoneTokenCode, listAccountRecipients } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
-const INVALID_TOKEN_CODES = new Set([
-    'messaging/registration-token-not-registered',
-    'messaging/invalid-registration-token'
-]);
 const BATCH_SIZE = 500;
 
-/** Lists signed-in fans with a device token whose notification option is on. */
+/** Lists every device of the signed-in fans whose notification option is on. */
 const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifications || {})
-    .filter(([, data]) => data?.fcmToken && isNotificationOptionOn(data, optionKey))
-    .map(([userId, data]) => ({ userId, token: data.fcmToken }));
+    .filter(([, data]) => isNotificationOptionOn(data, optionKey))
+    .flatMap(([userId, data]) => listAccountRecipients(userId, data));
 
 /**
  * Sends one data payload to each recipient's device and clears tokens that
@@ -20,7 +17,7 @@ const sendToRecipients = async ({ recipients, data, database = db, messaging = a
     const unique = new Map();
     for (const recipient of recipients) {
         if (!unique.has(recipient.token)) unique.set(recipient.token, []);
-        unique.get(recipient.token).push(recipient.userId);
+        unique.get(recipient.token).push(recipient);
     }
     const tokens = Array.from(unique.keys());
     let sent = 0;
@@ -37,11 +34,9 @@ const sendToRecipients = async ({ recipients, data, database = db, messaging = a
             }
             failed += 1;
             const code = result.error?.code || result.error?.errorInfo?.code;
-            if (INVALID_TOKEN_CODES.has(code)) {
-                for (const userId of unique.get(batch[index])) {
-                    invalid[`notifications/${userId}/fcmToken`] = null;
-                    invalid[`notifications/${userId}/tokenInvalidAt`] = now;
-                    invalid[`notifications/${userId}/tokenInvalidCode`] = code;
+            if (isGoneTokenCode(code)) {
+                for (const recipient of unique.get(batch[index])) {
+                    Object.assign(invalid, buildGoneTokenUpdates({ ...recipient, code, now }));
                 }
             }
         });
