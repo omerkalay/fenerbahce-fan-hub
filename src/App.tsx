@@ -13,6 +13,7 @@ import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
 import { DataSourceProvider } from './contexts/DataSourceContext';
 import { useTheme } from './contexts/themeContextDef';
 import { resolveTeamCrest } from './theme/teamCrest';
@@ -346,7 +347,9 @@ function App({ runtimeOverrides }: AppProps) {
     <ThemeProvider>
       <DataSourceProvider>
         <AuthProvider enabled={!runtimeOverrides?.safeMode}>
-          <AppContent runtimeOverrides={runtimeOverrides} />
+          <PlayerSheetProvider enabled={!runtimeOverrides?.safeMode}>
+            <AppContent runtimeOverrides={runtimeOverrides} />
+          </PlayerSheetProvider>
         </AuthProvider>
       </DataSourceProvider>
     </ThemeProvider>

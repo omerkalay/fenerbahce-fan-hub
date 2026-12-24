@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.34.0-blue)
+![Version](https://img.shields.io/badge/version-2.35.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.34.0
+## What's New in v2.35.0
 
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream that opens back to kickoff. There is no free text, and old streams are deleted daily
+
+<details>
+<summary>Previous: v2.34.0</summary>
+
+- **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
+
+</details>
 
 <details>
 <summary>Previous: v2.33.0 – v2.33.1</summary>
@@ -657,4 +664,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.34.0** | December 2026
+**v2.35.0** | December 2026

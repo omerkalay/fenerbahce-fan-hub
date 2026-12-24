@@ -576,6 +576,38 @@ export interface PlayerStatusEntry {
   updatedAt: number;
 }
 
+// ─── Player page ─────────────────────────────────────────
+
+export interface PlayerMatchRow {
+  name: string;
+  jersey: string;
+  started: boolean;
+  in?: number | null;
+  out?: number | null;
+  goals?: number;
+  assists?: number;
+  yellowCards?: number;
+  redCards?: number;
+  rating?: number | null;
+}
+
+export interface PlayerMatchRecord {
+  date: number;
+  league?: string | null;
+  opponentName: string;
+  fenerbahceIsHome: boolean;
+  score: { fenerbahce: string; opponent: string };
+  players: PlayerMatchRow[];
+}
+
+export interface XiPicksRecord {
+  predictions: number;
+  picks?: Record<string, number>;
+}
+
+/** League cards by squad player id. */
+export type SeasonCards = Record<string, { yellows: number; reds: number }>;
+
 // ─── Man of the Match ────────────────────────────────────
 
 export interface MotmCandidate {
