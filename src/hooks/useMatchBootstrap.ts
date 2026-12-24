@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { fetchMatchStatus } from '../services/api';
+import useRetryCount from './useRetryCount';
+import { refreshSaved } from '../utils/savedData';
 import type { MatchData, CachedMatchPayload, SeasonMeta, SeasonState } from '../types';
 
 const readCachedMatchData = (): CachedMatchPayload | null => {
@@ -23,6 +25,7 @@ const persistMatchData = (payload: CachedMatchPayload) => {
 };
 
 export function useMatchBootstrap({ enabled = true }: { enabled?: boolean } = {}) {
+  const retryCount = useRetryCount();
   const cachedData = useMemo(() => {
     if (typeof window === 'undefined') return null;
     return readCachedMatchData();
@@ -59,7 +62,10 @@ export function useMatchBootstrap({ enabled = true }: { enabled?: boolean } = {}
     }
 
     try {
-      const status = await fetchMatchStatus();
+      const { data: status } = await refreshSaved('match', fetchMatchStatus, {
+        isGood: (value) => Boolean(value.nextMatch) || value.seasonState === 'offseason',
+      });
+      if (!status) throw new Error('Match status is unavailable.');
       if (generation !== requestGenerationRef.current) return;
       const nextMatch = status.nextMatch;
       const upcomingMatches = status.next3Matches;
@@ -152,6 +158,10 @@ export function useMatchBootstrap({ enabled = true }: { enabled?: boolean } = {}
       window.removeEventListener('online', refreshOnResume);
     };
   }, [enabled, loadMatchData]);
+
+  useEffect(() => {
+    if (retryCount > 0) void loadMatchData();
+  }, [loadMatchData, retryCount]);
 
   return {
     cachedData,

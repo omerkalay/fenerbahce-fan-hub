@@ -18,7 +18,10 @@ const rows = ['Trabzonspor', 'Beşiktaş', 'Fenerbahçe', 'Göztepe', 'Konyaspor
 }));
 
 describe('DashboardStandingsPanel', () => {
-    beforeEach(() => fetchEspnStandings.mockReset());
+    beforeEach(() => {
+        localStorage.clear();
+        fetchEspnStandings.mockReset();
+    });
 
     it('shows the five teams around Fenerbahçe and opens the full table', async () => {
         fetchEspnStandings.mockResolvedValue({ rows });

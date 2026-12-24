@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getDatabase } from "firebase/database";
-import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
+import type { Messaging } from "firebase/messaging";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
@@ -31,8 +31,8 @@ let messagingRequest: Promise<Messaging | null> | null = null;
 
 const getFirebaseMessaging = (): Promise<Messaging | null> => {
     if (!messagingRequest) {
-        messagingRequest = isSupported()
-            .then((supported) => supported ? getMessaging(app) : null)
+        messagingRequest = import("firebase/messaging")
+            .then(async ({ getMessaging, isSupported }) => (await isSupported()) ? getMessaging(app) : null)
             .catch((error) => {
                 console.error('Firebase Messaging initialization failed:', error);
                 return null;

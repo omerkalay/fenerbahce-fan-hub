@@ -165,7 +165,7 @@ export default function DashboardMatchHero({
                         </div>
                         {statusLabel ? (
                             <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-emerald-300'}`}>
-                                {liveMatchState === 'in' && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-pulse" aria-hidden="true" />}
+                                {liveMatchState === 'in' && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />}
                                 {statusLabel}
                                 <Maximize2 className="ml-1.5 h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
                             </div>

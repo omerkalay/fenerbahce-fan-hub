@@ -1,4 +1,8 @@
 import type { ThemeId } from './theme';
+import { shrinkEspnLogo } from '../utils/espnLogo';
+
+/** The normal crest, served with the site so it also shows offline. */
+export const FENERBAHCE_CREST_URL = `${import.meta.env.BASE_URL}icons/fenerbahce.png`;
 
 export const FENERBAHCE_ANNIVERSARY_CREST_URL =
   `${import.meta.env.BASE_URL}icons/fenerbahce-120-transparent.png`;
@@ -34,5 +38,5 @@ export const resolveTeamCrest = ({
     return FENERBAHCE_ANNIVERSARY_CREST_URL;
   }
 
-  return defaultSrc || null;
+  return defaultSrc ? shrinkEspnLogo(defaultSrc) : null;
 };
