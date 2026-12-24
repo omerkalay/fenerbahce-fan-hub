@@ -97,6 +97,11 @@ const getCardSummary = async ({ database = db, now = Date.now() } = {}) => {
     };
 };
 
+/** League card totals by squad player id, for the player page. */
+const buildPublicCardCounts = (counts, squad) => Object.fromEntries(counts
+    .map((player) => [matchSquadPlayer(player.name, squad)?.id, { yellows: player.yellows, reds: player.reds }])
+    .filter(([playerId]) => playerId != null));
+
 /** Writes the automatic entries to the live list and leaves the admin's own entries alone. */
 const publishCardStatuses = async ({ database = db, now = Date.now() } = {}) => {
     const operationId = crypto.randomUUID();
@@ -104,7 +109,7 @@ const publishCardStatuses = async ({ database = db, now = Date.now() } = {}) => 
         throw new Error('Another player status operation is in progress');
     }
     try {
-        const [{ automatic, hidden }, publishedValue] = await Promise.all([
+        const [{ automatic, hidden, counts, squad }, publishedValue] = await Promise.all([
             loadCardStatuses({ database, now }),
             readValue(database, 'admin/playerStatus')
         ]);
@@ -117,7 +122,8 @@ const publishCardStatuses = async ({ database = db, now = Date.now() } = {}) => 
             now
         });
         await database.ref().update({
-            'admin/playerStatus': entries.length > 0 ? entries : null
+            'admin/playerStatus': entries.length > 0 ? entries : null,
+            [`cache/playerCards/${getSeasonStartYear(new Date(now))}`]: buildPublicCardCounts(counts, squad)
         });
         return entries.filter((entry) => entry.auto === true).length;
     } finally {

@@ -129,6 +129,10 @@ describe('automatic suspension list', () => {
             ['Mason Greenwood', 'suspended', 'Lig cezalısı · 4 sarı kart'],
             ['Milan Škriniar', 'card-risk', '3 sarı kart']
         ]);
+        expect(database.data.cache.playerCards[2026]).toEqual({
+            942116: { yellows: 4, reds: 0 },
+            187205: { yellows: 3, reds: 0 }
+        });
         await run(database, [...matches, []]);
         expect(live(database)).toEqual([['Milan Škriniar', 'card-risk', '3 sarı kart']]);
     });
