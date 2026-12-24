@@ -160,8 +160,8 @@ export default function DashboardMatchHero({
                 <div className="relative">
                     <div className="mb-5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="truncate text-[10px] font-black uppercase tracking-[0.12em] text-slate-300">{competitionName}</p>
-                            {competitionStage && <p className="mt-1 truncate text-[10px] font-semibold text-slate-500">{competitionStage}</p>}
+                            <p className="font-['Inter',Outfit,sans-serif] truncate text-xs font-semibold leading-[15px] tracking-[-0.01em] text-slate-300">{competitionName}</p>
+                            {competitionStage && <p className="font-['Inter',Outfit,sans-serif] mt-1 truncate text-[11px] font-medium leading-[15px] text-slate-500">{competitionStage}</p>}
                         </div>
                         {statusLabel ? (
                             <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-emerald-300'}`}>
@@ -170,7 +170,7 @@ export default function DashboardMatchHero({
                                 <Maximize2 className="ml-1.5 h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
                             </div>
                         ) : (
-                            <span className="shrink-0 text-right text-[10px] font-semibold text-slate-500">
+                            <span className="font-['Inter',Outfit,sans-serif] shrink-0 text-right text-[11px] font-medium leading-[15px] text-slate-500">
                                 {matchDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}
                             </span>
                         )}
