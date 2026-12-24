@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type {
-    UefaBracket,
-    UefaBracketTie,
-    UefaJourneyMatch,
-    UefaPathStage,
-    UefaPathStageStatus,
-} from '../types';
+import type { UefaBracket, UefaBracketTie } from '../types';
 import { localizeTeamName } from '../utils/localize';
 import {
     buildBracketLayout,
@@ -18,31 +12,9 @@ import {
     type UefaBracketDensity,
     type UefaBracketStageLayout,
 } from '../utils/uefaBracketLayout';
+import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
+import UefaRoundsView from './uefa/UefaRoundsView';
 import UefaTeamCrest from './UefaTeamCrest';
-
-const FENERBAHCE_ESPN_ID = '436';
-
-const STATUS_LABELS: Record<UefaPathStageStatus, string> = {
-    completed: 'Tamamlandı',
-    active: 'Devam ediyor',
-    upcoming: 'Sıradaki aşama',
-    awaiting: 'Fikstür bekleniyor',
-    bypassed: 'Doğrudan geçti',
-    transferred: 'Alt kulvara geçti',
-    eliminated: 'Elendi',
-    locked: 'Henüz belli değil',
-};
-
-const STATUS_STYLES: Record<UefaPathStageStatus, { dot: string; text: string }> = {
-    completed: { dot: 'bg-emerald-400', text: 'text-emerald-300' },
-    active: { dot: 'bg-yellow-400', text: 'text-yellow-300' },
-    upcoming: { dot: 'bg-sky-400', text: 'text-sky-300' },
-    awaiting: { dot: 'bg-slate-500', text: 'text-slate-400' },
-    bypassed: { dot: 'bg-emerald-400', text: 'text-emerald-300' },
-    transferred: { dot: 'bg-orange-400', text: 'text-orange-300' },
-    eliminated: { dot: 'bg-red-400', text: 'text-red-300' },
-    locked: { dot: 'bg-slate-700', text: 'text-slate-500' },
-};
 
 const formatMatchDate = (date: string | null): string => {
     if (!date) return 'Tarih bekleniyor';
@@ -57,111 +29,7 @@ const formatMatchDate = (date: string | null): string => {
     }).format(parsed);
 };
 
-const formatMatchStatus = (match: UefaJourneyMatch): string | null => {
-    if (match.status.completed) return 'MS';
-    if (match.status.state === 'in') return 'Canlı';
-    return null;
-};
-
-const MatchRows = ({ match }: { match: UefaJourneyMatch }) => {
-    const statusLabel = formatMatchStatus(match);
-    return (
-        <div className="border-t border-white/[0.07] py-2.5 first:border-t-0">
-            <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] text-slate-500">
-                <span>{formatMatchDate(match.date)}</span>
-                {statusLabel && <span className="truncate text-right">{statusLabel}</span>}
-            </div>
-            {[
-                { ...match.homeTeam, homeAway: 'home' },
-                { ...match.awayTeam, homeAway: 'away' },
-            ].map((team) => {
-                const isFener = String(team.id) === FENERBAHCE_ESPN_ID;
-                return (
-                    <div
-                        key={`${match.id}-${team.homeAway}`}
-                        className={`flex items-center justify-between gap-3 py-0.5 text-sm ${isFener ? 'font-bold text-white' : 'text-slate-300'}`}
-                    >
-                        <span className="flex min-w-0 items-center gap-2">
-                            <UefaTeamCrest team={team} />
-                            <span className="truncate">{localizeTeamName(team.name)}</span>
-                        </span>
-                        <span className="shrink-0 tabular-nums">{team.score ?? '–'}</span>
-                    </div>
-                );
-            })}
-        </div>
-    );
-};
-
-const getStageSummary = (stage: UefaPathStage) => {
-    if (stage.key === 'league-phase' && stage.position) {
-        return `${stage.position}. sıra${stage.points != null ? ` · ${stage.points} puan` : ''}`;
-    }
-
-    if (!stage.aggregate) return null;
-    const fenerScore = stage.aggregate[FENERBAHCE_ESPN_ID];
-    const opponentScore = Object.entries(stage.aggregate)
-        .find(([teamId]) => String(teamId) !== FENERBAHCE_ESPN_ID)?.[1];
-    const scores = fenerScore != null && opponentScore != null
-        ? [fenerScore, opponentScore]
-        : Object.values(stage.aggregate);
-    return scores.length === 2 ? `Toplam skor ${scores.join('–')}` : null;
-};
-
-export const UefaPathView = ({ stages }: { stages: UefaPathStage[] }) => {
-    if (stages.length === 0) {
-        return <EmptyState text="Avrupa yolu henüz açıklanmadı." />;
-    }
-
-    const eliminatedStageIndex = stages.findIndex((stage) => stage.status === 'eliminated');
-
-    return (
-        <div className="px-4 py-5 sm:px-6">
-            <div className="relative ml-1 border-l border-white/10">
-                {stages.map((stage, index) => {
-                    const style = STATUS_STYLES[stage.status];
-                    const summary = getStageSummary(stage);
-                    const statusLabel = eliminatedStageIndex >= 0
-                        && index > eliminatedStageIndex
-                        && stage.status === 'locked'
-                        ? '-'
-                        : STATUS_LABELS[stage.status];
-                    const showCompetition = Boolean(
-                        stage.competitionName
-                        && stage.competitionName !== stages[index - 1]?.competitionName
-                    );
-                    return (
-                        <section key={`${stage.competitionKey || 'uefa'}-${stage.key}`} className="relative pb-7 pl-6 last:pb-1">
-                            <span className={`absolute -left-[5px] top-1.5 h-[9px] w-[9px] rounded-full ring-4 ring-slate-950 ${style.dot}`} />
-                            <div className="flex min-w-0 items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <h3 className="text-sm font-bold text-white">{stage.label}</h3>
-                                    {showCompetition && (
-                                        <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                                            {stage.competitionName}
-                                        </p>
-                                    )}
-                                </div>
-                                <span className={`shrink-0 pt-0.5 text-[10px] font-semibold ${style.text}`}>
-                                    {statusLabel}
-                                </span>
-                            </div>
-                            {summary && <p className="mt-1 text-xs font-semibold text-slate-300">{summary}</p>}
-                            {(stage.matches?.length ?? 0) > 0 && (
-                                <div className="mt-2.5">
-                                    {stage.matches?.map((match) => <MatchRows key={match.id} match={match} />)}
-                                </div>
-                            )}
-                        </section>
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
-
-const BracketTieCard = ({ tie, compact }: { tie: UefaBracketTie; compact: boolean }) => {
-    const hasFener = tie.teams.some((team) => String(team.id) === FENERBAHCE_ESPN_ID);
+const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
     const footer = tie.status === 'completed'
         ? 'Tamamlandı'
         : tie.status === 'live'
@@ -174,13 +42,7 @@ const BracketTieCard = ({ tie, compact }: { tie: UefaBracketTie; compact: boolea
 
     return (
         <article
-            className={`h-full border bg-white/[0.035] shadow-[0_10px_24px_rgba(0,0,0,0.16)] ${compact
-                ? 'rounded-lg px-1.5 py-1'
-                : 'rounded-xl px-2.5 py-2'
-            } ${hasFener
-                ? 'border-yellow-400/35'
-                : 'border-white/10'
-            }`}
+            className="h-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-raised)] px-2.5 py-2"
             aria-label={`${tie.stageLabel} eşleşmesi`}
         >
             {tie.teams.slice(0, 2).map((team) => {
@@ -190,12 +52,12 @@ const BracketTieCard = ({ tie, compact }: { tie: UefaBracketTie; compact: boolea
                 return (
                     <div
                         key={`${tie.id}-${team.id}`}
-                        className={`flex min-w-0 items-center py-0.5 ${compact ? 'gap-1.5 text-[10px] leading-none' : 'gap-2 text-xs'} ${isWinner || isFener
-                            ? 'font-bold text-white'
-                            : 'text-slate-400'
+                        className={`flex min-w-0 items-center py-0.5 gap-2 text-xs ${isFener
+                            ? 'font-bold text-yellow-400'
+                            : isWinner ? 'font-bold text-white' : 'text-slate-400'
                         }`}
                     >
-                        <UefaTeamCrest team={team} className={compact ? 'h-3.5 w-3.5' : 'h-[18px] w-[18px]'} />
+                        <UefaTeamCrest team={team} className="h-[18px] w-[18px]" />
                         <span className="min-w-0 flex-1 truncate">
                             {localizeTeamName(team.shortName || team.name)}
                         </span>
@@ -203,18 +65,15 @@ const BracketTieCard = ({ tie, compact }: { tie: UefaBracketTie; compact: boolea
                     </div>
                 );
             })}
-            <p className={`truncate ${compact ? 'mt-0.5 text-[8px] leading-none' : 'mt-1 text-[9px]'} ${tie.status === 'live' ? 'text-red-300' : 'text-slate-500'}`}>
+            <p className={`truncate mt-1 text-[10px] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-500'}`}>
                 {footer}
             </p>
         </article>
     );
 };
 
-const BracketPlaceholder = ({ compact }: { compact: boolean }) => (
-    <div className={`flex h-full items-center justify-center border border-dashed border-white/10 bg-white/[0.015] text-center font-medium text-slate-600 ${compact
-        ? 'rounded-lg px-1.5 text-[9px]'
-        : 'rounded-xl px-3 text-[10px]'
-    }`}>
+const BracketPlaceholder = () => (
+    <div className="flex h-full items-center justify-center border border-dashed border-[var(--app-border)] rounded-xl px-3 text-center text-[11px] font-medium text-slate-500">
         Kura bekleniyor
     </div>
 );
@@ -262,7 +121,7 @@ const isMobileBracketViewport = (): boolean => {
     return window.innerWidth < 640;
 };
 
-const useMobileBracketDensity = (): boolean => {
+const useIsPhone = (): boolean => {
     const [mobile, setMobile] = useState(isMobileBracketViewport);
 
     useEffect(() => {
@@ -283,11 +142,9 @@ const useMobileBracketDensity = (): boolean => {
     return mobile;
 };
 
-export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) => {
+const BracketCanvas = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
-    const compact = useMobileBracketDensity();
-    const density = compact ? UEFA_BRACKET_DENSITIES.mobile : UEFA_BRACKET_DENSITIES.desktop;
-    const layout = useMemo(() => buildBracketLayout(bracket), [bracket]);
+    const density = UEFA_BRACKET_DENSITIES.desktop;
     const connectors = useMemo(() => buildBracketConnectors(layout, density), [density, layout]);
     const canvasHeight = getBracketCanvasHeight(density);
     const canvasWidth = getBracketCanvasWidth(density);
@@ -314,31 +171,29 @@ export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) =>
 
         if (targetStageIndex < 0) targetStageIndex = 0;
         scroller.scrollTo({
-            left: Math.max(0, getBracketColumnLeft(targetStageIndex, density) - (compact ? 8 : 16)),
-            top: compact
-                ? 0
-                : Math.max(0, getBracketSlotTop(Math.max(0, targetSlotIndex), layout[targetStageIndex].slotCount, density) - 58),
+            left: Math.max(0, getBracketColumnLeft(targetStageIndex, density) - 16),
+            top: Math.max(0, getBracketSlotTop(Math.max(0, targetSlotIndex), layout[targetStageIndex].slotCount, density) - 58),
             behavior: 'smooth',
         });
-    }, [compact, density, layout]);
+    }, [density, layout]);
 
     return (
         <div
             ref={scrollRef}
             className="h-full min-h-0 snap-x snap-mandatory overflow-auto overscroll-contain scroll-smooth"
             aria-label="UEFA turnuva ağacı"
-            data-density={compact ? 'compact' : 'comfortable'}
+            data-density="comfortable"
             tabIndex={0}
         >
-            <div className="relative" style={{ width: canvasWidth }}>
+            <div className="relative mx-4" style={{ width: canvasWidth }}>
                 <div
-                    className="sticky top-0 z-30 flex border-b border-white/10 bg-[var(--standings-dialog-bg)]/95 px-0 backdrop-blur-md"
+                    className="sticky top-0 z-30 flex border-b border-white/10 bg-[var(--standings-dialog-bg)]"
                     style={{ height: density.headerHeight }}
                 >
                     {layout.map((stage, stageIndex) => (
                         <div
                             key={stage.key}
-                            className={`flex shrink-0 snap-start items-center font-bold text-slate-300 ${compact ? 'text-[10px]' : 'text-xs'}`}
+                            className={`flex shrink-0 snap-start items-center font-bold text-slate-300 text-xs`}
                             style={{
                                 width: density.columnWidth,
                                 marginRight: stageIndex === layout.length - 1 ? 0 : density.columnGap,
@@ -362,7 +217,7 @@ export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) =>
                                 data-testid="bracket-connector"
                                 d={connector.path}
                                 fill="none"
-                                stroke={connector.fenerProgression ? '#facc15' : 'rgba(148, 163, 184, 0.34)'}
+                                stroke={connector.fenerProgression ? '#facc15' : 'rgba(150, 170, 230, 0.3)'}
                                 strokeWidth={connector.fenerProgression ? 2.5 : 1.5}
                                 vectorEffect="non-scaling-stroke"
                             />
@@ -381,8 +236,8 @@ export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) =>
                             }}
                         >
                             {tie
-                                ? <BracketTieCard tie={tie} compact={compact} />
-                                : <BracketPlaceholder compact={compact} />}
+                                ? <BracketTieCard tie={tie} />
+                                : <BracketPlaceholder />}
                         </div>
                     )))}
                 </div>
@@ -391,6 +246,9 @@ export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) =>
     );
 };
 
-export const EmptyState = ({ text }: { text: string }) => (
-    <div className="px-5 py-16 text-center text-sm text-slate-400">{text}</div>
-);
+/** The whole tree where there is room for it, one round at a time on a phone. */
+export const UefaBracketView = ({ bracket }: { bracket: UefaBracket | null }) => {
+    const isPhone = useIsPhone();
+    const layout = useMemo(() => buildBracketLayout(bracket), [bracket]);
+    return isPhone ? <UefaRoundsView layout={layout} /> : <BracketCanvas layout={layout} />;
+};

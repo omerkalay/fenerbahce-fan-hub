@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { UefaBracket, UefaJourneyMatch, UefaPathStage } from '../types';
 import {
     buildBracketLayout,
@@ -8,10 +8,8 @@ import {
     UEFA_BRACKET_DENSITIES,
     UEFA_BRACKET_STAGE_SPECS,
 } from '../utils/uefaBracketLayout';
-import {
-    UefaBracketView,
-    UefaPathView,
-} from './UefaJourneyContent';
+import { UefaBracketView } from './UefaJourneyContent';
+import UefaPathView from './uefa/UefaPathView';
 
 const match: UefaJourneyMatch = {
     id: 'match-1',
@@ -34,7 +32,7 @@ const match: UefaJourneyMatch = {
 };
 
 describe('UefaPathView', () => {
-    it('renders the route as plain timeline text and localizes match teams', () => {
+    it('shows each match as the opponent and the result', () => {
         const stages: UefaPathStage[] = [{
             key: 'qualifying-third-round',
             label: '3. Eleme Turu',
@@ -52,12 +50,13 @@ describe('UefaPathView', () => {
 
         expect(screen.getByText('3. Eleme Turu')).toBeInTheDocument();
         expect(screen.getByText('Alt kulvara geçti')).toBeInTheDocument();
-        expect(screen.getByText('Fenerbahçe')).toBeInTheDocument();
+        expect(screen.getByText('2-1')).toBeInTheDocument();
+        expect(screen.getByText('İç saha')).toBeInTheDocument();
         expect(screen.getByText('Beşiktaş')).toBeInTheDocument();
-        expect(screen.getByText('Toplam skor 2–1')).toBeInTheDocument();
-        expect(screen.getByAltText('Fenerbahce logosu')).toHaveAttribute(
+        expect(screen.getByText('UEFA Şampiyonlar Ligi Elemeleri · Toplam 2-1')).toBeInTheDocument();
+        expect(screen.getByAltText('Besiktas logosu')).toHaveAttribute(
             'src',
-            'https://a.espncdn.com/i/teamlogos/soccer/500/436.png'
+            'https://a.espncdn.com/i/teamlogos/soccer/500/999.png'
         );
     });
 
@@ -77,10 +76,10 @@ describe('UefaPathView', () => {
 
         render(<UefaPathView stages={stages} />);
 
-        expect(screen.getByText('Toplam skor 6–4')).toBeInTheDocument();
+        expect(screen.getByText(/Toplam 6-4/)).toBeInTheDocument();
     });
 
-    it('uses a dash for locked stages after elimination', () => {
+    it('leaves out the rounds that will not be played after elimination', () => {
         const stages: UefaPathStage[] = [
             {
                 key: 'round-of-16',
@@ -111,8 +110,7 @@ describe('UefaPathView', () => {
         render(<UefaPathView stages={stages} />);
 
         expect(screen.getByText('Elendi')).toBeInTheDocument();
-        expect(screen.getByText('-')).toBeInTheDocument();
-        expect(screen.queryByText('Henüz belli değil')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Çeyrek Final/)).not.toBeInTheDocument();
     });
 });
 
@@ -180,14 +178,35 @@ describe('UefaBracketView', () => {
         expect(screen.getByTestId('bracket-connector')).toHaveAttribute('stroke', '#facc15');
     });
 
+    it('opens on the last Fenerbahçe round on a phone and moves between rounds', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+        const team = (id: string, name: string) => ({ id, name, shortName: name, abbreviation: null, logo: null });
+        const tie = (id: string, stageKey: string, teams: ReturnType<typeof team>[], nextTieId: string | null) => ({
+            id, stageKey, stageLabel: stageKey, teams, legs: [], aggregate: { [teams[0].id]: 3, [teams[1].id]: 1 },
+            winnerTeamId: teams[0].id, status: 'completed' as const, nextTieId,
+        });
+        render(<UefaBracketView bracket={{
+            competition: {} as UefaBracket['competition'],
+            stages: [
+                { key: 'round-of-16', label: 'Son 16', ties: [tie('r1', 'round-of-16', [team('436', 'Fenerbahce'), team('2', 'Roma')], 'q1')] },
+                { key: 'quarterfinals', label: 'Çeyrek Final', ties: [tie('q1', 'quarterfinals', [team('3', 'Lazio'), team('4', 'Ajax')], null)] },
+            ],
+        }} />);
+
+        expect(screen.getByRole('tab', { name: 'Son 16' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByText('Roma')).toBeInTheDocument();
+        expect(screen.getByText('Lazio')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Final' }));
+        expect(screen.getByText('Final eşleşmeleri henüz belli değil.')).toBeInTheDocument();
+        vi.unstubAllGlobals();
+    });
+
     it('shows the complete 8/8/4/2/1 draw skeleton before ties are published', () => {
         render(<UefaBracketView bracket={null} />);
 
         expect(screen.getAllByText('Kura bekleniyor')).toHaveLength(23);
         expect(screen.queryByTestId('bracket-connector')).not.toBeInTheDocument();
-        expect(getBracketCanvasHeight(UEFA_BRACKET_DENSITIES.mobile)).toBe(590);
-        expect(getBracketCanvasHeight(UEFA_BRACKET_DENSITIES.mobile)).toBeLessThan(
-            getBracketCanvasHeight(UEFA_BRACKET_DENSITIES.desktop)
-        );
+        expect(getBracketCanvasHeight(UEFA_BRACKET_DENSITIES.desktop)).toBe(856);
     });
 });

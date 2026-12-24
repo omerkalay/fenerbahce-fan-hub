@@ -6,7 +6,9 @@ import SeasonSelector from './SeasonSelector';
 import { fetchUefaJourney } from '../services/api';
 import type { UefaJourneyPayload } from '../types';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
-import { EmptyState, UefaBracketView, UefaPathView } from './UefaJourneyContent';
+import EmptyState from './uefa/EmptyState';
+import UefaPathView from './uefa/UefaPathView';
+import { UefaBracketView } from './UefaJourneyContent';
 import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
