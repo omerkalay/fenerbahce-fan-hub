@@ -62,6 +62,7 @@ const COMPETITION_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bQualification\b/gi, 'Ön Eleme'],
     [/\bQualifying\b/gi, 'Ön Eleme'],
     [/\bRound of 16\b/gi, 'Son 16'],
+    [/^Round (\d+)$/i, '$1. Tur'],
     [/\bQuarter-?finals?\b/gi, 'Çeyrek Final'],
     [/\bSemi-?finals?\b/gi, 'Yarı Final'],
     [/\bFinal\b/g, 'Final'],
