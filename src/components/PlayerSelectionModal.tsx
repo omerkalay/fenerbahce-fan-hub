@@ -5,6 +5,7 @@ import PlayerImage from './PlayerImage';
 import { PlayerAvailabilityIcon, PlayerAvailabilityLabel } from './PlayerAvailabilityMark';
 import { getAvailability, type AvailabilityMap } from '../utils/playerAvailability';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
+import { describePosition } from '../utils/playerPosition';
 import type { Player, PitchPlayers } from '../types';
 
 interface PlayerSelectionModalProps {
@@ -116,7 +117,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, availability
                                         </span>
                                         {status ? <PlayerAvailabilityLabel status={status} /> : (
                                             <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded">
-                                                {player.position}
+                                                {describePosition(player)}
                                             </span>
                                         )}
                                     </button>

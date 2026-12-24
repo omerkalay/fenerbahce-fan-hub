@@ -23,6 +23,7 @@ const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { cleanupMatchReactions } = require('../services/matchReactions');
 const { syncPlayerMatches } = require('../services/playerMatches');
+const { refreshPlayerRoles } = require('../services/playerRoles');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
@@ -136,6 +137,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`👤 Player match rows: ${saved} matches saved`);
         } catch (error) {
             console.error(`❌ Player match sync failed: ${error.message}`);
+        }
+        try {
+            const checked = await refreshPlayerRoles({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });
+            console.log(`🧭 Player roles: ${checked} players checked`);
+        } catch (error) {
+            console.error(`❌ Player role refresh failed: ${error.message}`);
         }
         try {
             const imageStats = await refreshCachedImagesForCache(cache);

@@ -1,6 +1,7 @@
 import PlayerImage from './PlayerImage';
 import { PlayerAvailabilityIcon, PlayerAvailabilityLabel } from './PlayerAvailabilityMark';
 import { getAvailability, type AvailabilityMap } from '../utils/playerAvailability';
+import { describePosition } from '../utils/playerPosition';
 import type { Player } from '../types';
 
 interface PlayerPoolProps {
@@ -50,7 +51,7 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                                 </span>
                                 {status ? <PlayerAvailabilityLabel status={status} /> : (
                                     <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded pointer-events-none">
-                                        {player.position}
+                                        {describePosition(player)}
                                     </span>
                                 )}
                             </div>
