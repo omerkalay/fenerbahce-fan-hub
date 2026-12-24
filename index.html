@@ -13,13 +13,13 @@
       const key = 'fenerbahce-fan-hub.theme.v1';
       const allowedThemes = new Set(['classic', 'white-kit']);
       let theme = 'classic';
-      let plain = false;
+      let plain = true;
 
       try {
         const savedTheme = window.localStorage.getItem(key);
         const whiteKitEnabled = window.localStorage.getItem('fenerbahce-fan-hub.white-kit-enabled.v1') === 'on';
         if (whiteKitEnabled && allowedThemes.has(savedTheme)) theme = savedTheme;
-        plain = window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1') === 'plain';
+        plain = !['on', 'off'].includes(window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1'));
       } catch {
         // Storage can be unavailable in private or restricted browser contexts.
       }
@@ -38,7 +38,7 @@
   <title>Fenerbahçe Fan Hub</title>
   
 
-  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-EiZS4fG2.js"></script>
+  <script type="module" crossorigin src="/fenerbahce-fan-hub/assets/index-CaOGA01k.js"></script>
   <link rel="stylesheet" crossorigin href="/fenerbahce-fan-hub/assets/index-Dt_LpRH9.css">
 <link rel="manifest" href="/fenerbahce-fan-hub/manifest.webmanifest"></head>
 
