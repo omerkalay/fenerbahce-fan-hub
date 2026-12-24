@@ -21,3 +21,33 @@ const GENERAL_POSITIONS: Record<string, string> = { G: 'Kaleci', D: 'Defans', M:
 export const describePosition = ({ role, position }: Pick<Player, 'role' | 'position'>): string | null => (
     (role && ROLES[role]) || GENERAL_POSITIONS[position] || null
 );
+
+// Roles that fit each place on the pitch, by slot name without its number. The first one names the place.
+const SLOT_ROLES: Record<string, readonly string[]> = {
+    GK: ['GK'],
+    CB: ['CB'],
+    LB: ['LB', 'FB'],
+    LWB: ['LB', 'FB'],
+    RB: ['RB', 'FB'],
+    RWB: ['RB', 'FB'],
+    CDM: ['DM', 'CM'],
+    CM: ['CM', 'DM'],
+    CAM: ['AM'],
+    LM: ['LW', 'W'],
+    LAM: ['LW', 'W'],
+    LW: ['LW', 'W'],
+    RM: ['RW', 'W'],
+    RAM: ['RW', 'W'],
+    RW: ['RW', 'W'],
+    ST: ['ST']
+};
+
+const rolesForSlot = (slot: string): readonly string[] => SLOT_ROLES[slot.replace(/\d+$/, '')] ?? [];
+
+/** The Turkish name of a place on the pitch, such as "Sağ kanat" for RAM. */
+export const describeSlot = (slot: string): string | null => ROLES[rolesForSlot(slot)[0]] ?? null;
+
+/** Whether the player really plays in this place. Players without a known role fit only in goal. */
+export const fitsSlot = ({ role, position }: Pick<Player, 'role' | 'position'>, slot: string): boolean => (
+    rolesForSlot(slot).includes(role || (position === 'G' ? 'GK' : ''))
+);
