@@ -7,7 +7,8 @@ import { fetchUefaJourney } from '../services/api';
 
 vi.mock('../services/api', () => ({
     fetchUefaJourney: vi.fn(),
-    fetchEspnStandings: vi.fn()
+    fetchEspnStandings: vi.fn(),
+    fetchTodaysLeagueMatches: vi.fn().mockResolvedValue([])
 }));
 
 vi.mock('./CustomStandings', () => ({
