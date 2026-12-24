@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     BACKDROP_STORAGE_KEY,
-    DEFAULT_BACKDROP,
     loadBackdrop,
     persistBackdrop,
+    resolveBackdrop,
 } from './backdrop';
 
 const fakeStorage = (initial?: string) => {
@@ -22,9 +22,18 @@ const throwingStorage = {
 };
 
 describe('backdrop preference', () => {
-    it('defaults to the moving backdrop when nothing has been saved', () => {
-        expect(loadBackdrop(fakeStorage())).toBe('motion');
-        expect(DEFAULT_BACKDROP).toBe('motion');
+    it('is plain on ordinary nights and moves on Champions League nights until one is picked', () => {
+        const choice = loadBackdrop(fakeStorage());
+        expect(choice).toBeNull();
+        expect(resolveBackdrop(choice, false)).toBe('plain');
+        expect(resolveBackdrop(choice, true)).toBe('motion');
+    });
+
+    it('uses a saved choice on every night', () => {
+        for (const choice of ['motion', 'still', 'plain'] as const) {
+            expect(resolveBackdrop(choice, false)).toBe(choice);
+            expect(resolveBackdrop(choice, true)).toBe(choice);
+        }
     });
 
     it('keeps the on and off choices saved by older versions', () => {
@@ -32,13 +41,13 @@ describe('backdrop preference', () => {
         expect(loadBackdrop(fakeStorage('off'))).toBe('still');
     });
 
-    it('falls back to the default for anything unrecognised', () => {
-        expect(loadBackdrop(fakeStorage('maybe'))).toBe('motion');
+    it('ignores anything unrecognised', () => {
+        expect(loadBackdrop(fakeStorage('maybe'))).toBeNull();
     });
 
-    it('stays on the default without storage, or when storage throws', () => {
-        expect(loadBackdrop()).toBe('motion');
-        expect(loadBackdrop(throwingStorage)).toBe('motion');
+    it('has no choice without storage, or when storage throws', () => {
+        expect(loadBackdrop()).toBeNull();
+        expect(loadBackdrop(throwingStorage)).toBeNull();
     });
 
     it('round-trips every choice and reports whether it stuck', () => {

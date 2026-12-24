@@ -17,8 +17,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream that opens back to kickoff. There is no free text, and old streams are deleted daily
 
 <details>
-<summary>Previous: v2.35.0</summary>
+<summary>Previous: v2.35.0 – v2.35.1</summary>
 
+- **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
 - **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
 
 </details>

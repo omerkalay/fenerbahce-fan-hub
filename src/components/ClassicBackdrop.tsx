@@ -31,7 +31,7 @@ const motionQuery = (): MediaQueryList | undefined =>
 const prefersReducedMotion = () => motionQuery()?.matches ?? false;
 
 export default function ClassicBackdrop() {
-    const [backdrop] = useBackdrop();
+    const [backdrop] = useBackdrop(false);
     const [videoFailed, setVideoFailed] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
 
