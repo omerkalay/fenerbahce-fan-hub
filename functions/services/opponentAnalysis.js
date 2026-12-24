@@ -2,6 +2,7 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { isSameMatch } = require('../utils/matchIdentity');
+const { buildPastMeetings } = require('./pastMeetings');
 
 const FENERBAHCE_ESPN_ID = '436';
 const ESPN_HOSTS = ['site.web.api.espn.com', 'site.api.espn.com'];
@@ -153,6 +154,26 @@ const findEspnEventForMatch = async (match, { fetchImpl } = {}) => {
     return null;
 };
 
+/** Past matches are an extra: when they cannot be read, the last known ones stay and the card still appears. */
+const loadPastMeetings = async ({ analysis, summary, nextMatch, database, fetchImpl }) => {
+    let known = null;
+    try {
+        const cached = (await database.ref(OPPONENT_ANALYSIS_PATH).once('value')).val();
+        if (cached?.opponent?.id === analysis.opponent.id) known = cached.pastMeetings || null;
+        return await buildPastMeetings({
+            opponentId: analysis.opponent.id,
+            summary,
+            kickoffMs: Number(nextMatch.startTimestamp) * 1000,
+            knownMeetings: Object.values(known?.matches || {}),
+            database,
+            fetchJson: (path) => fetchEspnJson(path, fetchImpl)
+        });
+    } catch (error) {
+        console.warn('Past meetings refresh failed:', error?.message || error);
+        return known;
+    }
+};
+
 /**
  * Caches the opponent analysis for the next match. Cups and matches ESPN
  * does not list leave no analysis, and the card stays hidden.
@@ -176,6 +197,8 @@ const refreshOpponentAnalysis = async ({ nextMatch, database = db, fetchImpl, no
         await ref.remove();
         return null;
     }
+    const pastMeetings = await loadPastMeetings({ analysis, summary, nextMatch, database, fetchImpl });
+    if (pastMeetings) analysis.pastMeetings = pastMeetings;
     await ref.set({ ...analysis, espnEventId: espnEvent.eventId });
     return analysis;
 };
