@@ -6,19 +6,18 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.37.0-blue)
+![Version](https://img.shields.io/badge/version-2.36.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.37.0
+## What's New in v2.36.0
 
-- **Flatter Pages** - Sections are split by hairlines instead of boxes, the bottom menu sits flush with the screen edge, and Fikstür has tabs with small search, filter and refresh icons
-- **Season Picker** - The season is plain text and its choices open from the bottom
-- **Mini Standings** - The home screen shows the five teams around Fenerbahçe, and a tap opens the full table
-- **Short Opponent Analysis** - The card keeps the position and recent form, and expands for results and head-to-head
-- **Swipe Between Tabs** - A sideways swipe moves to the next or previous tab
+- **Flatter Design** - Pages use hairlines instead of boxes, every window has the same shade, a sideways swipe changes tabs, and the home screen shows the standings around Fenerbahçe
+- **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis that everyone sees live. There is no free text, and old streams are deleted daily
+- **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of any two teams side by side, and a what-if table that recalculates from the scores a fan enters
+- **Notifications and Poll** - Pushes reach every device a fan turned them on with, signing out stops them there, and the match poll closes at kickoff
 
 <details>
 <summary>Previous: v2.35.1</summary>
@@ -670,4 +669,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.37.0** | December 2026
+**v2.36.0** | December 2026

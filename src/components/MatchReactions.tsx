@@ -132,7 +132,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
                 />
             )}
 
-            <section className="glass-panel overflow-hidden rounded-2xl" aria-label="Maç tepkileri">
+            <section className="page-section !px-0 !py-0" aria-label="Maç tepkileri">
                 <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-2">
                     <h3 className="text-base font-bold text-white">Maç Tepkileri</h3>
                     {rows.length > CARD_ROWS && (
