@@ -212,6 +212,9 @@ const getTeamFromEvent = (event, teamId) => {
 };
 
 const resolveTieAggregate = (legs, teamIds) => {
+    // ESPN can send 0-0 for a tie that has not kicked off yet.
+    if (!legs.some((leg) => leg?.status?.completed || leg?.status?.state === 'in')) return null;
+
     const lastAggregateLeg = [...legs].reverse().find((leg) => (
         teamIds.every((teamId) => getTeamFromEvent(leg, teamId)?.aggregateScore != null)
     ));
