@@ -16,13 +16,20 @@ const STAT_DEFINITIONS: StatDefinition[] = [
     { label: 'Kırmızı Kart', keys: ['redCards', 'redCard'], kind: 'comparison' },
 ];
 
+const OWN_BAR = 'live-stat-own-bar bg-yellow-400';
+const RIVAL_BAR = 'live-stat-rival-bar bg-slate-500';
+
 const toNumber = (value: string): number => Number.parseFloat(String(value || '').replace(',', '.')) || 0;
 
 interface LiveMatchStatsProps {
     stats?: MatchStat[];
+    /** Fenerbahçe's side carries the site yellow. */
+    fenerbahceSide?: 'home' | 'away';
 }
 
-export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
+export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: LiveMatchStatsProps) {
+    const homeBar = fenerbahceSide === 'home' ? OWN_BAR : RIVAL_BAR;
+    const awayBar = fenerbahceSide === 'home' ? RIVAL_BAR : OWN_BAR;
     const availableStats = STAT_DEFINITIONS
         .map((definition) => {
             const stat = stats.find((item) => definition.keys.includes(item.name));
@@ -43,7 +50,7 @@ export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
 
     if (orderedStats.length === 0) {
         return (
-            <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/25 px-4 py-5 text-center text-xs leading-relaxed text-slate-400">
+            <div className="px-4 py-8 text-center text-sm leading-relaxed text-slate-400">
                 İstatistikler sağlayıcıdan henüz gelmedi. Skor ve maç olayları gösterilmeye devam ediyor.
             </div>
         );
@@ -53,7 +60,7 @@ export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
     const comparisonStats = orderedStats.filter((stat) => stat.kind === 'comparison');
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-5 pt-1">
             {(missingPossession || orderedStats.length < 3) && (
                 <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[10px] leading-relaxed text-sky-200">
                     {missingCoreStats
@@ -74,20 +81,20 @@ export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
                         data-stat-kind="possession"
                         aria-label={`${possessionStat.displayLabel}: ${possessionStat.homeValue} - ${possessionStat.awayValue}`}
                     >
-                        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs">
+                        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
                             <span className="font-black tabular-nums text-white">{possessionStat.homeValue}</span>
-                            <span className="truncate text-center text-[11px] font-semibold text-slate-400">{possessionStat.displayLabel}</span>
+                            <span className="truncate text-center text-[13px] font-medium text-slate-400">{possessionStat.displayLabel}</span>
                             <span className="text-right font-black tabular-nums text-white">{possessionStat.awayValue}</span>
                         </div>
                         <div className="live-stat-track flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
-                            <span className="live-stat-home-bar h-full bg-blue-500" style={{ width: `${homeWidth}%` }} />
-                            <span className="live-stat-away-bar h-full flex-1 bg-slate-500" />
+                            <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
+                            <span className={`h-full flex-1 ${awayBar}`} />
                         </div>
                     </div>
                 );
             })()}
 
-            <div className="space-y-3">
+            <div className="space-y-5">
                 {comparisonStats.map((stat) => {
                     const homeValue = toNumber(stat.homeValue);
                     const awayValue = toNumber(stat.awayValue);
@@ -98,23 +105,23 @@ export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
                     return (
                         <div
                             key={stat.name}
-                            className="space-y-1.5"
+                            className="space-y-2"
                             data-stat-kind="comparison"
                             aria-label={`${stat.displayLabel}: ${stat.homeValue} - ${stat.awayValue}`}
                         >
-                            <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-xs">
+                            <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
                                 <span className="font-black tabular-nums text-white">{stat.homeValue}</span>
-                                <span className="truncate text-center text-[11px] font-medium text-slate-400">{stat.displayLabel}</span>
+                                <span className="truncate text-center text-[13px] font-medium text-slate-400">{stat.displayLabel}</span>
                                 <span className="text-right font-black tabular-nums text-white">{stat.awayValue}</span>
                             </div>
                             <div className="live-stat-track relative grid h-1.5 grid-cols-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                                 <div className="flex justify-end">
-                                    <span className="live-stat-home-bar h-full bg-blue-500" style={{ width: `${homeWidth}%` }} />
+                                    <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
                                 </div>
                                 <div>
-                                    <span className="live-stat-away-bar block h-full bg-slate-500" style={{ width: `${awayWidth}%` }} />
+                                    <span className={`block h-full ${awayBar}`} style={{ width: `${awayWidth}%` }} />
                                 </div>
-                                <span className="live-stat-center-divider absolute inset-y-0 left-1/2 w-px bg-[var(--app-surface-raised)]" />
+                                <span className="live-stat-center-divider absolute inset-y-0 left-1/2 w-px bg-[var(--app-surface)]" />
                             </div>
                         </div>
                     );

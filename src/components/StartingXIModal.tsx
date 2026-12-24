@@ -1,3 +1,4 @@
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import MatchLineups from './MatchLineups';
 import type { PublishedMatchLineups } from '../types';
@@ -41,11 +42,7 @@ const StartingXIModal = ({
                                 : `Kaynak: ${singleManualLineup ? 'Yönetim paneli' : data.sources?.home === 'manual' || data.sources?.away === 'manual' ? 'Yönetim paneli / ESPN' : 'ESPN'}`}
                         </p>
                     </div>
-                    <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" aria-label="Kapat">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <CloseButton onClick={onClose} className="-mr-2" />
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto p-3">
                     <MatchLineups

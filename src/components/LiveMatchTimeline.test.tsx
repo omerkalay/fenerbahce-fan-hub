@@ -33,7 +33,6 @@ describe('LiveMatchTimeline', () => {
     it('uses the team name for unattributed cards and never exposes raw card labels', () => {
         render(
             <LiveMatchTimeline
-                compact
                 homeTeamId="11429"
                 awayTeamId="436"
                 homeTeamName="Samsunspor"
@@ -53,7 +52,7 @@ describe('LiveMatchTimeline', () => {
         expect(screen.getByLabelText(/Fenerbahçe, Romelu Lukaku, Sarı kart/)).toBeInTheDocument();
     });
 
-    it('shows only the outgoing player name with a rose tone for substitutions', () => {
+    it('keeps substitutions quieter than goals', () => {
         render(
             <LiveMatchTimeline
                 homeTeamId="home"
@@ -71,7 +70,20 @@ describe('LiveMatchTimeline', () => {
             />
         );
 
-        expect(screen.getByText('Marco Asensio')).toHaveClass('text-rose-300/85');
+        expect(screen.getByText('Marco Asensio')).toHaveClass('text-slate-500');
         expect(screen.queryByText('Marco Asensio çıktı')).not.toBeInTheDocument();
+    });
+
+    it('shows the score after each goal only when the goals add up', () => {
+        const events = [
+            { clock: '18', player: 'Golcü', team: 'home', type: 'Goal', isGoal: true },
+            { clock: '41', player: 'Rakip', team: 'away', type: 'Goal', isGoal: true },
+        ];
+        const { rerender } = render(<LiveMatchTimeline homeTeamId="home" awayTeamId="away" homeScore="1" awayScore="1" events={events} />);
+        expect(screen.getByText('1-0')).toBeInTheDocument();
+        expect(screen.getByText('1-1')).toBeInTheDocument();
+
+        rerender(<LiveMatchTimeline homeTeamId="home" awayTeamId="away" homeScore="2" awayScore="1" events={events} />);
+        expect(screen.queryByText('1-0')).not.toBeInTheDocument();
     });
 });

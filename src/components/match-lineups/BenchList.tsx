@@ -27,7 +27,7 @@ export default function BenchList({ bench, subInByPlayer, contributions, isFener
                             key={index}
                             name={player.name}
                             enabled={isFenerbahceTeam}
-                            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 border-b border-white/5 py-1.5 text-[12px] last:border-b-0"
+                            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 border-b border-white/5 py-2.5 text-sm last:border-b-0"
                         >
                             <span className="w-7 text-center font-semibold text-slate-400">
                                 {player.jersey || '-'}

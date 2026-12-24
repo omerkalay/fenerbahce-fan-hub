@@ -107,16 +107,18 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
 
     return (
         <div className={embedded ? 'w-full' : 'glass-panel rounded-xl p-4'}>
-            <h4 className="mb-3 text-sm font-bold text-white">Kadro</h4>
+            {!embedded && <h4 className="mb-3 text-sm font-bold text-white">Kadro</h4>}
 
-            <div className="mb-4 flex rounded-lg bg-white/5 p-0.5">
+            <div className="mb-4 flex rounded-xl bg-white/5 p-1">
                 {tabs.map((tab) => (
                     <button
                         key={tab.key}
+                        type="button"
+                        aria-pressed={resolvedTab === tab.key}
                         onClick={() => setActiveTab(tab.key)}
-                        className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-all ${
+                        className={`flex-1 min-h-10 rounded-lg px-2 text-sm font-semibold transition-all ${
                             resolvedTab === tab.key
-                                ? 'bg-yellow-400 text-black shadow-sm'
+                                ? 'bg-[var(--app-wash-strong)] text-[var(--app-text)]'
                                 : 'text-slate-400 hover:text-white'
                         }`}
                     >

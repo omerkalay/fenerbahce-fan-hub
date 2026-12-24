@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { MatchData } from '../types';
+import type { LiveMatchData, MatchData } from '../types';
 import DashboardMatchHero from './DashboardMatchHero';
 
 vi.mock('./TeamLogo', () => ({ default: ({ name }: { name?: string }) => <span>{name} logo</span> }));
 vi.mock('./MatchCountdown', () => ({ default: () => <div>Countdown</div> }));
-vi.mock('./LiveMatchTimeline', () => ({ default: () => <div>Timeline</div> }));
 
 const matchData = {
     id: 1,
@@ -43,5 +42,38 @@ describe('DashboardMatchHero upcoming layout', () => {
 
         expect(screen.getByRole('region')).toHaveClass('glass-card');
         expect(screen.getByRole('region')).not.toHaveClass('live-match-hero');
+    });
+
+    it('lists every goal under the score, however many events follow it', () => {
+        const onOpenDetails = vi.fn();
+        const substitutions = ['A', 'B', 'C', 'D', 'E'].map((player, index) => ({
+            clock: String(60 + index), player, team: '436', type: 'Substitution', isSubstitution: true,
+        }));
+        render(
+            <DashboardMatchHero
+                matchData={matchData}
+                liveMatchState="in"
+                liveMatchData={{
+                    matchId: '1',
+                    matchState: 'in',
+                    displayClock: "68'",
+                    homeTeam: { id: '436', name: 'Fenerbahçe', logo: '', score: '2' },
+                    awayTeam: { id: '167', name: 'Olympique Lyonnais', logo: '', score: '0' },
+                    events: [
+                        { clock: '18', player: 'Anderson Talisca', team: '436', type: 'Goal', isGoal: true },
+                        { clock: '30', player: 'Anderson Talisca', team: '436', type: 'Goal', isGoal: true, isPenalty: true },
+                        ...substitutions,
+                    ],
+                    stats: [],
+                } as unknown as LiveMatchData}
+                onCountdownEnd={vi.fn()}
+                onOpenDetails={onOpenDetails}
+            />
+        );
+
+        expect(screen.getByText("18', 30' (P)")).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Son olaylar' }).children).toHaveLength(3);
+        fireEvent.click(screen.getByRole('button', { name: 'Maç merkezini aç' }));
+        expect(onOpenDetails).toHaveBeenCalledTimes(1);
     });
 });
