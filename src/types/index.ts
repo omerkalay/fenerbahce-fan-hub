@@ -583,7 +583,8 @@ export interface MatchReactionItem {
   minute?: string;
 }
 
-export type ShareReaction = 'laugh' | 'fire' | 'heart';
+/** `laugh`, `fire`, `heart`, or the emoji itself for anything else a fan picks. */
+export type ShareReaction = string;
 
 // ─── Formation Builder ───────────────────────────────────
 

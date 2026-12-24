@@ -18,16 +18,16 @@ const isScrolledDown = (target: EventTarget | null, root: HTMLElement): boolean 
 
 /**
  * Lets a full-screen window follow the finger down and close, like a story.
- * The backdrop fades with it. Taps and sideways moves are left alone.
+ * The backdrop fades with it, unless `fades` is off. Taps and sideways moves are left alone.
  */
-export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose: () => void): void => {
+export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose: () => void, fades = true): void => {
     const callback = useRef(onClose);
     useEffect(() => { callback.current = onClose; });
 
     useEffect(() => {
         const root = ref.current;
         if (!root) return;
-        const backdrop = root.closest<HTMLElement>('.modal-backdrop');
+        const backdrop = fades ? root.closest<HTMLElement>('.modal-backdrop') : null;
         let start: { x: number; y: number; at: number } | null = null;
         let dragging = false;
         let closeTimer: number | undefined;
@@ -86,5 +86,5 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             root.removeEventListener('touchend', handleEnd);
             root.removeEventListener('touchcancel', release);
         };
-    }, [ref]);
+    }, [fades, ref]);
 };

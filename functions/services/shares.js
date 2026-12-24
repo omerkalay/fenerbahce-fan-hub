@@ -14,7 +14,9 @@ const MAX_IMAGE_BYTES = 1024 * 1024;
 const MAX_THUMB_BYTES = 30 * 1024;
 const CAPTION_MAX_LENGTH = 140;
 const SHARE_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const SHARE_REACTIONS = ['laugh', 'fire', 'heart'];
+/** Ids the ready-made emojis are stored under; any other emoji is its own id. */
+const DEFAULT_REACTIONS = { '😂': 'laugh', '🔥': 'fire', '💛': 'heart' };
+const SINGLE_EMOJI = new RegExp('^\\p{RGI_Emoji}$', 'v');
 const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const ALLOWED_KEYS = {
     image: new Set(['kind', 'caption', 'notify', 'image', 'thumb']),
@@ -22,6 +24,21 @@ const ALLOWED_KEYS = {
 };
 
 const isShareActive = (item, now = Date.now()) => Boolean(item) && Number(item.expiresAt) > now;
+
+/** Rude ones, which the keyboard could still send. */
+const BLOCKED_EMOJIS = new Set(['🖕', '🍆', '🍑', '💦', '👅', '🫦', '🔞', '💩']);
+
+/** The stored id of a fan's reaction, or null for anything but one decent emoji. */
+const normalizeShareReaction = (value) => {
+    if (typeof value !== 'string' || value.length > 40) return null;
+    if (Object.values(DEFAULT_REACTIONS).includes(value)) return value;
+    // Some keyboards leave out the mark that turns a sign such as a heart into an emoji.
+    const emoji = [value, `${value}\uFE0F`].find((entry) => SINGLE_EMOJI.test(entry));
+    // The # key is the one emoji the database cannot use as a name.
+    if (!emoji || emoji.includes('#')) return null;
+    if (BLOCKED_EMOJIS.has(emoji.replace(/\p{Emoji_Modifier}/gu, ''))) return null;
+    return DEFAULT_REACTIONS[emoji] || emoji;
+};
 
 const normalizeShareRequest = (body) => {
     const allowed = body && Object.hasOwn(ALLOWED_KEYS, body.kind) ? ALLOWED_KEYS[body.kind] : null;
@@ -149,12 +166,12 @@ module.exports = {
     PREDICTOR_SHARE_KIND,
     SHARES_ROOT,
     SHARE_ID_PATTERN,
-    SHARE_REACTIONS,
     SHARE_TTL_MS,
     buildShareNotification,
     cleanupExpiredShares,
     createShare,
     isShareActive,
+    normalizeShareReaction,
     normalizeShareRequest,
     removeShare
 };

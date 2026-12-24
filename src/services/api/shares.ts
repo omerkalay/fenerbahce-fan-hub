@@ -3,7 +3,7 @@ import type { ShareReaction } from '../../types';
 
 export interface ShareReactionResponse {
     reaction: ShareReaction | null;
-    counts: Partial<Record<ShareReaction, number>>;
+    counts: Record<ShareReaction, number>;
 }
 
 /** Loads a share's picture, which the server only gives to signed-in fans. */

@@ -216,10 +216,20 @@ describe('share endpoints', () => {
 
     it('counts one reaction per fan and lets them change or take it back', async () => {
         expect((await react('laugh')).body).toMatchObject({ reaction: 'laugh', counts: { laugh: 1 } });
-        expect((await react('fire')).body.counts).toEqual({ laugh: 0, fire: 1 });
-        expect((await react(null)).body).toMatchObject({ reaction: null, counts: { fire: 0 } });
+        expect((await react('fire')).body.counts).toEqual({ fire: 1 });
+        expect((await react(null)).body).toMatchObject({ reaction: null, counts: {} });
         expect((await react('angry')).statusCode).toBe(400);
         expect((await react('laugh', 'x/y')).statusCode).toBe(404);
+    });
+
+    it('takes any single emoji, and only an emoji', async () => {
+        expect((await react('🦁')).body).toMatchObject({ reaction: '🦁', counts: { '🦁': 1 } });
+        expect((await react('😂')).body.counts).toEqual({ laugh: 1 });
+        expect((await react('❤')).body.counts).toEqual({ '❤️': 1 });
+        expect((await react('👨‍👩‍👧')).statusCode).toBe(200);
+        for (const bad of ['🖕', '🖕🏽', '💩', '🦁🦁', 'a', '1', '#️⃣', '⚽/x', '', 'constructor', 7, {}]) {
+            expect((await react(bad)).statusCode).toBe(400);
+        }
     });
 
     it('serves the picture until the share expires', async () => {
