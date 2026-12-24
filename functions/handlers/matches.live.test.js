@@ -6,7 +6,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { createLiveMatchHandler } = await import('./matches.js');
+const { createLiveMatchHandler, createMatchSummaryHandler } = await import('./matches.js');
 
 const snapshot = (value) => ({ val: () => value });
 const makeDatabase = (values) => ({
@@ -71,5 +71,33 @@ describe('live match cache fallback', () => {
 
         expect(res._json).toEqual({ matchState: 'unsupported' });
         expect(database.ref).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('match summary cache', () => {
+    const summaryOf = (matchState) => ({
+        matchState, homeTeam: { id: '436' }, awayTeam: { id: '432' }, events: [], stats: []
+    });
+    const run = async (cached, fetched) => {
+        const set = vi.fn();
+        const database = { ref: () => ({ once: async () => snapshot(cached), update: vi.fn(), set }) };
+        const res = makeRes();
+        await createMatchSummaryHandler({ database, fetchSummary: async () => fetched })({}, res, '401');
+        return { res, set };
+    };
+
+    it('does not keep a summary read while the match is still on', async () => {
+        const live = await run(null, summaryOf('in'));
+        expect(live.res._json.matchState).toBe('in');
+        expect(live.set).not.toHaveBeenCalled();
+
+        const final = await run(null, summaryOf('post'));
+        expect(final.set).toHaveBeenCalledWith(summaryOf('post'));
+    });
+
+    it('replaces a stored summary that stopped before the final whistle', async () => {
+        const { res, set } = await run(summaryOf('in'), summaryOf('post'));
+        expect(res._json.matchState).toBe('post');
+        expect(set).toHaveBeenCalledWith(summaryOf('post'));
     });
 });

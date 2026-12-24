@@ -1,5 +1,6 @@
 const { db } = require('../config');
 const { countEvents, resolveFenerbahceSide } = require('../utils/manOfTheMatch');
+const { isUnfinishedSummary } = require('../utils/finalMatchCache');
 const { buildSummaryPayloadFromEspnSummary } = require('./espn');
 const { fetchEspnJson } = require('./opponentAnalysis');
 const { asArray } = require('../utils/cardTracking');
@@ -99,7 +100,7 @@ const syncPlayerMatches = async ({ seasonStartYear, database = db, fetchImpl, no
     const syncMatch = async ({ id, league, date }) => {
         try {
             let summary = (await database.ref(`cache/matchSummaries/${id}`).once('value')).val();
-            if (!summary?.lineups) {
+            if (!summary?.lineups || isUnfinishedSummary(summary)) {
                 if (fetches >= MAX_ESPN_FETCHES) return;
                 fetches += 1;
                 summary = buildSummaryPayloadFromEspnSummary(

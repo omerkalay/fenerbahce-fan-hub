@@ -6,6 +6,9 @@ const isSameMatchId = (first, second) => (
     && String(first.matchId) === String(second.matchId)
 );
 
+/** A summary saved before the final whistle would freeze its score and events. */
+const isUnfinishedSummary = (summary) => ['pre', 'in'].includes(summary?.matchState);
+
 const buildFinalMatchCachePlan = ({ liveData, existingFinal = null, now }) => {
     const sameExistingMatch = isSameMatchId(liveData, existingFinal);
     const existingFinalizedAt = sameExistingMatch ? Number(existingFinal.finalizedAt) : NaN;
@@ -45,5 +48,6 @@ const shouldStopFinalPolling = ({ finalData, scheduledMatch, now, matches }) => 
 module.exports = {
     FINAL_LIVE_CACHE_TTL_MS,
     buildFinalMatchCachePlan,
+    isUnfinishedSummary,
     shouldStopFinalPolling
 };
