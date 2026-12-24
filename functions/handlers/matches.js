@@ -249,6 +249,7 @@ async function handleMatchSummary(req, res, matchId) {
                             updates.schemaVersion = MATCH_SUMMARY_SCHEMA_VERSION;
                             updates.events = Array.isArray(enriched.events) ? enriched.events : [];
                             updates.stats = Array.isArray(enriched.stats) ? enriched.stats : [];
+                            updates.shots = enriched.shots || null;
                         }
 
                         Object.assign(cachedSummary, updates);

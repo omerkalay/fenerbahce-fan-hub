@@ -69,6 +69,7 @@ function MatchSummaryModal({
                 name: stat.name || stat.key || '',
             })),
             lineups: activeSummaryData.lineups ?? null,
+            shots: activeSummaryData.shots ?? null,
         };
     }, [activeSummaryData, activeSummaryMatch, summaryAwayLogo, summaryHomeLogo]);
 
