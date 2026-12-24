@@ -3,6 +3,7 @@ import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
 import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
+import ShotMap from './ShotMap';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -121,6 +122,11 @@ export default function LiveMatchScore({
                 {activeSection === 'stats' && (
                     <div role="tabpanel">
                         <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
+                        <ShotMap
+                            shots={liveData.shots}
+                            homeTeam={{ id: liveData.homeTeam?.id, name: homeName }}
+                            awayTeam={{ id: liveData.awayTeam?.id, name: awayName }}
+                        />
                     </div>
                 )}
 

@@ -130,6 +130,21 @@ export interface MatchStat {
   key?: string;
 }
 
+export type ShotResult = 'goal' | 'saved' | 'post' | 'blocked' | 'off';
+
+/** Positions are percentages of the pitch as the shooting team attacks it. */
+export interface MatchShot {
+  clock: string;
+  team: string;
+  player: string;
+  result: ShotResult;
+  x: number;
+  y: number;
+  endX?: number;
+  endY?: number;
+  isPenalty?: boolean;
+}
+
 export interface LiveMatchData {
   matchId?: string;
   startTimestamp?: number;
@@ -144,6 +159,7 @@ export interface LiveMatchData {
   events?: MatchEvent[];
   stats?: MatchStat[];
   lineups?: MatchLineups | null;
+  shots?: MatchShot[] | null;
 }
 
 export type LiveMatchState = 'countdown' | 'checking' | 'pre' | 'in' | 'post' | 'unsupported' | 'idle';
@@ -481,6 +497,7 @@ export interface MatchSummaryData {
   events?: MatchEvent[];
   stats?: MatchStat[];
   lineups?: MatchLineups | null;
+  shots?: MatchShot[] | null;
 }
 
 // ─── Notification Options ────────────────────────────────

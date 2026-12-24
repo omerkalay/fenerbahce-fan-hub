@@ -8,8 +8,9 @@ const {
     pickOrderedSummaryStats: _pickOrderedSummaryStats,
     parseSummaryKeyEvent,
 } = require('./espn-helpers');
+const { extractShotsFromSummary } = require('./espn-shots');
 
-const MATCH_SUMMARY_SCHEMA_VERSION = 2;
+const MATCH_SUMMARY_SCHEMA_VERSION = 3;
 
 // Bind config into the parameterized helper
 const pickOrderedSummaryStats = (homeStatMap, awayStatMap) =>
@@ -52,6 +53,7 @@ const buildSummaryPayloadFromLiveData = (liveData, now, source = 'live-post') =>
         stats: pickOrderedSummaryStats(homeStatMap, awayStatMap),
         events,
         lineups: liveData.lineups || null,
+        shots: liveData.shots || null,
         source,
         updatedAt: now
     };
@@ -310,6 +312,7 @@ const buildSummaryPayloadFromEspnSummary = (
         stats: pickOrderedSummaryStats(homeStatMap, awayStatMap),
         events: normalizeSummaryEvents(events),
         lineups: lineups || null,
+        shots: extractShotsFromSummary(summaryJson),
         source,
         updatedAt: now
     };
@@ -369,6 +372,7 @@ module.exports = {
     buildSummaryPayloadFromLiveData,
     buildSummaryPayloadFromEspnSummary,
     extractLineupsFromSummary,
+    extractShotsFromSummary,
     parseSummaryKeyEvent,
     fetchEspnSummaryForMatch
 };

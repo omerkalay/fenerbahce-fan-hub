@@ -6,6 +6,7 @@ const {
     normalizeEventFlags,
     parseSummaryKeyEvent,
     extractLineupsFromSummary,
+    extractShotsFromSummary,
     buildSummaryPayloadFromLiveData,
     getEspnEventClockValue,
     mergeEspnCardEvents,
@@ -299,6 +300,7 @@ const runUpdateLiveMatch = async (_event) => {
 
         let summaryKeyEvents = [];
         let summaryLineups = null;
+        let shots;
         try {
             const summaryResponse = await fetchWithTimeout(summaryUrl);
             if (summaryResponse.ok) {
@@ -314,6 +316,7 @@ const runUpdateLiveMatch = async (_event) => {
                         ])
                 );
                 summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
+                shots = extractShotsFromSummary(summaryJson);
             }
         } catch (summaryError) {
             console.warn(`⚠️ ESPN summary keyEvents unavailable for ${fenerbahceMatch.id}:`, summaryError.message);
@@ -355,6 +358,12 @@ const runUpdateLiveMatch = async (_event) => {
                 detectionStatus: lineupObservation?.status || 'incomplete'
             });
             return;
+        }
+
+        if (shots === undefined) {
+            // The summary didn't load this minute; the map keeps what it already shows.
+            const previousLive = (await db.ref('cache/liveMatch').once('value')).val();
+            shots = String(previousLive?.matchId || '') === String(fenerbahceMatch.id) ? previousLive.shots || null : null;
         }
 
         const publishedLineupSnapshot = await db.ref(`cache/matchLineups/${String(nextMatch.id)}`).once('value');
@@ -475,6 +484,7 @@ const runUpdateLiveMatch = async (_event) => {
             events,
             stats,
             lineups: effectiveLineups,
+            shots,
             lastUpdated: now
         };
 
@@ -568,8 +578,10 @@ const runUpdateLiveMatch = async (_event) => {
                 const summaryPayload = buildSummaryPayloadFromLiveData({ ...liveData, lineups: ratedLineups }, now, 'live-post-final');
                 await summaryRef.set(summaryPayload);
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);
-            } else if (ratings.size > 0 && ratedLineups) {
-                await summaryRef.child('lineups').set(ratedLineups);
+            } else {
+                if (ratings.size > 0 && ratedLineups) await summaryRef.child('lineups').set(ratedLineups);
+                // ESPN still corrects shots in the first minutes after the whistle.
+                if (shots) await summaryRef.child('shots').set(shots);
             }
 
             try {
