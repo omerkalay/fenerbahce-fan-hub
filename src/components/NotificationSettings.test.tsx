@@ -121,11 +121,12 @@ describe('NotificationSettings general settings flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
 
     expect(screen.queryByRole('radiogroup', { name: 'Tasarım teması' })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Hareketli' }).getAttribute('aria-checked')).toBe('true');
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Düz renk' }));
     expect(screen.getByRole('radio', { name: 'Düz renk' }).getAttribute('aria-checked')).toBe('true');
-    expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBe('plain');
+    expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Hareketli' }));
+    expect(screen.getByRole('radio', { name: 'Hareketli' }).getAttribute('aria-checked')).toBe('true');
+    expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBe('on');
   });
 
   it('asks for sign-in only when a signed-out user opens notifications', () => {

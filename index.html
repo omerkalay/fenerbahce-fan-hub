@@ -13,13 +13,13 @@
       const key = 'fenerbahce-fan-hub.theme.v1';
       const allowedThemes = new Set(['classic', 'white-kit']);
       let theme = 'classic';
-      let plain = false;
+      let plain = true;
 
       try {
         const savedTheme = window.localStorage.getItem(key);
         const whiteKitEnabled = window.localStorage.getItem('fenerbahce-fan-hub.white-kit-enabled.v1') === 'on';
         if (whiteKitEnabled && allowedThemes.has(savedTheme)) theme = savedTheme;
-        plain = window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1') === 'plain';
+        plain = !['on', 'off'].includes(window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1'));
       } catch {
         // Storage can be unavailable in private or restricted browser contexts.
       }

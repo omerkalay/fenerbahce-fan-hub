@@ -18,6 +18,20 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Match Poll Closes at Kickoff** - The "Maçı Kim Kazanır?" poll takes no votes after kickoff and shows its result
 
 <details>
+<summary>Previous: v2.35.1</summary>
+
+- **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
+
+</details>
+
+<details>
+<summary>Previous: v2.35.0</summary>
+
+- **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
+
+</details>
+
+<details>
 <summary>Previous: v2.34.0</summary>
 
 - **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
@@ -40,15 +54,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.32.0</summary>
+<summary>Previous: v2.26.0 – v2.32.0</summary>
 
 - **Simpler Kadro Kur** - Formation, clear, download and share sit in one plain row, the pitch comes first and the İlk 11 prediction moved below it. Touch screens no longer show the drag-only player list
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.31.0</summary>
-
 - **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
 - **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
 - **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page

@@ -6,6 +6,8 @@ const { findRecipients, sendToRecipients } = require('./pushDelivery');
 
 const SHARES_ROOT = 'shares';
 const SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+/** Automatic card for a match's best predictor; see matchPredictor.js. */
+const PREDICTOR_SHARE_KIND = 'predictor';
 const MAX_ACTIVE_SHARES = 10;
 const MAX_IMAGE_BYTES = 1024 * 1024;
 const MAX_THUMB_BYTES = 30 * 1024;
@@ -66,7 +68,9 @@ const createShare = async ({
     if (!request) return { status: 400, error: 'Invalid share' };
 
     const items = (await database.ref(`${SHARES_ROOT}/items`).once('value')).val() || {};
-    if (Object.values(items).filter((item) => isShareActive(item, now)).length >= MAX_ACTIVE_SHARES) {
+    const active = Object.values(items)
+        .filter((item) => isShareActive(item, now) && item.kind !== PREDICTOR_SHARE_KIND);
+    if (active.length >= MAX_ACTIVE_SHARES) {
         return {
             status: 409,
             error: 'Too many active shares',
@@ -129,9 +133,11 @@ const cleanupExpiredShares = async ({ database = db, now = Date.now() } = {}) =>
 };
 
 module.exports = {
+    PREDICTOR_SHARE_KIND,
     SHARES_ROOT,
     SHARE_ID_PATTERN,
     SHARE_REACTIONS,
+    SHARE_TTL_MS,
     buildShareNotification,
     cleanupExpiredShares,
     createShare,
