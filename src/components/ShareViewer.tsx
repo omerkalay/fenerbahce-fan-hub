@@ -8,10 +8,12 @@ import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import useShareImage from '../hooks/useShareImage';
 import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
 import { formatShareAge, formatShareTimeLeft, SHARE_OPEN_LABELS } from '../utils/shares';
+import { getYouTubeVideo } from '../utils/youtube';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
 import SharePredictorCard from './SharePredictorCard';
 import ShareTweet from './ShareTweet';
+import ShareVideo from './ShareVideo';
 import type { ShareItem, ShareReaction } from '../types';
 
 const REACTIONS: Array<{ id: ShareReaction; emoji: string; label: string }> = [
@@ -42,6 +44,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     const index = Math.max(0, items.findIndex((item) => item.id === activeId));
     const item = items[index];
     const image = useShareImage(item?.hasImage ? item.id : null);
+    const video = item?.link?.site === 'youtube' ? getYouTubeVideo(item.link.url) : null;
 
     useBodyScrollLock(true);
     useSwipeDownToClose(viewerRef, onClose);
@@ -157,7 +160,9 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                         : item.kind === 'link' && item.link
                             ? item.link.site === 'x'
                                 ? <ShareTweet link={item.link} />
-                                : <ShareLinkCard link={item.link} imageUrl={image.url} />
+                                : video
+                                    ? <ShareVideo key={item.id} link={item.link} video={video} imageUrl={image.url} />
+                                    : <ShareLinkCard link={item.link} imageUrl={image.url} />
                             : image.url
                                 ? <img key={item.id} src={image.url} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />
                                 : image.failed && <p className="share-viewer-error">Fotoğraf yüklenemedi.</p>}
