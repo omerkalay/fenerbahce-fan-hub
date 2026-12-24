@@ -16,6 +16,7 @@ export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchMatchSummary }
 export { fetchPlayerDirectory, fetchSeasonPlayerData, fetchSeasonStats } from './api/player-profile';
 export type { SeasonPlayerData } from './api/player-profile';
 export { fetchEspnStandings } from './api/standings';
+export { fetchLeagueFixtures } from './api/league-fixtures';
 export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';
 export { fetchCupFixtures, normalizeCupFixtureMatch } from './api/cup-fixtures';
 export { fetchUefaJourney, fetchUefaJourneySummary } from './api/uefa-journey';

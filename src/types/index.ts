@@ -243,6 +243,24 @@ export interface StandingsData {
   rows: StandingsRow[];
 }
 
+export interface LeagueMatchTeam {
+  id: string;
+  name: string;
+  shortName: string;
+}
+
+export interface LeagueMatch {
+  id: string;
+  date: string;
+  timeValid: boolean;
+  completed: boolean;
+  postponed: boolean;
+  home: LeagueMatchTeam;
+  away: LeagueMatchTeam;
+  homeGoals: number | null;
+  awayGoals: number | null;
+}
+
 export type DataSourceResource = 'fixtures' | 'standings' | 'statistics';
 export type DataSourceMode = 'espn' | 'cache';
 export type DataSourceModes = Record<DataSourceResource, DataSourceMode>;
