@@ -46,14 +46,18 @@ describe('LeagueRace', () => {
         ]);
     });
 
-    it('lists remaining matches side by side with Fenerbahçe first', async () => {
+    it('puts Fenerbahçe next to the chosen rival and names the race matches', async () => {
         await open('Kalan Maçlar');
-        const headers = await screen.findAllByRole('columnheader');
-        expect(headers[0]).toHaveTextContent('Fenerbahçe');
-        expect(headers[0]).toHaveTextContent('2 maç kaldı');
-        expect(screen.getByText('16-17 Ocak')).toBeInTheDocument();
-        expect(screen.getByText('7 Şubat haftası')).toBeInTheDocument();
-        expect(screen.getByText('Konyaspor')).toBeInTheDocument();
+        const list = await screen.findByRole('list', { name: 'Kalan maçlar' });
+        const weeks = () => within(list).getAllByRole('listitem');
+        expect(screen.getByRole('button', { name: 'Galatasaray' })).toHaveAttribute('aria-pressed', 'true');
+        expect(weeks()[0]).toHaveTextContent('16-17 Ocak');
+        expect(weeks()[0]).toHaveTextContent('Galatasarayİç sahaYarış maçıFenerbahçeDeplasmanYarış maçı');
+        expect(weeks()[1]).toHaveTextContent('7 Şubat haftasıKonyasporDeplasman');
+        expect(weeks()[1]).not.toHaveTextContent('Yarış maçı');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Beşiktaş' }));
+        expect(weeks()[0]).not.toHaveTextContent('Fenerbahçe');
     });
 
     it('recalculates the table from an entered score and keeps it across tabs', async () => {

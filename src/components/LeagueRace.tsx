@@ -69,91 +69,106 @@ const Notice = ({ text }: { text: string }) => (
     <p className="px-5 py-12 text-center text-sm text-slate-400">{text}</p>
 );
 
-const RaceFixtures = ({ race, weeks, pending, logos }: {
+interface RaceFixturesProps {
     race: StandingsRow[];
     weeks: LeagueMatch[][];
     pending: LeagueMatch[];
     logos: Map<string, string>;
-}) => {
+}
+
+const useRaceWeeks = (race: StandingsRow[], weeks: LeagueMatch[][]) => {
     const [showAll, setShowAll] = useState(false);
     const raceIds = new Set(race.map((row) => row.team.id));
-    // Fenerbahçe stays pinned on the left while the rivals scroll next to it.
-    const columns = [
-        ...race.filter((row) => isFenerbahceTeamName(row.team.name)),
-        ...race.filter((row) => !isFenerbahceTeamName(row.team.name))
-    ];
     const raceWeeks = weeks.filter((week) => week.some((match) => raceIds.has(match.home.id) || raceIds.has(match.away.id)));
-    const visibleWeeks = showAll ? raceWeeks : raceWeeks.slice(0, VISIBLE_WEEKS);
-    const pinned = (index: number) => (index === 0 ? 'sticky left-0 z-10 border-r border-white/10 bg-[var(--standings-dialog-bg)]' : '');
+    const toggle = raceWeeks.length > VISIBLE_WEEKS && (
+        <button type="button" onClick={() => setShowAll((value) => !value)} className="min-h-11 w-full text-xs font-semibold text-slate-300">
+            {showAll ? 'İlk haftaları göster' : `Kalan ${raceWeeks.length} haftanın tamamını göster`}
+        </button>
+    );
+    return { raceIds, visibleWeeks: showAll ? raceWeeks : raceWeeks.slice(0, VISIBLE_WEEKS), toggle };
+};
+
+const WeekSide = ({ teamId, week, raceIds, logos, right = false }: {
+    teamId: string;
+    week: LeagueMatch[];
+    raceIds: Set<string>;
+    logos: Map<string, string>;
+    right?: boolean;
+}) => (
+    <div className="min-w-0 space-y-2">
+        {getTeamMatches(week, teamId).map((match) => {
+            const isHome = match.home.id === teamId;
+            const opponent = isHome ? match.away : match.home;
+            const direct = raceIds.has(opponent.id);
+            return (
+                <div key={match.id} className={`flex items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`}>
+                    <Crest team={opponent} logo={logos.get(opponent.id)} className="h-7 w-7" />
+                    <div className="min-w-0">
+                        <p className={`truncate text-sm ${direct ? 'font-bold text-white' : 'text-slate-300'}`}>{localizeTeamName(opponent.shortName)}</p>
+                        <p className="text-xs text-slate-500">
+                            {isHome ? 'İç saha' : 'Deplasman'}
+                            {direct && <span className="block font-medium text-slate-300">Yarış maçı</span>}
+                        </p>
+                    </div>
+                </div>
+            );
+        })}
+    </div>
+);
+
+/** Fenerbahçe against one rival at a time, so nothing has to scroll sideways. */
+const RaceFixtures = ({ race, weeks, pending, logos }: RaceFixturesProps) => {
+    const { raceIds, visibleWeeks, toggle } = useRaceWeeks(race, weeks);
+    const own = race.find((row) => isFenerbahceTeamName(row.team.name)) ?? race[race.length - 1];
+    const rivals = race.filter((row) => row !== own);
+    const [rivalId, setRivalId] = useState(rivals[0]?.team.id);
+    const rival = rivals.find((row) => row.team.id === rivalId) ?? rivals[0];
 
     return (
         <div>
-            <p className="px-4 pb-1 pt-3 text-xs text-slate-400">
-                Sarı kutular yarıştaki iki takımın birbiriyle maçı.
-            </p>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Yarıştaki takımların kalan maçları">
-                <table className="w-full border-separate border-spacing-0 text-center">
-                    <thead>
-                        <tr>
-                            {columns.map((row, index) => (
-                                <th key={row.team.id} scope="col" className={`min-w-[6.25rem] border-b border-white/10 px-1.5 py-3 align-top font-normal ${pinned(index)}`}>
-                                    <Crest team={row.team} logo={row.team.logo} className="mx-auto h-8 w-8" />
-                                    <span className={`mt-1.5 block truncate text-xs font-semibold ${index === 0 ? 'text-yellow-400' : 'text-white'}`}>
-                                        {localizeTeamName(row.team.name)}
-                                    </span>
-                                    <span className="mt-0.5 block text-[11px] text-slate-400">{row.rank}. sıra, {row.points} puan</span>
-                                    <span className="block text-[11px] text-slate-500">{getTeamMatches(pending, row.team.id).length} maç kaldı</span>
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    {visibleWeeks.map((week) => (
-                        <tbody key={week[0].id}>
-                            <tr>
-                                <th colSpan={columns.length} scope="rowgroup" className="p-0 text-left font-medium">
-                                    <span className="sticky left-0 inline-block px-4 pb-1 pt-3 text-[11px] text-slate-400">{formatWeek(week)}</span>
-                                </th>
-                            </tr>
-                            <tr>
-                                {columns.map((row, index) => (
-                                    <td key={row.team.id} className={`px-1.5 pb-2 align-top ${pinned(index)}`}>
-                                        {getTeamMatches(week, row.team.id).map((match) => {
-                                            const isHome = match.home.id === row.team.id;
-                                            const opponent = isHome ? match.away : match.home;
-                                            const direct = raceIds.has(opponent.id);
-                                            return (
-                                                <div
-                                                    key={match.id}
-                                                    className={`mb-1 rounded-xl border px-1 py-2 ${direct ? 'border-yellow-400/40 bg-yellow-400/10' : 'border-transparent bg-white/5'}`}
-                                                >
-                                                    <Crest team={opponent} logo={logos.get(opponent.id)} className="mx-auto h-6 w-6" />
-                                                    <span className={`mt-1 block truncate text-[11px] font-medium ${direct ? 'text-yellow-200' : 'text-slate-200'}`}>
-                                                        {localizeTeamName(opponent.shortName)}
-                                                    </span>
-                                                    <span className="block text-[10px] text-slate-400">{isHome ? 'İç saha' : 'Deplasman'}</span>
-                                                </div>
-                                            );
-                                        })}
-                                    </td>
-                                ))}
-                            </tr>
-                        </tbody>
+            <div className="sticky top-0 z-10 bg-[var(--standings-dialog-bg)]">
+                <div className="flex border-b border-white/10 px-2" role="group" aria-label="Karşılaştırılacak rakip">
+                    {rivals.map((row) => {
+                        const active = row === rival;
+                        return (
+                            <button
+                                key={row.team.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setRivalId(row.team.id)}
+                                className={`min-w-0 flex-1 border-b-2 px-0.5 pb-2 pt-3 transition-colors ${active ? 'border-white text-white' : 'border-transparent text-slate-500'}`}
+                            >
+                                <Crest team={row.team} logo={row.team.logo} className={`mx-auto h-8 w-8 ${active ? '' : 'opacity-60'}`} />
+                                <span className="mt-1 block truncate text-[11px] font-medium">{localizeTeamName(row.team.name)}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className="grid grid-cols-2 gap-4 border-b border-white/10 px-4 py-2.5">
+                    {[own, rival].map((row, index) => (
+                        <div key={row.team.id} className={`min-w-0 ${index === 1 ? 'text-right' : ''}`}>
+                            <p className={`truncate text-sm font-bold ${isFenerbahceTeamName(row.team.name) ? 'text-yellow-400' : 'text-white'}`}>{localizeTeamName(row.team.name)}</p>
+                            <p className="text-xs text-slate-400">{row.rank}. sıra, {row.points} puan</p>
+                            <p className="text-xs text-slate-500">{getTeamMatches(pending, row.team.id).length} maç kaldı</p>
+                        </div>
                     ))}
-                </table>
+                </div>
             </div>
-            {raceWeeks.length > VISIBLE_WEEKS && (
-                <button
-                    type="button"
-                    onClick={() => setShowAll((value) => !value)}
-                    className="min-h-11 w-full border-t border-white/10 text-xs font-semibold text-yellow-400"
-                >
-                    {showAll ? 'İlk haftaları göster' : `Kalan ${raceWeeks.length} haftanın tamamını göster`}
-                </button>
-            )}
+            <ul aria-label="Kalan maçlar">
+                {visibleWeeks.map((week) => (
+                    <li key={week[0].id} className="border-b border-white/10 px-4 py-3">
+                        <p className="mb-2 text-center text-xs text-slate-500">{formatWeek(week)}</p>
+                        <div className="grid grid-cols-2 gap-4">
+                            <WeekSide teamId={own.team.id} week={week} raceIds={raceIds} logos={logos} />
+                            <WeekSide teamId={rival.team.id} week={week} raceIds={raceIds} logos={logos} right />
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {toggle}
         </div>
     );
 };
-
 const GoalRow = ({ team, logo, goals, onStep }: {
     team: LeagueMatchTeam;
     logo?: string;
@@ -165,7 +180,7 @@ const GoalRow = ({ team, logo, goals, onStep }: {
     return (
         <div className="flex items-center gap-2.5">
             <Crest team={team} logo={logo} className="h-6 w-6" />
-            <span className={`min-w-0 flex-1 truncate text-sm ${isFenerbahceTeamName(team.name) ? 'font-semibold text-yellow-300' : 'text-slate-200'}`}>{name}</span>
+            <span className={`min-w-0 flex-1 truncate text-sm ${isFenerbahceTeamName(team.name) ? 'font-semibold text-yellow-400' : 'text-slate-200'}`}>{name}</span>
             <button type="button" className={button} disabled={goals === 0} onClick={() => onStep(-1)} aria-label={`${name} golünü azalt`}>
                 <Minus className="h-4 w-4" />
             </button>
@@ -221,7 +236,7 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                         {enteredCount > 0 ? `${enteredCount} maçın skoru eklendi` : 'Aşağıdan skor gir, tablo değişsin.'}
                     </p>
                     {enteredCount > 0 && (
-                        <button type="button" onClick={() => onEntriesChange({})} className="min-h-11 shrink-0 text-xs font-semibold text-yellow-400">
+                        <button type="button" onClick={() => onEntriesChange({})} className="min-h-11 shrink-0 text-xs font-semibold text-slate-300">
                             Hepsini sil
                         </button>
                     )}
@@ -241,7 +256,7 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                             const isFener = isFenerbahceTeamName(row.team.name);
                             const move = row.previousRank - row.rank;
                             return (
-                                <tr key={row.team.id} className={isFener ? 'bg-yellow-400/[0.08]' : ''}>
+                                <tr key={row.team.id} >
                                     <td className="py-1.5 pl-4 tabular-nums">
                                         <span className={`font-bold ${isFener ? 'text-yellow-400' : 'text-slate-300'}`}>{row.rank}</span>
                                         {move !== 0 && (
@@ -256,7 +271,7 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                                     <td className="max-w-0 py-1.5">
                                         <span className="flex items-center gap-2">
                                             <Crest team={row.team} logo={row.team.logo} className="h-5 w-5" />
-                                            <span className={`truncate ${isFener ? 'font-semibold text-yellow-50' : 'text-slate-200'}`}>{localizeTeamName(row.team.name)}</span>
+                                            <span className={`truncate ${isFener ? 'font-semibold text-white' : 'text-slate-200'}`}>{localizeTeamName(row.team.name)}</span>
                                         </span>
                                     </td>
                                     <td className="py-1.5 text-center tabular-nums text-slate-400">{row.matches}</td>
@@ -301,26 +316,25 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                 </button>
             </div>
 
-            <ul className="space-y-2 px-4 pb-2 pt-2">
+            <ul className="divide-y divide-white/10 px-4">
                 {shownMatches.map((match) => {
                     const entry = entries[match.id];
                     return (
-                        <li key={match.id} className="rounded-2xl bg-white/5 py-1 pl-3 pr-1">
-                            {(entry || !match.postponed) && (
-                                <div className="flex min-h-7 items-center justify-between pr-2 text-[11px] text-slate-500">
-                                    <span>{match.postponed ? '' : match.timeValid ? matchFormat.format(new Date(match.date)) : 'Günü belli değil'}</span>
-                                    {entry && (
-                                        <button
-                                            type="button"
-                                            onClick={() => clear(match.id)}
-                                            aria-label={`${localizeTeamName(match.home.name)} - ${localizeTeamName(match.away.name)} skorunu sil`}
-                                            className="-my-2 px-2 py-3 font-medium text-slate-300"
-                                        >
-                                            Sil
-                                        </button>
-                                    )}
-                                </div>
-                            )}
+                        <li key={match.id} className="py-2">
+                            {/* Always takes its space, so the buttons don't jump under the finger. */}
+                            <div className="flex min-h-7 items-center justify-between text-xs text-slate-500">
+                                <span>{!match.postponed && match.timeValid ? matchFormat.format(new Date(match.date)) : ''}</span>
+                                {entry && (
+                                    <button
+                                        type="button"
+                                        onClick={() => clear(match.id)}
+                                        aria-label={`${localizeTeamName(match.home.name)} - ${localizeTeamName(match.away.name)} skorunu sil`}
+                                        className="-my-2 -mr-2 px-4 py-3 font-medium text-slate-300"
+                                    >
+                                        Sil
+                                    </button>
+                                )}
+                            </div>
                             <GoalRow team={match.home} logo={logos.get(match.home.id)} goals={entry?.home ?? null} onStep={(change) => step(match, 'home', change)} />
                             <GoalRow team={match.away} logo={logos.get(match.away.id)} goals={entry?.away ?? null} onStep={(change) => step(match, 'away', change)} />
                         </li>
