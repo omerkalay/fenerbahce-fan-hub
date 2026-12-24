@@ -34,7 +34,8 @@ const applyMatchFetchSuccess = (cache, events, {
     return {
         ...cache,
         nextMatch: normalizedEvents[0] || null,
-        next3Matches: normalizedEvents.slice(0, 3),
+        // The match on the big card plus the three listed after it.
+        next3Matches: normalizedEvents.slice(0, 4),
         lastUpdate: now,
         matchFetchStatus: 'ok',
         seasonState: resolveSeasonState({
