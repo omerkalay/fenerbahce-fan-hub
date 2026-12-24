@@ -3,6 +3,7 @@ const PLAYER_NAME_OVERRIDES: Record<string, string> = {
     'oguz aydin': 'O\u011fuz Ayd\u0131n',
     'ismail yuksek': '\u0130smail Y\u00fcksek',
     'yigit demir': 'Yi\u011fit Efe Demir',
+    'irfan can kahveci': '\u0130rfan Can Kahveci',
     'kerem akturkoglu': 'Kerem Akt\u00fcrko\u011flu',
     'matteo guendouzi': 'Matt\u00e9o Guendouzi',
     'milan skriniar': 'Milan \u0160kriniar',
@@ -18,6 +19,10 @@ const normalizePlayerKey = (value = ''): string =>
     String(value || '')
         .trim()
         .toLowerCase()
+        // ESPN mixes spellings such as "Ismail Yüksek", so accents don't count.
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\u0131/g, 'i')
         .replace(/\s+/g, ' ');
 
 const decodeUnicodeEscapes = (value: string): string =>
