@@ -97,13 +97,13 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
     const opensPlayerPages = activeTeamIsFb && useSquadPhotos;
     const contributions = events ? buildContributionMap(events, resolvedLineup.teamId) : undefined;
     const subOutByPlayer = new Map<string, string>();
-    const subInByPlayer = new Map<string, string>();
+    const cameOn = new Set<string>();
 
     resolvedLineup.substitutions.forEach((sub) => {
-        const formattedMinute = formatSoccerMinute(sub.minute);
-        if (sub.playerOut) subOutByPlayer.set(normalizeLookupKey(sub.playerOut), formattedMinute);
-        if (sub.playerIn) subInByPlayer.set(normalizeLookupKey(sub.playerIn), formattedMinute);
+        if (sub.playerOut) subOutByPlayer.set(normalizeLookupKey(sub.playerOut), formatSoccerMinute(sub.minute));
+        if (sub.playerIn) cameOn.add(normalizeLookupKey(sub.playerIn));
     });
+    const unusedBench = resolvedLineup.bench.filter((player) => !cameOn.has(normalizeLookupKey(player.name)));
 
     return (
         <div className={embedded ? 'w-full' : 'glass-panel rounded-xl p-4'}>
@@ -135,8 +135,13 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
                 contributions={contributions}
             />
 
-            <BenchList bench={resolvedLineup.bench} subInByPlayer={subInByPlayer} contributions={contributions} isFenerbahceTeam={opensPlayerPages} />
-            <SubstitutionList substitutions={resolvedLineup.substitutions} isFenerbahceTeam={opensPlayerPages} />
+            <SubstitutionList
+                substitutions={resolvedLineup.substitutions}
+                players={[...resolvedLineup.starters, ...resolvedLineup.bench]}
+                contributions={contributions}
+                isFenerbahceTeam={opensPlayerPages}
+            />
+            <BenchList bench={unusedBench} isFenerbahceTeam={opensPlayerPages} />
         </div>
     );
 }

@@ -83,4 +83,18 @@ describe('MatchLineups team navigation', () => {
         expect(screen.getByRole('button', { name: 'Fenerbahçe' })).toBeInTheDocument();
         expect(screen.getByText('FB1')).toBeInTheDocument();
     });
+
+    it('lists a substitute once and keeps only unused players on the bench', () => {
+        const lineup = makeLineup('1', 'Fenerbahce', 'FB');
+        lineup.bench = [
+            { ...lineup.starters[0], name: 'Giren Oyuncu', jersey: '20' },
+            { ...lineup.starters[0], name: 'Bekleyen Oyuncu', jersey: '21' }
+        ];
+        lineup.substitutions = [{ minute: '60', playerIn: 'Giren Oyuncu', playerOut: 'Fenerbahce FB9' }];
+
+        render(<MatchLineups lineups={{ home: lineup, away: null }} homeTeamName="Fenerbahce" awayTeamName="Rakip" useSquadPhotos={false} />);
+
+        expect(screen.getAllByText('Giren Oyuncu')).toHaveLength(1);
+        expect(screen.getByText('Bekleyen Oyuncu')).toBeInTheDocument();
+    });
 });
