@@ -9,6 +9,7 @@ import { getSignInErrorMessage } from '../utils/authHelpers';
 import { formatShareAge, formatShareTimeLeft, SHARE_OPEN_LABELS } from '../utils/shares';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
+import SharePredictorCard from './SharePredictorCard';
 import ShareTweet from './ShareTweet';
 import type { ShareItem, ShareReaction } from '../types';
 
@@ -154,11 +155,13 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                 </div>
 
                 <div className="share-viewer-stage">
-                    {item.kind === 'link' && item.link
-                        ? item.link.site === 'x'
-                            ? <ShareTweet link={item.link} />
-                            : <ShareLinkCard link={item.link} imageUrl={item.hasImage ? getShareImageUrl(item.id) : null} />
-                        : <img key={item.id} src={getShareImageUrl(item.id)} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />}
+                    {item.kind === 'predictor' && item.predictor
+                        ? <SharePredictorCard predictor={item.predictor} />
+                        : item.kind === 'link' && item.link
+                            ? item.link.site === 'x'
+                                ? <ShareTweet link={item.link} />
+                                : <ShareLinkCard link={item.link} imageUrl={item.hasImage ? getShareImageUrl(item.id) : null} />
+                            : <img key={item.id} src={getShareImageUrl(item.id)} alt={item.caption || 'Paylaşılan fotoğraf'} className="share-viewer-image" />}
                     {items.length > 1 && (
                         <>
                             <button type="button" className="share-viewer-side is-left" onClick={() => goTo(-1)} disabled={index === 0} aria-label="Önceki paylaşım" />

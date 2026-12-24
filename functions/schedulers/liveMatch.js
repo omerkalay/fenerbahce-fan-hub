@@ -21,12 +21,28 @@ const { fetchFenerbahceRatings } = require('../services/sofascore');
 const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
 const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
+const { publishMatchPredictor } = require('../services/matchPredictor');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
 
 /** Prefers the SofaScore team name (Turkish spelling) for push text. */
 const localizeAlertTeamName = (espnName, sofascoreName) => String(sofascoreName || espnName || '').trim() || 'Rakip';
+
+/** Fenerbahçe's and the opponent's goals from a live or archived match payload. */
+const finalScoreOf = (match, fenerbahceSide) => ({
+    fenerbahce: match?.[`${fenerbahceSide}Team`]?.score,
+    opponent: match?.[`${fenerbahceSide === 'home' ? 'away' : 'home'}Team`]?.score
+});
+
+/** Shows the match's best predictor on the home screen once points are in. */
+const showMatchPredictor = async (options) => {
+    try {
+        await publishMatchPredictor(options);
+    } catch (predictorError) {
+        console.error('Match predictor card failed:', predictorError?.message || predictorError);
+    }
+};
 
 /** Updates suspensions once a league match is over. */
 const updateCardsAfterMatch = async ({ matchId, league, kickoffMs, now }) => {
@@ -102,6 +118,13 @@ const runUpdateLiveMatch = async (_event) => {
                         matchId: existingFinalMatch.matchId,
                         league: existingFinalMatch.league,
                         kickoffMs: matchTime,
+                        now
+                    });
+                    const finalSide = resolveFenerbahceSide(existingFinalMatch);
+                    await showMatchPredictor({
+                        matchId: nextMatch.id,
+                        finalScore: finalSide ? finalScoreOf(existingFinalMatch, finalSide) : null,
+                        force: true,
                         now
                     });
                 }
@@ -485,14 +508,11 @@ const runUpdateLiveMatch = async (_event) => {
             await db.ref('cache/lastFinishedMatch').set(finalPayload);
 
             if (lineupSide) {
-                const opponentSide = lineupSide === 'home' ? 'away' : 'home';
+                const finalScore = finalScoreOf(liveData, lineupSide);
                 try {
                     await scoreMatchPredictions({
                         matchId: nextMatch.id,
-                        finalScore: {
-                            fenerbahce: liveData[`${lineupSide}Team`]?.score,
-                            opponent: liveData[`${opponentSide}Team`]?.score
-                        },
+                        finalScore,
                         now
                     });
                 } catch (predictionError) {
@@ -507,6 +527,7 @@ const runUpdateLiveMatch = async (_event) => {
                         console.error('Starting XI prediction scoring failed:', xiError);
                     }
                 }
+                await showMatchPredictor({ matchId: nextMatch.id, finalScore, now });
             }
 
             if (finalPlan.finalizedAt === now) {
