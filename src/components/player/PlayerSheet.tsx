@@ -11,7 +11,7 @@ import { localizePlayerName } from '../../utils/playerDisplay';
 import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
 import type { PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
-import type { PlayerProfileMatch } from '../../utils/playerProfile';
+import { summarizePlayingTime, type PlayerProfileMatch, type PlayingTime } from '../../utils/playerProfile';
 import type { PlayerStat, PlayerStatusEntry } from '../../types';
 
 const STATUS: Record<Exclude<PlayerStatusEntry['status'], 'fit'>, { label: string; dot: string }> = {
@@ -27,7 +27,17 @@ const describeCompetition = (label: string, goals: number, assists: number) => (
     `${label} ${goals} gol, ${assists} asist`
 );
 
+const formatMinutes = ({ minutes, complete }: PlayingTime) => `${minutes.toLocaleString('tr-TR')}${complete ? '' : '+'} dk`;
+
+const describePlayingTime = ({ matches, goals, assists }: PlayingTime) => [
+    `${matches} maç`,
+    goals > 0 ? `${goals} gol` : null,
+    assists > 0 ? `${assists} asist` : null
+].filter(Boolean).join(' · ');
+
 const describeAppearance = (match: PlayerProfileMatch): string => {
+    if (match.redCards > 0 && match.out != null) return `${match.out}. dakikada atıldı`;
+    if (match.minutes == null) return match.started ? 'İlk 11 · süresi bilinmiyor' : `${match.in}. dakikada girdi · süresi bilinmiyor`;
     if (!match.started) return match.in != null ? `${match.in}. dakikada girdi` : 'Sonradan girdi';
     return match.out != null ? `İlk 11 · ${match.out}. dakikada çıktı` : 'İlk 11';
 };
@@ -68,7 +78,7 @@ const MatchRow = ({ match }: { match: PlayerProfileMatch }) => {
                     {match.yellowCards > 0 && match.redCards === 0 && <span role="img" aria-label="Sarı kart" className="h-3 w-2 shrink-0 rounded-[2px] bg-yellow-400" />}
                     {match.redCards > 0 && <span role="img" aria-label="Kırmızı kart" className="h-3 w-2 shrink-0 rounded-[2px] bg-red-500" />}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[var(--app-muted)]">{formatDate(match.date)} · {describeAppearance(match)}</p>
+                <p className="mt-0.5 truncate text-xs text-[var(--app-muted)]">{formatDate(match.date)} · {match.competition} · {describeAppearance(match)}</p>
             </div>
             <span className={`shrink-0 text-[15px] font-bold tabular-nums ${scoreTone(match)}`}>
                 {match.fenerbahceIsHome ? `${fenerbahce}-${opponent}` : `${opponent}-${fenerbahce}`}
@@ -103,6 +113,8 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
         formatSeasonLabel(season)
     ].filter(Boolean).join(' · ');
     const statusMeta = status && status.status !== 'fit' ? STATUS[status.status] : null;
+    const playingTime = summarizePlayingTime(matches, stat);
+    const [showMinutes, setShowMinutes] = useState(false);
     const visibleMatches = showAll ? matches : matches.slice(0, VISIBLE_MATCHES);
 
     useEffect(() => {
@@ -181,14 +193,47 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 <Figure label="Gol" value={stat?.goals ?? 0} loading={statsState === 'loading'} />
                                 <Figure label="Asist" value={stat?.assists ?? 0} loading={statsState === 'loading'} />
                             </dl>
-                            {stat && stat.goals + stat.assists > 0 && (
+                            {stat && stat.goals + stat.assists > 0 && matches.length === 0 && (
                                 <p className="mt-2 text-center text-xs text-[var(--app-muted)]">{competitionLine(stat)}</p>
                             )}
                         </>
                     )}
 
+                    {matches.length > 0 && (
+                        <section className="mt-4 border-t border-[var(--app-border)]">
+                            <button
+                                type="button"
+                                onClick={() => setShowMinutes((value) => !value)}
+                                aria-expanded={showMinutes}
+                                className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-[15px] text-[var(--app-text-soft)]"
+                            >
+                                Dakikalar
+                                <span className="flex items-center gap-1.5 font-bold text-[var(--app-text)]">
+                                    {formatMinutes(playingTime.total)}
+                                    <ChevronDown className={`h-4 w-4 text-[var(--app-muted)] transition-transform ${showMinutes ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                </span>
+                            </button>
+                            {showMinutes && (
+                                <ul className="pb-3">
+                                    {playingTime.competitions.map(({ name: competition, ...time }) => {
+                                        const quiet = competition === 'Hazırlık';
+                                        return (
+                                            <li key={competition} className={`flex items-baseline gap-3 py-1.5 ${quiet ? 'text-xs text-[var(--app-subtle)]' : 'text-sm text-[var(--app-text-soft)]'}`}>
+                                                <span className="min-w-0 flex-1">
+                                                    {competition}
+                                                    <span className={`ml-2 text-xs ${quiet ? '' : 'text-[var(--app-muted)]'}`}>{describePlayingTime(time)}</span>
+                                                </span>
+                                                <span className={`shrink-0 tabular-nums ${quiet ? '' : 'font-semibold text-[var(--app-text)]'}`}>{formatMinutes(time)}</span>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </section>
+                    )}
+
                     {seasonState === 'ready' && (
-                        <dl className="mt-4 border-t border-[var(--app-border)]">
+                        <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
                             {rating && <Row label="Puan ortalaması">{rating.value.toFixed(1)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
                             <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
                             {cards && (
@@ -221,7 +266,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                     )}
 
                     <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">
-                        Süper Lig ve Avrupa maçları sayılır, Türkiye Kupası dahil değildir.{rating && ' Puanlar SofaScore.'}
+                        Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}
                     </p>
                 </div>
             </div>

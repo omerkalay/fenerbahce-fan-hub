@@ -52,6 +52,14 @@ describe('buildPlayerMatchRecord', () => {
         expect(record.players[11]).toMatchObject({ name: 'Sub One', started: false, in: 63, assists: 1 });
     });
 
+    it('keeps the match length, when a player was sent off and whether minutes can be trusted', () => {
+        const events = [{ isRedCard: true, player: 'Starter 2', team: '436', clock: "71'" }];
+        const record = buildPlayerMatchRecord({ ...match, events, statusDetail: 'AET', eventsIncomplete: true }, DATE);
+        expect(record).toMatchObject({ length: 120, minutesUnknown: true });
+        expect(record.players[1]).toMatchObject({ out: 71, redCards: 1 });
+        expect(buildPlayerMatchRecord(match, DATE)).not.toHaveProperty('minutesUnknown');
+    });
+
     it('returns null without a lineup', () => {
         expect(buildPlayerMatchRecord({ ...match, lineups: null }, DATE)).toBeNull();
     });
@@ -70,7 +78,7 @@ describe('syncPlayerMatches', () => {
                     fixture('4', 5, { source: 'sofascore' }), fixture('5', -7, { status: { completed: false } })
                 ] } } } },
                 matchSummaries: { 1: match },
-                playerMatches: { 2026: { 3: { stored: true } } }
+                playerMatches: { 2026: { 3: { length: 90 } } }
             }
         };
         const fetchImpl = vi.fn(async () => ({ ok: false, status: 404 }));

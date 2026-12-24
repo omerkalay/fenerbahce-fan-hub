@@ -169,7 +169,7 @@ export type LiveMatchState = 'countdown' | 'checking' | 'pre' | 'in' | 'post' | 
 // ─── Multi-provider Fixtures ─────────────────────────────
 
 export type FixtureSource = 'espn' | 'sofascore';
-export type FixtureCompetitionGroup = 'superlig' | 'europe' | 'cup';
+export type FixtureCompetitionGroup = 'superlig' | 'europe' | 'cup' | 'friendly';
 
 export interface FixtureTeam {
   id: string | null;
@@ -680,7 +680,12 @@ export interface PlayerMatchRow {
 
 export interface PlayerMatchRecord {
   date: number;
+  /** ESPN league slug, or `turkiye-kupasi`. */
   league?: string | null;
+  /** Minutes the match lasted, 120 with extra time. */
+  length?: number;
+  /** The source stopped following the match early, so substitutions may be missing. */
+  minutesUnknown?: boolean;
   opponentName: string;
   fenerbahceIsHome: boolean;
   score: { fenerbahce: string; opponent: string };

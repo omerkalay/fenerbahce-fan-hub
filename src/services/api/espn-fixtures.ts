@@ -24,8 +24,12 @@ export const ESPN_FIXTURE_COMPETITIONS: EspnFixtureCompetition[] = [
     { slug: 'uefa.europa_qual', group: 'europe', label: 'UEFA Avrupa Ligi Elemeleri' },
     { slug: 'uefa.europa', group: 'europe', label: 'UEFA Avrupa Ligi' },
     { slug: 'uefa.europa.conf_qual', group: 'europe', label: 'UEFA Konferans Ligi Elemeleri' },
-    { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' }
+    { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' },
+    { slug: 'club.friendly', group: 'friendly', label: 'Hazırlık Maçı' }
 ];
+
+/** Everything that counts for the season; statistics and form leave friendlies out. */
+export const ESPN_OFFICIAL_COMPETITIONS = ESPN_FIXTURE_COMPETITIONS.filter(({ group }) => group !== 'friendly');
 
 const buildEspnTeamScheduleUrl = (leagueSlug: string, params: Record<string, string> = {}): string => {
     const searchParams = new URLSearchParams(params);
@@ -35,6 +39,7 @@ const buildEspnTeamScheduleUrl = (leagueSlug: string, params: Record<string, str
 interface EspnScheduleRequest {
   competition: EspnFixtureCompetition;
   kind: 'results' | 'fixtures';
+  season: number;
   url: string;
 }
 
@@ -152,18 +157,14 @@ const normalizeEspnMatch = (event: EspnEventRaw, sourceCompetition: EspnFixtureC
 
 const loadEspnFenerbahceFixtures = async (seasonStartYear: number): Promise<EspnFixtureData> => {
     try {
-        const requests: EspnScheduleRequest[] = ESPN_FIXTURE_COMPETITIONS.flatMap((competition) => [
-            {
-                competition,
-                kind: 'results',
-                url: buildEspnTeamScheduleUrl(competition.slug, { season: String(seasonStartYear) })
-            },
-            {
-                competition,
-                kind: 'fixtures',
-                url: buildEspnTeamScheduleUrl(competition.slug, { season: String(seasonStartYear), fixture: 'true' })
-            }
-        ]);
+        const requests = ESPN_FIXTURE_COMPETITIONS.flatMap((competition) => {
+            // ESPN files friendlies by calendar year, so winter camp games sit under the next one.
+            const years = competition.group === 'friendly' ? [seasonStartYear, seasonStartYear + 1] : [seasonStartYear];
+            return years.flatMap((year): EspnScheduleRequest[] => [
+                { competition, kind: 'results', season: year, url: buildEspnTeamScheduleUrl(competition.slug, { season: String(year) }) },
+                { competition, kind: 'fixtures', season: year, url: buildEspnTeamScheduleUrl(competition.slug, { season: String(year), fixture: 'true' }) }
+            ]);
+        });
         const settled = await settleWithConcurrency(requests, 4, async (request) => {
             const response = await fetchWithSingleRetry(request.url);
             if (!response.ok) throw new Error(`ESPN schedule failed: ${response.status}`);
@@ -178,7 +179,8 @@ const loadEspnFenerbahceFixtures = async (seasonStartYear: number): Promise<Espn
 
         settled.forEach((result, index) => {
             const request = requests[index];
-            const current = byCompetition.get(request.competition.slug) || {
+            const key = `${request.competition.slug}:${request.season}`;
+            const current = byCompetition.get(key) || {
                 competition: request.competition,
                 resultsJson: {},
                 fixturesJson: {}
@@ -190,7 +192,7 @@ const loadEspnFenerbahceFixtures = async (seasonStartYear: number): Promise<Espn
                 failedRequestCount += 1;
                 console.warn(`ESPN ${request.kind} request failed for ${request.competition.slug}:`, result.reason);
             }
-            byCompetition.set(request.competition.slug, current);
+            byCompetition.set(key, current);
         });
 
         const perCompetitionResults = Array.from(byCompetition.values());

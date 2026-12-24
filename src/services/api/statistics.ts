@@ -2,7 +2,7 @@ import { database } from '../../firebase';
 import { ref, get, onValue } from 'firebase/database';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import type { PlayerStat, FormResult, PlayerStatusEntry } from '../../types';
-import { ESPN_FIXTURE_COMPETITIONS, fetchEspnFenerbahceFixtures } from './espn-fixtures';
+import { ESPN_OFFICIAL_COMPETITIONS, fetchEspnFenerbahceFixtures } from './espn-fixtures';
 import { getCurrentSeasonStartYear } from '../../utils/seasons';
 import { fetchWithSingleRetry, runSessionRequest, settleWithConcurrency } from './request-policy';
 
@@ -72,7 +72,7 @@ const loadPlayerStats = async (
     seasonStartYear = getCurrentSeasonStartYear()
 ): Promise<PlayerStat[]> => {
     try {
-        const competitionSlugs = ESPN_FIXTURE_COMPETITIONS.map((competition) => competition.slug);
+        const competitionSlugs = ESPN_OFFICIAL_COMPETITIONS.map((competition) => competition.slug);
         const settled = await settleWithConcurrency(
             competitionSlugs,
             3,
@@ -153,7 +153,7 @@ export const fetchFormResults = async (): Promise<FormResult[]> => {
         }
         if (!fixtureData.matches || fixtureData.matches.length === 0) return [];
 
-        const completed = fixtureData.matches.filter(m => m.status.completed && m.resultCode);
+        const completed = fixtureData.matches.filter(m => m.status.completed && m.resultCode && m.competitionGroup !== 'friendly');
 
         const results: FormResult[] = completed.map(m => ({
             matchId: m.id,

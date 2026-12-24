@@ -130,7 +130,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
             className="page-row"
         >
             <div className="mb-3 flex items-center justify-center gap-1.5 text-xs">
-                <span className="min-w-0 truncate font-semibold text-white" title={competitionLabel}>
+                <span className={`min-w-0 truncate ${match.competitionGroup === 'friendly' ? 'text-slate-400' : 'font-semibold text-white'}`} title={competitionLabel}>
                     {competitionLabel.replace(/^UEFA /, '')}
                 </span>
                 {match.roundLabel && (

@@ -16,6 +16,8 @@ const toMinute = (value) => {
     return Number.isFinite(minute) ? minute : null;
 };
 
+const playedLength = (statusDetail) => (/aet|extra time|pen/i.test(String(statusDetail || '')) ? 120 : 90);
+
 /**
  * Reduces a finished match to what the player page needs: the opponent, the
  * score and one row per Fenerbahçe player who took the field. Returns null
@@ -31,6 +33,7 @@ const buildPlayerMatchRecord = (match, dateMs) => {
     const teamId = String(match[`${side}Team`]?.id || lineup.teamId || '');
     const substitutions = asArray(lineup.substitutions);
     const minuteOf = (name, key) => toMinute(substitutions.find((item) => item[key] === name)?.minute);
+    const sentOffAt = (name) => toMinute(asArray(match.events).find((event) => event?.isRedCard && event.player === name)?.clock);
     const toRow = (player, started) => {
         const { goals, assists, yellowCards, redCards } = countEvents(match.events, teamId, player.name);
         const rating = Number(player.rating);
@@ -39,7 +42,7 @@ const buildPlayerMatchRecord = (match, dateMs) => {
             jersey: String(player.jersey || ''),
             started,
             in: started ? null : minuteOf(player.name, 'playerIn'),
-            out: minuteOf(player.name, 'playerOut'),
+            out: minuteOf(player.name, 'playerOut') ?? (redCards > 0 ? sentOffAt(player.name) : null),
             goals,
             assists,
             yellowCards,
@@ -52,6 +55,8 @@ const buildPlayerMatchRecord = (match, dateMs) => {
     return {
         date: Number(dateMs),
         league: match.league || null,
+        length: playedLength(match.statusDetail),
+        ...(match.eventsIncomplete ? { minutesUnknown: true } : {}),
         opponentName: String(match[`${opponentSide}Team`]?.name || 'Rakip'),
         fenerbahceIsHome: side === 'home',
         score: {
@@ -86,7 +91,7 @@ const syncPlayerMatches = async ({ seasonStartYear, database = db, fetchImpl, no
     const pending = asArray(fixtures.val())
         .filter((match) => match.source === 'espn' && match.status?.completed === true)
         .map((match) => ({ id: String(match.id), league: match.competitionKey, date: new Date(match.date).getTime() }))
-        .filter((match) => Number.isFinite(match.date) && (!stored[match.id] || now - match.date < RECHECK_WINDOW_MS))
+        .filter((match) => Number.isFinite(match.date) && (!stored[match.id]?.length || now - match.date < RECHECK_WINDOW_MS))
         .sort((left, right) => right.date - left.date);
 
     let fetches = 0;

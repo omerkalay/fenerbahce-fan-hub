@@ -177,21 +177,26 @@ const fetchImage = async (type, id) => {
     return fetchSofascoreCdnImage(type, id);
 };
 
+const fetchMatchData = async (route, eventId, endpoint) => {
+    const response = await sofascoreFetch(
+        `https://${getApiHost()}/matches/${route}?matchId=${encodeURIComponent(eventId)}`,
+        { headers: getSofascoreHeaders() },
+        { endpoint }
+    );
+    if (!response.ok) throw new Error(`Match ${endpoint} fetch failed: ${response.status}`);
+    return response.json();
+};
+
+const fetchMatchLineups = (eventId) => fetchMatchData('get-lineups', eventId, 'lineups');
+const fetchMatchIncidents = (eventId) => fetchMatchData('get-incidents', eventId, 'incidents');
+
 /**
  * Returns Fenerbahçe player ratings for a SofaScore event keyed by shirt number.
  * An empty map means ratings are not available yet.
  */
 const fetchFenerbahceRatings = async (eventId, fenerbahceSide) => {
     if (!eventId || (fenerbahceSide !== 'home' && fenerbahceSide !== 'away')) return new Map();
-    const response = await sofascoreFetch(
-        `https://${getApiHost()}/matches/get-lineups?matchId=${encodeURIComponent(eventId)}`,
-        { headers: getSofascoreHeaders() },
-        { endpoint: 'lineups' }
-    );
-    if (!response.ok) {
-        throw new Error(`Lineup ratings fetch failed: ${response.status}`);
-    }
-    const data = await response.json();
+    const data = await fetchMatchLineups(eventId);
     const ratings = new Map();
     for (const entry of data?.[fenerbahceSide]?.players || []) {
         const jersey = String(entry?.shirtNumber ?? entry?.jerseyNumber ?? entry?.player?.jerseyNumber ?? '').trim();
@@ -203,6 +208,8 @@ const fetchFenerbahceRatings = async (eventId, fenerbahceSide) => {
 
 module.exports = {
     fetchFenerbahceRatings,
+    fetchMatchLineups,
+    fetchMatchIncidents,
     fetchNextMatches,
     fetchLastMatches,
     fetchSquad,

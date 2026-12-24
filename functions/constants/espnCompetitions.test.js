@@ -4,7 +4,7 @@ import espnCompetitions from './espnCompetitions.js';
 const { ESPN_LEAGUES, getEspnLeaguesForMatch } = espnCompetitions;
 
 describe('ESPN competitions', () => {
-    it('covers the main and qualifying stages of all UEFA club competitions', () => {
+    it('covers the league, all UEFA club competitions and friendlies', () => {
         expect(ESPN_LEAGUES).toEqual([
             'tur.1',
             'uefa.champions_qual',
@@ -12,7 +12,8 @@ describe('ESPN competitions', () => {
             'uefa.europa_qual',
             'uefa.europa',
             'uefa.europa.conf_qual',
-            'uefa.europa.conf'
+            'uefa.europa.conf',
+            'club.friendly'
         ]);
     });
 

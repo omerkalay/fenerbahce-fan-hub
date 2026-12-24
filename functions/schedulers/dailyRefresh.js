@@ -23,6 +23,7 @@ const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { cleanupMatchReactions } = require('../services/matchReactions');
 const { syncPlayerMatches } = require('../services/playerMatches');
+const { syncCupPlayerMatches } = require('../services/cupPlayerMatches');
 const { refreshPlayerRoles } = require('../services/playerRoles');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
@@ -137,6 +138,16 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`👤 Player match rows: ${saved} matches saved`);
         } catch (error) {
             console.error(`❌ Player match sync failed: ${error.message}`);
+        }
+        try {
+            const saved = await syncCupPlayerMatches({
+                matches: cache.cupFixtures?.[cache.season.startYear]?.matches,
+                seasonStartYear: cache.season.startYear,
+                now
+            });
+            console.log(`🏆 Türkiye Kupası player rows: ${saved} matches saved`);
+        } catch (error) {
+            console.error(`❌ Türkiye Kupası player sync failed: ${error.message}`);
         }
         try {
             const checked = await refreshPlayerRoles({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });

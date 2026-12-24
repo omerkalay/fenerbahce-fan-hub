@@ -48,7 +48,7 @@ describe('PlayerSheet', () => {
     it('shows the season, status, awards, cards, picks and recent matches', async () => {
         openSheet();
         const dialog = await screen.findByRole('dialog', { name: 'Kerem Aktürkoğlu' });
-        await screen.findByText('Süper Lig 6 gol, 4 asist · Avrupa 3 gol, 1 asist');
+        await screen.findByText('21');
         expect(dialog).toHaveTextContent('9 numara · Forvet');
         expect(dialog).toHaveTextContent('Kart sınırında · 3 sarı kart');
         expect(dialog).toHaveTextContent('2 kez');
@@ -56,6 +56,28 @@ describe('PlayerSheet', () => {
         expect(screen.getAllByRole('listitem')).toHaveLength(5);
         fireEvent.click(screen.getByRole('button', { name: 'Tüm maçları (7)' }));
         expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    });
+
+    it('opens the minutes per competition with friendlies last and outside the total', async () => {
+        const players = [{ name: 'Kerem Akturkoglu', jersey: '9', started: true, out: 70 }];
+        api.fetchSeasonPlayerData.mockResolvedValue({
+            matches: {
+                a: { ...matches[0], league: 'turkiye-kupasi', players },
+                b: { ...matches[1], league: 'club.friendly', players },
+                c: { ...matches[2], league: 'club.friendly', minutesUnknown: true, players: [{ ...players[0], out: null }] }
+            },
+            xiPicks: {}, cards: {}, awards: []
+        });
+        openSheet();
+        const toggle = await screen.findByRole('button', { name: /Dakikalar/ });
+        // ESPN counts 21 appearances, so rows are still missing here.
+        await waitFor(() => expect(toggle).toHaveTextContent('70+ dk'));
+        expect(screen.getAllByRole('listitem')).toHaveLength(3);
+        fireEvent.click(toggle);
+        const rows = screen.getAllByRole('listitem').slice(0, 2);
+        expect(rows[0]).toHaveTextContent('Türkiye Kupası1 maç70 dk');
+        expect(rows[1]).toHaveTextContent('Hazırlık2 maç70+ dk');
+        expect(screen.getByText(/Hazırlık · İlk 11 · süresi bilinmiyor/)).toBeInTheDocument();
     });
 
     it('still opens when only the statistics are available', async () => {
