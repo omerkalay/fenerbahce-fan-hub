@@ -4,18 +4,26 @@ import { localizeTeamName } from '../utils/localize';
 
 interface NextMatchesPanelProps {
     next3Matches: MatchData[];
+    /** The match on the big card, which the list never repeats. */
+    currentMatch: MatchData;
 }
 
 const FENERBAHCE_ID: number = 3052;
+const LISTED_MATCHES = 3;
 
-const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches }) => {
+const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches, currentMatch }) => {
+    const upcoming = next3Matches
+        .filter((match) => String(match.id) !== String(currentMatch.id) && match.startTimestamp > currentMatch.startTimestamp)
+        .slice(0, LISTED_MATCHES);
+    if (upcoming.length === 0) return null;
+
     return (
         <div className="next-matches-panel page-section">
             <div className="flex items-center gap-2 mb-1">
                 <span className="text-base font-bold">Sonraki Maçlar</span>
             </div>
             <div>
-                {next3Matches.length > 0 ? next3Matches.map((match: MatchData, idx: number) => {
+                {upcoming.map((match: MatchData, idx: number) => {
                     const date = new Date(match.startTimestamp * 1000);
                     const homeTeam = match.homeTeam;
                     const awayTeam = match.awayTeam;
@@ -47,9 +55,7 @@ const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches }) => 
                             </div>
                         </div>
                     );
-                }) : (
-                    <div className="text-center text-slate-500 text-xs py-4">Maç bilgisi yükleniyor...</div>
-                )}
+                })}
             </div>
         </div>
     );

@@ -77,7 +77,7 @@ describe('cacheRefresh', () => {
 
         expect(refreshed).toMatchObject({
             nextMatch: newMatches[1],
-            next3Matches: [newMatches[1], newMatches[0], newMatches[2]],
+            next3Matches: [newMatches[1], newMatches[0], newMatches[2], newMatches[3]],
             lastUpdate: 789,
             matchFetchStatus: 'ok',
             seasonState: 'active'

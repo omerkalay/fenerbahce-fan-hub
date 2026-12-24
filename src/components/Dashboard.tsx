@@ -268,7 +268,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </button>
             )}
 
-            <NextMatchesPanel next3Matches={next3Matches} />
+            <NextMatchesPanel next3Matches={next3Matches} currentMatch={matchData} />
             <DashboardStandingsPanel
                 onOpen={openStandingsModal}
                 seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
