@@ -242,12 +242,12 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                 </GoogleSignInModal>
             )}
 
-            <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="Maçın oyuncusu oylaması">
+            <section className="page-section" aria-label="Maçın oyuncusu oylaması">
                 <button
                     type="button"
                     onClick={() => setIsExpanded((value) => !value)}
                     aria-expanded={isExpanded}
-                    className="flex w-full items-center justify-between p-4 transition-colors hover:bg-white/5"
+                    className="flex w-full items-center justify-between"
                 >
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
@@ -267,7 +267,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                 </button>
 
                 {isExpanded && (
-                    <div className="space-y-3 border-t border-white/5 p-4">
+                    <div className="space-y-3 pt-4">
                         {featured.length > 0 && (
                             <div className="grid grid-cols-2 gap-2">
                                 {featured.map((candidate) => (

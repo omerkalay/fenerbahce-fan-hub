@@ -104,8 +104,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                             value={selectedSeasonStartYear}
                             options={seasonOptions}
                             onChange={setSelectedSeasonStartYear}
-                            minimal
-                            className="mt-2"
+                            className="-mb-2"
                         />
                     </div>
                     <button

@@ -5,7 +5,8 @@ import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
-import { Award, BarChart3, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Award, BarChart3, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { COMPETITION_FILTERS } from './fixtureFilters';
@@ -90,7 +91,7 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
     return (
         <div className={`flex items-center gap-2 min-w-0 ${align === 'right' ? 'justify-end text-right' : ''}`}>
             {align === 'right' && (
-                <span className={`text-sm font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
+                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
                     {localizeTeamName(team.shortName || team.name)}
                 </span>
             )}
@@ -106,7 +107,7 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
             </div>
 
             {align !== 'right' && (
-                <span className={`text-sm font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
+                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
                     {localizeTeamName(team.shortName || team.name)}
                 </span>
             )}
@@ -124,10 +125,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
     return (
         <article
             ref={cardRef}
-            className={`glass-panel rounded-2xl p-4 border transition-colors ${featured
-                ? 'border-yellow-400/20 shadow-[0_0_24px_rgba(234,179,8,0.08)]'
-                : 'border-white/5 hover:border-yellow-400/10'
-                }`}
+            className="page-row"
         >
             <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                 <div className="min-w-0 text-left">
@@ -177,7 +175,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
             </div>
 
             {(venueName || motmWinner || (isFinished && onOpenSummary && match.summaryAvailable)) && (
-                <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-3">
+                <div className="mt-3 flex items-center gap-3">
                     {motmWinner ? (
                         <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-slate-300" title="Maçın Oyuncusu">
                             <Award className="h-3.5 w-3.5 shrink-0 text-yellow-400" aria-hidden="true" />
@@ -248,90 +246,95 @@ function FixtureSchedule() {
         closeSummaryModal,
     } = useFixtureData();
     const motmResults = useMotmResults();
+    const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
 
     return (
         <div className="min-h-screen pb-24">
-            <section className="fixture-toolbar sticky top-0 z-30 mb-4 space-y-3 pt-1 pb-2 bg-gradient-to-b from-slate-950/95 via-slate-950/90 to-transparent backdrop-blur-sm">
-                <div className="grid grid-cols-1 min-[360px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] gap-2">
-                    <SeasonSelector
-                        value={selectedSeasonStartYear}
-                        options={seasonOptions}
-                        onChange={setSelectedSeasonStartYear}
-                        compact
-                    />
-
-                    <label className="fixture-search-control min-h-14 rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-md flex min-w-0 items-center gap-2.5 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] focus-within:border-yellow-400/35 focus-within:bg-yellow-400/[0.035] transition-colors">
-                        <Search size={18} className="shrink-0 text-yellow-300" aria-hidden="true" />
-                        <input
-                            type="search"
-                            value={searchTerm}
-                            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
-                            placeholder="Takım ara..."
-                            className="fixture-search-input block w-full min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-white placeholder:text-slate-400 focus:outline-none"
-                            aria-label="Rakip takım ara"
-                        />
-                    </label>
+            <section className="fixture-toolbar sticky top-0 z-30">
+                <div className="flex h-11 items-center gap-1">
+                    {searchOpen ? (
+                        <label className="fixture-search-control flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/[0.07] px-4">
+                            <Search size={18} className="shrink-0 text-yellow-300" aria-hidden="true" />
+                            <input
+                                type="search"
+                                autoFocus
+                                value={searchTerm}
+                                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
+                                placeholder="Takım ara..."
+                                className="fixture-search-input block w-full min-w-0 border-0 bg-transparent p-0 text-base text-white placeholder:text-slate-400 focus:outline-none"
+                                aria-label="Rakip takım ara"
+                            />
+                        </label>
+                    ) : (
+                        <>
+                            <h2 className="mr-auto text-xl font-bold text-white">Fikstür</h2>
+                            <SeasonSelector
+                                value={selectedSeasonStartYear}
+                                options={seasonOptions}
+                                onChange={setSelectedSeasonStartYear}
+                                className="mr-1"
+                            />
+                        </>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (searchOpen) setSearchTerm('');
+                            setSearchOpen(!searchOpen);
+                        }}
+                        className="icon-button"
+                        aria-label={searchOpen ? 'Aramayı kapat' : 'Takım ara'}
+                    >
+                        {searchOpen ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}
+                    </button>
+                    {!searchOpen && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setShowFilters((prev) => !prev)}
+                                className={`icon-button relative ${showFilters || activeAdvancedFilterCount > 0 ? 'is-on' : ''}`}
+                                aria-label={activeAdvancedFilterCount > 0 ? `Filtre, ${activeAdvancedFilterCount} seçili` : 'Filtre'}
+                                aria-expanded={showFilters}
+                            >
+                                <ListFilter size={20} aria-hidden="true" />
+                                {activeAdvancedFilterCount > 0 && (
+                                    <span className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-yellow-400 px-1 text-[10px] font-bold text-black" aria-hidden="true">
+                                        {activeAdvancedFilterCount}
+                                    </span>
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleRefresh}
+                                disabled={loading || isRefreshing || isRefreshCoolingDown}
+                                className="icon-button"
+                                aria-label={isRefreshing ? 'Fikstür yenileniyor' : 'Fikstürü yenile'}
+                            >
+                                <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
+                            </button>
+                        </>
+                    )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                    <div className="grid grid-cols-3 gap-2 flex-1">
-                        {STATUS_FILTERS.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => setStatusFilter(item.id)}
-                                disabled={historicalSeasonSelected && item.id === 'upcoming'}
-                                title={historicalSeasonSelected && item.id === 'upcoming' ? 'Geçmiş sezonlarda kalan maç bulunmaz' : undefined}
-                                className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${statusFilter === item.id
-                                    ? 'bg-yellow-400 text-black shadow-[0_0_18px_rgba(234,179,8,0.25)]'
-                                    : 'glass-panel text-slate-300 hover:bg-white/10'
-                                    }`}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="shrink-0 flex items-center gap-1.5">
+                <div className="page-tabs" role="tablist" aria-label="Maç durumu">
+                    {STATUS_FILTERS.map((item) => (
                         <button
-                            onClick={() => setShowFilters((prev) => !prev)}
-                            className={`h-[38px] px-[11px] rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${showFilters
-                                ? 'border-yellow-400/30 text-yellow-300 bg-yellow-400/5'
-                                : 'border-white/10 text-slate-300 bg-white/5 hover:bg-white/10'
-                                }`}
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={statusFilter === item.id}
+                            onClick={() => setStatusFilter(item.id)}
+                            disabled={historicalSeasonSelected && item.id === 'upcoming'}
+                            title={historicalSeasonSelected && item.id === 'upcoming' ? 'Geçmiş sezonlarda kalan maç bulunmaz' : undefined}
+                            className="page-tab"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12m-9 8h6" />
-                            </svg>
-                            <span className="max-[359px]:sr-only">Filtre</span>
-                            {activeAdvancedFilterCount > 0 && (
-                                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-yellow-400 text-black text-[9px] inline-flex items-center justify-center font-bold">
-                                    {activeAdvancedFilterCount}
-                                </span>
-                            )}
+                            <span>{item.label}</span>
                         </button>
-
-                        <button
-                            onClick={handleRefresh}
-                            disabled={loading || isRefreshing || isRefreshCoolingDown}
-                            className="h-[38px] px-[11px] rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5"
-                            title="Fikstürü yenile"
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                className={`w-4 h-4 text-yellow-300 ${isRefreshing ? 'animate-spin' : ''}`}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v6h6M20 20v-6h-6M20 9a8 8 0 00-13.66-3.66L4 7m16 10l-2.34 2.34A8 8 0 014 15" />
-                            </svg>
-                            <span className="max-[359px]:sr-only">{isRefreshing ? 'Yenileniyor' : 'Yenile'}</span>
-                        </button>
-                    </div>
+                    ))}
                 </div>
 
                 {showFilters && (
-                    <div className="glass-panel rounded-2xl p-3 space-y-3">
+                    <div className="space-y-3 border-b border-white/10 pb-4 pt-3">
                         <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/5">
                             <div className="flex items-center gap-2 min-w-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -403,36 +406,36 @@ function FixtureSchedule() {
             </section>
 
             {loading ? (
-                <div className="space-y-3">
+                <div>
                     {Array.from({ length: 5 }).map((_, index) => (
-                        <div key={index} className="glass-panel rounded-2xl p-4 animate-pulse">
+                        <div key={index} className="page-row animate-pulse">
                             <div className="h-4 w-36 bg-white/10 rounded mb-3" />
                             <div className="h-10 w-full bg-white/5 rounded-xl" />
                         </div>
                     ))}
                 </div>
             ) : (
-                <section className="space-y-3">
+                <section>
                     {error && (
-                        <div className="glass-panel rounded-2xl p-4 border border-rose-400/20">
+                        <div className="page-row border-rose-400/20">
                             <p className="text-sm text-rose-200">{error}</p>
                         </div>
                     )}
 
                     {warning && (
-                        <div className="glass-panel rounded-2xl p-4 border border-amber-400/20">
+                        <div className="page-row border-amber-400/20">
                             <p className="text-sm text-amber-100">{warning}</p>
                         </div>
                     )}
 
                     {!error && filteredMatches.length === 0 && (
-                        <div className="glass-panel rounded-2xl p-5 text-center">
+                        <div className="py-8 text-center">
                             <p className="text-sm text-slate-300">Bu filtre için maç bulunamadı.</p>
                         </div>
                     )}
 
                     {!error && filteredMatches.length > 0 && statusFilter !== 'all' && (
-                        <div className="space-y-2.5">
+                        <div>
                             {filteredMatches.map((match) => (
                                 <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                             ))}
@@ -440,9 +443,9 @@ function FixtureSchedule() {
                     )}
 
                     {!error && filteredMatches.length > 0 && statusFilter === 'all' && (
-                        <div className="relative space-y-4">
+                        <div className="relative space-y-4 pt-4">
                             {allFilterPlayedMatches.length > 0 && (
-                                <section className="space-y-2.5">
+                                <section>
                                     <div className="flex items-center gap-2 px-1">
                                         <div className="h-px bg-white/10 flex-1" />
                                         <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Geçmiş</p>
@@ -455,7 +458,7 @@ function FixtureSchedule() {
                             )}
 
                             {allFilterNextMatch && (
-                                <section className="space-y-2.5">
+                                <section>
                                     {allFilterPlayedMatches.length > 0 && (
                                         <div className="flex justify-center">
                                             <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
@@ -492,7 +495,7 @@ function FixtureSchedule() {
                             )}
 
                             {allFilterLaterMatches.length > 0 && (
-                                <section className="space-y-2.5">
+                                <section>
                                     <div className="flex items-center gap-2 px-1">
                                         <div className="h-px bg-white/10 flex-1" />
                                         <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Gelecek</p>

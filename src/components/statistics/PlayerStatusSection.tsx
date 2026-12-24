@@ -69,7 +69,7 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
     if (activeEntries.length === 0) {
         if (!showEmpty) return null;
         return (
-            <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03]' : 'glass-panel rounded-2xl'} p-4`}>
+            <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
                 <h3 className="mb-2 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                 <p className="text-xs text-slate-400">Yayınlanacak aktif oyuncu durumu yok.</p>
             </section>
@@ -77,9 +77,9 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
     }
 
     return (
-        <div className="space-y-4">
+        <div className={preview ? 'space-y-4' : ''}>
             {visibleGroups.length > 0 && (
-                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03]' : 'glass-panel rounded-2xl'} p-4`}>
+                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
                     <h3 className="mb-3 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
@@ -94,7 +94,7 @@ const PlayerStatusSection = ({ entries, showEmpty = false, preview = false }: Pl
             )}
 
             {cardRiskEntries.length > 0 && (
-                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03]' : 'glass-panel rounded-2xl'} p-4`}>
+                <section className={`${preview ? 'rounded-xl border border-white/10 bg-white/[0.03] p-4' : 'page-section'}`}>
                     <h3 className="mb-3 text-[15px] font-bold text-white">Kart Sınırındakiler</h3>
                     <StatusRows entries={cardRiskEntries} preview={preview} />
                     {latestUpdatedAt > 0 && (

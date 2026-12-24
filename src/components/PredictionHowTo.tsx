@@ -39,7 +39,7 @@ const PredictionHowTo = ({ compact = false }: PredictionHowToProps) => {
     const panelId = useId();
 
     return (
-        <div className={compact ? '' : 'glass-panel rounded-2xl px-4 py-3'}>
+        <div className={compact ? '' : 'page-section !py-3'}>
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}

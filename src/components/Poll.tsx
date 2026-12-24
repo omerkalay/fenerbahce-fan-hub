@@ -189,11 +189,11 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
         )}
       </GoogleSignInModal>}
 
-      <div className="bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shadow-xl overflow-hidden transition-all duration-500">
+      <div className="page-section">
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors"
+          className="w-full flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-full bg-yellow-400/10 text-yellow-400">
@@ -214,8 +214,8 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, previewOnly = false }: P
           </div>
         </button>
 
-        <div className={`transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
-          <div className="p-4 pt-0 space-y-3 border-t border-white/5 mt-2">
+        <div className={`transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 overflow-hidden opacity-0'}`}>
+          <div className="pt-4 space-y-3">
             <PollOption
               label={match.home}
               count={votes.home}

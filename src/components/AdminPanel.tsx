@@ -569,7 +569,6 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                                         value={dataSeasonStartYear}
                                         options={dataSeasonOptions}
                                         onChange={setDataSeasonStartYear}
-                                        minimal
                                     />
                                 </div>
 

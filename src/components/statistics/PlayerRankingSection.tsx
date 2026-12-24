@@ -59,7 +59,7 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
     }
 
     return (
-        <section className="glass-panel rounded-2xl p-4">
+        <section className="page-section">
             <h3 className="text-sm font-bold text-white mb-3">{title}</h3>
             {error ? (
                 <p className="text-xs text-rose-300">{error}</p>

@@ -192,19 +192,19 @@ const Dashboard: React.FC<DashboardProps> = ({
             )}
 
             {!safeMode && (
-                <div className="mb-6 empty:hidden">
+                <div className="empty:hidden">
                     <ScorePrediction matchData={matchData} />
                 </div>
             )}
 
             {!safeMode && (
-                <div className="mb-6 empty:hidden">
+                <div className="empty:hidden">
                     <XiPredictionCard matchData={matchData} onOpenBuilder={onOpenBuilder} />
                 </div>
             )}
 
             {(!safeMode || motmPreview) && (
-                <div className="mb-6 empty:hidden">
+                <div className="empty:hidden">
                     <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
                 </div>
             )}
@@ -220,7 +220,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <button
                     type="button"
                     onClick={() => setShowStartingXIModal(true)}
-                    className="glass-panel mb-6 flex min-h-12 w-full items-center justify-between rounded-2xl p-4 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+                    className="page-section flex min-h-12 items-center justify-between text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
                 >
                     <div className="min-w-0 flex-1">
                         <div className="mb-2 flex items-center gap-2.5">
@@ -255,7 +255,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
             />
 
-            <div className="mb-6">
+            <div>
                 <Poll opponentName={opponent.name} matchId={matchData.id} previewOnly={safeMode} />
             </div>
 

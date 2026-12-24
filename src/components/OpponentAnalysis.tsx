@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Swords } from 'lucide-react';
+import { Maximize2, Swords } from 'lucide-react';
 import { database } from '../firebase';
+import BottomSheet from './BottomSheet';
 import { localizeTeamName } from '../utils/localize';
 import type { FormResultCode, OpponentAnalysisData, OpponentStanding } from '../types';
 
@@ -15,9 +16,9 @@ interface OpponentAnalysisProps {
 const RESULT_LABEL: Record<FormResultCode, string> = { W: 'G', D: 'B', L: 'M' };
 const RESULT_NAME: Record<FormResultCode, string> = { W: 'Galibiyet', D: 'Beraberlik', L: 'Mağlubiyet' };
 const RESULT_CLASS: Record<FormResultCode, string> = {
-    W: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
-    D: 'bg-slate-400/15 text-slate-200 border-slate-300/20',
-    L: 'bg-rose-500/20 text-rose-300 border-rose-400/30'
+    W: 'text-emerald-400',
+    D: 'text-slate-400',
+    L: 'text-rose-400'
 };
 
 const formatDate = (value: string | null) => {
@@ -32,8 +33,20 @@ const standingLine = (standing: OpponentStanding | null) => (
     standing?.rank ? `${standing.rank}. sıra${standing.points != null ? ` · ${standing.points} puan` : ''}` : null
 );
 
+const GameRow = ({ result, date, children }: { result: FormResultCode; date: string | null; children: ReactNode }) => (
+    <li className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm text-[var(--app-text-soft)] last:border-0">
+        <span className={`w-4 shrink-0 font-extrabold ${RESULT_CLASS[result]}`}>
+            <span aria-hidden="true">{RESULT_LABEL[result]}</span>
+            <span className="sr-only">{RESULT_NAME[result]}</span>
+        </span>
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
+    </li>
+);
+
 const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps) => {
     const [analysis, setAnalysis] = useState<OpponentAnalysisData | null>(preview ?? null);
+    const [expanded, setExpanded] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -63,72 +76,88 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
 
     if (form.length === 0 && headToHead.length === 0 && !opponentStanding) return null;
 
+    const canExpand = form.length > 0 || headToHead.length > 0;
+
     return (
-        <section className="glass-panel mb-6 rounded-2xl p-4" aria-label="Rakip analizi">
-            <div className="mb-3 flex items-center gap-3">
-                <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
-                    <Swords className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                    <h3 className="text-base font-bold text-white">Rakip Analizi</h3>
-                    <p className="truncate text-xs text-slate-400">{opponentName}</p>
-                </div>
-            </div>
-
-            {(opponentStanding || fenerbahceStanding) && (
-                <div className="mb-3 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="rounded-lg bg-white/5 px-2.5 py-2">
-                        <p className="truncate text-slate-400">{opponentName}</p>
-                        <p className="font-black text-white">{opponentStanding || '-'}</p>
-                    </div>
-                    <div className="rounded-lg bg-white/5 px-2.5 py-2">
-                        <p className="text-slate-400">Fenerbahçe</p>
-                        <p className="font-black text-white">{fenerbahceStanding || '-'}</p>
-                    </div>
-                </div>
-            )}
-
-            {form.length > 0 && (
-                <div className="mb-3">
-                    <p className="mb-1.5 text-xs font-bold text-slate-300">Son {form.length} maçı</p>
-                    <ul className="flex gap-1.5" aria-label={`${opponentName} son maçlar`}>
+        <section className="page-section" aria-label="Rakip analizi">
+            <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                disabled={!canExpand}
+                aria-label={`${opponentName} analizini büyüt`}
+                className="block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
+            >
+                <span className="flex items-center gap-3">
+                    <span className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
+                        <Swords className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span role="heading" aria-level={3} className="block text-base font-bold text-white">Rakip Analizi</span>
+                        <span className="block truncate text-xs text-slate-400">
+                            {[opponentName, opponentStanding].filter(Boolean).join(' · ')}
+                        </span>
+                    </span>
+                    {canExpand && <Maximize2 className="h-[18px] w-[18px] shrink-0 self-start text-slate-400" aria-hidden="true" />}
+                </span>
+                {form.length > 0 && (
+                    <span className="mt-3 flex items-center gap-4">
+                        <span className="text-[13px] text-slate-400">Son {form.length} maçı</span>
                         {form.map((game, index) => (
-                            <li
-                                key={`${game.date}-${index}`}
-                                title={`${RESULT_NAME[game.result]} · ${game.isHome ? 'vs' : '@'} ${localizeTeamName(game.opponentName)} ${game.teamScore ?? '-'}-${game.opponentScore ?? '-'}`}
-                                className={`flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-black ${RESULT_CLASS[game.result]}`}
-                            >
+                            <span key={`${game.date}-${index}`} className={`text-lg font-extrabold leading-none ${RESULT_CLASS[game.result]}`}>
                                 <span aria-hidden="true">{RESULT_LABEL[game.result]}</span>
-                                <span className="sr-only">{RESULT_NAME[game.result]}, {localizeTeamName(game.opponentName)} {game.teamScore}-{game.opponentScore}</span>
-                            </li>
+                                <span className="sr-only">{RESULT_NAME[game.result]}</span>
+                            </span>
                         ))}
-                    </ul>
-                    <p className="mt-1 truncate text-[10px] text-slate-500">
-                        Son maç: {form[form.length - 1].isHome ? 'vs' : '@'} {localizeTeamName(form[form.length - 1].opponentName)} {form[form.length - 1].teamScore}-{form[form.length - 1].opponentScore}
-                    </p>
-                </div>
-            )}
+                    </span>
+                )}
+            </button>
 
-            {headToHead.length > 0 && (
-                <div>
-                    <p className="mb-1.5 text-xs font-bold text-slate-300">
-                        Aradaki son {headToHead.length} maç
-                        <span className="ml-1 font-medium text-slate-500">· FB {h2hTally.W}G {h2hTally.D}B {h2hTally.L}M</span>
-                    </p>
-                    <ul className="space-y-1">
-                        {headToHead.map((game, index) => (
-                            <li key={`${game.date}-${index}`} className="flex items-center gap-2 border-b border-white/5 py-1 text-[12px] last:border-b-0">
-                                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[10px] font-black ${RESULT_CLASS[game.fenerbahceResult]}`} aria-label={RESULT_NAME[game.fenerbahceResult]}>
-                                    {RESULT_LABEL[game.fenerbahceResult]}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate text-slate-200">
-                                    {localizeTeamName(game.homeName)} <span className="font-black text-white">{game.homeScore}-{game.awayScore}</span> {localizeTeamName(game.awayName)}
-                                </span>
-                                <span className="shrink-0 text-[10px] text-slate-500">{formatDate(game.date)}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+            {expanded && (
+                <BottomSheet title="Rakip Analizi" subtitle={opponentName} onClose={() => setExpanded(false)}>
+                    <div className="space-y-6 px-5 pb-3 pt-1">
+                        {(opponentStanding || fenerbahceStanding) && (
+                            <div className="grid grid-cols-2 gap-4 text-[13px] text-[var(--app-muted)]">
+                                <div className="min-w-0">
+                                    <p className="truncate">{opponentName}</p>
+                                    <p className="text-base font-bold text-[var(--app-text)]">{opponentStanding || '-'}</p>
+                                </div>
+                                <div className="min-w-0">
+                                    <p>Fenerbahçe</p>
+                                    <p className="text-base font-bold text-[var(--app-text)]">{fenerbahceStanding || '-'}</p>
+                                </div>
+                            </div>
+                        )}
+                        {form.length > 0 && (
+                            <div>
+                                <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
+                                <ul className="mt-1">
+                                    {[...form].reverse().map((game, index) => (
+                                        <GameRow key={`${game.date}-${index}`} result={game.result} date={game.date}>
+                                            {localizeTeamName(game.opponentName)}
+                                            <span className="text-[13px] text-[var(--app-muted)]"> {game.isHome ? 'iç saha' : 'deplasman'}</span>
+                                            <span className="ml-2 font-bold text-[var(--app-text)]">{game.teamScore ?? '-'}-{game.opponentScore ?? '-'}</span>
+                                        </GameRow>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {headToHead.length > 0 && (
+                            <div>
+                                <h3 className="text-[15px] font-bold text-[var(--app-text)]">
+                                    Aradaki son {headToHead.length} maç
+                                    <span className="ml-1.5 text-[13px] font-medium text-[var(--app-muted)]">Fenerbahçe {h2hTally.W}G {h2hTally.D}B {h2hTally.L}M</span>
+                                </h3>
+                                <ul className="mt-1">
+                                    {headToHead.map((game, index) => (
+                                        <GameRow key={`${game.date}-${index}`} result={game.fenerbahceResult} date={game.date}>
+                                            {localizeTeamName(game.homeName)} <span className="font-bold text-[var(--app-text)]">{game.homeScore}-{game.awayScore}</span> {localizeTeamName(game.awayName)}
+                                        </GameRow>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                </BottomSheet>
             )}
         </section>
     );
