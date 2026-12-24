@@ -54,6 +54,13 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     await act(async () => { pending.resolve({ ok: false, status: 503 } as Response); });
     expect(result.current.liveMatchData).toEqual(live);
+    expect(result.current.liveMatchError).toBeNull();
+
+    fetchMock.mockResolvedValue({ ok: false, status: 503 } as Response);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(result.current.liveMatchError).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(result.current.liveMatchData).toEqual(live);
     expect(result.current.liveMatchError).toContain('Son alınan bilgiler');
 
     fetchMock.mockResolvedValueOnce(response(live));

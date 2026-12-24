@@ -23,6 +23,14 @@ describe('saved data', () => {
         expect(getSavedAt('standings')).toBe(1_000_000);
     });
 
+    it('does not call an answer newer because it was handed back again', async () => {
+        const rows = ['a'];
+        await refreshSaved('standings', async () => rows);
+        vi.setSystemTime(5_000_000);
+        await refreshSaved('standings', async () => rows);
+        expect(getSavedAt('standings')).toBe(1_000_000);
+    });
+
     it('keeps the saved copy and its time when a refresh fails or gives poor data', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         await refreshSaved('standings', async () => ['a']);

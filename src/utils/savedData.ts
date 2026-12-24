@@ -35,9 +35,14 @@ export const readSaved = <T>(resource: SavedResource, season?: number): T | null
 
 export const getSavedAt = (resource: SavedResource): number | null => readEntry(resource)?.savedAt ?? null;
 
-const writeSaved = <T>(resource: SavedResource, data: T, season?: number) => {
+/** Some loaders hand back the answer they already have; that must not make it look newer. */
+const arrivedAt = new WeakMap<object, number>();
+
+const writeSaved = <T extends object>(resource: SavedResource, data: T, season?: number) => {
+    const savedAt = arrivedAt.get(data) ?? Date.now();
+    arrivedAt.set(data, savedAt);
     try {
-        localStorage.setItem(KEY_PREFIX + resource, JSON.stringify({ savedAt: Date.now(), season, data }));
+        localStorage.setItem(KEY_PREFIX + resource, JSON.stringify({ savedAt, season, data }));
     } catch {
         // Full or blocked storage only costs the offline copy.
     }
@@ -100,7 +105,7 @@ interface RefreshResult<T> {
 }
 
 /** Loads fresh data and keeps it when it is good. */
-export const refreshSaved = async <T>(
+export const refreshSaved = async <T extends object>(
     resource: SavedResource,
     load: () => Promise<T | null>,
     { season, isGood = Boolean }: { season?: number; isGood?: (data: T) => boolean } = {}
