@@ -9,6 +9,9 @@ const loadActiveShare = async (shareId) => {
 };
 
 async function handleShareImage(req, res, rawShareId) {
+    const uid = await requireAuthenticatedUid(req, res);
+    if (!uid) return;
+
     const shareId = String(rawShareId || '');
     const item = await loadActiveShare(shareId);
     const image = item?.hasImage

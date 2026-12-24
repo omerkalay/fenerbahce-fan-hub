@@ -6,9 +6,14 @@ export interface ShareReactionResponse {
     counts: Partial<Record<ShareReaction, number>>;
 }
 
-export const getShareImageUrl = (shareId: string): string => (
-    `${BACKEND_URL}/share-image/${encodeURIComponent(shareId)}`
-);
+/** Loads a share's picture, which the server only gives to signed-in fans. */
+export const fetchShareImage = async (shareId: string, idToken: string): Promise<Blob> => {
+    const response = await fetch(`${BACKEND_URL}/share-image/${encodeURIComponent(shareId)}`, {
+        headers: { Authorization: `Bearer ${idToken}` }
+    });
+    if (!response.ok) throw new Error(`Share image request failed (${response.status})`);
+    return response.blob();
+};
 
 /** Sends the fan's reaction; `null` takes an earlier one back. */
 export const submitShareReaction = async (

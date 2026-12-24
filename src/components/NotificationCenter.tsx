@@ -145,7 +145,7 @@ const NotificationCenter = ({ onGoHome }: NotificationCenterProps) => {
                         <div className="settings-page">
                             {items.length === 0 ? (
                                 <p className="settings-description settings-page-note">
-                                    Şu an yeni bir şey yok. Golleri, kadroları, anketleri ve paylaşımları burada görürsün.
+                                    Şu an yeni bir şey yok. {user ? 'Golleri, kadroları, anketleri ve paylaşımları' : 'Golleri, kadroları ve anketleri'} burada görürsün.
                                 </p>
                             ) : items.map((item) => (
                                 <FeedRow key={item.id} item={item} now={now} unread={newIds.has(item.id)} onOpen={handleOpen} />

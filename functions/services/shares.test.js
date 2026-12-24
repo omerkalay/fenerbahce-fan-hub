@@ -223,12 +223,20 @@ describe('share endpoints', () => {
     });
 
     it('serves the picture until the share expires', async () => {
+        const signedIn = { headers: { authorization: 'Bearer t' } };
         const res = makeRes();
-        await handleShareImage({}, res, id);
+        await handleShareImage(signedIn, res, id);
         expect(res.headers).toMatchObject({ 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' });
         database.data.shares.items[id].expiresAt = Date.now() - 1;
         const expired = makeRes();
-        await handleShareImage({}, expired, id);
+        await handleShareImage(signedIn, expired, id);
         expect(expired.statusCode).toBe(404);
+    });
+
+    it('gives a signed-out visitor no picture', async () => {
+        const res = makeRes();
+        await handleShareImage({ headers: {} }, res, id);
+        expect(res.statusCode).toBe(401);
+        expect(res.body).toEqual({ error: 'Missing bearer token' });
     });
 });

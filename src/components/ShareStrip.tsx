@@ -1,17 +1,20 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { BarChart3, Megaphone, Plus, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, Image, Megaphone, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useLinkParam } from '../utils/appLinks';
 import { deleteAdminShare, type AdminFanPollResult, type AdminShareResult } from '../services/admin';
-import { getShareImageUrl } from '../services/api';
+import useShareImage from '../hooks/useShareImage';
+import { getSignInErrorMessage } from '../utils/authHelpers';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
 import FanPollComposer from './FanPollComposer';
+import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
 import ShareViewer from './ShareViewer';
+import type { ShareItem } from '../types';
 
 // Only admins open this, so fans don't download it.
 const NotificationComposer = lazy(() => import('./NotificationComposer'));
@@ -20,25 +23,52 @@ interface ShareStripProps {
     onOpenAdmin?: () => void;
 }
 
-/** Round 24-hour shares above the match card, after the admin's own buttons. Takes no space when empty. */
+/** What a share's ring shows: its small photo, the picture of its link, or an icon. */
+const ShareRingContent = ({ item }: { item: ShareItem }) => {
+    const { url } = useShareImage(!item.thumb && item.hasImage ? item.id : null);
+    const picture = item.thumb || url;
+    if (item.predictor) return <span className="share-ring-predictor"><PredictionBadgeIcon badgeId="leader" size={38} /></span>;
+    if (!picture) return <span className="share-ring-site"><ShareSiteIcon site={item.link?.site || 'web'} className="h-6 w-6" /></span>;
+    return (
+        <>
+            <img src={picture} alt="" />
+            {item.link && <span className="share-ring-badge"><ShareSiteIcon site={item.link.site} className="h-3 w-3" /></span>}
+        </>
+    );
+};
+
+/**
+ * Round 24-hour shares above the match card, after the admin's own buttons.
+ * Only signed-in fans get them. Takes no space when empty.
+ */
 const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
-    const { isAdmin } = useAuth();
-    const [stored, setStored] = useState<unknown>(null);
+    const { user, isAdmin, loading: authLoading, signInWithGoogle } = useAuth();
+    const uid = user?.uid;
+    /** Undefined until the shares have been read. */
+    const [stored, setStored] = useState<unknown>(undefined);
     const [now, setNow] = useState(() => Date.now());
     const [seen, setSeen] = useState(loadSeenShares);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [requestedId, clearRequestedId] = useLinkParam(SHARE_QUERY_PARAM);
     const [composing, setComposing] = useState<'share' | 'poll' | 'notification' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [authError, setAuthError] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
 
-    useEffect(() => onValue(ref(database, 'shares/items'), (snapshot) => {
-        setNow(Date.now());
-        setStored(snapshot.val());
-    }, (loadError) => {
-        console.error('Shares could not be loaded:', loadError);
-        setStored(null);
-    }), []);
+    useEffect(() => {
+        if (!uid) return;
+        const unsubscribe = onValue(ref(database, 'shares/items'), (snapshot) => {
+            setNow(Date.now());
+            setStored(snapshot.val());
+        }, (loadError) => {
+            console.error('Shares could not be loaded:', loadError);
+            setStored(undefined);
+        });
+        return () => {
+            unsubscribe();
+            setStored(undefined);
+        };
+    }, [uid]);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -62,10 +92,11 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     };
 
     useEffect(() => {
-        if (!requestedId || !items.some((item) => item.id === requestedId)) return;
+        if (!requestedId || !uid || stored === undefined) return;
         clearRequestedId();
-        open(requestedId);
-    }, [clearRequestedId, items, requestedId]);
+        if (items.some((item) => item.id === requestedId)) open(requestedId);
+        else setNotice('Bu paylaşım artık yok.');
+    }, [clearRequestedId, items, requestedId, stored, uid]);
 
     const handleShared = ({ notification }: AdminShareResult) => {
         setComposing(null);
@@ -94,7 +125,36 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     // A share can expire or be removed while it is open.
     const activeItemExists = items.some((item) => item.id === activeId);
 
-    if (items.length === 0 && !isAdmin) return null;
+    // A tapped notification leads here; the share opens by itself after signing in.
+    if (requestedId && !user && !authLoading) {
+        return (
+            <GoogleSignInModal
+                open
+                title="Paylaşım"
+                heading="Görmek için giriş yap"
+                description="Paylaşımları sadece giriş yapan taraftarlar görür. Google hesabınla giriş yapınca bu paylaşım açılır."
+                icon={<Image className="h-8 w-8 text-yellow-400" />}
+                authError={authError}
+                onClose={() => {
+                    clearRequestedId();
+                    setAuthError(null);
+                }}
+            >
+                <GoogleSignInButton
+                    onClick={async () => {
+                        setAuthError(null);
+                        try {
+                            await signInWithGoogle();
+                        } catch (signInError) {
+                            setAuthError(getSignInErrorMessage(signInError));
+                        }
+                    }}
+                />
+            </GoogleSignInModal>
+        );
+    }
+
+    if (items.length === 0 && !isAdmin && !notice) return null;
 
     return (
         <section className="share-strip" aria-label="Paylaşımlar">
@@ -130,14 +190,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
                         aria-label={`${item.predictor ? 'Haftanın tahmincisi' : 'Paylaşımı aç'}, ${formatShareAge(item.createdAt, now)}`}
                     >
                         <span className={`share-ring ${seen.has(item.id) ? 'is-seen' : ''}`}>
-                            {item.predictor
-                                ? <span className="share-ring-predictor"><PredictionBadgeIcon badgeId="leader" size={38} /></span>
-                                : item.thumb || item.hasImage
-                                ? <img src={item.thumb || getShareImageUrl(item.id)} alt="" />
-                                : <span className="share-ring-site"><ShareSiteIcon site={item.link?.site || 'web'} className="h-6 w-6" /></span>}
-                            {item.link && (item.thumb || item.hasImage) && (
-                                <span className="share-ring-badge"><ShareSiteIcon site={item.link.site} className="h-3 w-3" /></span>
-                            )}
+                            <ShareRingContent item={item} />
                         </span>
                         <span className="share-bubble-label">{formatShareAge(item.createdAt, now)}</span>
                     </button>

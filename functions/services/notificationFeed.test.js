@@ -6,16 +6,16 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { FEED_PATH, FEED_TTL_MS, MAX_FEED_ITEMS, addFeedItem } = await import('./notificationFeed.js');
+const { FEED_PATH, FEED_TTL_MS, MAX_FEED_ITEMS, MEMBER_FEED_PATH, addFeedItem, buildFeedRemoval } = await import('./notificationFeed.js');
 
 const NOW = Date.UTC(2026, 11, 24, 12, 0);
-const createDatabase = (items = null) => {
+const createDatabase = (items = null, expectedPath = FEED_PATH) => {
     const state = { items };
     return {
         state,
         ref: (path) => ({
             transaction: async (update) => {
-                expect(path).toBe(FEED_PATH);
+                expect(path).toBe(expectedPath);
                 const next = update(state.items);
                 if (next !== undefined) state.items = next;
             }
@@ -48,6 +48,19 @@ describe('notification list', () => {
         expect(ids).not.toContain('old');
         expect(ids).not.toContain('over');
         expect(ids).not.toContain(`m${MAX_FEED_ITEMS - 1}`);
+    });
+
+    it('keeps shares out of the list everyone may read', async () => {
+        const members = createDatabase(null, MEMBER_FEED_PATH);
+        await addFeedItem(row('share-1', { kind: 'share' }), { database: members, now: NOW });
+        await addFeedItem(row('share-2', { kind: 'predictor' }), { database: members, now: NOW });
+        expect(Object.keys(members.state.items)).toHaveLength(2);
+
+        // Rows written before the split leave the public list with the next news.
+        const everyone = createDatabase({ old: row('old', { kind: 'share', at: NOW - 1 }) });
+        await addFeedItem(row('goal'), { database: everyone, now: NOW });
+        expect(Object.keys(everyone.state.items)).toEqual(['goal']);
+        expect(Object.keys(buildFeedRemoval('share-1'))).toEqual([`${FEED_PATH}/share-1`, `${MEMBER_FEED_PATH}/share-1`]);
     });
 
     it('never throws, so a push still goes out when the list cannot be written', async () => {
