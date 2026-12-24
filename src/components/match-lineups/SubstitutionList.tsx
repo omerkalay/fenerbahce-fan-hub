@@ -1,3 +1,4 @@
+import PlayerButton from '../player/PlayerButton';
 import MatchEventIcon from '../MatchEventIcon';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { formatSoccerMinute } from './formation-engine';
@@ -5,9 +6,10 @@ import type { LineupSubstitution } from '../../types';
 
 interface SubstitutionListProps {
     substitutions: LineupSubstitution[];
+    isFenerbahceTeam?: boolean;
 }
 
-export default function SubstitutionList({ substitutions }: SubstitutionListProps) {
+export default function SubstitutionList({ substitutions, isFenerbahceTeam = false }: SubstitutionListProps) {
     if (substitutions.length === 0) return null;
 
     return (
@@ -27,12 +29,12 @@ export default function SubstitutionList({ substitutions }: SubstitutionListProp
                             <div className="flex min-w-0 items-center gap-1.5 text-emerald-300">
                                 <MatchEventIcon event={{ isSubstitution: true }} className="h-4 w-4 shrink-0" />
                                 <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-emerald-400/80">Giren</span>
-                                <span className="truncate">{localizePlayerName(sub.playerIn)}</span>
+                                <PlayerButton name={sub.playerIn} enabled={isFenerbahceTeam} className="truncate">{localizePlayerName(sub.playerIn)}</PlayerButton>
                             </div>
                             {sub.playerOut && (
                                 <div className="flex min-w-0 items-center gap-1.5 pl-[22px] text-rose-300/85">
                                     <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-rose-400/70">Çıkan</span>
-                                    <span className="truncate">{localizePlayerName(sub.playerOut)}</span>
+                                    <PlayerButton name={sub.playerOut} enabled={isFenerbahceTeam} className="truncate">{localizePlayerName(sub.playerOut)}</PlayerButton>
                                 </div>
                             )}
                         </div>

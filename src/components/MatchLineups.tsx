@@ -93,6 +93,8 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
 
     const activeTeamName = resolvedTab === 'home' ? homeName : awayName;
     const activeTeamIsFb = isFenerbahce(activeTeamName);
+    // Player pages cover the current season, like the squad photos.
+    const opensPlayerPages = activeTeamIsFb && useSquadPhotos;
     const contributions = events ? buildContributionMap(events, resolvedLineup.teamId) : undefined;
     const subOutByPlayer = new Map<string, string>();
     const subInByPlayer = new Map<string, string>();
@@ -125,14 +127,14 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
 
             <MiniPitch
                 lineup={resolvedLineup}
-                isFenerbahceTeam={activeTeamIsFb && useSquadPhotos}
+                isFenerbahceTeam={opensPlayerPages}
                 photoMaps={photoMaps}
                 subOutByPlayer={subOutByPlayer}
                 contributions={contributions}
             />
 
-            <BenchList bench={resolvedLineup.bench} subInByPlayer={subInByPlayer} contributions={contributions} />
-            <SubstitutionList substitutions={resolvedLineup.substitutions} />
+            <BenchList bench={resolvedLineup.bench} subInByPlayer={subInByPlayer} contributions={contributions} isFenerbahceTeam={opensPlayerPages} />
+            <SubstitutionList substitutions={resolvedLineup.substitutions} isFenerbahceTeam={opensPlayerPages} />
         </div>
     );
 }

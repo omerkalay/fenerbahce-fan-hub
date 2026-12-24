@@ -17,6 +17,13 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
 
 <details>
+<summary>Previous: v2.34.0</summary>
+
+- **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
+
+</details>
+
+<details>
 <summary>Previous: v2.33.1</summary>
 
 - **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
@@ -32,15 +39,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.32.0</summary>
+<summary>Previous: v2.26.0 – v2.32.0</summary>
 
 - **Simpler Kadro Kur** - Formation, clear, download and share sit in one plain row, the pitch comes first and the İlk 11 prediction moved below it. Touch screens no longer show the drag-only player list
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.31.0</summary>
-
 - **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
 - **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
 - **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page

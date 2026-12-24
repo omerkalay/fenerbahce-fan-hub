@@ -23,6 +23,8 @@ const { publishPredictionDistribution, scoreMatchPredictions } = require('../ser
 const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
 const { publishMatchPredictor } = require('../services/matchPredictor');
+const { savePlayerMatch } = require('../services/playerMatches');
+const { getSeasonStartYear } = require('../utils/seasonState');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
@@ -566,6 +568,17 @@ const runUpdateLiveMatch = async (_event) => {
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);
             } else if (ratings.size > 0 && ratedLineups) {
                 await summaryRef.child('lineups').set(ratedLineups);
+            }
+
+            try {
+                await savePlayerMatch({
+                    match: { ...liveData, lineups: ratedLineups },
+                    matchId: String(liveData.matchId),
+                    dateMs: matchTime,
+                    seasonStartYear: getSeasonStartYear(new Date(matchTime))
+                });
+            } catch (playerMatchError) {
+                console.error('Player match rows failed:', playerMatchError?.message || playerMatchError);
             }
         } else {
             await db.ref('cache/liveMatch').set(liveData);

@@ -5,3 +5,4 @@
  */
 export const ADMIN_PANEL_LAYER = 'z-[120]';
 export const PLAYER_PICKER_LAYER = 'z-[130]';
+export const PLAYER_SHEET_LAYER = 'z-[140]';
