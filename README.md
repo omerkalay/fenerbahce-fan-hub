@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.35.0-blue)
+![Version](https://img.shields.io/badge/version-2.35.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.35.0
+## What's New in v2.35.1
+
+- **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
+
+<details>
+<summary>Previous: v2.35.0</summary>
 
 - **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
+
+</details>
 
 <details>
 <summary>Previous: v2.34.0</summary>
@@ -664,4 +671,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.35.0** | December 2026
+**v2.35.1** | December 2026

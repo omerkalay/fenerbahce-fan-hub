@@ -312,7 +312,7 @@ function LightWaves({ className, idPrefix, rotation, reversed }: BundleProps) {
 }
 
 export default function UclNightBackdrop() {
-    const [backdrop] = useBackdrop();
+    const [backdrop] = useBackdrop(true);
     const [videoFailed, setVideoFailed] = useState(false);
     if (MOTION && backdrop === 'motion' && !videoFailed && !prefersReducedMotion()) {
         return (
