@@ -154,6 +154,8 @@ const buildUefaJourneyPayload = async (seasonStartYear, { now = Date.now() } = {
     );
     const fetchSucceeded = scheduleResults.some((result) => result.ok)
         || standingsResults.some((result) => result.ok);
+    // Without a single answer from ESPN there is nothing to replace the cached season with.
+    if (!fetchSucceeded) throw new Error('UEFA data unavailable from ESPN');
     let participation = resolveParticipation({
         events: teamEvents,
         standingsByKey,

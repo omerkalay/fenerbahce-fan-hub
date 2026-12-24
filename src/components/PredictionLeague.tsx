@@ -295,7 +295,7 @@ const TabBar = <T extends string,>({ label, tabs, value, onChange }: {
                 role="tab"
                 aria-selected={value === item.id}
                 onClick={() => onChange(item.id)}
-                className={`relative pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
+                className={`tap-area relative pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
             >
                 {item.label}
                 {value === item.id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}

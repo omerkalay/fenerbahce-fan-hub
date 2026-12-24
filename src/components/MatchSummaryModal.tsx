@@ -1,5 +1,5 @@
 import ModalViewport from './ModalViewport';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useEffectEvent } from 'react';
 import LiveMatchScore from './LiveMatchScore';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import { Award } from 'lucide-react';
@@ -67,6 +67,9 @@ function MatchSummaryModal({
         };
     }, [activeSummaryData, activeSummaryMatch, summaryAwayLogo, summaryHomeLogo]);
 
+    // The parent re-renders with every live update; that must not move the focus again.
+    const closeFromKeyboard = useEffectEvent(() => onClose());
+
     useEffect(() => {
         if (!visible) return;
         const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -75,7 +78,7 @@ function MatchSummaryModal({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                onClose();
+                closeFromKeyboard();
                 return;
             }
 
@@ -101,7 +104,7 @@ function MatchSummaryModal({
             document.removeEventListener('keydown', handleKeyDown);
             previouslyFocused?.focus();
         };
-    }, [onClose, visible]);
+    }, [visible]);
 
     if (!activeSummaryMatch) return null;
 

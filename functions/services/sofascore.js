@@ -1,5 +1,6 @@
 const { FENERBAHCE_ID, SOFASCORE_IMAGE_BASE, IMAGE_USER_AGENT, getApiHost, getSofascoreHeaders } = require('../config');
 const { readRapidApiQuota } = require('../utils/healthChecks');
+const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 
 // What the RapidAPI calls in this run saw, saved to ops/health/sofascore by
 // flushSofascoreHealth so the admin health check can read it.
@@ -12,7 +13,7 @@ let healthReport = {};
 const sofascoreFetch = async (url, init, { endpoint, trackOutcome = true } = {}) => {
     let response;
     try {
-        response = await fetch(url, init);
+        response = await fetchWithTimeout(url, init);
     } catch (error) {
         if (trackOutcome) {
             healthReport = {
@@ -86,7 +87,10 @@ const fetchSquad = async () => {
         throw new Error(`Squad fetch failed: ${response.status}`);
     }
     const data = await response.json();
-    if (!data.players) return [];
+    // An empty answer must not replace the squad every screen depends on.
+    if (!Array.isArray(data.players) || data.players.length === 0) {
+        throw new Error('Squad fetch returned no players');
+    }
     return data.players.map(item => ({
         id: item.player.id,
         name: item.player.name || 'Unknown',
@@ -158,7 +162,7 @@ const fetchRapidApiImage = async (type, id) => {
 
 const fetchSofascoreCdnImage = async (type, id) => {
     const imageUrl = `${SOFASCORE_IMAGE_BASE}/${type}/${id}/image`;
-    const response = await fetch(imageUrl, {
+    const response = await fetchWithTimeout(imageUrl, {
         redirect: 'follow',
         headers: getImageHeaders()
     });
