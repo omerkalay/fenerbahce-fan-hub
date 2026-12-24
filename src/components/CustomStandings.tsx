@@ -127,7 +127,7 @@ const CustomStandings = ({
                             <tr
                                 key={row.team.id}
                                 className={`border-b border-white/5 last:border-0 transition-colors duration-200 ${isFener
-                                    ? 'bg-yellow-400/[0.08] text-yellow-50 shadow-[inset_0_0_20px_rgba(234,179,8,0.08)]'
+                                    ? 'text-white'
                                     : 'hover:bg-white/[0.03] text-slate-300'
                                     }`}
                             >
@@ -159,7 +159,7 @@ const CustomStandings = ({
                                                 />
                                             ) : null}
                                         </div>
-                                        <span className={`truncate text-xs sm:text-sm ${isFener ? 'font-semibold' : ''}`}>
+                                        <span className={`truncate text-xs sm:text-sm ${isFener ? 'font-bold text-yellow-400' : ''}`}>
                                             {localizeTeamName(row.team.name)}
                                         </span>
                                     </div>

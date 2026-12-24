@@ -22,8 +22,9 @@
 :root,
 html[data-theme='classic'] {
     --app-bg: #01051b;
-    --app-surface: #0c1430;
-    --app-surface-raised: #111b3e;
+    /* Windows open in the plain page's own navy, so they never look like another site. */
+    --app-surface: #040919;
+    --app-surface-raised: #0a1230;
     --app-text: #ffffff;
     --app-text-soft: #cbd5e1;
     --app-muted: #94a3b8;
@@ -487,8 +488,7 @@ html[data-theme='white-kit'] .fixture-toolbar {
     backdrop-filter: none !important;
 }
 
-html[data-theme='white-kit'] .fixture-search-control,
-html[data-theme='white-kit'] .season-selector {
+html[data-theme='white-kit'] .fixture-search-control {
     border-width: 2px;
     border-color: var(--app-border-strong);
     background: var(--app-surface) !important;
@@ -496,8 +496,7 @@ html[data-theme='white-kit'] .season-selector {
     backdrop-filter: none !important;
 }
 
-html[data-theme='white-kit'] .fixture-search-input,
-html[data-theme='white-kit'] .season-select {
+html[data-theme='white-kit'] .fixture-search-input {
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -595,10 +594,7 @@ html[data-theme='white-kit'] .text-rose-300\/85 {
 
 html[data-theme='white-kit'] .dev-live-panel,
 html[data-theme='white-kit'] .live-match-dialog,
-html[data-theme='white-kit'] .live-match-dialog-header,
-html[data-theme='white-kit'] .live-match-score-card,
-html[data-theme='white-kit'] .live-match-detail-card,
-html[data-theme='white-kit'] .live-match-tabs {
+html[data-theme='white-kit'] .live-match-dialog-header {
     color: var(--app-text);
     background: var(--app-surface) !important;
 }
@@ -607,11 +603,11 @@ html[data-theme='white-kit'] .live-stat-track {
     background: rgba(10, 31, 68, 0.1) !important;
 }
 
-html[data-theme='white-kit'] .live-stat-home-bar {
+html[data-theme='white-kit'] .live-stat-own-bar {
     background: #174b9b !important;
 }
 
-html[data-theme='white-kit'] .live-stat-away-bar {
+html[data-theme='white-kit'] .live-stat-rival-bar {
     background: #8d8674 !important;
 }
 
@@ -1372,7 +1368,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 1rem;
-    background: #0c1430;
+    background: var(--app-surface);
     text-align: left;
 }
 
@@ -1386,7 +1382,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-link-image { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 0.75rem; }
 
 /* Automatic card for the fan who predicted a match best. */
-.share-ring-predictor { display: grid; width: 100%; height: 100%; place-items: center; border-radius: 999px; background: #0c1430; }
+.share-ring-predictor { display: grid; width: 100%; height: 100%; place-items: center; border-radius: 999px; background: var(--app-surface); }
 .share-predictor {
     display: grid;
     width: 100%;
@@ -1395,7 +1391,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 1rem;
-    background: #0c1430;
+    background: var(--app-surface);
     text-align: center;
 }
 .share-predictor h2 { margin-top: 0.9rem; color: #facc15; font-size: 0.9rem; font-weight: 700; }
@@ -1951,7 +1947,6 @@ html[data-theme='white-kit'] .page-row {
     box-shadow: var(--surface-shadow);
 }
 
-html[data-theme='white-kit'] .season-selector { padding-inline: 0.75rem; }
 
 /* ── Bottom menu: flush with the screen edge, no floating box or glow ───── */
 

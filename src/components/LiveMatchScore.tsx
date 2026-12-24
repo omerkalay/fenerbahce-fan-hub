@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
 import MatchLineups from './MatchLineups';
+import MatchScorers from './MatchScorers';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -15,17 +16,6 @@ interface LiveMatchScoreProps {
     useSquadPhotos?: boolean;
     initialSection?: MatchCenterSection;
 }
-
-const localizeStatusDetail = (statusDetail: string = ''): string => {
-    const status = String(statusDetail || '').trim();
-    const normalized = status.toLowerCase();
-
-    if (normalized === 'ft' || normalized === 'full time' || normalized.includes('full time')) return 'Maç Sonu';
-    if (normalized === 'ht' || normalized === 'halftime' || normalized.includes('half time')) return 'Devre Arası';
-    if (normalized.includes('1st half') || normalized.includes('first half')) return '1. Yarı';
-    if (normalized.includes('2nd half') || normalized.includes('second half')) return '2. Yarı';
-    return status;
-};
 
 const TeamCrest = ({ src, name }: { src: string | null; name: string }) => (
     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.05] p-2 sm:h-[72px] sm:w-[72px]">
@@ -53,9 +43,6 @@ export default function LiveMatchScore({
         : homeName === 'Fenerbahçe' ? 'home'
             : awayName === 'Fenerbahçe' ? 'away' : null;
     const isLive = liveData.matchState === 'in';
-    const statusLabel = isLive
-        ? 'Canlı'
-        : localizeStatusDetail(liveData.statusDetail) || 'Maç Bitti';
     const clockLabel = isHalftime ? 'Devre Arası' : liveData.matchState === 'post' ? 'Maç Sonu' : liveData.displayClock || '';
     const tabs = useMemo<Array<{ id: MatchCenterSection; label: string }>>(() => [
         { id: 'events', label: 'Olaylar' },
@@ -65,16 +52,8 @@ export default function LiveMatchScore({
 
     return (
         <div className="w-full">
-            <section className="live-match-score-card overflow-hidden rounded-2xl border border-white/10 bg-[var(--app-surface-raised)]" aria-label="Maç skoru">
-                <div className="flex items-center justify-between gap-3 px-4 pt-4">
-                    <p className="min-w-0 truncate text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Maç Merkezi</p>
-                    <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${isLive ? 'text-yellow-300' : 'text-emerald-300'}`}>
-                        {isLive && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-pulse" aria-hidden="true" />}
-                        {statusLabel}
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-4 py-5 sm:gap-5" aria-live="polite">
+            <section className="px-4 pt-3 sm:px-5" aria-label="Maç skoru">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
                     <div className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={homeTeamCrest} name={homeName} />
                         <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{homeName}</p>
@@ -86,7 +65,11 @@ export default function LiveMatchScore({
                             <span className="px-2 text-2xl text-slate-600">–</span>
                             <span className="tabular-nums">{liveData.awayTeam?.score ?? '0'}</span>
                         </p>
-                        <p className={`mt-2 text-sm font-black tabular-nums ${isLive ? 'text-yellow-300' : 'text-slate-400'}`}>{clockLabel}</p>
+                        <p className={`mt-2 flex items-center justify-center gap-1.5 text-sm font-black tabular-nums ${isLive ? 'text-yellow-300' : 'text-slate-400'}`}>
+                            {isLive && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-pulse" aria-hidden="true" />}
+                            {isLive && <span className="sr-only">Canlı</span>}
+                            {clockLabel}
+                        </p>
                     </div>
 
                     <div className="flex min-w-0 flex-col items-center text-center">
@@ -95,7 +78,15 @@ export default function LiveMatchScore({
                     </div>
                 </div>
 
-                <div className="live-match-tabs grid grid-cols-3 border-t border-white/[0.08] bg-slate-950/25" role="tablist" aria-label="Maç merkezi bölümleri">
+                <MatchScorers
+                    events={liveData.events}
+                    homeTeamId={liveData.homeTeam?.id}
+                    awayTeamId={liveData.awayTeam?.id}
+                    homeTeamName={homeName}
+                    awayTeamName={awayName}
+                />
+
+                <div className="page-tabs mt-5" role="tablist" aria-label="Maç merkezi bölümleri">
                     {tabs.map((tab) => (
                         <button
                             key={tab.id}
@@ -103,26 +94,25 @@ export default function LiveMatchScore({
                             role="tab"
                             aria-selected={activeSection === tab.id}
                             onClick={() => setActiveSection(tab.id)}
-                            className={`min-h-12 border-b-2 px-2 text-xs font-black outline-none transition-colors focus-visible:bg-white/[0.07] ${activeSection === tab.id ? 'border-white/70 text-white' : 'border-transparent text-slate-500 hover:text-slate-200'}`}
+                            className="page-tab"
                         >
-                            {tab.label}
+                            <span>{tab.label}</span>
                         </button>
                     ))}
                 </div>
             </section>
 
-            <section className={activeSection === 'lineups' ? 'mt-4' : 'live-match-detail-card mt-4 rounded-2xl border border-white/10 bg-[var(--app-surface-raised)] p-4 sm:p-5'}>
+            <section className="px-4 pb-8 pt-4 sm:px-5">
                 {activeSection === 'events' && (
                     <div role="tabpanel">
-                        <div className="mb-4">
-                            <h3 className="text-sm font-black text-white">Maç Akışı</h3>
-                        </div>
                         <LiveMatchTimeline
                             events={liveData.events}
                             homeTeamId={liveData.homeTeam?.id}
                             awayTeamId={liveData.awayTeam?.id}
                             homeTeamName={homeName}
                             awayTeamName={awayName}
+                            homeScore={liveData.homeTeam?.score}
+                            awayScore={liveData.awayTeam?.score}
                             playerPageSide={playerPageSide}
                         />
                     </div>
@@ -130,10 +120,7 @@ export default function LiveMatchScore({
 
                 {activeSection === 'stats' && (
                     <div role="tabpanel">
-                        <div className="mb-4">
-                            <h3 className="text-sm font-black text-white">Karşılaştırma</h3>
-                        </div>
-                        <LiveMatchStats stats={liveData.stats} />
+                        <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
                     </div>
                 )}
 
@@ -157,9 +144,9 @@ export default function LiveMatchScore({
                                 />
                             </div>
                         ) : (
-                            <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/25 px-4 py-6 text-center">
-                                <p className="text-xs font-bold text-slate-300">İlk 11 bilgisi henüz paylaşılmadı</p>
-                                <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
+                            <div className="px-4 py-8 text-center">
+                                <p className="text-sm font-bold text-slate-300">İlk 11 bilgisi henüz paylaşılmadı</p>
+                                <p className="mt-1 text-xs leading-relaxed text-slate-500">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
                             </div>
                         )}
                     </div>

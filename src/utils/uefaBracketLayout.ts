@@ -20,14 +20,6 @@ export interface UefaBracketDensity {
 }
 
 export const UEFA_BRACKET_DENSITIES = {
-    mobile: {
-        cardHeight: 60,
-        slotPitch: 74,
-        columnWidth: 142,
-        columnGap: 36,
-        canvasPadding: 6,
-        headerHeight: 34,
-    },
     desktop: {
         cardHeight: 86,
         slotPitch: 106,

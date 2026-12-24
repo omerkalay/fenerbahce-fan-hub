@@ -21,29 +21,28 @@ export default function PostMatchStandouts({ liveMatchData, fenerbahceSide, onOp
         <button
             type="button"
             onClick={onOpen}
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+            className="w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
             aria-label="Maç sonu kadro ve puanları aç"
         >
-            <span className="mb-2 flex items-center justify-between text-[11px] font-black text-slate-300">
+            <span className="flex items-center justify-between pb-2 text-sm font-bold text-white">
                 <span>{hasRatings ? 'Maç Sonu Puanları' : 'Gol ve Asistler'}</span>
-                <span className="font-semibold text-slate-500">Kadro →</span>
+                {hasRatings && <span className="text-xs font-medium text-slate-500">SofaScore</span>}
             </span>
-            <ul className="space-y-1">
+            <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
                 {standouts.map(({ player, rating, contribution }) => {
                     const label = formatRating(rating ?? undefined);
                     return (
-                        <li key={`${player.jersey}-${player.name}`} className="flex items-center gap-2 text-[12px]">
-                            <span className="w-6 text-center text-[10px] font-bold text-slate-500">{player.jersey}</span>
+                        <li key={`${player.jersey}-${player.name}`} className="flex items-center gap-2 py-2.5 text-sm">
+                            <span className="w-6 text-xs font-semibold tabular-nums text-slate-500">{player.jersey}</span>
                             <span className="min-w-0 flex-1 truncate text-slate-100">{localizePlayerName(player.name)}</span>
                             <PlayerBadges contribution={contribution} />
                             {label && rating != null && (
-                                <span className={`w-9 rounded px-1 py-[1px] text-center text-[10px] font-black ${ratingTone(rating)}`}>{label}</span>
+                                <span className={`w-10 rounded-md px-1 py-0.5 text-center text-xs font-black ${ratingTone(rating)}`}>{label}</span>
                             )}
                         </li>
                     );
                 })}
             </ul>
-            {hasRatings && <span className="mt-2 block text-[10px] text-slate-500">Puanlar SofaScore</span>}
         </button>
     );
 }
