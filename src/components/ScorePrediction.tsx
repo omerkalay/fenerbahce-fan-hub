@@ -9,7 +9,8 @@ import {
     PREDICTION_RESULT_VISIBLE_MS,
     clampGoals,
     isPredictableMatch,
-    predictionPoints
+    predictionPoints,
+    predictionVerdict
 } from '../utils/predictions';
 import { submitScorePrediction } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -325,9 +326,14 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                         <p>Tahminin <span className="font-black text-white">{formatScore(latestEntry, home)}</span></p>
                         <p>Sonuç <span className="font-black text-white">{formatScore(latestResult, home)}</span></p>
                     </div>
-                    <span className={`rounded-xl px-3 py-2 text-lg font-black ${points > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
-                        +{points} puan
-                    </span>
+                    <div className="shrink-0 text-right">
+                        <p className={`text-base font-bold leading-5 ${points > 0 ? 'text-white' : 'text-slate-400'}`}>
+                            {predictionVerdict(points)}
+                        </p>
+                        <p className={`text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
+                            +{points} puan
+                        </p>
+                    </div>
                 </div>
                 <p className="mt-3 text-[11px] text-slate-500">
                     {latestResult.predictions} tahmin · {latestResult.exact} tam skor · Tam skor 3, doğru sonuç 1 puan

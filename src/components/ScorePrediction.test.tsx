@@ -71,16 +71,21 @@ describe('ScorePrediction', () => {
         expect(screen.queryByText('Skor Tahmini')).not.toBeInTheDocument();
     });
 
-    it('shows the points of the last scored match for a day after kickoff', async () => {
+    it.each([
+        { fenerbahce: 3, opponent: 1, points: 3, verdict: 'Tam bildin' },
+        { fenerbahce: 1, opponent: 0, points: 1, verdict: 'Sonucu bildin' },
+        { fenerbahce: 1, opponent: 1, points: 0, verdict: 'Tutmadı' }
+    ])('shows $points points as "$verdict" for a day after kickoff', async ({ verdict, ...prediction }) => {
         mockUser = { uid: 'fan-1', getIdToken: vi.fn() } as unknown as User;
         const kickoffAt = Date.now() - 3 * 60 * 60 * 1000;
         stored.set('predictions/matches/13999999/meta', { matchId: '13999999', kickoffAt, opponentName: 'Kasımpaşa', fenerbahceIsHome: false, seasonStartYear: 2026 });
         stored.set('predictions/matches/13999999/result', { fenerbahce: 3, opponent: 1, predictions: 40, exact: 4, outcome: 20 });
-        stored.set('predictions/matches/13999999/entries/fan-1', { fenerbahce: 3, opponent: 1, points: 3 });
+        stored.set('predictions/matches/13999999/entries/fan-1', prediction);
         render(<ScorePrediction matchData={match()} />);
         publish('predictions/latest', '13999999');
 
-        expect(await screen.findByText('+3 puan')).toBeInTheDocument();
+        expect(await screen.findByText(`+${prediction.points} puan`)).toBeInTheDocument();
+        expect(screen.getByText(verdict)).toBeInTheDocument();
         expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
     });
 
