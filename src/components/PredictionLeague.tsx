@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Award, History, Trophy } from 'lucide-react';
+import { Award, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import SeasonSelector from './SeasonSelector';
@@ -9,13 +9,14 @@ import PredictionHowTo from './PredictionHowTo';
 import ScorePrediction from './ScorePrediction';
 import XiPredictionCard from './XiPredictionCard';
 import RankPredictionCard from './RankPredictionCard';
+import FanProfileSheet from './FanProfileSheet';
 import PredictionBadgeIcon, { StreakIcon } from './PredictionBadgeIcon';
+import { useCareerStats } from '../hooks/useCareerStats';
 import { formatSeasonLabel, getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import {
     CAREER_BADGES,
     PREDICTION_BADGES,
     PREDICTION_LEAGUE_FIRST_SEASON,
-    buildCareerStats,
     earnedBadges,
     formatMonthKey,
     getRecentMonthKeys,
@@ -40,33 +41,36 @@ interface TableRow {
     badgeEntry?: RankedEntry;
 }
 
-const Row = ({ row, highlight }: { row: TableRow; highlight: boolean }) => {
+const Row = ({ row, highlight, onOpen }: { row: TableRow; highlight: boolean; onOpen: (row: TableRow) => void }) => {
     const entry = row.badgeEntry;
     const badges = entry ? earnedBadges(entry) : [];
     return (
-        <li className={`flex items-center gap-3 border-b border-white/5 px-1 py-2 last:border-0 ${highlight ? 'rounded-lg bg-white/5' : ''}`}>
-            <span className={`w-6 text-right text-xs font-black ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-500'}`}>{row.rank}</span>
-            <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5 text-sm text-white">
-                    <span className="truncate">{row.name}</span>
-                    {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
-                    {badges.slice(-1).map((badge) => (
-                        <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
-                    ))}
-                    {entry && entry.streak >= 2 && (
-                        <span
-                            className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-black tabular-nums text-yellow-300"
-                            title={`${entry.streak} maçtır sonucu biliyor`}
-                        >
-                            <StreakIcon className="h-3 w-3" aria-hidden="true" />
-                            {entry.streak}
-                            <span className="sr-only"> maçlık seri</span>
-                        </span>
-                    )}
+        <li className={`border-b border-white/5 last:border-0 ${highlight ? 'rounded-lg bg-white/5' : ''}`}>
+            <button type="button" onClick={() => onOpen(row)} aria-haspopup="dialog" className="flex w-full items-center gap-3 px-1 py-2 text-left">
+                <span className={`w-6 text-right text-xs font-black ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-500'}`}>{row.rank}</span>
+                <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm text-white">
+                        <span className="truncate">{row.name}</span>
+                        {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
+                        {badges.slice(-1).map((badge) => (
+                            <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
+                        ))}
+                        {entry && entry.streak >= 2 && (
+                            <span
+                                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-black tabular-nums text-yellow-300"
+                                title={`${entry.streak} maçtır sonucu biliyor`}
+                            >
+                                <StreakIcon className="h-3 w-3" aria-hidden="true" />
+                                {entry.streak}
+                                <span className="sr-only"> maçlık seri</span>
+                            </span>
+                        )}
+                    </span>
+                    <span className="block truncate text-[11px] text-slate-500">{row.detail}</span>
                 </span>
-                <span className="block truncate text-[11px] text-slate-500">{row.detail}</span>
-            </span>
-            <span className="w-12 shrink-0 text-right text-sm font-black text-yellow-400">{formatPoints(row.points)}</span>
+                <span className="w-10 shrink-0 text-right text-sm font-black text-yellow-400">{formatPoints(row.points)}</span>
+                <ChevronRight className="-ml-2 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+            </button>
         </li>
     );
 };
@@ -260,35 +264,6 @@ const BadgePanel = ({ entry, career }: { entry?: RankedEntry; career: CareerStat
     );
 };
 
-/** Follows every season table since the league started, for career badges. */
-const useCareerStats = (uid: string | undefined): CareerStats | null => {
-    const [tables, setTables] = useState<Record<number, RankedEntry[]>>({});
-    const currentSeason = getCurrentSeasonStartYear();
-
-    useEffect(() => {
-        if (!uid) return;
-        const unsubscribes: Array<() => void> = [];
-        for (let year = PREDICTION_LEAGUE_FIRST_SEASON; year <= currentSeason; year += 1) {
-            unsubscribes.push(onValue(
-                ref(database, `predictions/leaderboard/${year}`),
-                (snapshot) => setTables((current) => ({
-                    ...current,
-                    [year]: rankLeaderboard(snapshot.val() as Record<string, Partial<PredictionLeaderboardEntry>> | null)
-                })),
-                () => undefined
-            ));
-        }
-        return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
-    }, [uid, currentSeason]);
-
-    return useMemo(() => {
-        if (!uid) return null;
-        const seasons = Object.entries(tables).map(([year, entries]) => ({ startYear: Number(year), entries }));
-        const career = buildCareerStats(seasons, uid, currentSeason);
-        return career.played > 0 ? career : null;
-    }, [tables, uid, currentSeason]);
-};
-
 type GameTab = 'overall' | 'score' | 'xi';
 
 const GAME_TABS: Array<{ id: GameTab; label: string }> = [
@@ -366,6 +341,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const monthKeys = useMemo(() => getRecentMonthKeys(), []);
     const [game, setGame] = useState<GameTab>('overall');
     const [tab, setTab] = useState<string>(SEASON_TAB);
+    const [profile, setProfile] = useState<TableRow | null>(null);
     const isSeason = tab === SEASON_TAB;
 
     const seasonScore = useTable(`predictions/leaderboard/${seasonStartYear}`, rankScore);
@@ -466,11 +442,11 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                         <p className="text-xs text-slate-400">{emptyText}</p>
                     ) : (
                         <ol>
-                            {top.map((row) => <Row key={row.uid} row={row} highlight={row.uid === user?.uid} />)}
+                            {top.map((row) => <Row key={row.uid} row={row} highlight={row.uid === user?.uid} onOpen={setProfile} />)}
                             {ownOutsideTop && own && (
                                 <>
                                     <li className="py-1 text-center text-xs text-slate-600" aria-hidden="true">⋯</li>
-                                    <Row row={own} highlight />
+                                    <Row row={own} highlight onOpen={setProfile} />
                                 </>
                             )}
                         </ol>
@@ -480,6 +456,14 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
 
             {(ownSeason || career) && <BadgePanel entry={ownSeason} career={career} />}
             {user && <PredictionHistory uid={user.uid} />}
+            {profile && (
+                <FanProfileSheet
+                    uid={profile.uid}
+                    name={profile.name}
+                    seasonStartYear={seasonStartYear}
+                    onClose={() => setProfile(null)}
+                />
+            )}
         </div>
     );
 };

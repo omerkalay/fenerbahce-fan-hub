@@ -96,6 +96,26 @@ describe('PredictionLeague', () => {
         expect(screen.getByText(/Eylül tahminin 2\./)).toBeInTheDocument();
     });
 
+    it('opens a fan\'s profile from the table without reading their private history', async () => {
+        render(<PredictionLeague />);
+        await waitFor(() => expect(listeners.has(`predictions/xiLeaderboard/${season}`)).toBe(true));
+        publish(`predictions/leaderboard/${season}`, scoreTable);
+        publish(`predictions/xiLeaderboard/${season}`, xiTable);
+        fireEvent.click(await screen.findByRole('button', { name: /Ayşe Y\./ }));
+        publish(`predictions/leaderboard/${season}`, scoreTable);
+        publish(`predictions/xiLeaderboard/${season}`, xiTable);
+        publish(`predictions/rankLeaderboard/${season}`, null);
+
+        const sheet = screen.getByRole('dialog', { name: 'Ayşe Y.' });
+        expect(sheet).toHaveTextContent('Genel sıralamada 2.');
+        expect(sheet).toHaveTextContent('%80');
+        expect(sheet).toHaveTextContent('Henüz rozet yok');
+        expect([...listeners.keys()].filter((path) => /istory\/fan-2|entries/.test(path))).toEqual([]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Kapat' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     it('switches to the monthly tables', async () => {
         render(<PredictionLeague />);
         const [currentMonth] = getRecentMonthKeys();

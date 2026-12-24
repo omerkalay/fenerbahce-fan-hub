@@ -32,6 +32,7 @@ const SECTIONS = [
         rules: [
             'Skor ve İlk 11 tablolarında kendi puanları görünür. Genel tabloda skor puanına İlk 11 puanının yarısı eklenir, böylece iki oyun dengeli kalır.',
             'Puanlar maç bitince otomatik eklenir. Sezon tablosunun yanında her ay sıfırdan başlayan aylık tablo var.',
+            'Tabloda bir isme dokununca o taraftarın sezon özeti ve rozetleri açılır. Tek tek tahminler orada görünmez, onları sadece sahibi görür.',
             'Rozetler: sezon rozetleri her sezon sıfırlanır, kariyer rozetleri bütün sezonlar boyunca birikir.',
             'Bildirim ayarlarından tahmin hatırlatmasını açarsan, tahmin yapmadığın maçlardan 1,5 saat önce haber alırsın.'
         ]
