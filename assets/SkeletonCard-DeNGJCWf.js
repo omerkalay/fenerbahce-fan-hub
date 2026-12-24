@@ -1,0 +1,1 @@
+import{j as s}from"./react-D3pzOns8.js";const l=({lines:e=3})=>s.jsxs("div",{className:"page-section animate-pulse",children:[s.jsx("div",{className:"h-5 w-40 bg-white/10 rounded mb-4"}),Array.from({length:e}).map((m,a)=>s.jsx("div",{className:"h-8 w-full bg-white/5 rounded-lg mb-2 last:mb-0"},a))]});export{l as S};
