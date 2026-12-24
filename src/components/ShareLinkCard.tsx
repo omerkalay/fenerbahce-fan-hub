@@ -1,4 +1,5 @@
 import { Globe, Instagram, Youtube } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ShareLink, ShareSite } from '../types';
 
 export const ShareSiteIcon = ({ site, className = 'h-5 w-5' }: { site: ShareSite; className?: string }) => {
@@ -17,10 +18,12 @@ export const ShareSiteIcon = ({ site, className = 'h-5 w-5' }: { site: ShareSite
 interface ShareLinkCardProps {
     link: ShareLink;
     imageUrl?: string | null;
+    /** Takes the place of the picture. */
+    media?: ReactNode;
 }
 
 /** Shows a shared tweet or page as a card, without loading anything from that site. */
-const ShareLinkCard = ({ link, imageUrl }: ShareLinkCardProps) => (
+const ShareLinkCard = ({ link, imageUrl, media }: ShareLinkCardProps) => (
     <div className="share-link-card">
         <div className="share-link-head">
             <span className="share-link-badge"><ShareSiteIcon site={link.site} className="h-4 w-4" /></span>
@@ -31,7 +34,7 @@ const ShareLinkCard = ({ link, imageUrl }: ShareLinkCardProps) => (
         </div>
         {link.title && <p className="share-link-title">{link.title}</p>}
         {link.text && <p className="share-link-text">{link.text}</p>}
-        {imageUrl && <img src={imageUrl} alt="" className="share-link-image" />}
+        {media ?? (imageUrl && <img src={imageUrl} alt="" className="share-link-image" />)}
     </div>
 );
 

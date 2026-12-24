@@ -140,6 +140,15 @@ describe('ShareStrip', () => {
         expect(fetchImage).toHaveBeenCalledWith('resim', 'token');
     });
 
+    it('plays a YouTube link inside the share after a tap', () => {
+        render(<ShareStrip />);
+        publish([share('v', { kind: 'link', hasImage: false, link: { ...link, site: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' } })]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        expect(document.querySelector('iframe')).toBeNull();
+        fireEvent.click(screen.getByLabelText('Videoyu oynat'));
+        expect(document.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    });
+
     it('closes with a swipe down, not with a short pull or a sideways move', async () => {
         render(<ShareStrip />);
         publish([share('a')]);
