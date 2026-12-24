@@ -73,6 +73,25 @@ describe('ShareStrip', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('shows the automatic predictor card with its points', () => {
+        render(<ShareStrip />);
+        const predictor = {
+            winners: [{ name: 'Banu T.', points: 6.5, scorePoints: 1, xiPoints: 5.5, xiCorrect: 9 }],
+            others: 0, points: 6.5, participants: 14, opponentName: 'Konyaspor', fenerbahceIsHome: false, fenerbahce: 2, opponent: 1
+        };
+        const card = share('p', { kind: 'predictor', caption: '', hasImage: false, predictor });
+        publish([card]);
+        fireEvent.click(screen.getByLabelText('Haftanın tahmincisi, 2 sa önce'));
+        expect(screen.getByText('Banu T.')).toBeInTheDocument();
+        expect(screen.getByText('Bu maçta 6,5 puan')).toBeInTheDocument();
+        expect(screen.getByText('9/11 doğru')).toBeInTheDocument();
+        expect(screen.getByText('1-2').parentElement).toHaveTextContent('Konyaspor1-2Fenerbahçe');
+        const winners = ['Ali K.', 'Can D.'].map((name) => ({ name, points: 3, scorePoints: 3 }));
+        publish([{ ...card, predictor: { ...predictor, winners, points: 3 } }]);
+        expect(screen.getByText('Haftanın tahmincileri')).toBeInTheDocument();
+        expect(screen.getByText('Berabere, 3 puan')).toBeInTheDocument();
+    });
+
     it('opens the share a notification points to', () => {
         window.history.replaceState(null, '', '/?paylasim=b');
         render(<ShareStrip />);
