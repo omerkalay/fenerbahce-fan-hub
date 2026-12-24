@@ -35,8 +35,8 @@ const loadFixtureList = async (seasonStartYear: number, useSnapshot: boolean, fo
 export function useFixtureData() {
     const { modes } = useDataSource();
     const retryCount = useRetryCount();
-    const [fixtureData, setFixtureData] = useState<FixtureData | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
+    const [fixtureData, setFixtureData] = useState<FixtureData | null>(() => readSavedFixtures(getCurrentSeasonStartYear()));
+    const [loading, setLoading] = useState<boolean>(fixtureData === null);
     const [error, setError] = useState<string | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
     const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -68,14 +68,18 @@ export function useFixtureData() {
         setCompetitionFilter('all');
     };
 
+    // The list already on screen stays there while the tab, coming back into view, refreshes it.
+    const shownListRef = useRef<string | null>(null);
+
     // Initial data load
     useEffect(() => {
         let isMounted = true;
+        const listKey = `${modes.fixtures}-${selectedSeasonStartYear}`;
 
         const loadFixtures = async () => {
             const saved = readSavedFixtures(selectedSeasonStartYear);
             if (saved) setFixtureData(saved);
-            setLoading(!saved);
+            setLoading(!saved && shownListRef.current !== listKey);
             setError(null);
             setWarning(null);
 
@@ -88,6 +92,7 @@ export function useFixtureData() {
             setWarning(data?.warning ?? null);
 
             setFixtureData(data);
+            shownListRef.current = data && !data.error ? listKey : null;
             setLoading(false);
         };
 
@@ -137,16 +142,11 @@ export function useFixtureData() {
         }
     }, [loading, fixtureData, statusFilter, upcomingMatches.length, playedMatches.length]);
 
-    const statusFilteredMatches = useMemo(() => {
-        if (statusFilter === 'played') return playedMatches;
-        if (statusFilter === 'upcoming') return upcomingMatches;
-        return [...upcomingMatches, ...playedMatches];
-    }, [statusFilter, playedMatches, upcomingMatches]);
-
     const normalizedQuery = searchTerm.trim().toLocaleLowerCase('tr-TR');
 
-    const filteredMatches = useMemo(() => {
-        return statusFilteredMatches.filter((match) => {
+    /** The list behind each status tab, all with the same filters. */
+    const lists = useMemo(() => {
+        const matchesFilters = (match: FixtureMatch) => {
             if (venueFilter === 'home' && !match.isFbHome) return false;
             if (venueFilter === 'away' && match.isFbHome) return false;
 
@@ -171,25 +171,14 @@ export function useFixtureData() {
             }
 
             return true;
-        });
-    }, [statusFilteredMatches, venueFilter, competitionFilter, normalizedQuery]);
+        };
+        const upcoming = upcomingMatches.filter(matchesFilters);
+        const played = playedMatches.filter(matchesFilters);
+        return { upcoming, played, playedOldestFirst: [...played].reverse() };
+    }, [upcomingMatches, playedMatches, venueFilter, competitionFilter, normalizedQuery]);
 
-    const allFilterPlayedMatches = useMemo(() => {
-        if (statusFilter !== 'all') return [];
-        return filteredMatches
-            .filter((match) => match.status.completed || match.status.state === 'post')
-            .sort((a, b) => getMatchTimestamp(a) - getMatchTimestamp(b));
-    }, [statusFilter, filteredMatches]);
-
-    const allFilterUpcomingMatches = useMemo(() => {
-        if (statusFilter !== 'all') return [];
-        return filteredMatches
-            .filter((match) => !match.status.completed && match.status.state !== 'post')
-            .sort((a, b) => getMatchTimestamp(a) - getMatchTimestamp(b));
-    }, [statusFilter, filteredMatches]);
-
-    const allFilterNextMatch = allFilterUpcomingMatches[0] ?? null;
-    const allFilterLaterMatches = allFilterUpcomingMatches.slice(1);
+    const visibleMatchCount = (statusFilter === 'played' ? 0 : lists.upcoming.length)
+        + (statusFilter === 'upcoming' ? 0 : lists.played.length);
 
     const activeAdvancedFilterCount = [
         venueFilter !== 'all',
@@ -262,11 +251,8 @@ export function useFixtureData() {
         clearAdvancedFilters,
 
         // Derived match lists
-        filteredMatches,
-        allFilterPlayedMatches,
-        allFilterUpcomingMatches,
-        allFilterNextMatch,
-        allFilterLaterMatches,
+        lists,
+        visibleMatchCount,
         nextMatchFocusRef,
 
         // Summary modal

@@ -31,6 +31,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
     const predictable = isPredictableMatch(matchData);
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(timer);
     }, []);

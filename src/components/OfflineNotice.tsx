@@ -32,6 +32,7 @@ const OfflineNotice = ({ resources, className = '' }: OfflineNoticeProps) => {
     useEffect(() => {
         if (!isWatching) return;
         setNow(Date.now());
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, [isWatching]);

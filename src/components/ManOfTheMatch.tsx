@@ -127,6 +127,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
     }, [ballot]);
 
     useEffect(() => {
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, []);

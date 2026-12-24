@@ -1,6 +1,5 @@
 import { useFixtureData } from '../hooks/useFixtureData';
-import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
-import { slideIn } from '../utils/slideIn';
+import SwipePager from './SwipePager';
 import MatchSummaryModal from './MatchSummaryModal';
 import { localizeTeamName } from '../utils/localize';
 import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
@@ -230,10 +229,8 @@ function FixtureSchedule() {
         setCompetitionFilter,
         activeAdvancedFilterCount,
         clearAdvancedFilters,
-        filteredMatches,
-        allFilterPlayedMatches,
-        allFilterNextMatch,
-        allFilterLaterMatches,
+        lists,
+        visibleMatchCount,
         nextMatchFocusRef,
         activeSummaryMatch,
         activeSummaryData,
@@ -247,19 +244,97 @@ function FixtureSchedule() {
     const motmResults = useMotmResults();
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
     const pageRef = useRef<HTMLDivElement>(null);
-    const listRef = useRef<HTMLElement>(null);
+    const [nextMatch, ...laterMatches] = lists.upcoming;
+    // While a swiped list is still arriving, the tabs already show where it goes.
+    const [arrivingFilter, setArrivingFilter] = useState<string | null>(null);
+    const openFilter = (status: string) => {
+        setStatusFilter(status);
+        setArrivingFilter(null);
+    };
 
-    // Kalan, Biten and Tümü come first; past either end the swipe changes the page.
-    useSwipeNavigation(pageRef, (step) => {
-        const filters = STATUS_FILTERS.filter(({ id }) => id !== 'upcoming' || hasUpcomingMatches);
-        const next = filters[filters.findIndex(({ id }) => id === statusFilter) + step];
-        if (!next) return false;
-        setStatusFilter(next.id);
-        window.scrollTo({ top: 0 });
-        slideIn(listRef.current, step);
-        return true;
-    });
+    const renderList = (status: string) => {
+        const matches = status === 'played' ? lists.played : lists.upcoming;
+        const isEmpty = matches.length === 0 && (status !== 'all' || lists.played.length === 0);
+        if (isEmpty) {
+            return (
+                <div className="py-8 text-center">
+                    <p className="text-sm text-slate-300">Bu filtre için maç bulunamadı.</p>
+                </div>
+            );
+        }
+        if (status !== 'all') {
+            return matches.map((match) => (
+                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+            ));
+        }
+        return (
+            <div className="relative space-y-4 pt-4">
+                {lists.played.length > 0 && (
+                    <section>
+                        <div className="flex items-center gap-2 px-1">
+                            <div className="h-px bg-white/10 flex-1" />
+                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Geçmiş</p>
+                            <div className="h-px bg-white/10 flex-1" />
+                        </div>
+                        {lists.playedOldestFirst.map((match) => (
+                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+                        ))}
+                    </section>
+                )}
 
+                {nextMatch && (
+                    <section>
+                        {lists.played.length > 0 && (
+                            <div className="flex justify-center">
+                                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                                    </svg>
+                                    <span>Geçmiş</span>
+                                    <span className="text-white/30">•</span>
+                                    <span>Kaydır</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="flex items-center gap-2 px-1">
+                            <div className="h-px bg-white/10 flex-1" />
+                            <p className="text-[11px] uppercase tracking-[0.14em] text-yellow-300">Sıradaki Maç</p>
+                            <div className="h-px bg-white/10 flex-1" />
+                        </div>
+                        <FixtureMatchCard match={nextMatch} featured cardRef={nextMatchFocusRef} onOpenSummary={openSummaryModal} />
+
+                        {laterMatches.length > 0 && (
+                            <div className="flex justify-center">
+                                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
+                                    <span>Kaydır</span>
+                                    <span className="text-white/30">•</span>
+                                    <span>Gelecek</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {laterMatches.length > 0 && (
+                    <section>
+                        <div className="flex items-center gap-2 px-1">
+                            <div className="h-px bg-white/10 flex-1" />
+                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Gelecek</p>
+                            <div className="h-px bg-white/10 flex-1" />
+                        </div>
+                        {laterMatches.map((match) => (
+                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+                        ))}
+                    </section>
+                )}
+
+            </div>
+        );
+    };
     return (
         <div ref={pageRef} className="min-h-screen pb-24">
             <section className="fixture-toolbar sticky top-0 z-30">
@@ -334,8 +409,8 @@ function FixtureSchedule() {
                             key={item.id}
                             type="button"
                             role="tab"
-                            aria-selected={statusFilter === item.id}
-                            onClick={() => setStatusFilter(item.id)}
+                            aria-selected={(arrivingFilter ?? statusFilter) === item.id}
+                            onClick={() => openFilter(item.id)}
                             disabled={historicalSeasonSelected && item.id === 'upcoming'}
                             title={historicalSeasonSelected && item.id === 'upcoming' ? 'Geçmiş sezonlarda kalan maç bulunmaz' : undefined}
                             className="page-tab"
@@ -404,7 +479,7 @@ function FixtureSchedule() {
 
                         <div className="flex items-center justify-between gap-3 pt-1">
                             <p className="text-xs text-slate-400">
-                                {filteredMatches.length} maç gösteriliyor
+                                {visibleMatchCount} maç gösteriliyor
                             </p>
                             <button
                                 onClick={clearAdvancedFilters}
@@ -427,7 +502,7 @@ function FixtureSchedule() {
                     ))}
                 </div>
             ) : (
-                <section ref={listRef}>
+                <section>
                     {error && (
                         <div className="page-row border-rose-400/20">
                             <p className="text-sm text-rose-200">{error}</p>
@@ -440,86 +515,18 @@ function FixtureSchedule() {
                         </div>
                     )}
 
-                    {!error && filteredMatches.length === 0 && (
-                        <div className="py-8 text-center">
-                            <p className="text-sm text-slate-300">Bu filtre için maç bulunamadı.</p>
-                        </div>
-                    )}
-
-                    {!error && filteredMatches.length > 0 && statusFilter !== 'all' && (
-                        <div>
-                            {filteredMatches.map((match) => (
-                                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
-                            ))}
-                        </div>
-                    )}
-
-                    {!error && filteredMatches.length > 0 && statusFilter === 'all' && (
-                        <div className="relative space-y-4 pt-4">
-                            {allFilterPlayedMatches.length > 0 && (
-                                <section>
-                                    <div className="flex items-center gap-2 px-1">
-                                        <div className="h-px bg-white/10 flex-1" />
-                                        <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Geçmiş</p>
-                                        <div className="h-px bg-white/10 flex-1" />
-                                    </div>
-                                    {allFilterPlayedMatches.map((match) => (
-                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
-                                    ))}
-                                </section>
-                            )}
-
-                            {allFilterNextMatch && (
-                                <section>
-                                    {allFilterPlayedMatches.length > 0 && (
-                                        <div className="flex justify-center">
-                                            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-                                                </svg>
-                                                <span>Geçmiş</span>
-                                                <span className="text-white/30">•</span>
-                                                <span>Kaydır</span>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center gap-2 px-1">
-                                        <div className="h-px bg-white/10 flex-1" />
-                                        <p className="text-[11px] uppercase tracking-[0.14em] text-yellow-300">Sıradaki Maç</p>
-                                        <div className="h-px bg-white/10 flex-1" />
-                                    </div>
-                                    <FixtureMatchCard match={allFilterNextMatch} featured cardRef={nextMatchFocusRef} onOpenSummary={openSummaryModal} />
-
-                                    {allFilterLaterMatches.length > 0 && (
-                                        <div className="flex justify-center">
-                                            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
-                                                <span>Kaydır</span>
-                                                <span className="text-white/30">•</span>
-                                                <span>Gelecek</span>
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                                </svg>
-                                            </div>
-                                        </div>
-                                    )}
-                                </section>
-                            )}
-
-                            {allFilterLaterMatches.length > 0 && (
-                                <section>
-                                    <div className="flex items-center gap-2 px-1">
-                                        <div className="h-px bg-white/10 flex-1" />
-                                        <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Gelecek</p>
-                                        <div className="h-px bg-white/10 flex-1" />
-                                    </div>
-                                    {allFilterLaterMatches.map((match) => (
-                                        <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
-                                    ))}
-                                </section>
-                            )}
-
-                        </div>
+                    {/* Kalan, Biten and Tümü come first; past either end the swipe changes the page. */}
+                    {!error && (
+                        <SwipePager
+                            pages={STATUS_FILTERS
+                                .filter(({ id }) => id !== 'upcoming' || hasUpcomingMatches || statusFilter === 'upcoming')
+                                .map(({ id }) => ({ id, content: renderList(id) }))}
+                            active={statusFilter}
+                            onChange={openFilter}
+                            onSettle={setArrivingFilter}
+                            areaRef={pageRef}
+                            gap={32}
+                        />
                     )}
                 </section>
             )}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useState, useEffect, useMemo, type ReactNode } from 'react';
 import Dashboard from './components/Dashboard';
 import NotificationSettings from './components/NotificationSettings';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -7,8 +7,6 @@ import { BarChart2, Trophy } from 'lucide-react';
 import { AuthProvider } from './contexts/AuthContext';
 import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
-import { useSwipeNavigation } from './hooks/useSwipeNavigation';
-import { slideIn } from './utils/slideIn';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { useNotificationLink } from './hooks/useNotificationLink';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -21,6 +19,7 @@ import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme
 import useBackdrop from './hooks/useBackdrop';
 import DesktopHint from './components/DesktopHint';
 import NotificationCenter from './components/NotificationCenter';
+import SwipePager, { type SwipePage } from './components/SwipePager';
 import OfflineNotice from './components/OfflineNotice';
 import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
@@ -82,14 +81,28 @@ interface AppProps {
 function AppContent({ runtimeOverrides }: AppProps) {
   const [fontsReady, setFontsReady] = useState(typeof window === 'undefined');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
-  const mainRef = useRef<HTMLElement>(null);
+  // While a swiped page is still arriving, the menu already shows where it goes.
+  const [arrivingTab, setArrivingTab] = useState<TabId | null>(null);
+  const menuTab = arrivingTab ?? activeTab;
+  const openTab = useCallback((tab: TabId) => {
+    setActiveTab(tab);
+    setArrivingTab(null);
+  }, []);
+  // A link can arrive over an open window, and only a fresh page closes the windows of the one it leaves.
+  const [pageVisits, setPageVisits] = useState<Partial<Record<TabId, number>>>({});
+  const openLinkedTab = useCallback((tab: TabId) => {
+    setPageVisits((visits) => Object.fromEntries(
+      TAB_ORDER.map((id) => [id, (visits[id] ?? 0) + (id === tab ? 0 : 1)]),
+    ));
+    openTab(tab);
+  }, [openTab]);
   const [linkedTab, clearLinkedTab] = useLinkParam('sayfa');
   useEffect(() => {
     if (!linkedTab) return;
     clearLinkedTab();
     const tab = LINKED_TABS.get(linkedTab);
-    if (tab) setActiveTab(tab);
-  }, [clearLinkedTab, linkedTab]);
+    if (tab) openLinkedTab(tab);
+  }, [clearLinkedTab, linkedTab, openLinkedTab]);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [adminPanelRequested, setAdminPanelRequested] = useState(false);
   const openAdminPanel = () => {
@@ -142,9 +155,9 @@ function AppContent({ runtimeOverrides }: AppProps) {
   useForegroundMessaging(!runtimeOverrides?.safeMode);
 
   const goHome = useCallback(() => {
-    setActiveTab('dashboard');
+    openLinkedTab('dashboard');
     window.scrollTo({ top: 0 });
-  }, []);
+  }, [openLinkedTab]);
   useNotificationLink(goHome, !runtimeOverrides?.safeMode);
 
   useEffect(() => {
@@ -159,16 +172,6 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const isUclNight = activeTab === 'dashboard' && matchSkin === 'ucl-night';
   const [backdrop] = useBackdrop(isUclNight);
   const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
-
-  // The loading screen has no <main>, so the listeners wait for the fonts.
-  useSwipeNavigation(mainRef, (step) => {
-    const next = TAB_ORDER[TAB_ORDER.indexOf(activeTab) + step];
-    if (!next) return false;
-    setActiveTab(next);
-    window.scrollTo({ top: 0 });
-    slideIn(mainRef.current, step);
-    return true;
-  }, fontsReady);
 
   useEffect(() => {
     applyBackdropToDocument(backdrop, document);
@@ -251,6 +254,72 @@ function AppContent({ runtimeOverrides }: AppProps) {
     </div>
   );
 
+  const tabContent: Record<TabId, ReactNode> = {
+    dashboard: (
+      <>
+        {runtimeOverrides?.controls}
+        {!safeMode && <InstallNotice />}
+        {!safeMode && (
+          <ErrorBoundary fallbackTitle="Paylaşımlar">
+            <ShareStrip onOpenAdmin={openAdminPanel} />
+          </ErrorBoundary>
+        )}
+        <ErrorBoundary fallbackTitle="Pano">
+          <Dashboard
+            matchData={displayMatchData}
+            next3Matches={next3Matches}
+            loading={safeMode ? false : loading && !displayMatchData}
+            onRetry={safeMode ? undefined : loadMatchData}
+            errorMessage={safeMode || (matchData && getSavedAt('match')) ? null : errorMessage}
+            liveMatchError={safeMode ? null : liveMatchError}
+            seasonState={safeMode ? 'active' : seasonState}
+            season={season}
+            liveMatchState={displayLiveMatchState}
+            liveMatchData={displayLiveMatchData}
+            onCountdownEnd={safeMode ? () => {} : onCountdownEnd}
+            safeMode={safeMode}
+            startingXIOverride={runtimeOverrides?.startingXI}
+            motmPreview={runtimeOverrides?.motmPreview}
+            reactionsPreview={runtimeOverrides?.reactionsPreview}
+            onOpenBuilder={() => openTab('builder')}
+          />
+        </ErrorBoundary>
+      </>
+    ),
+    fixtures: (
+      <ErrorBoundary fallbackTitle="Fikstür">
+        <FixtureSchedule />
+      </ErrorBoundary>
+    ),
+    statistics: (
+      <ErrorBoundary fallbackTitle="İstatistikler">
+        <Statistics />
+      </ErrorBoundary>
+    ),
+    predictions: (
+      <ErrorBoundary fallbackTitle="Tahmin Ligi">
+        <PredictionLeague
+          matchData={safeMode ? null : displayMatchData}
+          onOpenBuilder={() => openTab('builder')}
+        />
+      </ErrorBoundary>
+    ),
+    builder: (
+      <ErrorBoundary fallbackTitle="Kadro Kur">
+        <FormationBuilder />
+      </ErrorBoundary>
+    ),
+  };
+  const pages: SwipePage<TabId>[] = TAB_ORDER.map((id) => ({
+    id,
+    content: (
+      <Fragment key={pageVisits[id] ?? 0}>
+        {!safeMode && <OfflineNotice resources={SAVED_ON_TAB[id]} className="-mx-4 mb-4" />}
+        <Suspense fallback={<div className="min-h-screen" />}>{tabContent[id]}</Suspense>
+      </Fragment>
+    ),
+  }));
+
   return (
     <div
       className="app-shell min-h-dvh w-full pb-24 relative overflow-hidden"
@@ -292,72 +361,23 @@ function AppContent({ runtimeOverrides }: AppProps) {
         </header>
 
         {/* Main Content */}
-        <main ref={mainRef} className="flex-1 px-4 overflow-y-auto no-scrollbar [touch-action:pan-y_pinch-zoom]">
-          {!safeMode && <OfflineNotice resources={SAVED_ON_TAB[activeTab]} className="-mx-4 mb-4" />}
-          {activeTab === 'dashboard' && (
-            <>
-              {runtimeOverrides?.controls}
-              {!safeMode && <InstallNotice />}
-              {!safeMode && (
-                <ErrorBoundary fallbackTitle="Paylaşımlar">
-                  <ShareStrip onOpenAdmin={openAdminPanel} />
-                </ErrorBoundary>
-              )}
-              <ErrorBoundary fallbackTitle="Pano">
-                <Dashboard
-                  matchData={displayMatchData}
-                  next3Matches={next3Matches}
-                  loading={safeMode ? false : loading && !displayMatchData}
-                  onRetry={safeMode ? undefined : loadMatchData}
-                  errorMessage={safeMode || (matchData && getSavedAt('match')) ? null : errorMessage}
-                  liveMatchError={safeMode ? null : liveMatchError}
-                  seasonState={safeMode ? 'active' : seasonState}
-                  season={season}
-                  liveMatchState={displayLiveMatchState}
-                  liveMatchData={displayLiveMatchData}
-                  onCountdownEnd={safeMode ? () => {} : onCountdownEnd}
-                  safeMode={safeMode}
-                  startingXIOverride={runtimeOverrides?.startingXI}
-                  motmPreview={runtimeOverrides?.motmPreview}
-                  reactionsPreview={runtimeOverrides?.reactionsPreview}
-                  onOpenBuilder={() => setActiveTab('builder')}
-                />
-              </ErrorBoundary>
-            </>
-          )}
-          <Suspense fallback={<div className="min-h-screen" />}>
-          {activeTab === 'fixtures' && (
-            <ErrorBoundary fallbackTitle="Fikstür">
-              <FixtureSchedule />
-            </ErrorBoundary>
-          )}
-          {activeTab === 'statistics' && (
-            <ErrorBoundary fallbackTitle="İstatistikler">
-              <Statistics />
-            </ErrorBoundary>
-          )}
-          {activeTab === 'predictions' && (
-            <ErrorBoundary fallbackTitle="Tahmin Ligi">
-              <PredictionLeague
-                matchData={safeMode ? null : displayMatchData}
-                onOpenBuilder={() => setActiveTab('builder')}
-              />
-            </ErrorBoundary>
-          )}
-          {activeTab === 'builder' && (
-            <ErrorBoundary fallbackTitle="Kadro Kur">
-              <FormationBuilder />
-            </ErrorBoundary>
-          )}
-          </Suspense>
+        <main className="flex flex-1 flex-col overflow-hidden [touch-action:pan-y_pinch-zoom]">
+          <SwipePager
+            pages={pages}
+            active={activeTab}
+            onChange={openTab}
+            onSettle={setArrivingTab}
+            prepare={!safeMode}
+            pageClassName="px-4"
+          />
         </main>
 
         {/* Bottom Navigation */}
         <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-md glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
           <button
-            onClick={() => setActiveTab('dashboard')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'dashboard' ? 'is-active' : ''}`}
-            aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+            onClick={() => openTab('dashboard')}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'dashboard' ? 'is-active' : ''}`}
+            aria-current={menuTab === 'dashboard' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -366,9 +386,9 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => setActiveTab('fixtures')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'fixtures' ? 'is-active' : ''}`}
-            aria-current={activeTab === 'fixtures' ? 'page' : undefined}
+            onClick={() => openTab('fixtures')}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'fixtures' ? 'is-active' : ''}`}
+            aria-current={menuTab === 'fixtures' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z" />
@@ -377,27 +397,27 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => setActiveTab('statistics')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'statistics' ? 'is-active' : ''}`}
-            aria-current={activeTab === 'statistics' ? 'page' : undefined}
+            onClick={() => openTab('statistics')}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'statistics' ? 'is-active' : ''}`}
+            aria-current={menuTab === 'statistics' ? 'page' : undefined}
           >
             <BarChart2 className="h-7 w-7" />
             <span className="text-[10px] mt-1 font-medium">İstatistikler</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('predictions')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'predictions' ? 'is-active' : ''}`}
-            aria-current={activeTab === 'predictions' ? 'page' : undefined}
+            onClick={() => openTab('predictions')}
+            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'predictions' ? 'is-active' : ''}`}
+            aria-current={menuTab === 'predictions' ? 'page' : undefined}
           >
             <Trophy className="h-7 w-7" />
             <span className="text-[10px] mt-1 font-medium whitespace-nowrap">Tahmin Ligi</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('builder')}
-            className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${activeTab === 'builder' ? 'is-active' : ''}`}
-            aria-current={activeTab === 'builder' ? 'page' : undefined}
+            onClick={() => openTab('builder')}
+            className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
+            aria-current={menuTab === 'builder' ? 'page' : undefined}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />

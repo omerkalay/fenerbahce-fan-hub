@@ -41,6 +41,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
 
     useEffect(() => {
         setNow(Date.now());
+        setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(timer);
     }, [liveMatchState]);
