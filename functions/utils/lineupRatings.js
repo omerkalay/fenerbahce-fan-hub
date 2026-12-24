@@ -28,4 +28,17 @@ const ratingsFromBallot = (ballot) => new Map(
         .map((candidate) => [String(candidate.key), Number(candidate.rating)])
 );
 
-module.exports = { applyLineupRatings, ratingsFromBallot };
+/**
+ * Keeps the saved ratings when a stored lineup is replaced by a fresh ESPN
+ * one, which never carries any.
+ */
+const carryLineupRatings = (previous, next) => ['home', 'away'].reduce((lineups, side) => {
+    const players = [previous?.[side]?.starters, previous?.[side]?.bench]
+        .flatMap((list) => (Array.isArray(list) ? list : []));
+    const ratings = new Map(players
+        .filter((player) => player?.jersey && Number(player.rating) > 0)
+        .map((player) => [String(player.jersey).trim(), Number(player.rating)]));
+    return applyLineupRatings(lineups, side, ratings);
+}, next);
+
+module.exports = { applyLineupRatings, carryLineupRatings, ratingsFromBallot };
