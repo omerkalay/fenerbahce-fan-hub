@@ -4,7 +4,6 @@ import FormationBuilder from './FormationBuilder';
 import { ADMIN_PANEL_LAYER } from './modalLayers';
 import MatchLineups from './MatchLineups';
 import AdminPlayerStatusManager from './admin/AdminPlayerStatusManager';
-import AdminNotificationManager from './admin/AdminNotificationManager';
 import AdminUsagePanel from './admin/AdminUsagePanel';
 import {
     fetchAdminLineup,
@@ -43,7 +42,7 @@ interface AdminPanelProps {
     onClose: () => void;
 }
 
-type AdminTab = 'overview' | 'usage' | 'lineups' | 'player-status' | 'notifications';
+type AdminTab = 'overview' | 'usage' | 'lineups' | 'player-status';
 
 const DATA_RESOURCE_LABELS: Record<DataSourceResource, string> = {
     fixtures: 'Fikstür',
@@ -498,8 +497,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                         ['overview', 'Sistem'],
                         ['usage', 'Kullanım'],
                         ['lineups', 'İlk 11'],
-                        ['player-status', 'Durumlar'],
-                        ['notifications', 'Bildirim']
+                        ['player-status', 'Durumlar']
                     ] as const).map(([key, label]) => (
                         <button
                             key={key}
@@ -767,9 +765,6 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                         <AdminUsagePanel />
                     )}
 
-                    {tab === 'notifications' && (
-                        <AdminNotificationManager />
-                    )}
                 </div>
             </div>
         </ModalViewport>

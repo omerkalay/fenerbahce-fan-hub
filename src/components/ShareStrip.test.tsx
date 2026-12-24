@@ -156,6 +156,7 @@ describe('ShareStrip', () => {
         publish([share('a')]);
         expect(screen.queryByText('Yönetim')).not.toBeInTheDocument();
         expect(screen.queryByText('Anket')).not.toBeInTheDocument();
+        expect(screen.queryByText('Bildirim')).not.toBeInTheDocument();
         unmount();
         isAdmin = true;
         render(<ShareStrip onOpenAdmin={openAdmin} />);
