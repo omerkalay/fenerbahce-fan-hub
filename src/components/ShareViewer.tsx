@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/authContextDef';
 import { submitShareReaction } from '../services/api';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import useShareImage from '../hooks/useShareImage';
+import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
 import { formatShareAge, formatShareTimeLeft, SHARE_OPEN_LABELS } from '../utils/shares';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
@@ -37,11 +38,13 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     const [confirmingRemove, setConfirmingRemove] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    const viewerRef = useRef<HTMLDivElement>(null);
     const index = Math.max(0, items.findIndex((item) => item.id === activeId));
     const item = items[index];
     const image = useShareImage(item?.hasImage ? item.id : null);
 
     useBodyScrollLock(true);
+    useSwipeDownToClose(viewerRef, onClose);
 
     useEffect(() => {
         closeRef.current?.focus();
@@ -122,7 +125,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
 
     return (
         <ModalViewport className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
-            <div className="share-viewer" role="dialog" aria-modal="true" aria-label="Paylaşım">
+            <div ref={viewerRef} className="share-viewer" role="dialog" aria-modal="true" aria-label="Paylaşım">
                 <div className="share-viewer-top">
                     {items.length > 1 && (
                         <div className="share-viewer-steps" aria-hidden="true">
