@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database';
 import { Maximize2, Swords } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
+import PastMeetingList from './PastMeetingList';
 import { localizeTeamName } from '../utils/localize';
 import type { FormResultCode, OpponentAnalysisData, OpponentStanding } from '../types';
 
@@ -70,14 +71,15 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
 
     const form = Array.isArray(analysis.form) ? analysis.form : [];
     const headToHead = Array.isArray(analysis.headToHead) ? analysis.headToHead : [];
+    const pastMatches = Array.isArray(analysis.pastMeetings?.matches) ? analysis.pastMeetings.matches : [];
     const opponentName = localizeTeamName(analysis.opponent?.name || 'Rakip');
     const opponentStanding = standingLine(analysis.opponent?.standing ?? null);
     const fenerbahceStanding = standingLine(analysis.fenerbahceStanding);
     const h2hTally = headToHead.reduce((tally, game) => ({ ...tally, [game.fenerbahceResult]: tally[game.fenerbahceResult] + 1 }), { W: 0, D: 0, L: 0 });
 
-    if (form.length === 0 && headToHead.length === 0 && !opponentStanding) return null;
+    if (form.length === 0 && headToHead.length === 0 && pastMatches.length === 0 && !opponentStanding) return null;
 
-    const canExpand = form.length > 0 || headToHead.length > 0;
+    const canExpand = form.length > 0 || headToHead.length > 0 || pastMatches.length > 0;
 
     return (
         <section className="page-section" aria-label="Rakip analizi">
@@ -142,7 +144,10 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 </ul>
                             </div>
                         )}
-                        {headToHead.length > 0 && (
+                        {analysis.pastMeetings && pastMatches.length > 0 && (
+                            <PastMeetingList pastMeetings={analysis.pastMeetings} matches={pastMatches} />
+                        )}
+                        {pastMatches.length === 0 && headToHead.length > 0 && (
                             <div>
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">
                                     Aradaki son {headToHead.length} maç

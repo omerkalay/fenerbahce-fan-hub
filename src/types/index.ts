@@ -901,6 +901,28 @@ export interface HeadToHeadGame {
   fenerbahceIsHome: boolean;
 }
 
+export interface PastMeeting {
+  id: string;
+  date: string;
+  league: string;
+  opponentId: string;
+  opponentName: string;
+  isHome: boolean;
+  fenerbahceScore: number;
+  opponentScore: number;
+  shootout?: { fenerbahce: number; opponent: number };
+  /** Left out when ESPN's goals do not add up to the score. */
+  goals?: MatchEvent[];
+  isFriendly?: boolean;
+}
+
+export interface PastMeetings {
+  sinceYear: number;
+  /** Official matches only; ESPN has no Türkiye Kupası. */
+  record: { played: number; won: number; drawn: number; lost: number };
+  matches?: PastMeeting[];
+}
+
 export interface OpponentAnalysisData {
   matchId: string;
   league?: string | null;
@@ -908,5 +930,6 @@ export interface OpponentAnalysisData {
   fenerbahceStanding: OpponentStanding | null;
   form?: OpponentFormGame[];
   headToHead?: HeadToHeadGame[];
+  pastMeetings?: PastMeetings | null;
   updatedAt: number;
 }

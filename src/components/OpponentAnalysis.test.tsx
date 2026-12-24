@@ -39,6 +39,27 @@ describe('OpponentAnalysis', () => {
         expect(sheet.getByText(/Aradaki son 1 maç/)).toBeInTheDocument();
     });
 
+    it('lists past meetings with scorers instead of the plain head-to-head rows', async () => {
+        const matches = Array.from({ length: 6 }, (_, index) => ({
+            id: String(index), date: `202${6 - index}-02-09T17:00Z`, league: 'tur.1', opponentId: '7648', opponentName: 'Konyaspor',
+            isHome: true, fenerbahceScore: 2, opponentScore: 0,
+            goals: index === 0 ? [
+                { isGoal: true, team: '436', player: 'Anderson Talisca', clock: "12'" },
+                { isGoal: true, team: '436', player: 'Anderson Talisca', clock: "45'+2'", isPenalty: true }
+            ] : undefined
+        }));
+        render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={{
+            ...analysis, pastMeetings: { sinceYear: 2016, record: { played: 21, won: 9, drawn: 5, lost: 7 }, matches }
+        }} />);
+        await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
+        expect(screen.getByText('Lig ve Avrupa, 2016’dan beri 21 maç: 9G 5B 7M')).toBeInTheDocument();
+        expect(screen.getByText(/^Talisca/)).toBeInTheDocument();
+        expect(screen.queryByText(/Aradaki son/)).not.toBeInTheDocument();
+        expect(screen.getAllByText(/Süper Lig/)).toHaveLength(5);
+        await userEvent.click(screen.getByRole('button', { name: 'Daha eski maçlar' }));
+        expect(screen.getAllByText(/Süper Lig/)).toHaveLength(6);
+    });
+
     it('hides for another match, after kickoff and without data', () => {
         const { container, rerender } = render(<OpponentAnalysis matchId={99} kickoffMs={kickoff} preview={analysis} />);
         expect(container).toBeEmptyDOMElement();
