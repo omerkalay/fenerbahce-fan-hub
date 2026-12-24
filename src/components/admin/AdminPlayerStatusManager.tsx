@@ -284,7 +284,7 @@ const AdminPlayerStatusManager = ({
 
             {pickerOpen && (
                 <ModalViewport className="fixed inset-0 z-[150] flex items-end bg-slate-950/80 p-3 backdrop-blur-sm sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label="Oyuncu seç">
-                    <div className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-slate-950 p-4 shadow-2xl">
+                    <div className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[var(--app-surface)] p-4 shadow-2xl">
                         <div className="mb-3 flex items-center justify-between">
                             <p className="text-base font-black text-white">Oyuncu seç</p>
                             <button type="button" onClick={() => setPickerOpen(false)} className="p-2 text-white" aria-label="Oyuncu seçimini kapat">✕</button>
@@ -312,7 +312,7 @@ const AdminPlayerStatusManager = ({
 
             {editor && (
                 <ModalViewport className="fixed inset-0 z-[160] flex items-end bg-slate-950/80 p-3 backdrop-blur-sm sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label="Oyuncu durumunu düzenle">
-                    <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-slate-950 p-4 shadow-2xl">
+                    <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[var(--app-surface)] p-4 shadow-2xl">
                         <div className="mb-4 flex items-center justify-between">
                             <p className="text-base font-black text-white">{editingIndex === null ? 'Durum ekle' : 'Durumu düzenle'}</p>
                             <button type="button" onClick={() => setEditor(null)} className="p-2 text-white" aria-label="Durum düzenlemeyi kapat">✕</button>

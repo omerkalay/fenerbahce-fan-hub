@@ -97,7 +97,7 @@ const CustomStandings = ({
 
             <table className="w-full text-left border-collapse">
                 <thead className="standings-table-head sticky top-0 z-10">
-                    <tr className="text-[10px] sm:text-[11px] text-slate-400 bg-slate-700/20">
+                    <tr className="text-[10px] sm:text-[11px] text-slate-400">
                         <th className="py-2.5 pl-3 pr-1 font-medium w-8 text-center">#</th>
                         <th className="py-2.5 px-1 font-medium">Takım</th>
                         <th className="py-2.5 px-1 font-medium w-8 text-center">O</th>

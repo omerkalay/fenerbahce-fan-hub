@@ -65,7 +65,7 @@ export default function LiveMatchScore({
 
     return (
         <div className="w-full">
-            <section className="live-match-score-card overflow-hidden rounded-2xl border border-white/10 bg-[#08172c]" aria-label="Maç skoru">
+            <section className="live-match-score-card overflow-hidden rounded-2xl border border-white/10 bg-[var(--app-surface-raised)]" aria-label="Maç skoru">
                 <div className="flex items-center justify-between gap-3 px-4 pt-4">
                     <p className="min-w-0 truncate text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Maç Merkezi</p>
                     <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${isLive ? 'text-yellow-300' : 'text-emerald-300'}`}>
@@ -111,7 +111,7 @@ export default function LiveMatchScore({
                 </div>
             </section>
 
-            <section className={activeSection === 'lineups' ? 'mt-4' : 'live-match-detail-card mt-4 rounded-2xl border border-white/10 bg-[#09182d] p-4 sm:p-5'}>
+            <section className={activeSection === 'lineups' ? 'mt-4' : 'live-match-detail-card mt-4 rounded-2xl border border-white/10 bg-[var(--app-surface-raised)] p-4 sm:p-5'}>
                 {activeSection === 'events' && (
                     <div role="tabpanel">
                         <div className="mb-4">

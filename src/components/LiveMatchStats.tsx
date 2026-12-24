@@ -114,7 +114,7 @@ export default function LiveMatchStats({ stats = [] }: LiveMatchStatsProps) {
                                 <div>
                                     <span className="live-stat-away-bar block h-full bg-slate-500" style={{ width: `${awayWidth}%` }} />
                                 </div>
-                                <span className="live-stat-center-divider absolute inset-y-0 left-1/2 w-px bg-[#09182d]" />
+                                <span className="live-stat-center-divider absolute inset-y-0 left-1/2 w-px bg-[var(--app-surface-raised)]" />
                             </div>
                         </div>
                     );

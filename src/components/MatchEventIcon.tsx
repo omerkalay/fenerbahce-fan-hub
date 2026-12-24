@@ -13,6 +13,15 @@ const GoalBallIcon = ({ className = 'w-4 h-4' }: IconProps) => (
     </svg>
 );
 
+/** Assists: a football boot with studs, drawn like the goal ball beside it. */
+export const AssistBootIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+    <svg viewBox="0 0 24 24" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3.6 5.2c.3 2.4-.5 5-.9 7.6v3h17.4c1.5 0 1.9-1.2 1.3-2.3-1-1.8-3.7-2-5.8-3.1-2.3-1.2-3.6-3-4.6-5.2-2 1.5-5 1.5-7.4 0Z" stroke="#eab308" strokeWidth="1.6" fill="#eab308" fillOpacity="0.14" />
+        <path d="m12.6 8.2-1.9 1.4M14.9 10.1l-1.5 1.8" stroke="#eab308" strokeWidth="1.3" />
+        <path d="M5 16.6v2.6M9 16.6v2.6M15 16.6v2.6M19 16.6v2.6" stroke="#eab308" strokeWidth="2" />
+    </svg>
+);
+
 interface MatchEventIconProps {
   event: Partial<MatchEvent>;
   className?: string;

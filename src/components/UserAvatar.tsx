@@ -100,7 +100,7 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps)
       {showMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="absolute right-0 top-12 bg-[#0f172a] border border-white/10 rounded-xl p-3 z-50 min-w-[180px] shadow-2xl">
+          <div className="absolute right-0 top-12 bg-[var(--app-surface)] border border-white/10 rounded-xl p-3 z-50 min-w-[180px] shadow-2xl">
             <p className="text-sm text-white font-medium truncate">{user.displayName}</p>
             <p className="text-xs text-slate-400 truncate mb-2">{user.email}</p>
             {isAdmin && onOpenAdmin && (

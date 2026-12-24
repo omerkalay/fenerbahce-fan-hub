@@ -119,10 +119,10 @@ function MatchSummaryModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="finished-match-dialog-title"
-                className="live-match-dialog flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#061225] shadow-2xl sm:rounded-3xl"
+                className="live-match-dialog flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[var(--app-surface)] shadow-2xl sm:rounded-3xl"
                 onMouseDown={(event) => event.stopPropagation()}
             >
-                <header className="live-match-dialog-header flex shrink-0 items-center justify-between border-b border-white/10 bg-[#061225]/95 px-4 py-3 backdrop-blur-md sm:px-5">
+                <header className="live-match-dialog-header flex shrink-0 items-center justify-between border-b border-white/10 bg-[var(--app-surface)] px-4 py-3 backdrop-blur-md sm:px-5">
                     <div className="min-w-0">
                         <p className="text-[9px] font-black uppercase tracking-[0.16em] text-yellow-300">Fenerbahçe Hub</p>
                         <h2 id="finished-match-dialog-title" className="mt-0.5 truncate text-base font-black text-white">Maç Merkezi</h2>

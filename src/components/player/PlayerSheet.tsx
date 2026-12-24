@@ -163,7 +163,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
 
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
                     {status && statusMeta && (
-                        <p className="mb-4 flex items-baseline gap-2.5 rounded-xl bg-[var(--app-wash)] px-4 py-3 text-sm text-[var(--app-text-soft)]">
+                        <p className="mb-4 flex items-baseline gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
                             <span className={`h-2 w-2 shrink-0 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
                             <span>
                                 <span className="font-bold text-[var(--app-text)]">{statusMeta.label}</span>

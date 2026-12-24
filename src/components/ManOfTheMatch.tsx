@@ -8,7 +8,7 @@ import { localizePlayerName } from '../utils/playerDisplay';
 import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../utils/squadPhotoLookup';
 import { fetchSquad, submitMotmVote } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
-import MatchEventIcon from './MatchEventIcon';
+import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
 import type { MotmBallot, MotmCandidate } from '../types';
 
@@ -39,9 +39,7 @@ const shortName = (name: string) => {
 const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     const items = [
         ...Array.from({ length: candidate.goals }, (_, index) => <MatchEventIcon key={`g${index}`} event={{ isGoal: true }} className="h-3.5 w-3.5" />),
-        ...Array.from({ length: candidate.assists }, (_, index) => (
-            <span key={`a${index}`} className="rounded bg-sky-400/15 px-1 text-[9px] font-black leading-[14px] text-sky-300">A</span>
-        )),
+        ...Array.from({ length: candidate.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-3.5 w-3.5" />),
         ...Array.from({ length: candidate.yellowCards }, (_, index) => <MatchEventIcon key={`y${index}`} event={{ isYellowCard: true }} className="h-3.5 w-3.5" />),
         ...Array.from({ length: candidate.redCards }, (_, index) => <MatchEventIcon key={`r${index}`} event={{ isRedCard: true }} className="h-3.5 w-3.5" />)
     ];

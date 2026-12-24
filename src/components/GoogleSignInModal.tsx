@@ -52,7 +52,7 @@ const GoogleSignInModal = ({
       onClick={onClose}
     >
       <div
-        className="overflow-y-auto bg-[#0f172a] border border-white/10 rounded-2xl p-6 max-w-sm w-full animate-slideUp shadow-2xl"
+        className="overflow-y-auto bg-[var(--app-surface)] border border-white/10 rounded-2xl p-6 max-w-sm w-full animate-slideUp shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex justify-between items-start mb-4">

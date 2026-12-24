@@ -27,7 +27,7 @@ const StartingXIModal = ({
             onClick={onClose}
         >
             <div
-                className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950 animate-slideUp"
+                className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--app-surface)] animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-between border-b border-white/10 p-4">
