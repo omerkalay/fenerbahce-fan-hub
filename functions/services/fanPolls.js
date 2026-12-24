@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { admin, db } = require('../config');
+const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
 
 const FAN_POLLS_ROOT = 'fanPolls';
@@ -44,7 +45,8 @@ const sendFanPollNotification = async ({ poll, database, messaging, now }) => {
             title: 'Yeni anket 📊',
             body: poll.question,
             url: `${APP_URL}?anket=${poll.id}`,
-            type: 'fanPoll'
+            type: 'fanPoll',
+            feedId: `poll-${poll.id}`
         };
         return await sendToRecipients({ recipients, data, database, messaging, now });
     } catch (error) {
@@ -76,6 +78,15 @@ const createFanPoll = async ({ body, database = db, messaging = admin.messaging(
     };
     await database.ref(`${FAN_POLLS_ROOT}/items`).update({ [poll.id]: poll });
 
+    await addFeedItem({
+        id: `poll-${poll.id}`,
+        kind: 'poll',
+        title: 'Yeni anket',
+        body: poll.question,
+        url: `${APP_URL}?anket=${poll.id}`,
+        expiresAt: poll.closesAt
+    }, { database, now });
+
     const notification = request.notify
         ? await sendFanPollNotification({ poll, database, messaging, now })
         : null;
@@ -84,7 +95,8 @@ const createFanPoll = async ({ body, database = db, messaging = admin.messaging(
 
 const buildFanPollRemoval = (pollId) => ({
     [`${FAN_POLLS_ROOT}/items/${pollId}`]: null,
-    [`${FAN_POLLS_ROOT}/ballots/${pollId}`]: null
+    [`${FAN_POLLS_ROOT}/ballots/${pollId}`]: null,
+    ...buildFeedRemoval(`poll-${pollId}`)
 });
 
 const removeFanPoll = async (pollId, database = db) => {

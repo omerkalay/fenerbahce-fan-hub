@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const { db } = require('../config');
-const { SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
+const { addFeedItem } = require('./notificationFeed');
+const { APP_URL, SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
 const { EXACT_SCORE_POINTS, PREDICTIONS_ROOT, toGoals } = require('../utils/scorePredictions');
 const { XI_ROOT } = require('../utils/xiPredictions');
 
@@ -91,6 +92,14 @@ const publishMatchPredictor = async ({ matchId, finalScore, force = false, datab
         [`${SHARES_ROOT}/items/${id}`]: share,
         [markerPath]: now
     });
+    await addFeedItem({
+        id: `share-${id}`,
+        kind: 'predictor',
+        title: 'Haftanın tahmincisi belli oldu',
+        body: winners.slice(0, MAX_LISTED_WINNERS).map((fan) => fan.name).join(', '),
+        url: `${APP_URL}?paylasim=${id}`,
+        expiresAt: share.expiresAt
+    }, { database, now });
     return share;
 };
 

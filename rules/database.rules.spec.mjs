@@ -104,6 +104,7 @@ beforeEach(async () => {
           senders: { 'uid-a': { count: 1, lastAt: 1 } }
         }
       },
+      notificationFeed: { items: { 'poll-1': { id: 'poll-1', kind: 'poll', at: 1 } } },
       playerArchive: { 1: { id: 1, name: 'Former Player' } },
       liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
@@ -159,6 +160,15 @@ test('fan polls and totals are readable, votes stay private and nothing is clien
   await assertFails(get(ref(otherDatabase, 'fanPolls/ballots/poll-1/users/uid-a')));
   await assertFails(set(ref(adminDatabase, 'fanPolls/items/poll-2'), { id: 'poll-2' }));
   await assertFails(set(ref(ownDatabase, 'fanPolls/ballots/poll-1/users/uid-a'), 'o2'));
+});
+
+test('the notification list is readable by everyone and never client writable', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'notificationFeed/items')));
+  await assertFails(set(ref(ownDatabase, 'notificationFeed/items/poll-1'), null));
+  await assertFails(set(ref(ownDatabase, 'notificationFeed/items/item-2'), { id: 'item-2', kind: 'goal', at: 2 }));
 });
 
 test('match reactions are readable, senders stay private and nothing is client writable', async () => {

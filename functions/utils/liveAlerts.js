@@ -86,12 +86,14 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
             const scorer = describeScorer(lastGoalFor(snapshot.events, teamId));
             alerts.push({
                 kind: 'goal',
+                side,
                 title: isFenerbahceName(teamName) ? '⚽ GOOOL! Fenerbahçe' : `⚽ Gol: ${teamName}`,
                 body: scorer ? `${line} · ${scorer}` : line
             });
         } else if (score[side] < prevScore[side]) {
             alerts.push({
                 kind: 'disallowed',
+                side,
                 title: '❌ Gol iptal edildi',
                 body: `${teamName} golü geçersiz sayıldı · ${line}`
             });

@@ -487,6 +487,8 @@ const runUpdateLiveMatch = async (_event) => {
                     period: liveData.period,
                     homeId: liveData.homeTeam.id,
                     awayId: liveData.awayTeam.id,
+                    homeCrestId: nextMatch.homeTeam?.id,
+                    awayCrestId: nextMatch.awayTeam?.id,
                     homeName: localizeAlertTeamName(liveData.homeTeam.name, nextMatch.homeTeam?.name),
                     awayName: localizeAlertTeamName(liveData.awayTeam.name, nextMatch.awayTeam?.name),
                     homeScore: liveData.homeTeam.score,

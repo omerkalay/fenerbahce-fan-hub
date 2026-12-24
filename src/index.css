@@ -229,6 +229,33 @@ html[data-theme='white-kit'] {
     background: #0f172a;
 }
 
+.feed-bell {
+    position: relative;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 999px;
+}
+
+.feed-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 3px;
+    border: 2px solid var(--app-surface);
+    border-radius: 999px;
+    color: #fff;
+    background: #ef4444;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+}
+
 .app-nav-button {
     color: var(--app-muted);
 }
@@ -2317,6 +2344,71 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin='uc
 
 .settings-row-arrow {
     color: var(--app-subtle);
+}
+
+.feed-row {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    color: var(--app-text);
+    text-align: left;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.feed-row:hover { background: var(--app-wash); }
+
+.feed-row:focus-visible {
+    outline: 3px solid var(--app-accent);
+    outline-offset: -3px;
+}
+
+.feed-row-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    color: var(--app-accent);
+}
+
+.feed-row-copy {
+    display: grid;
+    gap: 0.15rem;
+}
+
+.feed-row-copy strong {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.feed-row-copy small {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--app-muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.feed-row-side {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
+    justify-items: end;
+    padding-top: 0.15rem;
+    color: var(--app-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.feed-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #ef4444;
 }
 
 .settings-screen .notify-group,

@@ -40,6 +40,7 @@ describe('planLiveAlerts', () => {
         });
         expect(plan.alerts).toEqual([{
             kind: 'goal',
+            side: 'home',
             title: '⚽ GOOOL! Fenerbahçe',
             body: "Fenerbahçe 1-0 Konyaspor · Edin Dzeko (P) 34'"
         }]);
@@ -54,6 +55,7 @@ describe('planLiveAlerts', () => {
         const disallowed = planLiveAlerts({ previous, snapshot: snap({ homeScore: '1', awayScore: '0' }), now: 3 });
         expect(disallowed.alerts).toEqual([{
             kind: 'disallowed',
+            side: 'away',
             title: '❌ Gol iptal edildi',
             body: 'Konyaspor golü geçersiz sayıldı · Fenerbahçe 1-0 Konyaspor'
         }]);

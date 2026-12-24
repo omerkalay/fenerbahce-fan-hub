@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { admin, db } = require('../config');
 const { parseImageDataUrl, toImageDataUrl } = require('../utils/shareImage');
 const { buildLinkPreview } = require('./linkPreview');
+const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
 
 const SHARES_ROOT = 'shares';
@@ -40,7 +41,8 @@ const buildShareNotification = (share) => ({
     title: 'Yeni paylaşım 📸',
     body: share.caption || 'Görmek için dokun',
     url: `${APP_URL}?paylasim=${share.id}`,
-    type: 'share'
+    type: 'share',
+    feedId: `share-${share.id}`
 });
 
 /** Pushes a new share to fans who left share notifications on. */
@@ -100,6 +102,15 @@ const createShare = async ({
         } : {})
     });
 
+    await addFeedItem({
+        id: `share-${id}`,
+        kind: 'share',
+        title: 'Yeni paylaşım',
+        body: share.caption || 'Görmek için dokun',
+        url: `${APP_URL}?paylasim=${id}`,
+        expiresAt: share.expiresAt
+    }, { database, now });
+
     const notification = request.notify
         ? await sendShareNotification({ share, database, messaging, now })
         : null;
@@ -109,7 +120,8 @@ const createShare = async ({
 const buildShareRemoval = (shareId) => ({
     [`${SHARES_ROOT}/items/${shareId}`]: null,
     [`${SHARES_ROOT}/images/${shareId}`]: null,
-    [`${SHARES_ROOT}/reactions/${shareId}`]: null
+    [`${SHARES_ROOT}/reactions/${shareId}`]: null,
+    ...buildFeedRemoval(`share-${shareId}`)
 });
 
 const removeShare = async (shareId, database = db) => {
@@ -133,6 +145,7 @@ const cleanupExpiredShares = async ({ database = db, now = Date.now() } = {}) =>
 };
 
 module.exports = {
+    APP_URL,
     PREDICTOR_SHARE_KIND,
     SHARES_ROOT,
     SHARE_ID_PATTERN,

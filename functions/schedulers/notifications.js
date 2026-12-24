@@ -3,9 +3,46 @@ const { admin, db, ISTANBUL_TIMEZONE } = require('../config');
 const { buildNotificationSchedule } = require('../utils/notificationSchedule');
 const { PRIMARY_REGION } = require('../regions');
 const { isPredictableMatch } = require('../services/predictions');
+const { addFeedItem } = require('../services/notificationFeed');
 const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
 const { buildGoneTokenUpdates, isGoneTokenCode, listAccountRecipients } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
+
+const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
+const PREDICTIONS_URL = `${APP_URL}?sayfa=tahmin`;
+
+const formatKickoffTime = (matchTime) => new Date(matchTime).toLocaleTimeString('tr-TR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: ISTANBUL_TIMEZONE
+});
+
+/** Match day and open predictions also appear in the "Bildirimler" list, for every fan. */
+const addScheduledFeedItems = async (schedule, now) => {
+    if (schedule.dailyMatch) {
+        const matchTime = schedule.dailyMatch.startTimestamp * 1000;
+        await addFeedItem({
+            id: `matchday-${schedule.todayKey}`,
+            kind: 'matchday',
+            title: 'Bugün maç var',
+            body: `${schedule.dailyMatch.homeTeam.name} - ${schedule.dailyMatch.awayTeam.name} · ${formatKickoffTime(matchTime)}`,
+            url: APP_URL,
+            expiresAt: matchTime
+        }, { database: db, now });
+    }
+    for (const { match, matchId, matchTime, predictionOnly } of schedule.matchWindows) {
+        if (!predictionOnly || !isPredictableMatch(match)) continue;
+        await addFeedItem({
+            id: `prediction-${matchId}`,
+            kind: 'prediction',
+            title: 'Skor tahminini yapmadın',
+            body: `${match.homeTeam.name} - ${match.awayTeam.name} · ${formatKickoffTime(matchTime)}`,
+            url: PREDICTIONS_URL,
+            matchId,
+            expiresAt: matchTime
+        }, { database: db, now });
+    }
+};
 
 /**
  * Checks cached match notification windows every minute without calling a sports API.
@@ -27,6 +64,8 @@ const runCheckMatchNotifications = async (_event) => {
         if (!schedule.shouldReadNotifications) {
             return;
         }
+
+        await addScheduledFeedItems(schedule, now);
 
         const notifSnapshot = await db.ref('notifications').once('value');
         const allNotifications = notifSnapshot.val() || {};
@@ -102,14 +141,9 @@ const runCheckMatchNotifications = async (_event) => {
             if (playerData.dailyCheck && schedule.dailyMatch) {
                 const todayStr = schedule.todayKey;
                 const nextMatch = schedule.dailyMatch;
-                const matchDate = new Date(nextMatch.startTimestamp * 1000);
                 const lastDaily = playerData.lastDailyNotification;
                 if (!lastDaily || lastDaily !== todayStr) {
-                    const timeString = matchDate.toLocaleTimeString('tr-TR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        timeZone: ISTANBUL_TIMEZONE
-                    });
+                    const timeString = formatKickoffTime(nextMatch.startTimestamp * 1000);
 
                     for (const recipient of devices) {
                         queueNotification(`daily:${recipient.token}:${todayStr}`, {
@@ -119,7 +153,8 @@ const runCheckMatchNotifications = async (_event) => {
                                 data: {
                                     title: '📅 Bugün Maç Var!',
                                     body: `💛💙 ${nextMatch.homeTeam.name} - ${nextMatch.awayTeam.name} | ${timeString}`,
-                                    url: 'https://omerkalay.com/fenerbahce-fan-hub/'
+                                    url: APP_URL,
+                                    feedId: `matchday-${todayStr}`
                                 }
                             },
                             successUpdates: {
@@ -143,11 +178,7 @@ const runCheckMatchNotifications = async (_event) => {
                     if (!predictedUsers || predictedUsers.has(userId)) continue;
                 }
 
-                const timeString = new Date(matchTime).toLocaleTimeString('tr-TR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone: ISTANBUL_TIMEZONE
-                });
+                const timeString = formatKickoffTime(matchTime);
 
                 const sentPath = `notifications/${userId}/sentNotifications/${matchId}`;
                 for (const recipient of devices) {
@@ -164,7 +195,8 @@ const runCheckMatchNotifications = async (_event) => {
                                     : `${timeString} · ${timeText}`,
                                 matchId: matchId,
                                 type: optionKey,
-                                url: 'https://omerkalay.com/fenerbahce-fan-hub/'
+                                url: window.predictionOnly ? PREDICTIONS_URL : APP_URL,
+                                ...(window.predictionOnly ? { feedId: `prediction-${matchId}` } : {})
                             }
                         },
                         sentPath,

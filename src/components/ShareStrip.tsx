@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database';
 import { BarChart3, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import { useLinkParam } from '../utils/appLinks';
 import { deleteAdminShare, type AdminFanPollResult, type AdminShareResult } from '../services/admin';
 import { getShareImageUrl } from '../services/api';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
@@ -11,17 +12,6 @@ import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
 import ShareViewer from './ShareViewer';
-
-/** Takes the share id a push notification carries, then cleans the address bar. */
-const takeRequestedShareId = (): string | null => {
-    const url = new URL(window.location.href);
-    const shareId = url.searchParams.get(SHARE_QUERY_PARAM);
-    if (shareId) {
-        url.searchParams.delete(SHARE_QUERY_PARAM);
-        window.history.replaceState(window.history.state, '', url);
-    }
-    return shareId;
-};
 
 interface ShareStripProps {
     onOpenAdmin?: () => void;
@@ -34,15 +24,10 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     const [now, setNow] = useState(() => Date.now());
     const [seen, setSeen] = useState(loadSeenShares);
     const [activeId, setActiveId] = useState<string | null>(null);
-    const [requestedId, setRequestedId] = useState<string | null>(null);
+    const [requestedId, clearRequestedId] = useLinkParam(SHARE_QUERY_PARAM);
     const [composing, setComposing] = useState<'share' | 'poll' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
-
-    useEffect(() => {
-        const shareId = takeRequestedShareId();
-        if (shareId) setRequestedId(shareId);
-    }, []);
 
     useEffect(() => onValue(ref(database, 'shares/items'), (snapshot) => {
         setNow(Date.now());
@@ -75,9 +60,9 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
 
     useEffect(() => {
         if (!requestedId || !items.some((item) => item.id === requestedId)) return;
-        setRequestedId(null);
+        clearRequestedId();
         open(requestedId);
-    }, [items, requestedId]);
+    }, [clearRequestedId, items, requestedId]);
 
     const handleShared = ({ notification }: AdminShareResult) => {
         setComposing(null);

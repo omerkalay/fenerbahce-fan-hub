@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useState, type ReactNode } from 'react';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -6,9 +6,14 @@ import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 interface UserAvatarProps {
   onOpenAdmin?: () => void;
   localAdminPreview?: boolean;
+  /** The round fbhub logo, shown as it is. */
+  children: ReactNode;
 }
 
-const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps) => {
+const BUTTON_CLASS = 'block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400';
+
+/** Makes the logo the way into the account: sign-in, or the menu with sign-out and the admin panel. */
+const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAvatarProps) => {
   const { user, isAdmin, signInWithGoogle, signOut } = useAuth();
   const [showModal, setShowModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -22,17 +27,8 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps)
   if (!user) {
     if (localAdminPreview && onOpenAdmin) {
       return (
-        <button
-          type="button"
-          onClick={onOpenAdmin}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-500/15 text-sky-200 ring-2 ring-sky-400/50 transition-all hover:bg-sky-500/25"
-          title="Yerel yönetim önizlemesi"
-          aria-label="Yerel yönetim önizlemesi"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.04 1.56V20h-3v-.08a1.7 1.7 0 00-1.04-1.56 1.7 1.7 0 00-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 007 14.7a1.7 1.7 0 00-1.56-1.04H5.3v-3h.14A1.7 1.7 0 007 9.62a1.7 1.7 0 00-.34-1.88l-.06-.06 2.12-2.12.06.06A1.7 1.7 0 0010.66 6a1.7 1.7 0 001.04-1.56V4.3h3v.14A1.7 1.7 0 0015.74 6a1.7 1.7 0 001.88-.34l.06-.06 2.12 2.12-.06.06a1.7 1.7 0 00-.34 1.88 1.7 1.7 0 001.56 1.04h.14v3h-.14A1.7 1.7 0 0019.4 15z" />
-          </svg>
+        <button type="button" onClick={onOpenAdmin} className={BUTTON_CLASS} title="Yerel yönetim önizlemesi" aria-label="Yerel yönetim önizlemesi">
+          {children}
         </button>
       );
     }
@@ -44,13 +40,11 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps)
             setAuthError(null);
             setShowModal(true);
           }}
-          className="w-9 h-9 rounded-full flex items-center justify-center bg-white/5 text-slate-400 hover:bg-white/10 hover:text-yellow-400 transition-all duration-300"
+          className={BUTTON_CLASS}
           title="Giriş yap"
-          aria-label="Hesap"
+          aria-label="Giriş yap"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
+          {children}
         </button>
         <GoogleSignInModal
           open={showModal}
@@ -89,13 +83,12 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false }: UserAvatarProps)
       <button
         type="button"
         onClick={() => setShowMenu(!showMenu)}
-        className="w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 bg-white/5 text-yellow-400/80 ring-2 ring-yellow-400/60 hover:bg-white/10 hover:ring-yellow-400 hover:scale-110"
+        className={BUTTON_CLASS}
         title={user.displayName || 'Hesap'}
         aria-label="Hesap menüsü"
+        aria-expanded={showMenu}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-        </svg>
+        {children}
       </button>
       {showMenu && (
         <>

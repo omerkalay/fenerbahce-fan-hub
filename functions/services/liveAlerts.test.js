@@ -39,6 +39,8 @@ const snapshot = (overrides = {}) => ({
     awayId: '999',
     homeName: 'Fenerbahçe',
     awayName: 'Konyaspor',
+    homeCrestId: 3052,
+    awayCrestId: 3085,
     homeScore: '0',
     awayScore: '0',
     events: [],
@@ -79,6 +81,10 @@ describe('publishLiveAlerts', () => {
         // who turned them off or turned everything off does not.
         expect(sent.map((message) => message.token).sort()).toEqual(['tok-events', 'tok-goals', 'tok-gone', 'tok-none']);
         expect(sent[0].data).toMatchObject({ type: 'live-goal', matchId: '7' });
+        const [row, ...others] = Object.values(database.data.notificationFeed.items);
+        expect(others).toEqual([]);
+        expect(row).toMatchObject({ kind: 'goal', title: 'GOOOL! Fenerbahçe', teamId: 3052, at: 2 });
+        expect(sent[0].data.feedId).toBe(row.id);
         expect(database.data.notifications.gone.fcmToken).toBeUndefined();
         expect(database.data.notifications.gone.tokenInvalidCode).toBe('messaging/registration-token-not-registered');
 
@@ -92,6 +98,8 @@ describe('publishLiveAlerts', () => {
         const messaging = createMessaging();
         await publishLiveAlerts({ matchId: 7, snapshot: snapshot({ statusName: 'STATUS_HALFTIME' }), database, messaging, now: 2, logger });
         expect(messaging.sendEach.mock.calls[0][0].map((message) => message.token)).toEqual(['tok-events']);
+        expect(messaging.sendEach.mock.calls[0][0][0].data).not.toHaveProperty('feedId');
+        expect(database.data.notificationFeed).toBeUndefined();
     });
 
     it('drops old match states', async () => {

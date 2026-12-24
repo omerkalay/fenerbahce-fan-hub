@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import Dashboard from './components/Dashboard';
 import FormationBuilder from './components/FormationBuilder';
 import NotificationSettings from './components/NotificationSettings';
@@ -14,6 +14,7 @@ import { useLiveMatchState } from './hooks/useLiveMatchState';
 import { useSwipeNavigation } from './hooks/useSwipeNavigation';
 import { slideIn } from './utils/slideIn';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
+import { useNotificationLink } from './hooks/useNotificationLink';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
 import { DataSourceProvider } from './contexts/DataSourceContext';
@@ -23,6 +24,7 @@ import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
 import DesktopHint from './components/DesktopHint';
+import NotificationCenter from './components/NotificationCenter';
 import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
@@ -31,6 +33,7 @@ import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
+import { useLinkParam } from './utils/appLinks';
 import { trackScreen } from './services/analytics';
 
 // Only admins open this, so fans don't download it.
@@ -40,6 +43,9 @@ type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder'
 
 /** The order of the bottom menu, which a sideways swipe follows. */
 const TAB_ORDER: TabId[] = ['dashboard', 'fixtures', 'statistics', 'predictions', 'builder'];
+
+/** Tabs a notification link can name. */
+const LINKED_TABS = new Map<string | null, TabId>([['fikstur', 'fixtures'], ['tahmin', 'predictions']]);
 
 export interface AppRuntimeOverrides {
   safeMode: true;
@@ -60,6 +66,13 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const [fontsReady, setFontsReady] = useState(typeof window === 'undefined');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const mainRef = useRef<HTMLElement>(null);
+  const [linkedTab, clearLinkedTab] = useLinkParam('sayfa');
+  useEffect(() => {
+    if (!linkedTab) return;
+    clearLinkedTab();
+    const tab = LINKED_TABS.get(linkedTab);
+    if (tab) setActiveTab(tab);
+  }, [clearLinkedTab, linkedTab]);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [adminPanelRequested, setAdminPanelRequested] = useState(false);
   const openAdminPanel = () => {
@@ -98,6 +111,12 @@ function AppContent({ runtimeOverrides }: AppProps) {
   );
 
   useForegroundMessaging(!runtimeOverrides?.safeMode);
+
+  const goHome = useCallback(() => {
+    setActiveTab('dashboard');
+    window.scrollTo({ top: 0 });
+  }, []);
+  useNotificationLink(goHome, !runtimeOverrides?.safeMode);
 
   useEffect(() => {
     if (!runtimeOverrides?.safeMode) trackScreen(activeTab);
@@ -191,6 +210,18 @@ function AppContent({ runtimeOverrides }: AppProps) {
     );
   }
 
+  const medallion = (
+    <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
+      <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
+        <img
+          src={headerCrest || undefined}
+          alt={isWhiteKit ? 'Fenerbahçe 120. yıl logosu' : 'Fenerbahçe logosu'}
+          className={isWhiteKit ? 'anniversary-logo' : 'w-8 h-8 object-contain'}
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div
       className="app-shell min-h-dvh w-full pb-24 relative overflow-hidden"
@@ -222,16 +253,12 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </div>
           <div className="flex items-center gap-3 max-[359px]:gap-2">
             <NotificationSettings themeOnly={safeMode} isUclNight={isUclNight} />
-            {!safeMode && <UserAvatar onOpenAdmin={openAdminPanel} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE} />}
-            <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
-              <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
-                <img
-                  src={headerCrest || undefined}
-                  alt={isWhiteKit ? 'Fenerbahçe 120. yıl logosu' : 'Fenerbahçe logosu'}
-                  className={isWhiteKit ? 'anniversary-logo' : 'w-8 h-8 object-contain'}
-                />
-              </div>
-            </div>
+            {!safeMode && <NotificationCenter onGoHome={goHome} />}
+            {safeMode ? medallion : (
+              <UserAvatar onOpenAdmin={openAdminPanel} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE}>
+                {medallion}
+              </UserAvatar>
+            )}
           </div>
         </header>
 

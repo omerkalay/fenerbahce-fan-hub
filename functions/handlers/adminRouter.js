@@ -5,8 +5,10 @@ const {
     getLineupSettings,
     acquireLineupWriteLock,
     releaseLineupWriteLock,
+    addLineupFeedItem,
     sendStartingLineupPush
 } = require('../services/lineupPublishing');
+const { addFeedItem } = require('../services/notificationFeed');
 const { isFenerbahceName } = require('../utils/lineupAutomation');
 const {
     DATA_RESOURCES,
@@ -1058,7 +1060,9 @@ const handlePublish = async (req, res, claims, matchId, match, database = db, me
 
     const settings = await getLineupSettings(database);
     const matchTime = Number(match.startTimestamp) * 1000;
-    const notification = settings.autoPushLineups && Number.isFinite(matchTime) && now < matchTime
+    const isBeforeKickoff = Number.isFinite(matchTime) && now < matchTime;
+    if (isBeforeKickoff) await addLineupFeedItem({ database, matchId, now });
+    const notification = settings.autoPushLineups && isBeforeKickoff
         ? await sendStartingLineupPush({ database, messaging, matchId, now })
         : { sent: false, reason: 'disabled' };
     return res.json({ success: true, published: payload, notification });
@@ -1500,9 +1504,18 @@ const handleNotificationSend = async (
 
     try {
         if (payload.audience.type === 'topic') {
+            const feedId = `announcement-${payload.testId}`;
+            // Only messages to everybody are listed; a message to chosen fans stays theirs.
+            await addFeedItem({
+                id: feedId,
+                kind: 'announcement',
+                title: payload.title,
+                body: payload.body,
+                url: payload.url
+            }, { database, now });
             const messageId = await messaging.send({
                 topic: 'all_fans',
-                data: notificationData(payload, 'adminBroadcast')
+                data: { ...notificationData(payload, 'adminBroadcast'), feedId }
             });
             await sendRef.update({ status: 'accepted', acceptedAt: Date.now(), messageId });
             await writeAudit(claims.uid, 'notification.broadcast.accepted', {
