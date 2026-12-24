@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { fetchSquad, subscribePlayerStatus } from '../services/api';
 import { toPng } from 'html-to-image';
-import { ChevronDown, Download, Share2 } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
+import PillSelect from './PillSelect';
 import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerActionSheet from './PlayerActionSheet';
@@ -311,19 +312,11 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         <div className="h-full flex flex-col pb-20">
             {/* Controls */}
             <div className="mb-3 flex items-center gap-2 px-1">
-                <div className="relative">
-                    <select
-                        aria-label="Diziliş"
-                        value={formation}
-                        onChange={(e) => setFormation(e.target.value as FormationName)}
-                        className="h-10 w-[6.5rem] appearance-none rounded-full bg-white/10 pl-4 pr-9 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                    >
-                        {Object.keys(formations).map(f => (
-                            <option key={f} value={f}>{f}</option>
-                        ))}
-                    </select>
-                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-slate-400" />
-                </div>
+                <PillSelect label="Diziliş" className="w-[6.5rem]" value={formation} onChange={(next) => setFormation(next as FormationName)}>
+                    {Object.keys(formations).map(f => (
+                        <option key={f} value={f}>{f}</option>
+                    ))}
+                </PillSelect>
                 <span className="text-sm text-slate-400" aria-label={`${filledSpots}/${totalSpots} oyuncu`}>{filledSpots}/{totalSpots}</span>
                 <div className="ml-auto flex items-center gap-2">
                     <button

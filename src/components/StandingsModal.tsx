@@ -124,7 +124,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                             value={selectedSeasonStartYear}
                             options={seasonOptions}
                             onChange={setSelectedSeasonStartYear}
-                            className="-mb-2"
+                            className="mt-2"
                         />
                     </div>
                     <CloseButton onClick={onClose} className="-mr-2" />

@@ -488,8 +488,7 @@ html[data-theme='white-kit'] .fixture-toolbar {
     backdrop-filter: none !important;
 }
 
-html[data-theme='white-kit'] .fixture-search-control,
-html[data-theme='white-kit'] .season-selector {
+html[data-theme='white-kit'] .fixture-search-control {
     border-width: 2px;
     border-color: var(--app-border-strong);
     background: var(--app-surface) !important;
@@ -497,8 +496,7 @@ html[data-theme='white-kit'] .season-selector {
     backdrop-filter: none !important;
 }
 
-html[data-theme='white-kit'] .fixture-search-input,
-html[data-theme='white-kit'] .season-select {
+html[data-theme='white-kit'] .fixture-search-input {
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -1949,7 +1947,6 @@ html[data-theme='white-kit'] .page-row {
     box-shadow: var(--surface-shadow);
 }
 
-html[data-theme='white-kit'] .season-selector { padding-inline: 0.75rem; }
 
 /* ── Bottom menu: flush with the screen edge, no floating box or glow ───── */
 

@@ -15,6 +15,8 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 ## What's New in v2.37.0
 
 - **Clearer Match Centre** - Every goal shows under the score, the match card and Maç Merkezi use the site's own colours for live and past matches, and all fan windows close with the same icon
+- **Matching Windows** - Every window opens in the home screen's own colour, and the season picker opens in place like the formation picker
+- **European Journey** - The newest round comes first, and on phones the knockout tree shows one round at a time
 
 <details>
 <summary>Previous: v2.36.0</summary>
