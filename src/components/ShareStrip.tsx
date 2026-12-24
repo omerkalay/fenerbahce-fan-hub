@@ -8,6 +8,7 @@ import { getShareImageUrl } from '../services/api';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
 import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
+import PredictionBadgeIcon from './PredictionBadgeIcon';
 import ShareViewer from './ShareViewer';
 
 /** Takes the share id a push notification carries, then cleans the address bar. */
@@ -108,10 +109,12 @@ const ShareStrip = () => {
                         type="button"
                         className="share-bubble"
                         onClick={() => open(item.id)}
-                        aria-label={`Paylaşımı aç, ${formatShareAge(item.createdAt, now)}`}
+                        aria-label={`${item.predictor ? 'Haftanın tahmincisi' : 'Paylaşımı aç'}, ${formatShareAge(item.createdAt, now)}`}
                     >
                         <span className={`share-ring ${seen.has(item.id) ? 'is-seen' : ''}`}>
-                            {item.thumb || item.hasImage
+                            {item.predictor
+                                ? <span className="share-ring-predictor"><PredictionBadgeIcon badgeId="leader" size={38} /></span>
+                                : item.thumb || item.hasImage
                                 ? <img src={item.thumb || getShareImageUrl(item.id)} alt="" />
                                 : <span className="share-ring-site"><ShareSiteIcon site={item.link?.site || 'web'} className="h-6 w-6" /></span>}
                             {item.link && (item.thumb || item.hasImage) && (
