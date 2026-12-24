@@ -17,6 +17,7 @@ const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
 const { handleScorePrediction, handleXiPrediction } = require('./predictions');
 const { handleShareImage, handleShareReaction } = require('./shares');
+const { handleMatchReaction } = require('./matchReactions');
 const { handleHealth, handleRefresh } = require('./admin');
 const { handleReminder, handleReminderPreferences } = require('./reminders');
 const { handleAdminRoute } = require('./adminRouter');
@@ -128,6 +129,12 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'match-reaction':
+                if (req.method === 'POST') {
+                    return await handleMatchReaction(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'health':
                 return await handleHealth(req, res);
 
@@ -160,6 +167,7 @@ const api = onRequest({
                         '/xi-prediction (POST)',
                         '/share-image/:id',
                         '/share-reaction (POST)',
+                        '/match-reaction (POST)',
                         '/health',
                         '/refresh',
                         '/admin/*'

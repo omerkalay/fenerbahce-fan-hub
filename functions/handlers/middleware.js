@@ -57,6 +57,8 @@ const RATE_LIMIT_CONFIGS = {
     expensive: { windowMs: 60 * 1000, max: 20 },
     asset: { windowMs: 60 * 1000, max: 240 },
     write: { windowMs: 15 * 60 * 1000, max: 25 },
+    // Several fans may share one address during a match; each fan also has a cooldown.
+    reaction: { windowMs: 60 * 1000, max: 40 },
     admin: { windowMs: 15 * 60 * 1000, max: 60 },
     health: { windowMs: 60 * 1000, max: 10 }
 };
@@ -160,6 +162,10 @@ const resolveRateLimitProfile = (endpoint, method) => {
 
     if (endpoint === 'health') {
         return 'health';
+    }
+
+    if (endpoint === 'match-reaction' && method === 'POST') {
+        return 'reaction';
     }
 
     if (endpoint === 'admin') {

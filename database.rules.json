@@ -188,6 +188,14 @@
         }
       }
     },
+    "matchReactions": {
+      "$matchId": {
+        "items": {
+          ".read": true,
+          ".write": false
+        }
+      }
+    },
     "playerArchive": {
       ".read": true,
       ".write": false

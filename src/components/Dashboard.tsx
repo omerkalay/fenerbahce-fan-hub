@@ -6,6 +6,7 @@ import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
 import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
+import MatchReactions, { type MatchReactionsPreview } from './MatchReactions';
 import ScorePrediction from './ScorePrediction';
 import XiPredictionCard from './XiPredictionCard';
 import OpponentAnalysis from './OpponentAnalysis';
@@ -35,6 +36,7 @@ interface DashboardProps {
     safeMode?: boolean;
     startingXIOverride?: PublishedMatchLineups | null;
     motmPreview?: ManOfTheMatchPreview;
+    reactionsPreview?: MatchReactionsPreview;
     onOpenBuilder?: () => void;
 }
 
@@ -53,6 +55,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     safeMode = false,
     startingXIOverride = null,
     motmPreview,
+    reactionsPreview,
     onOpenBuilder,
 }) => {
     const { theme } = useTheme();
@@ -189,6 +192,18 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <p role="status" className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
                     {liveMatchError || errorMessage}
                 </p>
+            )}
+
+            {(!safeMode || reactionsPreview) && (
+                <div className="mb-6 empty:hidden">
+                    <MatchReactions
+                        key={matchData.id}
+                        matchData={matchData}
+                        liveMatchState={liveMatchState}
+                        liveMatchData={liveMatchData}
+                        preview={safeMode ? reactionsPreview : undefined}
+                    />
+                </div>
             )}
 
             {!safeMode && (

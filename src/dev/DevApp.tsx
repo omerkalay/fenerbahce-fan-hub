@@ -105,6 +105,7 @@ export default function DevApp() {
                 liveMatchData: simulation.liveMatchData,
                 startingXI: simulation.startingXI,
                 motmPreview: simulation.motmPreview,
+                reactionsPreview: simulation.reactionsPreview,
                 controls: (
                     <DevScenarioSelector
                         scenario={scenario}
