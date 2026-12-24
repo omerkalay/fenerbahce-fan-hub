@@ -73,7 +73,7 @@ describe('ShareStrip', () => {
         expect(screen.queryByText('Paylaşımı kaldır')).not.toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('Sonraki paylaşım'));
         expect(screen.getByText('Derbi bitti')).toBeInTheDocument();
-        expect(screen.getByText('Siteyi aç').closest('a')).toHaveAttribute('href', link.url);
+        expect(screen.getByRole('link', { name: 'Siteyi aç' })).toHaveAttribute('href', link.url);
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -180,12 +180,39 @@ describe('ShareStrip', () => {
         expect(submitReaction).toHaveBeenCalledWith('a', 'laugh', 'token');
     });
 
+    it('reacts with any emoji through the plus button', async () => {
+        submitReaction.mockResolvedValueOnce({ reaction: '🐤', counts: { '🐤': 1, laugh: 2 } })
+            .mockResolvedValueOnce({ reaction: '🐝', counts: { '🐝': 1, laugh: 2 } });
+        render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        fireEvent.click(screen.getByLabelText('Başka emoji seç'));
+        fireEvent.click(screen.getByRole('button', { name: '🐤' }));
+        expect(await screen.findByLabelText('🐤 tepkisi')).toHaveAttribute('aria-pressed', 'true');
+        expect(submitReaction).toHaveBeenCalledWith('a', '🐤', 'token');
+
+        fireEvent.click(screen.getByLabelText('Başka emoji seç'));
+        const field = screen.getByLabelText('Klavyeden başka emoji yaz');
+        fireEvent.change(field, { target: { value: 'gol' } });
+        expect(screen.getByText(/bir emoji seç/)).toBeInTheDocument();
+        fireEvent.change(field, { target: { value: 'gol🐝' } });
+        await waitFor(() => expect(submitReaction).toHaveBeenLastCalledWith('a', '🐝', 'token'));
+        expect(await screen.findByLabelText('🐝 tepkisi')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByLabelText('Başka emoji seç'));
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByLabelText('Emoji seç')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Paylaşım')).toBeInTheDocument();
+    });
+
     it('asks before an admin removes a share', async () => {
         isAdmin = true;
         deleteShare.mockResolvedValue({ success: true });
         render(<ShareStrip />);
         publish([share('a')]);
         fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        expect(screen.queryByText('Paylaşımı kaldır')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Paylaşım seçenekleri'));
         fireEvent.click(screen.getByText('Paylaşımı kaldır'));
         expect(deleteShare).not.toHaveBeenCalled();
         fireEvent.click(screen.getByText('Vazgeç'));

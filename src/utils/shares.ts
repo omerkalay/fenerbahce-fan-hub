@@ -43,6 +43,11 @@ export const SHARE_OPEN_LABELS: Record<ShareSite, string> = {
     web: 'Siteyi aç'
 };
 
+/** What the link's button says on screen; the label above is read out. */
+export const SHARE_OPEN_SHORT_LABELS: Record<ShareSite, string> = {
+    x: 'X', instagram: 'Instagram', youtube: 'YouTube', web: 'Siteyi aç'
+};
+
 export const loadSeenShares = (): Set<string> => {
     try {
         const value = JSON.parse(localStorage.getItem(SEEN_STORAGE_KEY) || '[]');

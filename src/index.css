@@ -1345,84 +1345,95 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 /* It fades while a swipe pulls the share down. */
 .modal-backdrop.share-viewer-backdrop { background: color-mix(in srgb, #040919, transparent var(--drag-fade, 0%)); }
 
+.modal-viewport.share-viewer-backdrop { padding: 0; }
+
 .share-viewer {
     display: flex;
     width: 100%;
     max-width: 30rem;
     height: 100%;
     flex-direction: column;
-    gap: 0.75rem;
     color: #fff;
-    /* Hides the home screen behind the share, edges included, while it is pulled down. */
-    border-radius: 0.5rem;
     background: #040919;
-    box-shadow: 0 0 0 0.75rem #040919;
 }
 
-.share-viewer-steps { display: flex; gap: 0.3rem; margin-bottom: 0.75rem; }
-.share-viewer-steps span { height: 3px; flex: 1; border-radius: 3px; background: rgba(255, 255, 255, 0.25); }
-.share-viewer-steps span.is-done { background: #facc15; }
+/* The photo runs from edge to edge under the name and the caption; anything else sits between them. */
+.share-viewer-stage { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; border-radius: 0 0 1.1rem 1.1rem; background: #0a1230; }
+.share-viewer-content { position: relative; display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr); padding: 0.25rem 0.75rem; place-items: center; overflow-y: auto; }
+.share-viewer.is-photo .share-viewer-content { position: absolute; inset: 0; padding: 0; overflow: hidden; }
+.share-viewer-image,
+.share-viewer-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.share-viewer-image { object-fit: contain; }
+.share-viewer-fill { object-fit: cover; filter: blur(28px) brightness(0.5); transform: scale(1.2); }
+
+.share-viewer-top { position: relative; z-index: 2; padding: calc(var(--modal-safe-top, env(safe-area-inset-top, 0px)) + 0.75rem) 0.75rem 0.5rem; }
+.share-viewer.is-photo .share-viewer-top { padding-bottom: 2.5rem; background: linear-gradient(rgba(0, 0, 0, 0.65), transparent); }
+/* Taps on the empty part of the shade still reach the photo. */
+.share-viewer.is-photo .share-viewer-top { pointer-events: none; }
+.share-viewer.is-photo .share-viewer-top button { pointer-events: auto; }
+
+.share-viewer-steps { display: flex; gap: 0.25rem; margin-bottom: 0.6rem; }
+.share-viewer-steps span { height: 2.5px; flex: 1; border-radius: 3px; background: rgba(255, 255, 255, 0.35); }
+.share-viewer-steps span.is-done { background: #fff; }
 
 .share-viewer-bar { display: flex; align-items: center; gap: 0.6rem; }
 /* The app icon has a soft glow around its yellow ring; crop to the ring. */
-.share-viewer-logo { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; overflow: hidden; border-radius: 999px; }
+.share-viewer-logo { width: 2.25rem; height: 2.25rem; flex: 0 0 auto; overflow: hidden; border-radius: 999px; }
 .share-viewer-logo img { width: 100%; height: 100%; transform: scale(1.24); }
-.share-viewer-meta { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
-.share-viewer-meta strong { font-size: 0.88rem; }
-.share-viewer-meta small { color: #94a3b8; font-size: 0.74rem; }
+.share-viewer-meta { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 0.5rem; }
+.share-viewer-meta strong { font-size: 0.9rem; }
+.share-viewer-meta small { color: rgba(255, 255, 255, 0.75); font-size: 0.8rem; }
 
-.share-viewer-admin button,
-.share-viewer-open {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0 0.9rem;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    font-size: 0.8rem;
-    font-weight: 700;
-}
+.share-viewer button.share-viewer-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; align-items: center; justify-content: center; color: #fff; background: transparent; }
+.share-viewer-bar .share-viewer-icon:last-child { margin-right: -0.4rem; }
 
-.share-viewer button.share-viewer-close { color: #fff; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
-
-.share-viewer-stage { position: relative; display: grid; min-height: 0; flex: 1; place-items: center; overflow-y: auto; }
-.share-viewer-image { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 1rem; }
+.share-viewer-menu { position: absolute; top: 100%; right: 0.75rem; display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.35rem 0.35rem 0.9rem; border-radius: 0.9rem; background: #1b2340; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: 0.84rem; font-weight: 600; }
+.share-viewer.is-photo .share-viewer-menu { margin-top: -2rem; pointer-events: auto; }
+.share-viewer-menu span { margin-right: 0.35rem; color: #cbd5e1; white-space: nowrap; }
+.share-viewer .share-viewer-menu button { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; padding: 0 0.7rem; color: #fff; background: transparent; white-space: nowrap; }
+.share-viewer .share-viewer-menu button.is-danger { color: #fca5a5; }
 
 /* Tapping the edges moves between shares, the middle stays free for the content. */
 .share-viewer button.share-viewer-side { position: absolute; top: 0; bottom: 0; width: 22%; background: transparent; }
 .share-viewer-side.is-left { left: 0; }
 .share-viewer-side.is-right { right: 0; }
 
-.share-viewer-caption { margin-bottom: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.share-viewer-error { margin-bottom: 0.6rem; color: #fca5a5; font-size: 0.8rem; text-align: center; }
-.share-viewer-actions { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.share-viewer-caption { padding: 0.75rem 1.25rem 1.1rem; font-size: 1rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.share-viewer.is-photo .share-viewer-caption { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; padding-top: 3rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); pointer-events: none; }
+.share-viewer-error { padding-bottom: 0.4rem; color: #fca5a5; font-size: 0.8rem; text-align: center; }
+
+.share-viewer-bottom { padding: 0.6rem 0.75rem calc(var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px)) + 0.6rem); }
+.share-viewer-actions { display: flex; align-items: center; gap: 0.25rem; }
+.share-viewer-reactions { display: flex; min-width: 0; gap: 0.35rem; overflow-x: auto; }
 
 .share-viewer button.share-reaction {
     display: inline-flex;
-    min-width: 3.1rem;
+    min-width: 2.75rem;
     min-height: 2.75rem;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    padding: 0 0.75rem;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    font-size: 1.15rem;
+    padding: 0 0.3rem;
+    color: #cbd5e1;
+    background: transparent;
+    font-size: 1.65rem;
+    line-height: 1;
 }
 
-.share-reaction strong { font-size: 0.82rem; }
-.share-viewer button.share-reaction.is-selected { border-color: transparent; background: rgba(255, 255, 255, 0.2); }
-.share-viewer-open { margin-left: auto; white-space: nowrap; }
+.share-reaction strong { font-size: 0.88rem; }
+.share-viewer button.share-reaction.is-selected strong { color: #facc15; }
+.share-viewer-open { display: inline-flex; min-height: 2.75rem; flex: 0 0 auto; align-items: center; gap: 0.4rem; margin-left: auto; padding: 0 0.25rem; font-size: 0.86rem; font-weight: 700; white-space: nowrap; }
 
-/* Removing sits at the very bottom, far from the close button. */
-.share-viewer-admin { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.9rem; font-size: 0.84rem; font-weight: 600; }
-.share-viewer-admin span { margin-right: 0.25rem; }
-.share-viewer-admin button.is-danger { border-color: #f87171; background: rgba(248, 113, 113, 0.2); }
+/* Emoji sheet behind the "+". */
+.share-picker { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); }
+.share-picker-sheet { width: 100%; max-width: 30rem; padding: 0.6rem 0.9rem calc(var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px)) + 1rem); color: #fff; border-radius: 1.35rem 1.35rem 0 0; background: #0d1533; outline: none; }
+.share-picker-grip { display: block; width: 2.5rem; height: 4px; margin: 0 auto 0.4rem; border-radius: 9px; background: rgba(255, 255, 255, 0.35); }
+.share-picker-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.share-picker-grid button { min-height: 2.85rem; font-size: 1.65rem; line-height: 1; }
+.share-picker-sheet input { width: 100%; height: 2.9rem; margin-top: 0.6rem; padding: 0 0.9rem; color: #fff; border: 0; border-radius: 0.9rem; background: #1b2340; font-size: 1rem; }
+.share-picker-sheet input::placeholder { color: #94a3b8; }
+.share-picker-sheet p { margin-top: 0.5rem; color: #cbd5e1; font-size: 0.8rem; text-align: center; }
 
 .share-link-card {
     display: grid;
@@ -1445,8 +1456,11 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-link-text { color: #e2e8f0; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
 .share-link-image { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 0.75rem; }
 
-.share-video { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.75rem; background: #000; }
-.share-video.is-short { width: auto; height: min(55dvh, 32rem); margin: 0 auto; aspect-ratio: 9 / 16; }
+.share-video-block { width: calc(100% + 1.5rem); margin: 0 -0.75rem; }
+.share-video-title { padding: 0.75rem 1rem 0; font-weight: 700; overflow-wrap: anywhere; }
+.share-video-channel { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1rem 0; color: #94a3b8; font-size: 0.82rem; }
+.share-video { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.share-video.is-short { width: auto; height: min(55dvh, 32rem); margin: 0 auto; border-radius: 0.75rem; aspect-ratio: 9 / 16; }
 /* The player's own buttons win over the edges that move between shares. */
 .share-video:has(iframe) { z-index: 1; }
 .share-video iframe,

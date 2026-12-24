@@ -1,6 +1,6 @@
 const { db } = require('../config');
 const { requireAuthenticatedUid } = require('./middleware');
-const { SHARES_ROOT, SHARE_ID_PATTERN, SHARE_REACTIONS, isShareActive } = require('../services/shares');
+const { SHARES_ROOT, SHARE_ID_PATTERN, isShareActive, normalizeShareReaction } = require('../services/shares');
 
 const loadActiveShare = async (shareId) => {
     if (!SHARE_ID_PATTERN.test(shareId)) return null;
@@ -31,9 +31,10 @@ async function handleShareReaction(req, res) {
     if (!uid) return;
 
     const shareId = String(req.body?.shareId || '');
-    const reaction = req.body?.reaction ?? null;
-    if (reaction !== null && !SHARE_REACTIONS.includes(reaction)) {
-        return res.status(400).json({ error: 'Geçersiz tepki.' });
+    const requested = req.body?.reaction ?? null;
+    const reaction = requested === null ? null : normalizeShareReaction(requested);
+    if (requested !== null && !reaction) {
+        return res.status(400).json({ error: 'Bu emoji kullanılamıyor.' });
     }
 
     try {
@@ -44,7 +45,11 @@ async function handleShareReaction(req, res) {
             const users = { ...(current?.users || {}) };
             const counts = { ...(current?.counts || {}) };
             const previous = users[uid];
-            if (previous) counts[previous] = Math.max(0, (Number(counts[previous]) || 0) - 1);
+            if (previous) {
+                const left = (Number(counts[previous]) || 0) - 1;
+                if (left > 0) counts[previous] = left;
+                else delete counts[previous];
+            }
             delete users[uid];
             if (reaction) {
                 users[uid] = reaction;
