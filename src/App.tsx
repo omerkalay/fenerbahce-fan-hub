@@ -50,8 +50,6 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const { theme } = useTheme();
   const isWhiteKit = theme === 'white-kit';
-  const [backdrop] = useBackdrop();
-  const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
   const headerCrest = resolveTeamCrest({
     theme,
     defaultSrc: 'https://media.api-sports.io/football/teams/611.png',
@@ -87,6 +85,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const safeMode = runtimeOverrides?.safeMode === true;
   const matchSkin = resolveMatchSkin(displayMatchData, theme);
   const isUclNight = activeTab === 'dashboard' && matchSkin === 'ucl-night';
+  const [backdrop] = useBackdrop(isUclNight);
+  const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
 
   useEffect(() => {
     applyBackdropToDocument(backdrop, document);
@@ -186,7 +186,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <NotificationSettings themeOnly={safeMode} />
+            <NotificationSettings themeOnly={safeMode} isUclNight={isUclNight} />
             {!safeMode && <UserAvatar onOpenAdmin={() => setShowAdminPanel(true)} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE} />}
             <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
               <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
