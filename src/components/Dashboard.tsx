@@ -15,6 +15,7 @@ import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
 import { database } from '../firebase';
+import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -95,6 +96,15 @@ const Dashboard: React.FC<DashboardProps> = ({
 
         return unsubscribe;
     }, [matchData?.id, safeMode]);
+
+    // "İlk 11’ler açıklandı" opens the lineups of that match right away.
+    const [requestedLineupId, clearRequestedLineup] = useLinkParam('kadro');
+    const loadedLineupId = safeMode ? null : startingXI?.matchId;
+    useEffect(() => {
+        if (!requestedLineupId || String(loadedLineupId) !== requestedLineupId) return;
+        clearRequestedLineup();
+        setShowStartingXIModal(true);
+    }, [clearRequestedLineup, loadedLineupId, requestedLineupId]);
 
     useBodyScrollLock(showLiveMatchModal || showStandingsModal || showStartingXIModal);
 

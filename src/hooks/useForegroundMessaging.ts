@@ -25,7 +25,7 @@ export function useForegroundMessaging(enabled = true) {
               await registration.showNotification(title, {
                 body,
                 icon: `${import.meta.env.BASE_URL}pwa-192.png`,
-                data: { url: payload.data?.url }
+                data: { url: payload.data?.url, feedId: payload.data?.feedId }
               });
             } catch (err) {
               console.error('Foreground notification could not be shown:', err);

@@ -1,8 +1,11 @@
 const { admin, db } = require('../config');
 const { LIVE_ALERT_OPTIONS, buildLiveAlertData, planLiveAlerts } = require('../utils/liveAlerts');
+const { addFeedItem } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
 
 const LIVE_ALERTS_ROOT = 'liveAlerts';
+/** Kick-off and half time are over in minutes, so the "Bildirimler" list leaves them out. */
+const FEED_KINDS = new Set(['goal', 'disallowed', 'fulltime']);
 
 /**
  * Records the latest live score of a match and pushes goal, disallowed goal,
@@ -34,14 +37,33 @@ const publishLiveAlerts = async ({
         : Object.values(committed.lastAlerts || {});
     if (alerts.length === 0) return [];
 
+    const feedIds = alerts.map((alert, index) => (
+        FEED_KINDS.has(alert.kind) ? `live-${matchId}-${now}-${index}` : null
+    ));
+    for (const [index, alert] of alerts.entries()) {
+        if (!feedIds[index]) continue;
+        const { url } = buildLiveAlertData(alert, matchId);
+        // The list draws its own icons, so the emoji at the start of a push title goes.
+        const title = alert.title.replace(/^[^\p{L}]+/u, '');
+        const teamId = Number(alert.side === 'home' ? snapshot.homeCrestId : alert.side === 'away' ? snapshot.awayCrestId : 0);
+        await addFeedItem({
+            id: feedIds[index],
+            kind: alert.kind,
+            title,
+            body: alert.body,
+            url,
+            ...(teamId > 0 ? { teamId } : {})
+        }, { database, now });
+    }
+
     const allNotifications = (await database.ref('notifications').once('value')).val() || {};
-    for (const alert of alerts) {
+    for (const [index, alert] of alerts.entries()) {
         const recipients = findRecipients(allNotifications, LIVE_ALERT_OPTIONS[alert.kind]);
         if (recipients.length === 0) continue;
         try {
             const result = await sendToRecipients({
                 recipients,
-                data: buildLiveAlertData(alert, matchId),
+                data: { ...buildLiveAlertData(alert, matchId), ...(feedIds[index] ? { feedId: feedIds[index] } : {}) },
                 database,
                 messaging,
                 now

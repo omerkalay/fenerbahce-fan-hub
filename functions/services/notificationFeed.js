@@ -1,0 +1,36 @@
+const { db } = require('../config');
+
+const FEED_PATH = 'notificationFeed/items';
+/** The list trims itself on every write, so it needs no cleanup job. */
+const MAX_FEED_ITEMS = 30;
+const FEED_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+const isFeedItemCurrent = (item, now) => Boolean(item)
+    && Number(item.at) > now - FEED_TTL_MS
+    && !(Number(item.expiresAt) <= now);
+
+/**
+ * Adds one row to the "Bildirimler" list every fan sees behind the logo. An id
+ * is added once, so callers may repeat it. Never throws: the list must not
+ * hold back the push or the publishing it belongs to.
+ */
+const addFeedItem = async (item, { database = db, now = Date.now() } = {}) => {
+    try {
+        await database.ref(FEED_PATH).transaction((current) => {
+            const items = current || {};
+            if (items[item.id]) return undefined;
+            const kept = [...Object.values(items), { ...item, at: now }]
+                .filter((entry) => isFeedItemCurrent(entry, now))
+                .sort((left, right) => right.at - left.at)
+                .slice(0, MAX_FEED_ITEMS);
+            return Object.fromEntries(kept.map((entry) => [entry.id, entry]));
+        });
+    } catch (error) {
+        console.error(`Notification feed write failed (${item.kind}):`, error?.code || error?.message || 'unknown');
+    }
+};
+
+/** Database update that takes a removed poll or share out of the list. */
+const buildFeedRemoval = (id) => ({ [`${FEED_PATH}/${id}`]: null });
+
+module.exports = { FEED_PATH, FEED_TTL_MS, MAX_FEED_ITEMS, addFeedItem, buildFeedRemoval };

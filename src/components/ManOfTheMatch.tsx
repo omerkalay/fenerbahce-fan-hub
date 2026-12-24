@@ -3,6 +3,7 @@ import { get, onValue, ref } from 'firebase/database';
 import { Award, CheckCircle } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import { useLinkParam } from '../utils/appLinks';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { localizePlayerName } from '../utils/playerDisplay';
 import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../utils/squadPhotoLookup';
@@ -62,6 +63,8 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
     const [submitting, setSubmitting] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const voteBlockedUntil = useRef(0);
+    const sectionRef = useRef<HTMLElement>(null);
+    const [requestedMatchId, clearRequestedMatch] = useLinkParam('mac-oyuncusu');
 
     useEffect(() => {
         if (!preview) return;
@@ -139,6 +142,13 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
         () => candidates.filter((candidate) => !featured.some((item) => item.key === candidate.key)),
         [candidates, featured]
     );
+
+    useEffect(() => {
+        if (!requestedMatchId || !sectionRef.current) return;
+        clearRequestedMatch();
+        setIsExpanded(true);
+        sectionRef.current.scrollIntoView?.({ block: 'center' });
+    }, [authLoading, ballot, clearRequestedMatch, requestedMatchId]);
 
     if (!ballot || candidates.length === 0 || (!preview && authLoading)) return null;
 
@@ -240,7 +250,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                 </GoogleSignInModal>
             )}
 
-            <section className="page-section" aria-label="Maçın oyuncusu oylaması">
+            <section ref={sectionRef} className="page-section" aria-label="Maçın oyuncusu oylaması">
                 <button
                     type="button"
                     onClick={() => setIsExpanded((value) => !value)}

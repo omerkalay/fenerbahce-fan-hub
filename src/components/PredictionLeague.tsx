@@ -444,7 +444,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                         <div className="min-w-0 flex-1">
                             <h3 className="text-base font-bold text-white">Sıralama</h3>
                             <p className="text-xs text-slate-400">
-                                {own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için giriş yap'}
+                                {own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için logodan giriş yap'}
                             </p>
                         </div>
                         {isSeason && seasonOptions.length > 1 && (

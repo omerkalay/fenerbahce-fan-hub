@@ -1,31 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { database } from '../firebase';
+import { useLinkParam } from '../utils/appLinks';
 import { FAN_POLL_QUERY_PARAM, listVisibleFanPolls } from '../utils/fanPolls';
 import FanPollCard from './FanPollCard';
-
-/** Takes the poll id a push notification carries, then cleans the address bar. */
-const takeRequestedPollId = (): string | null => {
-    const url = new URL(window.location.href);
-    const pollId = url.searchParams.get(FAN_POLL_QUERY_PARAM);
-    if (pollId) {
-        url.searchParams.delete(FAN_POLL_QUERY_PARAM);
-        window.history.replaceState(window.history.state, '', url);
-    }
-    return pollId;
-};
 
 /** Polls the admin started. Takes no space when there are none. */
 const FanPolls = () => {
     const [stored, setStored] = useState<unknown>(null);
     const [now, setNow] = useState(() => Date.now());
-    const [requestedId, setRequestedId] = useState<string | null>(null);
+    const [requestedId, clearRequestedId] = useLinkParam(FAN_POLL_QUERY_PARAM);
     const polls = useMemo(() => listVisibleFanPolls(stored, now), [stored, now]);
-
-    useEffect(() => {
-        const pollId = takeRequestedPollId();
-        if (pollId) setRequestedId(pollId);
-    }, []);
 
     useEffect(() => onValue(ref(database, 'fanPolls/items'), (snapshot) => {
         setNow(Date.now());
@@ -39,6 +24,11 @@ const FanPolls = () => {
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, []);
+
+    // The card has scrolled to itself by now, so the same link works again later.
+    useEffect(() => {
+        if (requestedId && polls.some((poll) => poll.id === requestedId)) clearRequestedId();
+    }, [clearRequestedId, polls, requestedId]);
 
     return polls.map((poll) => (
         <FanPollCard key={poll.id} poll={poll} now={now} scrollIntoView={poll.id === requestedId} />

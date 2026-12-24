@@ -37,23 +37,51 @@ const resolveNotificationTarget = (rawUrl) => {
     return { url: fallback.href, external: false };
 };
 
+// The number on the installed app's icon. The page (src/utils/appBadge.ts) stores the ids of
+// the unread rows of its "Bildirimler" list here; a push adds its own row while the app is closed.
+const BADGE_CACHE = 'fbhub-badge';
+const BADGE_KEY = `${DEFAULT_NOTIFICATION_URL}__unread`;
+let badgeQueue = Promise.resolve();
+
+const countOnAppIcon = (feedId) => {
+    if (!feedId || !('setAppBadge' in self.navigator)) return Promise.resolve();
+    // One after the other, so that two pushes at once are both counted.
+    badgeQueue = badgeQueue.then(async () => {
+        const cache = await caches.open(BADGE_CACHE);
+        const stored = await cache.match(BADGE_KEY);
+        const unread = new Set(stored ? await stored.json() : []);
+        unread.add(feedId);
+        await cache.put(BADGE_KEY, new Response(JSON.stringify([...unread])));
+        await self.navigator.setAppBadge(unread.size);
+    }).catch((error) => console.error('App icon count failed:', error));
+    return badgeQueue;
+};
+
+// Phones do not always open the address asked for: an open app is only brought to the front, and
+// some iPhones start a closed one on its home page. So the link also waits here until the page
+// (src/hooks/useNotificationLink.ts) takes it.
+const LINK_CACHE = 'fbhub-link';
+const LINK_KEY = `${DEFAULT_NOTIFICATION_URL}__opened`;
+
+const openInApp = async (url) => {
+    try {
+        const cache = await caches.open(LINK_CACHE);
+        await cache.put(LINK_KEY, new Response(JSON.stringify({ url, at: Date.now() })));
+    } catch (error) {
+        console.error('Notification link could not be stored:', error);
+        return self.clients.openWindow(url);
+    }
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = windows.find((client) => new URL(client.url).pathname.startsWith(DEFAULT_NOTIFICATION_URL));
+    if (!app) return self.clients.openWindow(url);
+    app.postMessage({ type: 'fbhub:notification-link' });
+    return app.focus().catch(() => self.clients.openWindow(url));
+};
+
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const target = resolveNotificationTarget(event.notification?.data?.url);
-
-    event.waitUntil(
-        target.external
-            ? self.clients.openWindow(target.url)
-            : self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-                for (const client of clientList) {
-                    if (client.url === target.url && 'focus' in client) return client.focus();
-                    if ('navigate' in client && 'focus' in client) {
-                        return client.navigate(target.url).then(() => client.focus());
-                    }
-                }
-                return self.clients.openWindow(target.url);
-            })
-    );
+    event.waitUntil(target.external ? self.clients.openWindow(target.url) : openInApp(target.url));
 });
 
 importScripts('https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js');
@@ -84,8 +112,12 @@ messaging.onBackgroundMessage((payload) => {
         body: d.body || '',
         data: {
             url: d.url || DEFAULT_NOTIFICATION_URL,
+            feedId: d.feedId || null,
         },
     };
 
-    self.registration.showNotification(notificationTitle, notificationOptions);
+    return Promise.all([
+        self.registration.showNotification(notificationTitle, notificationOptions),
+        countOnAppIcon(d.feedId),
+    ]);
 });

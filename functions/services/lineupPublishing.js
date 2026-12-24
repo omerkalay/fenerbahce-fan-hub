@@ -6,6 +6,7 @@ const {
     buildPublishedLineup,
     updateDetectionState
 } = require('../utils/lineupAutomation');
+const { addFeedItem } = require('./notificationFeed');
 
 const DEFAULT_LINEUP_SETTINGS = Object.freeze({
     autoPublishLineups: false,
@@ -109,6 +110,17 @@ const hasPublicLineupChanged = (existing, next) => {
     return JSON.stringify(selectComparableData(existing)) !== JSON.stringify(selectComparableData(next));
 };
 
+const buildLineupUrl = (matchId) => `https://omerkalay.com/fenerbahce-fan-hub/?kadro=${matchId}`;
+
+/** Lists newly published lineups under "Bildirimler", also when their push is off. */
+const addLineupFeedItem = ({ database = db, matchId, now }) => addFeedItem({
+    id: `lineup-${matchId}`,
+    kind: 'lineup',
+    title: 'İlk 11’ler açıklandı',
+    body: 'Kadrolar ve dizilişler hazır',
+    url: buildLineupUrl(matchId)
+}, { database, now });
+
 const sendStartingLineupPush = async ({ database = db, messaging = admin.messaging(), matchId, now }) => {
     const notificationRef = database.ref(`ops/lineups/${matchId}/notification`);
     const acquired = await acquireNotificationLock(notificationRef, now);
@@ -120,9 +132,10 @@ const sendStartingLineupPush = async ({ database = db, messaging = admin.messagi
             data: {
                 title: 'İlk 11’ler Açıklandı!',
                 body: 'Fenerbahçe maçının kadroları ve dizilişleri hazır',
-                url: 'https://omerkalay.com/fenerbahce-fan-hub/',
+                url: buildLineupUrl(matchId),
                 type: 'startingXI',
-                matchId: String(matchId)
+                matchId: String(matchId),
+                feedId: `lineup-${matchId}`
             }
         });
         await notificationRef.set({ status: 'accepted', attemptedAt: now, acceptedAt: Date.now(), messageId });
@@ -270,6 +283,7 @@ const observeEspnLineups = async ({
     if (!acquired) return { status: 'ready', published: false, reason: 'write-locked' };
 
     let publicPayload;
+    let isFirstPublication = false;
     try {
         const [lockSnapshot, existingSnapshot] = await Promise.all([
             database.ref(`ops/lineups/${matchId}/manualLocked`).once('value'),
@@ -289,6 +303,7 @@ const observeEspnLineups = async ({
                 notification: { sent: false, reason: 'manual-lock' }
             };
         }
+        isFirstPublication = !existing;
         publicPayload = {
             ...detectedPayload,
             publishedAt: existing?.publishedAt || now,
@@ -300,6 +315,8 @@ const observeEspnLineups = async ({
     } finally {
         await releaseLineupWriteLock(database, matchId, operationId);
     }
+
+    if (isFirstPublication && matchState === 'pre') await addLineupFeedItem({ database, matchId, now });
 
     let notification = { sent: false, reason: 'disabled' };
     if (settings.autoPushLineups && matchState === 'pre' && now < matchTime) {
@@ -318,6 +335,7 @@ module.exports = {
     mergePublishedWithLiveLineups,
     mergeDetectedOpponentWithManual,
     hasPublicLineupChanged,
+    addLineupFeedItem,
     sendStartingLineupPush,
     observeEspnLineups
 };

@@ -1,6 +1,7 @@
 const { admin, db } = require('../config');
 const { MOTM_ROOT, buildMotmBallot, isMotmOpen } = require('../utils/manOfTheMatch');
 const { acquireNotificationLock } = require('./lineupPublishing');
+const { addFeedItem } = require('./notificationFeed');
 
 const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 
@@ -13,9 +14,10 @@ const buildMotmNotification = (ballot) => {
     return {
         title: '⭐ Maçın Oyuncusunu Seç',
         body: `${scoreLine} · Oylama 24 saat açık`,
-        url: APP_URL,
+        url: `${APP_URL}?mac-oyuncusu=${ballot.matchId}`,
         type: 'motm',
-        matchId: String(ballot.matchId)
+        matchId: String(ballot.matchId),
+        feedId: `motm-${ballot.matchId}`
     };
 };
 
@@ -62,8 +64,17 @@ const publishMotmBallot = async ({
     if (isMotmOpen(ballot, now)) {
         const notificationRef = matchRef.child('notification');
         if (await acquireNotificationLock(notificationRef, now)) {
+            const data = buildMotmNotification(ballot);
+            await addFeedItem({
+                id: data.feedId,
+                kind: 'motm',
+                title: 'Maçın Oyuncusunu seç',
+                body: data.body,
+                url: data.url,
+                expiresAt: ballot.closesAt
+            }, { database, now });
             try {
-                const messageId = await messaging.send({ topic: 'all_fans', data: buildMotmNotification(ballot) });
+                const messageId = await messaging.send({ topic: 'all_fans', data });
                 await notificationRef.update({ status: 'sent', sentAt: Date.now(), messageId });
             } catch (error) {
                 logger.error('Man of the match push failed:', error?.code || error?.message || error);
