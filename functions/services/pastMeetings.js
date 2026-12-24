@@ -1,4 +1,4 @@
-const { ESPN_LEAGUES } = require('../constants/espnCompetitions');
+const { ESPN_COMPETITIONS } = require('../constants/espnCompetitions');
 
 const FENERBAHCE_ESPN_ID = '436';
 const RESULTS_ROOT = 'cache/fenerbahceResults';
@@ -56,7 +56,7 @@ const toMeeting = (event, competition, league) => {
 };
 
 const fetchSeasonResults = async (seasonStartYear, fetchJson) => {
-    const seasons = await mapInBatches(ESPN_LEAGUES, async (league) => {
+    const seasons = await mapInBatches(ESPN_COMPETITIONS, async ({ slug: league }) => {
         const schedule = await fetchJson(`${league}/teams/${FENERBAHCE_ESPN_ID}/schedule?season=${seasonStartYear}`);
         return (schedule?.events || [])
             .filter((event) => event?.competitions?.[0]?.status?.type?.completed === true)

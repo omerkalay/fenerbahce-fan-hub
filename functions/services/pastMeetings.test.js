@@ -18,6 +18,7 @@ const schedules = {
         event('9', '2026-03-01T17:00Z', [side('1895', 'Besiktas', 'home', 3), side('436', 'Fenerbahce', 'away', 0)])
     ],
     'uefa.europa|2024': [event('3', '2025-03-01T17:00Z', [side('432', 'Galatasaray', 'home', 1, 4), side('436', 'Fenerbahce', 'away', 0, 2)])],
+    'club.friendly|2025': [event('8', '2025-07-20T17:00Z', [side('436', 'Fenerbahce', 'home', 4), side('432', 'Galatasaray', 'away', 0)])],
     'tur.1|2026': [event('4', '2027-03-21T17:00Z', [side('436', 'Fenerbahce', 'home', 0), side('432', 'Galatasaray', 'away', 0)], false)]
 };
 const details = {
