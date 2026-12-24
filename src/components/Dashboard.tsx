@@ -232,6 +232,13 @@ const Dashboard: React.FC<DashboardProps> = ({
             {!safeMode && <FanPolls />}
 
             {!safeMode && (
+                <OpponentAnalysis
+                    matchId={matchData.id}
+                    kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+                />
+            )}
+
+            {!safeMode && (
                 <div className="empty:hidden">
                     <ScorePrediction matchData={matchData} />
                 </div>
@@ -247,13 +254,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <div className="empty:hidden">
                     <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
                 </div>
-            )}
-
-            {!safeMode && (
-                <OpponentAnalysis
-                    matchId={matchData.id}
-                    kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
-                />
             )}
 
             {resolvedStartingXI && (

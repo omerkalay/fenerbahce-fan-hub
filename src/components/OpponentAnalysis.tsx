@@ -4,6 +4,8 @@ import { Maximize2, Swords } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
 import PastMeetingList from './PastMeetingList';
+import TeamLogo from './TeamLogo';
+import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
 import { localizeTeamName } from '../utils/localize';
 import type { FormResultCode, OpponentAnalysisData, OpponentStanding } from '../types';
 
@@ -120,14 +122,18 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                     <div className="space-y-6 px-5 pb-3 pt-1">
                         {(opponentStanding || fenerbahceStanding) && (
                             <div className="grid grid-cols-2 gap-4 text-[13px] text-[var(--app-muted)]">
-                                <div className="min-w-0">
-                                    <p className="truncate">{opponentName}</p>
-                                    <p className="text-base font-bold text-[var(--app-text)]">{opponentStanding || '-'}</p>
-                                </div>
-                                <div className="min-w-0">
-                                    <p>Fenerbahçe</p>
-                                    <p className="text-base font-bold text-[var(--app-text)]">{fenerbahceStanding || '-'}</p>
-                                </div>
+                                {[
+                                    { name: opponentName, logo: analysis.opponent?.logo, line: opponentStanding },
+                                    { name: 'Fenerbahçe', logo: FENERBAHCE_CREST_URL, line: fenerbahceStanding }
+                                ].map((team) => (
+                                    <div key={team.name} className="flex min-w-0 items-center gap-2.5">
+                                        <TeamLogo teamId={null} name={team.name} logoUrl={team.logo} wrapperClassName="h-8 w-8 shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="truncate">{team.name}</p>
+                                            <p className="text-[15px] font-bold text-[var(--app-text)]">{team.line || '-'}</p>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
                         {form.length > 0 && (
