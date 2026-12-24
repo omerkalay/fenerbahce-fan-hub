@@ -60,6 +60,16 @@ const applyScoreToStanding = (current, { name, scored, now }) => {
     };
 };
 
+/**
+ * Adds a match to a standing only once, so a scoring run that stopped halfway
+ * can start over without counting anyone twice.
+ */
+const addMatchScore = (current, matchId, applyScore, details) => (
+    current?.lastMatchId === String(matchId)
+        ? undefined
+        : { ...applyScore(current, details), lastMatchId: String(matchId) }
+);
+
 const TOP_SCORE_COUNT = 3;
 
 /** Counts how fans predicted a match: result split and the most picked scores. */
@@ -95,6 +105,7 @@ const toPublicName = (name) => {
 };
 
 module.exports = {
+    addMatchScore,
     applyScoreToStanding,
     buildPredictionDistribution,
     CORRECT_OUTCOME_POINTS,

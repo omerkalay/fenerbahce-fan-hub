@@ -9,7 +9,8 @@ process.env.GCLOUD_PROJECT = 'test-dummy';
 const config = await import('../config.js');
 
 const mockTransaction = vi.fn();
-const mockRef = vi.fn(() => ({ transaction: mockTransaction }));
+const mockOnce = vi.fn();
+const mockRef = vi.fn(() => ({ transaction: mockTransaction, once: mockOnce }));
 const mockVerifyIdToken = vi.fn();
 
 config.db.ref = mockRef;
@@ -52,6 +53,7 @@ describe('handlePollVote', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         config.db.ref = mockRef;
+        mockOnce.mockResolvedValue({ val: () => 123 });
     });
 
     it('returns early (401) when auth is missing', async () => {
@@ -80,6 +82,17 @@ describe('handlePollVote', () => {
         );
         expect(res._status).toBe(400);
         expect(res._json).toEqual({ error: 'Invalid match ID' });
+    });
+
+    it('only takes votes for the current next match', async () => {
+        setupAuth('uid-1');
+        const res = makeRes();
+        await handlePollVote(
+            makeReq({ authUid: 'uid-1', body: { matchId: '999', option: 'home' } }),
+            res
+        );
+        expect(res._status).toBe(404);
+        expect(mockTransaction).not.toHaveBeenCalled();
     });
 
     it('returns 400 for invalid vote option', async () => {
@@ -166,7 +179,7 @@ describe('handlePollVote', () => {
 
         const res = makeRes();
         await handlePollVote(
-            makeReq({ authUid: 'uid-2', body: { matchId: '456', option: 'away' } }),
+            makeReq({ authUid: 'uid-2', body: { matchId: '123', option: 'away' } }),
             res
         );
 

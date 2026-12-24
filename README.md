@@ -17,6 +17,14 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
 
 <details>
+<summary>Previous: v2.33.1</summary>
+
+- **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
+- **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
+
+</details>
+
+<details>
 <summary>Previous: v2.33.0</summary>
 
 - **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
@@ -31,16 +39,10 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.31.0</summary>
+<summary>Previous: v2.26.0 – v2.31.0</summary>
 
 - **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
 - **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.30.1</summary>
-
 - **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page
 - **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push. Removing a share asks first
 - **Theme Choices** - Three backdrops for the dark theme (moving, still or plain night navy), and an admin switch for the `Beyaz Forma` theme, off by default

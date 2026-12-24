@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { resolveNotificationTarget } from '../utils/notificationLinks';
 
 export function useForegroundMessaging(enabled = true) {
   useEffect(() => {
@@ -14,25 +13,23 @@ export function useForegroundMessaging(enabled = true) {
         const messaging = await getFirebaseMessaging();
         if (!messaging) return;
 
-        unsubscribe = onMessage(messaging, (payload) => {
+        unsubscribe = onMessage(messaging, async (payload) => {
           console.log('📩 Foreground message:', payload);
           const title = payload.notification?.title || payload.data?.title;
           const body = payload.notification?.body || payload.data?.body || '';
           if (title) {
-            const notification = new Notification(title, {
-              body,
-              icon: 'https://media.api-sports.io/football/teams/611.png',
-              data: payload.data
-            });
-            notification.onclick = () => {
-              notification.close();
-              const target = resolveNotificationTarget(payload.data?.url, window.location.origin);
-              if (target.external) {
-                window.open(target.url, '_blank', 'noopener,noreferrer');
-              } else {
-                window.location.assign(target.url);
-              }
-            };
+            // Phones only allow notifications through the service worker, whose
+            // click handler also opens the right page.
+            try {
+              const registration = await navigator.serviceWorker.ready;
+              await registration.showNotification(title, {
+                body,
+                icon: `${import.meta.env.BASE_URL}pwa-192.png`,
+                data: { url: payload.data?.url }
+              });
+            } catch (err) {
+              console.error('Foreground notification could not be shown:', err);
+            }
           }
         });
       } catch (err) {

@@ -239,6 +239,8 @@ const runDailyDataRefresh = async (_event) => {
 
 const dailyDataRefreshOptions = {
     schedule: "0 3 * * *",
+    // Photos, ESPN data and the cleanup steps can outlast the default minute.
+    timeoutSeconds: 540,
     secrets: [rapidApiKey, rapidApiHost]
 };
 
