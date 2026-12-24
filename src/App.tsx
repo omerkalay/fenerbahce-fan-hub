@@ -241,7 +241,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
               {runtimeOverrides?.controls}
               {!safeMode && (
                 <ErrorBoundary fallbackTitle="Paylaşımlar">
-                  <ShareStrip />
+                  <ShareStrip onOpenAdmin={openAdminPanel} />
                 </ErrorBoundary>
               )}
               <ErrorBoundary fallbackTitle="Pano">

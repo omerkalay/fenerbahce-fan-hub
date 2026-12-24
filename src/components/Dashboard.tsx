@@ -5,6 +5,7 @@ import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
+import FanPolls from './FanPolls';
 import ManOfTheMatch, { type ManOfTheMatchPreview } from './ManOfTheMatch';
 import MatchReactions, { type MatchReactionsPreview } from './MatchReactions';
 import ScorePrediction from './ScorePrediction';
@@ -131,6 +132,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-slate-300">Yeni sezon fikstürü açıklandığında pano otomatik güncellenecek.</p>
                     </div>
+                    <FanPolls />
                     <DashboardStandingsPanel
                         onOpen={openStandingsModal}
                         seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
@@ -205,6 +207,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     />
                 </div>
             )}
+
+            {!safeMode && <FanPolls />}
 
             {!safeMode && (
                 <div className="empty:hidden">

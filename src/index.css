@@ -1473,6 +1473,25 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-composer-photo { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--panel-radius); background: #04081c; }
 .share-composer-photo img { max-height: 15rem; object-fit: contain; }
 .share-composer .share-composer-photo button { position: absolute; right: 0.6rem; bottom: 0.6rem; min-height: 2.5rem; padding: 0 0.9rem; color: #fff; border-radius: 999px; background: rgba(4, 8, 28, 0.82); font-size: 0.78rem; font-weight: 700; }
+.fan-poll-options { display: grid; gap: 0.5rem; }
+.fan-poll-options > div { position: relative; }
+.share-composer .fan-poll-options input { width: 100%; padding-right: 2.9rem; }
+.share-composer .fan-poll-options > div button { position: absolute; top: 0.125rem; right: 0.1rem; display: grid; width: 2.75rem; height: 2.75rem; place-items: center; color: var(--app-muted); }
+.fan-poll-add { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; justify-self: start; color: var(--app-accent-ink); font-size: 0.84rem; font-weight: 700; }
+
+.fan-poll-durations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.fan-poll-durations button {
+    min-height: 2.75rem;
+    color: var(--app-text-soft);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-wash);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+.fan-poll-durations button[aria-pressed='true'] { color: #111827; border-color: var(--app-accent); background: var(--app-accent); }
+.fan-poll-durations button:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 2px; }
+
 .share-composer-error { color: var(--notify-live); font-size: 0.8rem; }
 
 /* Custom Scrollbar */

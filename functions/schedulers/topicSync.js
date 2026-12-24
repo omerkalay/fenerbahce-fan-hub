@@ -3,6 +3,7 @@ const { admin, db } = require('../config');
 const { PRIMARY_REGION } = require('../regions');
 const { runScheduledHealthCheck } = require('../services/healthAlerts');
 const { cleanupExpiredShares } = require('../services/shares');
+const { cleanupFanPolls } = require('../services/fanPolls');
 const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
 const { listDeviceTokens } = require('../utils/deviceTokens');
 
@@ -98,6 +99,9 @@ const reconcileTopicSyncEurope = onSchedule(
         });
         await cleanupExpiredShares().catch((error) => {
             console.error('Share cleanup failed:', error?.code || error?.message || 'unknown');
+        });
+        await cleanupFanPolls().catch((error) => {
+            console.error('Fan poll cleanup failed:', error?.code || error?.message || 'unknown');
         });
     }
 );

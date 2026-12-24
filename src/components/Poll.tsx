@@ -5,6 +5,7 @@ import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
+import PollOption from './PollOption';
 import { submitPollVote } from '../services/api';
 
 interface PollProps {
@@ -242,7 +243,6 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
           <div className="pt-4 space-y-3">
             <PollOption
               label={match.home}
-              count={votes.home}
               percentage={getPercentage(votes.home)}
               onClick={() => handleVote('home')}
               disabled={showResults}
@@ -251,7 +251,6 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
             />
             <PollOption
               label="Beraberlik"
-              count={votes.draw}
               percentage={getPercentage(votes.draw)}
               onClick={() => handleVote('draw')}
               disabled={showResults}
@@ -260,7 +259,6 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
             />
             <PollOption
               label={match.away}
-              count={votes.away}
               percentage={getPercentage(votes.away)}
               onClick={() => handleVote('away')}
               disabled={showResults}
@@ -271,47 +269,6 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
         </div>
       </div>
     </>
-  );
-};
-
-interface PollOptionProps {
-  label: string;
-  count: number;
-  percentage: number;
-  onClick: () => void;
-  disabled: boolean;
-  isWinner: boolean;
-  isUserChoice: boolean;
-}
-
-const PollOption = ({ label, percentage, onClick, disabled, isWinner, isUserChoice }: PollOptionProps) => {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`relative w-full h-12 rounded-xl overflow-hidden transition-all duration-300 group ${disabled ? 'cursor-default' : 'hover:scale-[1.02] active:scale-[0.98] cursor-pointer'}`}
-    >
-      <div className="absolute inset-0 bg-white/5" />
-      <div
-        className={`absolute inset-y-0 left-0 transition-all duration-1000 ease-out ${isUserChoice ? 'bg-green-500/30' : isWinner ? 'bg-yellow-400/20' : 'bg-blue-600/30'}`}
-        style={{ width: `${percentage}%` }}
-      />
-
-      <div className="absolute inset-0 flex items-center justify-between px-4">
-        <span className={`font-medium transition-colors ${isUserChoice ? 'text-green-400' : isWinner ? 'text-yellow-400' : 'text-white'}`}>
-          {label} {isUserChoice && '✓'}
-        </span>
-
-        <div className="flex items-center gap-2">
-          {disabled ? (
-            <span className="text-sm font-bold text-white/90">{percentage}%</span>
-          ) : (
-            <div className="w-4 h-4 rounded-full border-2 border-white/20 group-hover:border-yellow-400 transition-colors" />
-          )}
-        </div>
-      </div>
-    </button>
   );
 };
 

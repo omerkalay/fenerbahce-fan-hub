@@ -188,6 +188,26 @@
         }
       }
     },
+    "fanPolls": {
+      "items": {
+        ".read": true,
+        ".write": false
+      },
+      "ballots": {
+        "$pollId": {
+          "votes": {
+            ".read": true,
+            ".write": false
+          },
+          "users": {
+            "$userId": {
+              ".read": "auth != null && auth.uid === $userId",
+              ".write": false
+            }
+          }
+        }
+      }
+    },
     "matchReactions": {
       "$matchId": {
         "items": {
