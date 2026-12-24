@@ -3,6 +3,8 @@ const { requireAuthenticatedUid } = require('./middleware');
 
 const POLL_OPTIONS = new Set(['home', 'away', 'draw']);
 
+const MATCH_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 const normalizeVoteCounts = (votes = {}) => ({
     home: Number(votes.home) || 0,
     away: Number(votes.away) || 0,
@@ -23,7 +25,7 @@ async function handlePollVote(req, res) {
         return res.status(400).json({ error: 'Match ID required' });
     }
 
-    if (normalizedMatchId.includes('/')) {
+    if (!MATCH_ID_PATTERN.test(normalizedMatchId)) {
         return res.status(400).json({ error: 'Invalid match ID' });
     }
 
@@ -34,6 +36,11 @@ async function handlePollVote(req, res) {
     const pollRef = db.ref(`match_polls/${normalizedMatchId}`);
 
     try {
+        const currentMatchId = (await db.ref('cache/nextMatch/id').once('value')).val();
+        if (String(currentMatchId) !== normalizedMatchId) {
+            return res.status(404).json({ error: 'Bu maç için anket açık değil.' });
+        }
+
         let existingVote = null;
         const transactionResult = await pollRef.transaction((currentData) => {
             const current = currentData && typeof currentData === 'object' ? currentData : {};

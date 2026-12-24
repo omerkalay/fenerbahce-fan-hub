@@ -17,8 +17,10 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis from the home screen and everyone sees them in a live stream. There is no free text, and old streams are deleted daily
 
 <details>
-<summary>Previous: v2.33.0</summary>
+<summary>Previous: v2.33.0 – v2.33.1</summary>
 
+- **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
+- **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
 - **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
 
 </details>

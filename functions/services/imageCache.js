@@ -51,7 +51,8 @@ const refreshCachedImage = async (type, id, options = {}) => {
     const image = await fetchImage(type, id);
     if (!image) {
         console.warn(`Image cache refresh skipped for ${type}/${id}: source returned no image`);
-        await ref.set(toMissingRecord());
+        // Keep a picture we already have; the next daily refresh tries again.
+        if (!fromCacheRecord(existing)) await ref.set(toMissingRecord());
         return false;
     }
 
@@ -119,5 +120,6 @@ const refreshCachedImagesForCache = async (cache, options = {}) => {
 
 module.exports = {
     readCachedImage,
+    refreshCachedImage,
     refreshCachedImagesForCache
 };

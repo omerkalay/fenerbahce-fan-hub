@@ -30,7 +30,13 @@ const isDisablingAll = (options) => (
     !options.shares
 );
 
-const hasPathTraversal = (v) => typeof v === 'string' && v.includes('/');
+const TOKEN_MAX_LENGTH = 4096;
+
+/** A missing token is fine; anything else must be a plain FCM registration token. */
+const isValidTokenFormat = (value) => (
+    value === undefined || value === null || value === ''
+    || (typeof value === 'string' && value.length <= TOKEN_MAX_LENGTH && /^[^\s/]+$/.test(value))
+);
 
 /**
  * Trust an old token only when it matches the token already stored for the
@@ -75,7 +81,7 @@ module.exports = {
     buildNotificationOptions,
     countActiveOptions,
     isDisablingAll,
-    hasPathTraversal,
+    isValidTokenFormat,
     resolveTrustedOldToken,
     canCleanupOldTokenNow,
     buildSavedOptions

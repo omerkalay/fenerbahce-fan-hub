@@ -284,7 +284,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             const { blob, fileName } = await generateLineupImage();
             const file = new File([blob], fileName, { type: 'image/png' });
 
-            if (navigator.share && navigator.canShare({ files: [file] })) {
+            if (navigator.share && navigator.canShare?.({ files: [file] })) {
                 await navigator.share({
                     title: 'Fenerbahçe Kadrom',
                     text: `Benim ${formation} kadrom! 💛💙`,
