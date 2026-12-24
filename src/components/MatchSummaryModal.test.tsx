@@ -7,6 +7,7 @@ import MatchSummaryModal from './MatchSummaryModal';
 import type { FixtureMatch, MatchSummaryData } from '../types';
 
 vi.mock('./MatchLineups', () => ({ default: () => <div>Ortak kadro görünümü</div> }));
+vi.mock('./MatchCardSheet', () => ({ default: ({ competition, match }: { competition: string; match: { matchId?: string } }) => <div>Kart: {competition} {match.matchId}</div> }));
 
 const finishedMatch: FixtureMatch = {
     id: 'match-1',
@@ -121,6 +122,14 @@ describe('MatchSummaryModal', () => {
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('dialog', { name: 'Maç Merkezi' })).not.toBeInTheDocument();
         await waitFor(() => expect(trigger).toHaveFocus());
+    });
+
+    it('opens the match card of a finished match', async () => {
+        const user = userEvent.setup();
+        render(<SummaryHarness />);
+        await user.click(screen.getByRole('button', { name: 'Özeti aç' }));
+        await user.click(screen.getByRole('button', { name: 'Maç kartını paylaş' }));
+        expect(screen.getByText('Kart: Süper Lig match-1')).toBeInTheDocument();
     });
 
     it('keeps explicit loading and error states inside the accessible dialog', () => {
