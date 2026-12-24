@@ -9,16 +9,12 @@ export interface MatchReactionOption {
 export const REACTION_PHRASES: MatchReactionOption[] = [
     { key: 'goal', text: 'Gooool!' },
     { key: 'come-on', text: 'Haydi Fener!' },
-    { key: 'referee', text: 'Hakem ne yapıyor?' },
-    { key: 'change', text: 'Hoca değişiklik yap' },
-    { key: 'missed', text: 'Bu kaçar mı?' },
-    { key: 'penalty', text: 'Penaltı!' },
     { key: 'push', text: 'Bastır!' },
-    { key: 'great-save', text: 'Ne kurtardı!' },
-    { key: 'calm', text: 'Sakin olalım' },
+    { key: 'referee', text: 'Hakem ne yapıyor?' },
+    { key: 'penalty', text: 'Penaltı!' },
     { key: 'offside', text: 'Ofsayt!' },
-    { key: 'hold', text: 'Topu tutalım' },
-    { key: 'end-it', text: 'Bitir artık hocam' }
+    { key: 'change', text: 'Hoca değişiklik yap' },
+    { key: 'missed', text: 'Bu kaçar mı?' }
 ];
 
 export const REACTION_EMOJIS: Array<MatchReactionOption & { label: string }> = [

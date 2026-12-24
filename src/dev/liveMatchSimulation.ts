@@ -323,7 +323,7 @@ const buildMotmPreview = (): ManOfTheMatchPreview => {
 const buildReactionsPreview = (): MatchReactionsPreview => {
     const now = Date.now();
     const stream: Array<[string, string, string]> = [
-        ['Kerem A.', 'hold', "55'"], ['Merve T.', 'referee', "56'"], ['Burak S.', 'emoji-angry', "56'"], ['Elif K.', 'come-on', "57'"],
+        ['Kerem A.', 'missed', "55'"], ['Merve T.', 'referee', "56'"], ['Burak S.', 'emoji-angry', "56'"], ['Elif K.', 'come-on', "57'"],
         ['Can D.', 'goal', "57'"], ['Zeynep Y.', 'goal', "57'"], ['Mert B.', 'emoji-love', "58'"], ['Selin A.', 'emoji-fire', "68'"],
     ];
     return {

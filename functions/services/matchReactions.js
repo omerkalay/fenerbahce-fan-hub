@@ -4,8 +4,7 @@ const { isSameMatch } = require('../utils/matchIdentity');
 const MATCH_REACTIONS_ROOT = 'matchReactions';
 // Fans pick a key and the client owns the wording, so no free text is ever stored.
 const MATCH_REACTION_KEYS = new Set([
-    'goal', 'come-on', 'push', 'great-save', 'penalty', 'offside',
-    'referee', 'change', 'missed', 'calm', 'hold', 'end-it',
+    'goal', 'come-on', 'push', 'referee', 'penalty', 'offside', 'change', 'missed',
     'emoji-love', 'emoji-clap', 'emoji-fire', 'emoji-laugh', 'emoji-shock', 'emoji-angry'
 ]);
 const REACTION_COOLDOWN_MS = 10 * 1000;

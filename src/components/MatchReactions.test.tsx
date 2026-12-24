@@ -45,7 +45,7 @@ describe('MatchReactions', () => {
     it('shows the live stream to signed-out fans and asks them to sign in to send', () => {
         show();
         act(() => publish?.({ val: () => ({ a: { reaction: 'penalty', name: 'Ali K.', at: 1, minute: "30'" } }) }));
-        expect(screen.getByRole('list')).toHaveTextContent("Ali K.Penaltı!30'");
+        expect(screen.getByRole('list')).toHaveTextContent("Ali K.· 30'Penaltı!");
         fireEvent.click(screen.getByRole('button', { name: 'Gooool!' }));
         expect(screen.getByText('Tepki göndermek için giriş yap', { selector: 'h3' })).toBeInTheDocument();
         expect(submit).not.toHaveBeenCalled();

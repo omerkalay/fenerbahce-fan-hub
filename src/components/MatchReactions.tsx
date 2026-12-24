@@ -31,6 +31,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
     const [now, setNow] = useState(() => Date.now());
     const [sending, setSending] = useState(false);
     const [cooldownMs, setCooldownMs] = useState(0);
+    const [lastSent, setLastSent] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [showSignIn, setShowSignIn] = useState(false);
     const [authError, setAuthError] = useState<string | null>(null);
@@ -69,6 +70,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
     const send = async (reaction: string) => {
         if (sending || cooldownMs > 0) return;
         if (preview) {
+            setLastSent(reaction);
             const item = { reaction, name: 'Sen', at: Date.now(), minute: liveMatchData?.displayClock };
             setStored((current: unknown) => ({ ...(current as object), [`own-${item.at}`]: item }));
             setCooldownMs(PREVIEW_COOLDOWN_MS);
@@ -80,6 +82,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
             return;
         }
         setNotice(null);
+        setLastSent(reaction);
         setSending(true);
         try {
             setCooldownMs(await submitMatchReaction(matchId, reaction, await user.getIdToken()));
@@ -94,7 +97,9 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
     const hint = notice
         ?? (cooldownMs > 0 ? 'Gönderildi, birazdan yenisini atabilirsin'
             : user || preview ? 'Bir tepki seç, herkes görsün' : 'Tepki göndermek için giriş yap');
-    const buttonClass = 'min-h-11 rounded-xl border border-white/10 bg-white/5 transition-colors hover:bg-white/10 active:bg-yellow-400/15 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400';
+    // The one just sent stays lit while the others wait.
+    const stateClass = (key: string) => (isWaiting && key !== lastSent ? 'opacity-40' : '');
+    const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70';
 
     return (
         <>
@@ -119,45 +124,45 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
             </GoogleSignInModal>
 
             <section className="glass-panel overflow-hidden rounded-2xl" aria-label="Maç tepkileri">
-                <div className="flex items-center gap-3 p-4 pb-3">
-                    <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
-                        <MessageCircle className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className="text-base font-bold text-white">Maç Tepkileri</h3>
-                        <p role="status" className={`truncate text-xs ${notice ? 'text-amber-300' : 'text-slate-400'}`}>{hint}</p>
-                    </div>
-                </div>
+                <h3 className="px-4 pb-1 pt-4 text-base font-bold text-white">Maç Tepkileri</h3>
 
                 {rows.length === 0 ? (
-                    <p className="px-4 pb-4 text-sm text-slate-400">Henüz tepki yok. İlk tepkiyi sen gönder.</p>
+                    <p className="px-4 pb-4 pt-1 text-sm text-slate-400">Henüz tepki yok. İlk tepkiyi sen gönder.</p>
                 ) : (
-                    <ul aria-label="Son tepkiler" tabIndex={0} className="custom-scrollbar h-44 overflow-y-auto overscroll-contain px-4 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400">
+                    <ul aria-label="Son tepkiler" tabIndex={0} className={`custom-scrollbar max-h-60 overflow-y-auto overscroll-contain focus-visible:-outline-offset-2 ${focusClass}`}>
                         {rows.map((row) => (
-                            <li key={row.id} className="flex min-h-9 items-center gap-2 border-b border-white/5 text-sm last:border-b-0">
-                                <span className="max-w-[40%] shrink-0 truncate text-slate-400">{row.name}</span>
-                                <span className={`min-w-0 flex-1 truncate ${row.isEmoji ? 'text-lg leading-normal' : 'font-semibold text-white'}`}>{row.text}</span>
-                                {row.minute && <span className="shrink-0 text-xs tabular-nums text-slate-500">{row.minute}</span>}
+                            <li key={row.id} className="flex gap-3 px-4 py-2">
+                                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-slate-200">
+                                    {row.name.charAt(0)}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="flex gap-1.5 text-[13px] leading-4 text-slate-400">
+                                        <span className="truncate font-semibold text-slate-200">{row.name}</span>
+                                        {row.minute && <span className="shrink-0 tabular-nums">· {row.minute}</span>}
+                                    </p>
+                                    <p className={row.isEmoji ? 'text-xl leading-7' : 'text-[15px] leading-6 text-white'}>{row.text}</p>
+                                </div>
                             </li>
                         ))}
                     </ul>
                 )}
 
-                <div className="space-y-2 border-t border-white/10 py-3">
-                    <div className="grid grid-flow-col [scrollbar-width:none] [&::-webkit-scrollbar]:hidden grid-rows-2 justify-start gap-2 overflow-x-auto px-4">
+                <div className="border-t border-white/10 px-4 pb-4 pt-3">
+                    <p role="status" className={`mb-3 text-xs ${notice ? 'text-amber-300' : 'text-slate-400'}`}>{hint}</p>
+                    <div className="flex flex-wrap gap-2">
                         {REACTION_PHRASES.map((option) => (
                             <button
                                 key={option.key}
                                 type="button"
                                 disabled={isWaiting}
                                 onClick={() => void send(option.key)}
-                                className={`${buttonClass} whitespace-nowrap px-3 text-sm font-semibold text-slate-200`}
+                                className={`min-h-10 grow whitespace-nowrap rounded-full bg-white/[0.08] px-3 text-[13px] font-semibold text-white transition hover:bg-white/15 active:scale-[0.97] ${stateClass(option.key)} ${focusClass}`}
                             >
                                 {option.text}
                             </button>
                         ))}
                     </div>
-                    <div className="grid grid-cols-6 gap-2 px-4">
+                    <div className="mt-2 grid grid-cols-6">
                         {REACTION_EMOJIS.map((option) => (
                             <button
                                 key={option.key}
@@ -165,7 +170,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
                                 disabled={isWaiting}
                                 aria-label={option.label}
                                 onClick={() => void send(option.key)}
-                                className={`${buttonClass} whitespace-nowrap text-base tracking-tighter`}
+                                className={`min-h-11 whitespace-nowrap rounded-full text-lg tracking-tighter transition hover:bg-white/10 active:scale-90 ${stateClass(option.key)} ${focusClass}`}
                             >
                                 {option.text}
                             </button>
