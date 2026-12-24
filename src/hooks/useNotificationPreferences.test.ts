@@ -162,7 +162,27 @@ describe('useNotificationPreferences', () => {
         });
         expect(result.current.hasActiveNotifications).toBe(true);
         expect(mockPersistOptions).toHaveBeenCalled();
-        expect(mockPersistFcmToken).toHaveBeenCalledWith('server-token');
+        expect(mockPersistFcmToken).not.toHaveBeenCalled();
+    });
+
+    it('keeps this device registered when the server lists it, and registers it again when not', async () => {
+        const answer = (fcmTokens: string[]) => (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({ options: { generalNotifications: true }, fcmToken: fcmTokens[0], fcmTokens }),
+        });
+        mockLoadFcmToken.mockReturnValue('laptop' as unknown as null);
+
+        answer(['phone', 'laptop']);
+        const first = renderHook(() => useNotificationPreferences(makeUser('listed')));
+        await waitFor(() => expect(first.result.current.hasActiveNotifications).toBe(true));
+        expect(mockClearFcmToken).not.toHaveBeenCalled();
+        first.unmount();
+
+        answer(['phone']);
+        renderHook(() => useNotificationPreferences(makeUser('missing')));
+        await waitFor(() => expect(mockClearFcmToken).toHaveBeenCalled());
+        mockLoadFcmToken.mockReturnValue(null);
     });
 
     it('pre-ticks goal alerts and the prediction reminder for a fan with no active notifications', async () => {

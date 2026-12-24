@@ -136,6 +136,9 @@ export interface LiveMatchData {
   matchState: 'pre' | 'in' | 'post' | 'no-match' | 'unsupported';
   displayClock?: string;
   statusDetail?: string;
+  /** When the final whistle was first seen, on the live and archived payloads. */
+  postMarkedAt?: number;
+  finalizedAt?: number;
   homeTeam?: LiveMatchTeam;
   awayTeam?: LiveMatchTeam;
   events?: MatchEvent[];
@@ -238,6 +241,24 @@ export interface StandingsData {
   id: string;
   name: string;
   rows: StandingsRow[];
+}
+
+export interface LeagueMatchTeam {
+  id: string;
+  name: string;
+  shortName: string;
+}
+
+export interface LeagueMatch {
+  id: string;
+  date: string;
+  timeValid: boolean;
+  completed: boolean;
+  postponed: boolean;
+  home: LeagueMatchTeam;
+  away: LeagueMatchTeam;
+  homeGoals: number | null;
+  awayGoals: number | null;
 }
 
 export type DataSourceResource = 'fixtures' | 'standings' | 'statistics';
@@ -508,6 +529,13 @@ export interface ShareItem {
   thumb?: string;
   link?: ShareLink;
   predictor?: SharePredictor;
+}
+
+export interface MatchReactionItem {
+  reaction: string;
+  name: string;
+  at: number;
+  minute?: string;
 }
 
 export type ShareReaction = 'laugh' | 'fire' | 'heart';

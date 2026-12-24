@@ -38,7 +38,7 @@ const PlayerSelectionModal = ({ visible, squad, activePitchPlayers, availability
             aria-labelledby="player-selection-title"
             onClick={handleClose}
         >
-            <div className="glass-card rounded-2xl p-6 w-full max-w-sm max-h-[75vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 shadow-2xl w-full max-w-sm max-h-[75vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-4 gap-3">
                     <div className="flex-1">
                         <h3 id="player-selection-title" className="text-lg font-bold text-white">Oyuncu Seç</h3>

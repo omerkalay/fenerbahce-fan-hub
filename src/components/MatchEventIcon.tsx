@@ -13,6 +13,15 @@ const GoalBallIcon = ({ className = 'w-4 h-4' }: IconProps) => (
     </svg>
 );
 
+/** Assists: a football boot on its studs, solid so it still reads at badge size. */
+export const AssistBootIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+    <svg viewBox="0 0 24 24" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M1.8 6.5C4 7.3 6.5 6.8 8.3 5.2c1.7 2.6 4.3 4.6 7.7 5.6l3.5 1c2.1.6 3.3 2 3.3 3.9v.8H1.8Z" fill="#eab308" stroke="#eab308" strokeWidth="0.8" />
+        <path d="m9.3 11 2.5-2.7M12.4 12.9l2.2-2.9" stroke="#0c1430" strokeWidth="1.2" />
+        <path d="M2.8 16h3.4l-.8 4.4H3.6ZM7.6 16H11l-.8 4.4H8.4ZM14 16h3.4l-.8 4.4h-1.8ZM18.8 16h3.4l-.8 4.4h-1.8Z" fill="#eab308" />
+    </svg>
+);
+
 interface MatchEventIconProps {
   event: Partial<MatchEvent>;
   className?: string;

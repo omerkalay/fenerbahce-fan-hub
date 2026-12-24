@@ -369,6 +369,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             {/* Pitch Container */}
             <div
                 ref={pitchRef}
+                data-no-swipe
                 className="relative w-full aspect-[2/3] overflow-hidden mx-auto max-w-sm rounded-xl mb-6"
                 style={{
                     backgroundImage: `url("${PITCH_SVG}")`,

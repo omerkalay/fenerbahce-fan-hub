@@ -1,0 +1,69 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import ModalViewport from './ModalViewport';
+import { PLAYER_PICKER_LAYER } from './modalLayers';
+
+interface BottomSheetProps {
+    title: string;
+    subtitle?: string;
+    onClose: () => void;
+    children: ReactNode;
+}
+
+/** A panel that opens from the bottom over any screen. */
+const BottomSheet = ({ title, subtitle, onClose, children }: BottomSheetProps) => {
+    const sheetRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const previouslyFocused = document.activeElement as HTMLElement | null;
+        // A dialog underneath may already hold the lock, so its value is put back.
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        sheetRef.current?.focus({ preventScroll: true });
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            previouslyFocused?.focus({ preventScroll: true });
+        };
+    }, []);
+
+    return (
+        <ModalViewport
+            className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
+            onClick={onClose}
+        >
+            <div
+                ref={sheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                tabIndex={-1}
+                className="flex !max-h-[88%] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl outline-none animate-slideUp"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                    // Dialogs underneath listen for Escape and trap Tab on the document.
+                    event.stopPropagation();
+                    if (event.key === 'Escape') onClose();
+                    if (event.key !== 'Tab') return;
+                    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button'));
+                    const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+                    if (document.activeElement !== edge && document.activeElement !== event.currentTarget) return;
+                    event.preventDefault();
+                    (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
+                }}
+            >
+                <header className="flex shrink-0 items-center gap-3 py-3 pl-5 pr-3">
+                    <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-lg font-bold text-[var(--app-text)]">{title}</h2>
+                        {subtitle && <p className="truncate text-[13px] text-[var(--app-muted)]">{subtitle}</p>}
+                    </div>
+                    <button type="button" onClick={onClose} aria-label="Kapat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)]">
+                        <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                </header>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">{children}</div>
+            </div>
+        </ModalViewport>
+    );
+};
+
+export default BottomSheet;

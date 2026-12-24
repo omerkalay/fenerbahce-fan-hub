@@ -39,14 +39,15 @@ const isValidTokenFormat = (value) => (
 );
 
 /**
- * Trust an old token only when it matches the token already stored for the
- * authenticated user and the request is rotating to a different new token.
- * Client-provided token values must never identify another RTDB record.
+ * Trust an old token only when it already belongs to the authenticated user and
+ * the request is rotating to a different new token. Client-provided token
+ * values must never identify another RTDB record. Older site versions may send
+ * the token of the fan's other device here, so only `multiDevice` clients count.
  */
-const resolveTrustedOldToken = ({ oldFcmToken, fcmToken, storedFcmToken }) => {
-    if (!oldFcmToken || !fcmToken || !storedFcmToken) return null;
+const resolveTrustedOldToken = ({ oldFcmToken, fcmToken, storedTokens, multiDevice }) => {
+    if (multiDevice !== true || !oldFcmToken || !fcmToken) return null;
     if (oldFcmToken === fcmToken) return null;
-    return oldFcmToken === storedFcmToken ? oldFcmToken : null;
+    return storedTokens.includes(oldFcmToken) ? oldFcmToken : null;
 };
 
 /**

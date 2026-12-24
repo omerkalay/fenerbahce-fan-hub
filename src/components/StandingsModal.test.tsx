@@ -14,6 +14,8 @@ vi.mock('./CustomStandings', () => ({
     default: () => <div>UEFA tablosu</div>
 }));
 
+vi.mock('./LeagueRace', () => ({ default: () => null }));
+
 const champions = {
     key: 'champions' as const,
     name: 'UEFA Şampiyonlar Ligi',

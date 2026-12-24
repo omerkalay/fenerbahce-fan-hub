@@ -46,7 +46,7 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
     const rows = (awards || []).slice(0, expanded ? 10 : 5);
 
     return (
-        <section className="glass-panel rounded-2xl p-4">
+        <section className="page-section">
             <h3 className="text-sm font-bold text-white">Maçın Oyuncusu</h3>
             <p className="mb-3 mt-0.5 text-[11px] text-slate-500">Taraftar oylarıyla seçilmiştir.</p>
             {error ? (

@@ -1,11 +1,8 @@
-import { useState, useEffect } from 'react';
-import { fetchEspnStandings } from '../services/api';
+import { useStandings } from '../hooks/useStandings';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
-import type { StandingsData, StandingsRow } from '../types';
-import { useDataSource } from '../contexts/dataSourceContextDef';
-import { readCachedStandings } from '../services/api/data-source';
+import type { StandingsData } from '../types';
 
 interface CustomStandingsProps {
     league: string;
@@ -53,37 +50,8 @@ const CustomStandings = ({
     standingsData
 }: CustomStandingsProps) => {
     const { theme } = useTheme();
-    const { modes } = useDataSource();
-    const [standings, setStandings] = useState<StandingsRow[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
     const externallyManaged = standingsData !== undefined;
-
-    useEffect(() => {
-        if (externallyManaged) return;
-        let cancelled = false;
-        const load = async () => {
-            setLoading(true);
-            setError(null);
-
-            const leagueId = league === 'superlig' ? 'super-lig' : 'europa-league';
-            const data = modes.standings === 'cache'
-                ? await readCachedStandings(seasonStartYear)
-                : await fetchEspnStandings(leagueId, seasonStartYear);
-
-            if (cancelled) return;
-
-            if (data && data.rows) {
-                setStandings(data.rows);
-            } else {
-                setError('Puan durumu yüklenemedi');
-            }
-            setLoading(false);
-        };
-
-        load();
-        return () => { cancelled = true; };
-    }, [externallyManaged, league, modes.standings, seasonStartYear]);
+    const { rows: standings, loading, error } = useStandings(league, seasonStartYear, !externallyManaged);
 
     const displayedStandings = externallyManaged ? standingsData?.rows ?? [] : standings;
     const displayedLoading = externallyManaged ? false : loading;
@@ -129,7 +97,7 @@ const CustomStandings = ({
 
             <table className="w-full text-left border-collapse">
                 <thead className="standings-table-head sticky top-0 z-10">
-                    <tr className="text-[10px] sm:text-[11px] text-slate-400 bg-slate-700/20">
+                    <tr className="text-[10px] sm:text-[11px] text-slate-400">
                         <th className="py-2.5 pl-3 pr-1 font-medium w-8 text-center">#</th>
                         <th className="py-2.5 px-1 font-medium">Takım</th>
                         <th className="py-2.5 px-1 font-medium w-8 text-center">O</th>

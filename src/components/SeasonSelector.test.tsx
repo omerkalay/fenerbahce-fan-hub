@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import SeasonSelector from './SeasonSelector';
@@ -10,38 +10,36 @@ const options: SeasonOption[] = [
     { startYear: 2025, label: '2025/26' },
 ];
 
+const setup = () => {
+    const onChange = vi.fn();
+    render(<SeasonSelector value={2026} options={options} onChange={onChange} />);
+    return { onChange, user: userEvent.setup(), trigger: screen.getByRole('button', { name: 'Sezon seç: 2026/27' }) };
+};
+
 describe('SeasonSelector', () => {
-    it('shows short fixture labels while preserving the numeric season value', async () => {
-        const onChange = vi.fn();
-        const user = userEvent.setup();
+    it('opens the seasons in a dialog and reports the picked one', async () => {
+        const { onChange, user, trigger } = setup();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-        render(
-            <SeasonSelector
-                value={2026}
-                options={options}
-                onChange={onChange}
-                compact
-            />
-        );
+        await user.click(trigger);
+        const dialog = within(screen.getByRole('dialog', { name: 'Sezon' }));
+        expect(dialog.getByRole('button', { name: /2026\/27/ })).toHaveAttribute('aria-pressed', 'true');
 
-        const select = screen.getByRole('combobox', { name: 'Sezon seç' });
-        expect(select).toHaveValue('2026');
-        expect(screen.getByRole('option', { name: '26/27' })).toHaveValue('2026');
-        expect(screen.queryByRole('option', { name: '2026/27' })).not.toBeInTheDocument();
-
-        await user.selectOptions(select, '2025');
+        await user.click(dialog.getByRole('button', { name: '2025/26' }));
         expect(onChange).toHaveBeenCalledWith(2025);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('keeps full labels outside the compact fixture control', () => {
-        render(
-            <SeasonSelector
-                value={2026}
-                options={options}
-                onChange={vi.fn()}
-            />
-        );
+    it('closes without a change on Escape or when the same season is picked', async () => {
+        const { onChange, user, trigger } = setup();
 
-        expect(screen.getByRole('option', { name: '2026/27 (Güncel)' })).toBeInTheDocument();
+        await user.click(trigger);
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+
+        await user.click(trigger);
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /2026\/27/ }));
+        expect(onChange).not.toHaveBeenCalled();
     });
 });

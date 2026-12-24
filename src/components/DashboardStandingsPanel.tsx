@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Maximize2 } from 'lucide-react';
 import { fetchUefaJourneySummary } from '../services/api';
+import { useTheme } from '../contexts/themeContextDef';
+import { useStandings } from '../hooks/useStandings';
+import { resolveTeamCrest } from '../theme/teamCrest';
+import { localizeTeamName } from '../utils/localize';
+import { isFenerbahceRow, rowsAroundFenerbahce } from '../utils/standings';
 import type { UefaJourneySummary } from '../types';
 
 type StandingsLeague = 'superlig' | 'uefa';
@@ -10,12 +16,18 @@ interface DashboardStandingsPanelProps {
     className?: string;
 }
 
+const COLUMNS = 'grid grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_1.75rem_2.25rem_2rem] items-center gap-x-2';
+const ROW_BUTTON = 'block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400';
+
 const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
     onOpen,
     seasonStartYear,
     className = ''
 }) => {
+    const { theme } = useTheme();
     const [uefaSummary, setUefaSummary] = useState<UefaJourneySummary | null>(null);
+    const { rows, loading } = useStandings('superlig', seasonStartYear);
+    const nearby = useMemo(() => rowsAroundFenerbahce(rows), [rows]);
 
     useEffect(() => {
         let cancelled = false;
@@ -34,28 +46,55 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
     ].filter(Boolean).join(' · ');
 
     return (
-        <div className={`glass-panel rounded-2xl p-4 mb-6 ${className}`}>
-            <h3 className="text-sm font-bold text-white mb-3">Lig ve Avrupa</h3>
-            <div className="grid grid-cols-2 gap-3">
-                <button
-                    onClick={() => onOpen('superlig')}
-                    className="px-4 py-3 bg-yellow-400/5 hover:bg-yellow-400/90 text-yellow-400/80 hover:text-black border border-yellow-400/20 hover:border-yellow-400/80 rounded-xl text-sm font-bold transition-all duration-300 hover:scale-105 hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"
-                >
-                    Süper Lig
-                </button>
-                <button
-                    onClick={() => onOpen('uefa')}
-                    className="min-w-0 px-3 py-3 bg-yellow-400/5 hover:bg-yellow-400/90 text-yellow-400/80 hover:text-black border border-yellow-400/20 hover:border-yellow-400/80 rounded-xl transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_15px_rgba(234,179,8,0.2)]"
-                >
-                    <span className="block truncate text-sm font-bold">{uefaTitle}</span>
-                    {uefaSubtitle && (
-                        <span className="mt-0.5 block truncate text-[9px] font-medium opacity-70">
-                            {uefaSubtitle}
+        <section className={`page-section ${className}`} aria-label="Lig ve Avrupa">
+            <button type="button" onClick={() => onOpen('superlig')} aria-label="Süper Lig puan durumunu aç" className={ROW_BUTTON}>
+                <span className="flex items-center justify-between gap-3">
+                    <span role="heading" aria-level={3} className="text-base font-bold text-white">Süper Lig</span>
+                    <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
+                </span>
+                {nearby.length > 0 ? (
+                    <span className="mt-2 block">
+                        <span className={`${COLUMNS} text-center text-[11px] text-slate-500`}>
+                            <span className="col-span-3" />
+                            <span>O</span><span>AV</span><span>P</span>
                         </span>
-                    )}
-                </button>
-            </div>
-        </div>
+                        {nearby.map((row) => {
+                            const isFener = isFenerbahceRow(row);
+                            const crest = resolveTeamCrest({ theme, defaultSrc: row.team.logo, teamName: row.team.name, isFenerbahce: isFener });
+                            return (
+                                <span
+                                    key={row.team.id}
+                                    data-testid="mini-standings-row"
+                                    className={`${COLUMNS} border-b border-white/5 py-2 text-center text-sm tabular-nums last:border-0 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-300'}`}
+                                >
+                                    <span className={isFener ? '' : 'text-slate-500'}>{row.rank}</span>
+                                    {crest ? <img src={crest} alt="" className="h-6 w-6 object-contain" loading="lazy" /> : <span />}
+                                    <span className="truncate text-left">{localizeTeamName(row.team.name)}</span>
+                                    <span className={isFener ? '' : 'text-slate-400'}>{row.matches}</span>
+                                    <span className={isFener ? '' : 'text-slate-400'}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</span>
+                                    <span className={`font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>
+                                </span>
+                            );
+                        })}
+                    </span>
+                ) : loading ? (
+                    <span className="mt-2 block h-[13rem] animate-pulse rounded-xl bg-white/5" />
+                ) : (
+                    <span className="mt-1 block text-xs text-slate-400">Puan durumunu görmek için dokun.</span>
+                )}
+            </button>
+
+            <div className="mb-4 mt-3 border-t border-white/10" />
+            <button type="button" onClick={() => onOpen('uefa')} className={ROW_BUTTON}>
+                <span className="flex items-center justify-between gap-3">
+                    <span className="min-w-0">
+                        <span className="block truncate text-base font-bold text-white">{uefaTitle}</span>
+                        {uefaSubtitle && <span className="mt-0.5 block truncate text-xs text-slate-400">{uefaSubtitle}</span>}
+                    </span>
+                    <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
+                </span>
+            </button>
+        </section>
     );
 };
 

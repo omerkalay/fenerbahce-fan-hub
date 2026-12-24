@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useMemo, type ReactNode } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import Dashboard from './components/Dashboard';
 import FormationBuilder from './components/FormationBuilder';
 import NotificationSettings from './components/NotificationSettings';
@@ -11,6 +11,7 @@ import { BarChart2, Trophy } from 'lucide-react';
 import { AuthProvider } from './contexts/AuthContext';
 import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
+import { useSwipeNavigation } from './hooks/useSwipeNavigation';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
@@ -22,6 +23,7 @@ import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme
 import useBackdrop from './hooks/useBackdrop';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
+import type { MatchReactionsPreview } from './components/MatchReactions';
 import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
@@ -33,6 +35,9 @@ const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
 type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder';
 
+/** The order of the bottom menu, which a sideways swipe follows. */
+const TAB_ORDER: TabId[] = ['dashboard', 'fixtures', 'statistics', 'predictions', 'builder'];
+
 export interface AppRuntimeOverrides {
   safeMode: true;
   matchData: MatchData;
@@ -40,6 +45,7 @@ export interface AppRuntimeOverrides {
   liveMatchData: LiveMatchData;
   startingXI: PublishedMatchLineups | null;
   motmPreview?: ManOfTheMatchPreview;
+  reactionsPreview?: MatchReactionsPreview;
   controls?: ReactNode;
 }
 
@@ -50,6 +56,7 @@ interface AppProps {
 function AppContent({ runtimeOverrides }: AppProps) {
   const [fontsReady, setFontsReady] = useState(typeof window === 'undefined');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const mainRef = useRef<HTMLElement>(null);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [adminPanelRequested, setAdminPanelRequested] = useState(false);
   const openAdminPanel = () => {
@@ -101,6 +108,19 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const isUclNight = activeTab === 'dashboard' && matchSkin === 'ucl-night';
   const [backdrop] = useBackdrop(isUclNight);
   const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
+
+  // The loading screen has no <main>, so the listeners wait for the fonts.
+  useSwipeNavigation(mainRef, (step) => {
+    const next = TAB_ORDER[TAB_ORDER.indexOf(activeTab) + step];
+    if (!next) return;
+    setActiveTab(next);
+    window.scrollTo({ top: 0 });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    mainRef.current?.animate?.(
+      [{ opacity: 0.3, transform: `translateX(${step * 28}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 200, easing: 'ease-out' },
+    );
+  }, fontsReady);
 
   useEffect(() => {
     applyBackdropToDocument(backdrop, document);
@@ -215,7 +235,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 overflow-y-auto no-scrollbar">
+        <main ref={mainRef} className="flex-1 px-4 overflow-y-auto no-scrollbar [touch-action:pan-y_pinch-zoom]">
           {activeTab === 'dashboard' && (
             <>
               {runtimeOverrides?.controls}
@@ -240,6 +260,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
                   safeMode={safeMode}
                   startingXIOverride={runtimeOverrides?.startingXI}
                   motmPreview={runtimeOverrides?.motmPreview}
+                  reactionsPreview={runtimeOverrides?.reactionsPreview}
                   onOpenBuilder={() => setActiveTab('builder')}
                 />
               </ErrorBoundary>

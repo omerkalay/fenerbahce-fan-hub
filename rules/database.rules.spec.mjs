@@ -94,6 +94,12 @@ beforeEach(async () => {
         images: { 'share-1': { contentType: 'image/jpeg', body: 'AAAA' } },
         reactions: { 'share-1': { counts: { laugh: 1 }, users: { 'uid-a': 'laugh' } } }
       },
+      matchReactions: {
+        '700001': {
+          items: { 'item-1': { reaction: 'goal', name: 'A', at: 1 } },
+          senders: { 'uid-a': { count: 1, lastAt: 1 } }
+        }
+      },
       playerArchive: { 1: { id: 1, name: 'Former Player' } },
       liveAlerts: { '700001': { score: { home: 1, away: 0 } } },
       users: {
@@ -134,6 +140,17 @@ test('shares are readable, reactions stay private and nothing is client writable
   await assertFails(get(ref(otherDatabase, 'shares/reactions/share-1/users/uid-a')));
   await assertFails(set(ref(adminDatabase, 'shares/items/share-2'), { id: 'share-2' }));
   await assertFails(set(ref(ownDatabase, 'shares/reactions/share-1/users/uid-a'), 'fire'));
+});
+
+test('match reactions are readable, senders stay private and nothing is client writable', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownDatabase = testEnvironment.authenticatedContext('uid-a').database();
+
+  await assertSucceeds(get(ref(publicDatabase, 'matchReactions/700001/items')));
+  await assertFails(get(ref(publicDatabase, 'matchReactions/700001/senders')));
+  await assertFails(get(ref(ownDatabase, 'matchReactions/700001/senders/uid-a')));
+  await assertFails(set(ref(ownDatabase, 'matchReactions/700001/items/item-2'), { reaction: 'goal', name: 'A', at: 2 }));
+  await assertFails(set(ref(ownDatabase, 'matchReactions/700001/senders/uid-a'), null));
 });
 
 test('legacy Starting XI path is closed to public, user and admin clients', async () => {

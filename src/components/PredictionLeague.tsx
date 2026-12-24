@@ -140,7 +140,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
     const visible = expanded ? items : items.slice(0, HISTORY_PREVIEW_COUNT);
 
     return (
-        <section className="glass-panel rounded-2xl p-4" aria-label="Tahminlerim">
+        <section className="page-section" aria-label="Tahminlerim">
             <div className="mb-3 flex items-center gap-3">
                 <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                     <History className="h-5 w-5" />
@@ -216,7 +216,7 @@ const BadgePanel = ({ entry, career }: { entry?: RankedEntry; career: CareerStat
         ? entry.streak >= 2 ? `${entry.streak} maçtır sonucu biliyorsun` : `En uzun serin: ${entry.bestStreak} maç`
         : 'Bu sezon henüz puanlanan tahminin yok';
     return (
-        <section className="glass-panel rounded-2xl p-4" aria-label="Rozetlerin">
+        <section className="page-section" aria-label="Rozetlerin">
             <div className="mb-3 flex items-center gap-3">
                 <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                     <Award className="h-5 w-5" />
@@ -389,7 +389,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
         : `${formatMonthKey(tab)} ayında henüz puanlanan tahmin yok.`;
 
     return (
-        <div className="min-h-screen space-y-4 pb-24">
+        <div className="min-h-screen pb-24">
             <PredictionHowTo />
 
             {matchData && (
@@ -403,12 +403,14 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                 </>
             )}
 
-            <TabBar label="Tablo dönemi" tabs={periodTabs} value={tab} onChange={setTab} />
+            <div className="page-section !pb-0">
+                <TabBar label="Tablo dönemi" tabs={periodTabs} value={tab} onChange={setTab} />
+            </div>
 
             {rows === null && !error ? (
                 <SkeletonCard lines={8} />
             ) : (
-                <section className="glass-panel rounded-2xl p-4" aria-label="Tahmin Ligi sıralaması">
+                <section className="page-section" aria-label="Tahmin Ligi sıralaması">
                     <div className="mb-3 flex items-center gap-3">
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                             <Trophy className="h-5 w-5" />
@@ -424,7 +426,6 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                                 value={seasonStartYear}
                                 options={seasonOptions}
                                 onChange={setSeasonStartYear}
-                                minimal
                                 className="shrink-0"
                             />
                         )}

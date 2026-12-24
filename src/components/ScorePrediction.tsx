@@ -149,8 +149,8 @@ const Counter = ({ label, value, onChange, disabled }: {
 );
 
 const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactNode }) => (
-    <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="Skor tahmini">
-        <div className="flex items-center gap-3 p-4">
+    <section className="page-section" aria-label="Skor tahmini">
+        <div className="flex items-center gap-3">
             <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                 <Target className="h-5 w-5" />
             </div>
@@ -159,7 +159,7 @@ const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactN
                 <p className="truncate text-xs text-slate-400">{subtitle}</p>
             </div>
         </div>
-        {children && <div className="border-t border-white/5 p-4">{children}</div>}
+        {children && <div className="pt-4">{children}</div>}
     </section>
 );
 
@@ -426,7 +426,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                     />
                 )}
             </GoogleSignInModal>
-            <div className="space-y-3">
+            <div>
                 {latestCard}
                 {currentCard}
             </div>

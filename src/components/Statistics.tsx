@@ -107,8 +107,8 @@ const Statistics: React.FC = () => {
     }, []);
 
     return (
-        <div className="min-h-screen pb-24 space-y-4">
-            <div className="flex items-center justify-between gap-3 px-1 pb-0.5">
+        <div className="min-h-screen pb-24">
+            <div className="flex items-center justify-between gap-3 pb-3">
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-white">Gol ve Asist Krallığı sezonu</p>
                     <p className="text-[11px] text-slate-500">İki sıralama da birlikte güncellenir.</p>
@@ -117,7 +117,6 @@ const Statistics: React.FC = () => {
                     value={selectedSeasonStartYear}
                     options={seasonOptions}
                     onChange={setSelectedSeasonStartYear}
-                    minimal
                     className="shrink-0"
                 />
             </div>
@@ -149,7 +148,7 @@ const Statistics: React.FC = () => {
             {formLoading ? (
                 <SkeletonCard lines={2} />
             ) : (
-                <section className="glass-panel rounded-2xl p-4">
+                <section className="page-section">
                     <h3 className="text-sm font-bold text-white mb-3">Son Form</h3>
                     {formError ? (
                         <p className="text-xs text-rose-300">{formError}</p>
@@ -164,7 +163,7 @@ const Statistics: React.FC = () => {
             {statusLoading ? (
                 <SkeletonCard lines={3} />
             ) : statusError ? (
-                <section className="glass-panel rounded-2xl p-4">
+                <section className="page-section">
                     <h3 className="text-[15px] font-bold text-white mb-3">Sakatlık ve Ceza Durumu</h3>
                     <p className="text-xs text-rose-300">{statusError}</p>
                 </section>

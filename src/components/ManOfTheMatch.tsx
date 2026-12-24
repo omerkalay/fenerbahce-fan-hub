@@ -8,7 +8,7 @@ import { localizePlayerName } from '../utils/playerDisplay';
 import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../utils/squadPhotoLookup';
 import { fetchSquad, submitMotmVote } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
-import MatchEventIcon from './MatchEventIcon';
+import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
 import type { MotmBallot, MotmCandidate } from '../types';
 
@@ -39,9 +39,7 @@ const shortName = (name: string) => {
 const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     const items = [
         ...Array.from({ length: candidate.goals }, (_, index) => <MatchEventIcon key={`g${index}`} event={{ isGoal: true }} className="h-3.5 w-3.5" />),
-        ...Array.from({ length: candidate.assists }, (_, index) => (
-            <span key={`a${index}`} className="rounded bg-sky-400/15 px-1 text-[9px] font-black leading-[14px] text-sky-300">A</span>
-        )),
+        ...Array.from({ length: candidate.assists }, (_, index) => <AssistBootIcon key={`a${index}`} className="h-4 w-4" />),
         ...Array.from({ length: candidate.yellowCards }, (_, index) => <MatchEventIcon key={`y${index}`} event={{ isYellowCard: true }} className="h-3.5 w-3.5" />),
         ...Array.from({ length: candidate.redCards }, (_, index) => <MatchEventIcon key={`r${index}`} event={{ isRedCard: true }} className="h-3.5 w-3.5" />)
     ];
@@ -242,12 +240,12 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                 </GoogleSignInModal>
             )}
 
-            <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="Maçın oyuncusu oylaması">
+            <section className="page-section" aria-label="Maçın oyuncusu oylaması">
                 <button
                     type="button"
                     onClick={() => setIsExpanded((value) => !value)}
                     aria-expanded={isExpanded}
-                    className="flex w-full items-center justify-between p-4 transition-colors hover:bg-white/5"
+                    className="flex w-full items-center justify-between"
                 >
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
@@ -267,7 +265,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                 </button>
 
                 {isExpanded && (
-                    <div className="space-y-3 border-t border-white/5 p-4">
+                    <div className="space-y-3 pt-4">
                         {featured.length > 0 && (
                             <div className="grid grid-cols-2 gap-2">
                                 {featured.map((candidate) => (

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { OpponentAnalysisData } from '../types';
 
 vi.mock('../firebase', () => ({ database: {} }));
@@ -25,13 +26,17 @@ const analysis: OpponentAnalysisData = {
 describe('OpponentAnalysis', () => {
     const kickoff = Date.now() + 60 * 60 * 1000;
 
-    it('shows form badges, head-to-head and league positions for the next match', () => {
+    it('keeps the card short and opens the rest in a sheet', async () => {
         render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={analysis} />);
-        expect(screen.getByText('Rakip Analizi')).toBeInTheDocument();
-        expect(screen.getByText('12. sıra · 18 puan')).toBeInTheDocument();
+        expect(screen.getByText('Konyaspor · 12. sıra · 18 puan')).toBeInTheDocument();
         expect(screen.getByText('Son 2 maçı')).toBeInTheDocument();
-        expect(screen.getByText(/Galibiyet, Alanyaspor 2-1/)).toBeInTheDocument();
-        expect(screen.getByText(/Aradaki son 1 maç/)).toBeInTheDocument();
+        expect(screen.queryByText(/Aradaki son 1 maç/)).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
+        const sheet = within(screen.getByRole('dialog', { name: 'Rakip Analizi' }));
+        expect(sheet.getByText('5. sıra · 30 puan')).toBeInTheDocument();
+        expect(sheet.getByText(/Alanyaspor/)).toHaveTextContent('Alanyaspor deplasman2-1');
+        expect(sheet.getByText(/Aradaki son 1 maç/)).toBeInTheDocument();
     });
 
     it('hides for another match, after kickoff and without data', () => {

@@ -97,10 +97,10 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
         : 'Rakip';
 
     return (
-        <div className="space-y-3">
+        <div>
             {showLatest && latest && (
-                <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="İlk 11 tahmini sonucu">
-                    <div className="flex items-center gap-3 p-4">
+                <section className="page-section" aria-label="İlk 11 tahmini sonucu">
+                    <div className="flex items-center gap-3">
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                             <ClipboardList className="h-5 w-5" />
                         </div>
@@ -114,18 +114,18 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
                             +{latest.entry.points ?? 0} puan
                         </span>
                     </div>
-                    <p className="border-t border-white/5 px-4 py-3 text-[11px] text-slate-500">
+                    <p className="pt-3 text-[11px] text-slate-500">
                         {latest.result.predictions} tahmin · ortalama {String(latest.result.averageCorrect).replace('.', ',')} doğru · {latest.result.perfect} kişi 11'de 11
                     </p>
                 </section>
             )}
             {showCurrent && (
-                <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md" aria-label="İlk 11 tahmini">
+                <section className="page-section" aria-label="İlk 11 tahmini">
                     <button
                         type="button"
                         onClick={onOpenBuilder}
                         disabled={locked || !onOpenBuilder}
-                        className="flex w-full items-center gap-3 p-4 text-left transition-colors enabled:hover:bg-white/[0.03]"
+                        className="flex w-full items-center gap-3 text-left transition-colors enabled:hover:bg-white/[0.03]"
                     >
                         <div className="rounded-full bg-yellow-400/10 p-2 text-yellow-400">
                             <ClipboardList className="h-5 w-5" />

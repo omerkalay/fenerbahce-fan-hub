@@ -53,7 +53,7 @@ describe('handlePollVote', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         config.db.ref = mockRef;
-        mockOnce.mockResolvedValue({ val: () => 123 });
+        mockOnce.mockResolvedValue({ val: () => ({ id: 123, startTimestamp: Date.now() / 1000 + 3600 }) });
     });
 
     it('returns early (401) when auth is missing', async () => {
@@ -82,6 +82,15 @@ describe('handlePollVote', () => {
         );
         expect(res._status).toBe(400);
         expect(res._json).toEqual({ error: 'Invalid match ID' });
+    });
+
+    it('takes no votes once the match has kicked off', async () => {
+        setupAuth('uid-1');
+        mockOnce.mockResolvedValue({ val: () => ({ id: 123, startTimestamp: Date.now() / 1000 - 1 }) });
+        const res = makeRes();
+        await handlePollVote(makeReq({ authUid: 'uid-1', body: { matchId: '123', option: 'home' } }), res);
+        expect(res._status).toBe(409);
+        expect(mockTransaction).not.toHaveBeenCalled();
     });
 
     it('only takes votes for the current next match', async () => {
