@@ -21,7 +21,8 @@ const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
-const { cleanupXiPredictions } = require('../services/xiPredictions');
+const { syncPlayerMatches } = require('../services/playerMatches');
+const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
@@ -129,6 +130,12 @@ const runDailyDataRefresh = async (_event) => {
             console.error(`❌ Card tracking refresh failed: ${error.message}`);
         }
         try {
+            const saved = await syncPlayerMatches({ seasonStartYear: cache.season.startYear, now });
+            console.log(`👤 Player match rows: ${saved} matches saved`);
+        } catch (error) {
+            console.error(`❌ Player match sync failed: ${error.message}`);
+        }
+        try {
             const imageStats = await refreshCachedImagesForCache(cache);
             console.log('Image cache refresh complete:', imageStats);
         } catch (error) {
@@ -170,6 +177,7 @@ const runDailyDataRefresh = async (_event) => {
         }
 
         try {
+            await syncXiPicks();
             const removed = await cleanupXiPredictions({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
             console.log(`🧩 Starting XI predictions: removed ${removed} old match records`);
         } catch (xiError) {

@@ -1,4 +1,5 @@
 import { PITCH_SVG } from '../../data/formations';
+import PlayerButton from '../player/PlayerButton';
 import PlayerImage from '../PlayerImage';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { findPlayerPhoto, normalizeLookupKey } from '../../utils/squadPhotoLookup';
@@ -55,40 +56,42 @@ export default function MiniPitch({
                         return (
                             <div
                                 key={`${rowIndex}-${slotIndex}`}
-                                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+                                className="absolute -translate-x-1/2 -translate-y-1/2"
                                 style={{ top: `${row.y}%`, left: `${x}%` }}
                             >
-                                <div className="relative">
-                                    <span className="lineup-player-avatar flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white/35 bg-slate-950 text-[10px] font-bold text-white shadow-[0_8px_18px_rgba(0,0,0,0.35)] sm:h-10 sm:w-10 sm:text-xs">
-                                        <PlayerImage
-                                            src={photoUrl}
-                                            alt={displayName}
-                                            className="h-full w-full object-cover"
-                                            loading="lazy"
-                                            fallback={
-                                            player.jersey || displayName.slice(0, 1).toUpperCase()
-                                            }
-                                        />
+                                <PlayerButton name={player.name} enabled={isFenerbahceTeam} className="flex flex-col items-center">
+                                    <span className="relative block">
+                                        <span className="lineup-player-avatar flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white/35 bg-slate-950 text-[10px] font-bold text-white shadow-[0_8px_18px_rgba(0,0,0,0.35)] sm:h-10 sm:w-10 sm:text-xs">
+                                            <PlayerImage
+                                                src={photoUrl}
+                                                alt={displayName}
+                                                className="h-full w-full object-cover"
+                                                loading="lazy"
+                                                fallback={
+                                                player.jersey || displayName.slice(0, 1).toUpperCase()
+                                                }
+                                            />
+                                        </span>
+                                        {rating && (
+                                            <span className={`lineup-rating-badge absolute -left-3 -top-2 rounded px-1 py-[1px] text-[9px] font-black shadow-lg ${ratingTone(player.rating!)}`} aria-label={`Puan ${rating}`}>
+                                                {rating}
+                                            </span>
+                                        )}
+                                        {subOutMinute && (
+                                            <span className="lineup-sub-out-badge absolute -right-3 -top-2 inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-slate-950/95 px-1 py-[2px] text-[8px] font-semibold text-rose-300 shadow-lg">
+                                                <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <path d="M14 5H5" />
+                                                    <path d="m8 2-3 3 3 3" />
+                                                </svg>
+                                                <span>{subOutMinute}</span>
+                                            </span>
+                                        )}
                                     </span>
-                                    {rating && (
-                                        <span className={`lineup-rating-badge absolute -left-3 -top-2 rounded px-1 py-[1px] text-[9px] font-black shadow-lg ${ratingTone(player.rating!)}`} aria-label={`Puan ${rating}`}>
-                                            {rating}
-                                        </span>
-                                    )}
-                                    {subOutMinute && (
-                                        <span className="lineup-sub-out-badge absolute -right-3 -top-2 inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-slate-950/95 px-1 py-[2px] text-[8px] font-semibold text-rose-300 shadow-lg">
-                                            <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                <path d="M14 5H5" />
-                                                <path d="m8 2-3 3 3 3" />
-                                            </svg>
-                                            <span>{subOutMinute}</span>
-                                        </span>
-                                    )}
-                                </div>
-                                <span className="lineup-player-name mt-1 max-w-[74px] truncate rounded-md border border-white/10 bg-slate-950/70 px-1.5 py-0.5 text-center text-[8px] font-medium text-white shadow-sm backdrop-blur-sm sm:max-w-[82px] sm:text-[9px]">
-                                    {shortName}
-                                </span>
-                                <PlayerBadges contribution={contribution} className="mt-0.5 rounded-md bg-slate-950/70 px-1 py-[1px]" />
+                                    <span className="lineup-player-name mt-1 max-w-[74px] truncate rounded-md border border-white/10 bg-slate-950/70 px-1.5 py-0.5 text-center text-[8px] font-medium text-white shadow-sm backdrop-blur-sm sm:max-w-[82px] sm:text-[9px]">
+                                        {shortName}
+                                    </span>
+                                    <PlayerBadges contribution={contribution} className="mt-0.5 rounded-md bg-slate-950/70 px-1 py-[1px]" />
+                                </PlayerButton>
                             </div>
                         );
                     })

@@ -161,6 +161,7 @@ const isMotmOpen = (ballot, now = Date.now()) => Boolean(
 );
 
 module.exports = {
+    countEvents,
     getSeasonStartYearForMs,
     selectMotmWinner,
     toAwardKey,

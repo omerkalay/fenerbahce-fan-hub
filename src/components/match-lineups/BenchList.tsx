@@ -1,6 +1,7 @@
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { normalizeLookupKey } from '../../utils/squadPhotoLookup';
 import type { LineupPlayer } from '../../types';
+import PlayerButton from '../player/PlayerButton';
 import PlayerBadges from './PlayerBadges';
 import { contributionFor, formatRating, ratingTone, type PlayerContribution } from '../../utils/lineupContributions';
 
@@ -8,9 +9,10 @@ interface BenchListProps {
     bench: LineupPlayer[];
     subInByPlayer: Map<string, string>;
     contributions?: Map<string, PlayerContribution>;
+    isFenerbahceTeam?: boolean;
 }
 
-export default function BenchList({ bench, subInByPlayer, contributions }: BenchListProps) {
+export default function BenchList({ bench, subInByPlayer, contributions, isFenerbahceTeam = false }: BenchListProps) {
     if (bench.length === 0) return null;
 
     return (
@@ -21,9 +23,11 @@ export default function BenchList({ bench, subInByPlayer, contributions }: Bench
                     const subInMinute = subInByPlayer.get(normalizeLookupKey(player.name));
                     const rating = formatRating(player.rating);
                     return (
-                        <div
+                        <PlayerButton
                             key={index}
-                            className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-white/5 py-1.5 text-[12px] last:border-b-0"
+                            name={player.name}
+                            enabled={isFenerbahceTeam}
+                            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 border-b border-white/5 py-1.5 text-[12px] last:border-b-0"
                         >
                             <span className="w-7 text-center font-semibold text-slate-400">
                                 {player.jersey || '-'}
@@ -46,7 +50,7 @@ export default function BenchList({ bench, subInByPlayer, contributions }: Bench
                                     {rating}
                                 </span>
                             )}
-                        </div>
+                        </PlayerButton>
                     );
                 })}
             </div>

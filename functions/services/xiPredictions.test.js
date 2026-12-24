@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', databaseURL: 'https://test-dummy.firebaseio.com' });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { saveXiPrediction, scoreXiPredictions, cleanupXiPredictions, fenerbahceStartersFromLineups } = await import('./xiPredictions.js');
+const { saveXiPrediction, scoreXiPredictions, cleanupXiPredictions, fenerbahceStartersFromLineups, syncXiPicks } = await import('./xiPredictions.js');
 const { archiveSquadPlayers, listFormerPlayers } = await import('./playerArchive.js');
 
 const createDatabase = (initial = {}) => {
@@ -80,6 +80,12 @@ describe('scoreXiPredictions', () => {
         expect(xiMonthly['2026-12'].a.points).toBe(16);
         expect(xiHistory.b['14000001']).toMatchObject({ correct: 8, points: 8, opponentName: 'Konyaspor' });
         expect(xi.latest).toBe('14000001');
+
+        const picks = { predictions: 2, picks: expect.objectContaining({ 100: 2, 108: 1, 111: 1 }) };
+        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(picks);
+        delete database.data.cache.xiPicks;
+        expect(await syncXiPicks({ database })).toBe(1);
+        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(picks);
 
         expect(await cleanupXiPredictions({ database, now: KICKOFF })).toBe(0);
         database.data.predictions.xi.latest = 'other';

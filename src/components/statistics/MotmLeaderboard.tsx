@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { ChevronDown } from 'lucide-react';
+import PlayerButton from '../player/PlayerButton';
 import SkeletonCard from './SkeletonCard';
 import { database } from '../../firebase';
 import { localizePlayerName } from '../../utils/playerDisplay';
@@ -56,11 +57,11 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
                 <>
                     <div className="space-y-1">
                         {rows.map((award, index) => (
-                            <div key={award.name} className="flex items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
+                            <PlayerButton key={award.name} name={award.name} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 py-1.5 border-b border-white/5 last:border-0">
                                 <span className="text-xs text-slate-500 w-5 text-right font-medium">{index + 1}</span>
                                 <span className="text-sm text-white truncate flex-1">{localizePlayerName(award.name)}</span>
                                 <span className="text-sm font-bold text-yellow-400">{award.count}</span>
-                            </div>
+                            </PlayerButton>
                         ))}
                     </div>
 

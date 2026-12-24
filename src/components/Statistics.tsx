@@ -129,6 +129,7 @@ const Statistics: React.FC = () => {
                 error={scorersError}
                 metric="goals"
                 emptyMessage="Gol istatistiği henüz mevcut değil."
+                seasonStartYear={selectedSeasonStartYear}
                 emptyTabMessage="Bu kategoride gol verisi bulunmuyor."
             />
 
@@ -139,6 +140,7 @@ const Statistics: React.FC = () => {
                 error={assistersError}
                 metric="assists"
                 emptyMessage="Asist istatistiği henüz mevcut değil."
+                seasonStartYear={selectedSeasonStartYear}
                 emptyTabMessage="Bu kategoride asist verisi bulunmuyor."
             />
 

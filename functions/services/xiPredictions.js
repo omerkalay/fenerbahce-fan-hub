@@ -9,9 +9,37 @@ const {
     scoreXiPrediction
 } = require('../utils/xiPredictions');
 
+const XI_PICKS_ROOT = 'cache/xiPicks';
 const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
 
 const isFenerbahceName = (name) => /fenerbah/i.test(String(name || ''));
+
+/**
+ * Public path and value of how often each squad player was picked for a
+ * match. Entries stay private; only these totals are shared, after scoring.
+ */
+const buildXiPicksUpdate = (matchId, match) => {
+    const seasonStartYear = match?.meta?.seasonStartYear ?? getSeasonStartYearForMs(match?.meta?.kickoffAt);
+    const entries = Object.values(match?.entries || {});
+    if (seasonStartYear == null || entries.length === 0) return {};
+    const picks = {};
+    for (const entry of entries) {
+        for (const player of Object.values(entry?.players || {})) {
+            if (player?.id != null) picks[player.id] = (picks[player.id] || 0) + 1;
+        }
+    }
+    return { [`${XI_PICKS_ROOT}/${seasonStartYear}/${matchId}`]: { predictions: entries.length, picks } };
+};
+
+/** Publishes pick totals of scored matches whose entries are still stored. */
+const syncXiPicks = async ({ database = db } = {}) => {
+    const matches = (await database.ref(`${XI_ROOT}/matches`).once('value')).val() || {};
+    const updates = Object.assign({}, ...Object.entries(matches)
+        .filter(([, match]) => match?.result)
+        .map(([matchId, match]) => buildXiPicksUpdate(matchId, match)));
+    if (Object.keys(updates).length > 0) await database.ref().update(updates);
+    return Object.keys(updates).length;
+};
 
 /** Fenerbahçe's published starters for a match, if the lineup is out. */
 const publishedFenerbahceStarters = (published) => {
@@ -151,6 +179,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
         };
         updates[`${XI_ROOT}/matches/${matchId}/result`] = result;
         updates[`${XI_ROOT}/latest`] = String(matchId);
+        Object.assign(updates, buildXiPicksUpdate(matchId, snapshot));
         await database.ref().update(updates);
         await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
         return result;
@@ -188,5 +217,6 @@ module.exports = {
     getXiLockAt,
     publishedFenerbahceStarters,
     saveXiPrediction,
-    scoreXiPredictions
+    scoreXiPredictions,
+    syncXiPicks
 };

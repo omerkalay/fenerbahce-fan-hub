@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import PlayerButton from './player/PlayerButton';
 import MatchEventIcon from './MatchEventIcon';
 import { formatMatchClock } from '../utils/matchClock';
 import { localizePlayerName } from '../utils/playerDisplay';
@@ -11,6 +12,8 @@ interface LiveMatchTimelineProps {
     homeTeamName?: string;
     awayTeamName?: string;
     compact?: boolean;
+    /** Side whose players open their player page. */
+    playerPageSide?: 'home' | 'away' | null;
 }
 
 type MatchPhase = 'İlk Yarı' | 'İkinci Yarı';
@@ -89,10 +92,11 @@ const EventVisual = ({ event }: { event: MatchEvent }) => {
     );
 };
 
-const EventSide = ({ event, align, fallbackTeamName }: {
+const EventSide = ({ event, align, fallbackTeamName, opensPlayerPage = false }: {
     event: MatchEvent;
     align: 'left' | 'right';
     fallbackTeamName?: string;
+    opensPlayerPage?: boolean;
 }) => {
     const title = getEventTitle(event, fallbackTeamName);
     const detail = getEventDetail(event);
@@ -101,7 +105,13 @@ const EventSide = ({ event, align, fallbackTeamName }: {
         <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
             {title && (
                 <p className={`line-clamp-2 break-words text-[11px] font-bold leading-tight ${getEventTone(event)}`}>
-                    {title}
+                    <PlayerButton
+                        name={event.player}
+                        enabled={opensPlayerPage && !event.isOwnGoal && !isVarEvent(event)}
+                        className={align === 'right' ? '!text-right' : ''}
+                    >
+                        {title}
+                    </PlayerButton>
                 </p>
             )}
             {detail && (
@@ -120,6 +130,7 @@ export default function LiveMatchTimeline({
     homeTeamName = 'Ev sahibi',
     awayTeamName = 'Deplasman',
     compact = false,
+    playerPageSide = null,
 }: LiveMatchTimelineProps) {
     const visibleEvents = compact ? events.slice(-4) : events;
     const normalizedHomeId = String(homeTeamId ?? '');
@@ -172,14 +183,14 @@ export default function LiveMatchTimeline({
                                 aria-label={[formatMatchClock(event.clock), accessibleSide, accessibleTitle, getAccessibleEventDetail(event)].filter(Boolean).join(', ')}
                             >
                                 <div className="min-w-0 pr-1">
-                                    {isHomeEvent && <EventSide event={event} align="right" fallbackTeamName={fallbackTeamName} />}
+                                    {isHomeEvent && <EventSide event={event} align="right" fallbackTeamName={fallbackTeamName} opensPlayerPage={playerPageSide === 'home'} />}
                                 </div>
                                 <div className="flex flex-col items-center justify-center gap-1">
                                     <span className="font-mono text-[10px] font-black tabular-nums text-slate-300">{formatMatchClock(event.clock)}</span>
                                     <EventVisual event={event} />
                                 </div>
                                 <div className="min-w-0 pl-1">
-                                    {isAwayEvent && <EventSide event={event} align="left" fallbackTeamName={fallbackTeamName} />}
+                                    {isAwayEvent && <EventSide event={event} align="left" fallbackTeamName={fallbackTeamName} opensPlayerPage={playerPageSide === 'away'} />}
                                     {!isHomeEvent && !isAwayEvent && <EventSide event={event} align="left" />}
                                 </div>
                             </li>

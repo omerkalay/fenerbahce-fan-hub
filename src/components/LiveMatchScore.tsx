@@ -49,6 +49,9 @@ export default function LiveMatchScore({
     const awayName = localizeTeamName(liveData.awayTeam?.name || 'Deplasman');
     const homeTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveData.homeTeam?.logo, teamName: homeName });
     const awayTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveData.awayTeam?.logo, teamName: awayName });
+    const playerPageSide = !useSquadPhotos ? null
+        : homeName === 'Fenerbahçe' ? 'home'
+            : awayName === 'Fenerbahçe' ? 'away' : null;
     const isLive = liveData.matchState === 'in';
     const statusLabel = isLive
         ? 'Canlı'
@@ -120,6 +123,7 @@ export default function LiveMatchScore({
                             awayTeamId={liveData.awayTeam?.id}
                             homeTeamName={homeName}
                             awayTeamName={awayName}
+                            playerPageSide={playerPageSide}
                         />
                     </div>
                 )}

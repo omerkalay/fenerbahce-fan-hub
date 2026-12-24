@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Repeat2, Trash2, X } from 'lucide-react';
+import { ChevronRight, Repeat2, Trash2, X } from 'lucide-react';
 import ModalViewport from './ModalViewport';
+import PlayerButton from './player/PlayerButton';
 import PlayerImage from './PlayerImage';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
 import type { Player } from '../types';
@@ -43,15 +44,18 @@ const PlayerActionSheet = ({ player, onReplace, onRemove, onClose }: PlayerActio
                 }}
             >
                 <div className="flex items-center gap-3 py-3 pl-5 pr-3">
-                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-slate-800">
-                        <PlayerImage
-                            src={player.photo}
-                            alt=""
-                            className="h-full w-full object-cover"
-                            fallback={<div className="flex h-full w-full items-center justify-center text-xs font-bold text-white">{player.number}</div>}
-                        />
-                    </div>
-                    <h3 id="player-action-title" className="min-w-0 flex-1 truncate text-lg font-bold text-[var(--app-text)]">{player.name}</h3>
+                    <PlayerButton name={player.name} playerId={player.id} className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                            <PlayerImage
+                                src={player.photo}
+                                alt=""
+                                className="h-full w-full object-cover"
+                                fallback={<div className="flex h-full w-full items-center justify-center text-xs font-bold text-white">{player.number}</div>}
+                            />
+                        </span>
+                        <span id="player-action-title" className="min-w-0 truncate text-lg font-bold text-[var(--app-text)]">{player.name}</span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-[var(--app-muted)]" aria-hidden="true" />
+                    </PlayerButton>
                     <button type="button" onClick={onClose} aria-label="Paneli kapat" className="rounded-full text-[var(--app-muted)]">
                         <X className="h-5 w-5" aria-hidden="true" />
                     </button>
