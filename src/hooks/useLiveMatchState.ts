@@ -6,6 +6,8 @@ import type { MatchData, LiveMatchState, LiveMatchData, CachedMatchPayload } fro
 const hasStarted = (match: MatchData | null | undefined): boolean => Boolean(
   match?.startTimestamp && match.startTimestamp * 1000 <= Date.now()
 );
+/** One missed update is normal; a score this old deserves a warning. */
+const OLD_SCORE_MS = 2 * 60_000;
 const isPageHidden = () => document.visibilityState === 'hidden';
 
 export function useLiveMatchState(
@@ -45,6 +47,7 @@ export function useLiveMatchState(
     let cancelled = false;
     let stopped = false;
     let hasLiveData = false;
+    let lastScoreAt = 0;
     let nextPoll: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | null = null;
 
@@ -73,13 +76,15 @@ export function useLiveMatchState(
           stopped = !hasStarted(match);
         } else {
           hasLiveData = true;
+          lastScoreAt = Date.now();
           setLiveMatchData(data);
           setLiveMatchState(data.matchState);
           setLiveMatchError(null);
           stopped = data.matchState === 'post';
         }
       } catch {
-        if (!cancelled) {
+        const isScoreRecent = hasLiveData && navigator.onLine && Date.now() - lastScoreAt < OLD_SCORE_MS;
+        if (!cancelled && !isScoreRecent) {
           setLiveMatchError(hasLiveData
             ? 'Canlı maç verisi yenilenemedi. Son alınan bilgiler gösteriliyor.'
             : 'Canlı maç verisi alınamadı. Yeniden deneniyor.');

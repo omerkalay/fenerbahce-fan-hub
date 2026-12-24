@@ -8,6 +8,9 @@ interface OfflineNoticeProps {
     className?: string;
 }
 
+/** With a connection, younger data still counts as current: a request can be slow or fail now and then. */
+const OLD_DATA_MS = 10 * 60_000;
+
 const isOnline = () => navigator.onLine;
 
 const describeAge = (savedAt: number, now: number): string => {
@@ -22,24 +25,27 @@ const describeAge = (savedAt: number, now: number): string => {
 const OfflineNotice = ({ resources, className = '' }: OfflineNoticeProps) => {
     const online = useSyncExternalStore(subscribeSavedData, isOnline);
     const staleResources = useSyncExternalStore(subscribeSavedData, getStaleResources);
-    const visible = !online || resources.some((resource) => staleResources.has(resource));
+    const unrefreshed = online ? resources.filter((resource) => staleResources.has(resource)) : resources;
+    const isWatching = !online || unrefreshed.length > 0;
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
-        if (!visible) return;
+        if (!isWatching) return;
         setNow(Date.now());
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => window.clearInterval(timer);
-    }, [visible]);
+    }, [isWatching]);
 
-    if (!visible) return null;
+    if (!isWatching) return null;
 
-    const savedTimes = resources
-        .filter((resource) => !online || staleResources.has(resource))
+    const savedTimes = unrefreshed
         .map(getSavedAt)
         .filter((savedAt): savedAt is number => savedAt !== null);
+    const oldest = Math.min(...savedTimes);
+    if (online && now - oldest < OLD_DATA_MS) return null;
+
     const detail = savedTimes.length > 0
-        ? `${describeAge(Math.min(...savedTimes), now)} bilgileri görüyorsun.`
+        ? `${describeAge(oldest, now)} bilgileri görüyorsun.`
         : 'Bu sayfa internetle açılır.';
 
     return (
