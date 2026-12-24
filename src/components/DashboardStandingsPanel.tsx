@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
+import LiveScore from './LiveScore';
 import { fetchUefaJourneySummary } from '../services/api';
 import { useTheme } from '../contexts/themeContextDef';
 import { useStandings } from '../hooks/useStandings';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { localizeTeamName } from '../utils/localize';
 import { isFenerbahceRow, rowsAroundFenerbahce } from '../utils/standings';
-import type { UefaJourneySummary } from '../types';
+import type { LiveStandings, UefaJourneySummary } from '../types';
 
 type StandingsLeague = 'superlig' | 'uefa';
 
 interface DashboardStandingsPanelProps {
     onOpen: (league: StandingsLeague) => void;
     seasonStartYear: number;
+    /** The table with today's running scores, while league matches are on. */
+    liveStandings?: LiveStandings | null;
     className?: string;
 }
 
@@ -22,12 +25,13 @@ const ROW_BUTTON = 'block w-full rounded-lg text-left focus-visible:outline focu
 const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
     onOpen,
     seasonStartYear,
+    liveStandings = null,
     className = ''
 }) => {
     const { theme } = useTheme();
     const [uefaSummary, setUefaSummary] = useState<UefaJourneySummary | null>(null);
     const { rows, loading } = useStandings('superlig', seasonStartYear);
-    const nearby = useMemo(() => rowsAroundFenerbahce(rows), [rows]);
+    const nearby = useMemo(() => rowsAroundFenerbahce(liveStandings?.rows ?? rows), [liveStandings, rows]);
 
     useEffect(() => {
         let cancelled = false;
@@ -49,7 +53,10 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
         <section className={`page-section ${className}`} aria-label="Lig ve Avrupa">
             <button type="button" onClick={() => onOpen('superlig')} aria-label="Süper Lig puan durumunu aç" className={ROW_BUTTON}>
                 <span className="flex items-center justify-between gap-3">
-                    <span role="heading" aria-level={3} className="text-base font-bold text-white">Süper Lig</span>
+                    <span role="heading" aria-level={3} className="text-base font-bold text-white">
+                        Süper Lig
+                        {liveStandings?.live && <span className="ml-2 text-xs font-medium text-slate-400">şu anki skorlarla</span>}
+                    </span>
                     <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
                 </span>
                 {nearby.length > 0 ? (
@@ -69,7 +76,10 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
                                 >
                                     <span className={isFener ? '' : 'text-slate-500'}>{row.rank}</span>
                                     {crest ? <img src={crest} alt="" className="h-6 w-6 object-contain" loading="lazy" /> : <span />}
-                                    <span className="truncate text-left">{localizeTeamName(row.team.name)}</span>
+                                    <span className="flex min-w-0 items-baseline gap-2 text-left">
+                                        <span className="truncate">{localizeTeamName(row.team.name)}</span>
+                                        <LiveScore score={liveStandings?.scores[row.team.id]} />
+                                    </span>
                                     <span className={isFener ? '' : 'text-slate-400'}>{row.matches}</span>
                                     <span className={isFener ? '' : 'text-slate-400'}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</span>
                                     <span className={`font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>

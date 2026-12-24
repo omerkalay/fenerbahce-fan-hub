@@ -1,3 +1,4 @@
+import LiveScore from './LiveScore';
 import { useStandings } from '../hooks/useStandings';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -9,6 +10,8 @@ interface CustomStandingsProps {
     seasonStartYear: number;
     showLegend?: boolean;
     standingsData?: StandingsData | null;
+    /** Running score by team id. */
+    liveScores?: Record<string, string>;
 }
 
 /* ── Zone configs ───────────────────────────────────────── */
@@ -47,7 +50,8 @@ const CustomStandings = ({
     league,
     seasonStartYear,
     showLegend = true,
-    standingsData
+    standingsData,
+    liveScores
 }: CustomStandingsProps) => {
     const { theme } = useTheme();
     const externallyManaged = standingsData !== undefined;
@@ -145,8 +149,8 @@ const CustomStandings = ({
                                         </span>
                                     </div>
                                 </td>
-                                <td className="py-2 px-1">
-                                    <div className="flex items-center gap-2">
+                                <td className="w-full max-w-0 py-2 px-1">
+                                    <div className="flex min-w-0 items-center gap-2">
                                         <div className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0">
                                             {teamCrest ? (
                                                 <img
@@ -162,6 +166,7 @@ const CustomStandings = ({
                                         <span className={`truncate text-xs sm:text-sm ${isFener ? 'font-bold text-yellow-400' : ''}`}>
                                             {localizeTeamName(row.team.name)}
                                         </span>
+                                        <LiveScore score={liveScores?.[row.team.id]} />
                                     </div>
                                 </td>
                                 <td className="py-2 px-1 text-center text-slate-400">{row.matches || 0}</td>

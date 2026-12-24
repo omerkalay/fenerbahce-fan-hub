@@ -5,8 +5,9 @@ import CustomStandings from './CustomStandings';
 import LeagueRace from './LeagueRace';
 import SeasonSelector from './SeasonSelector';
 import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
+import { useLiveTable, useTodaysMatches } from '../hooks/useLiveTable';
 import { fetchUefaJourney } from '../services/api';
-import type { UefaJourneyPayload } from '../types';
+import type { LiveStandings, StandingsRow, UefaJourneyPayload } from '../types';
 import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import OfflineNotice from './OfflineNotice';
@@ -25,14 +26,18 @@ const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
     { key: 'whatIf', label: 'Ne Olursa' },
 ];
 
+const NO_ROWS: StandingsRow[] = [];
+
 interface StandingsModalProps {
     visible: boolean;
     league: StandingsLeague | string;
     initialSeasonStartYear?: number;
+    /** This season's Süper Lig table with today's running scores, while league matches are on. */
+    liveStandings?: LiveStandings | null;
     onClose: () => void;
 }
 
-const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initialSeasonStartYear, onClose }) => {
+const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initialSeasonStartYear, liveStandings = null, onClose }) => {
     const [selectedSeasonStartYear, setSelectedSeasonStartYear] = useState<number>(
         () => initialSeasonStartYear ?? getCurrentSeasonStartYear()
     );
@@ -75,14 +80,22 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const isUefa = league === 'uefa';
     const competition = uefaData?.participation?.competition;
     const qualifier = uefaData?.participation?.qualifier;
+    const isCurrentSeason = selectedSeasonStartYear === getCurrentSeasonStartYear();
+    const uefaSlug = competition?.mainSlug ?? '';
+    const uefaMatches = useTodaysMatches(uefaSlug, visible && isUefa && isCurrentSeason && uefaSlug !== '');
+    const { standings: liveUefa } = useLiveTable(
+        uefaSlug, selectedSeasonStartYear, uefaMatches, uefaData?.standings?.rows ?? NO_ROWS
+    );
+    const shownLive = isUefa ? liveUefa : isCurrentSeason ? liveStandings : null;
+    const liveNote = shownLive?.live && (isUefa ? activeUefaTab : activeLeagueTab) === 'standings' ? 'şu anki skorlarla' : null;
     const modalTitle = isUefa
         ? competition?.name || 'Avrupa Yolculuğu'
         : 'Süper Lig Puan Durumu';
     const modalSubtitle = isUefa
-        ? [competition ? null : qualifier?.qualifierName, uefaData?.participation.phaseLabel]
+        ? [competition ? null : qualifier?.qualifierName, uefaData?.participation.phaseLabel, liveNote]
             .filter(Boolean)
             .join(' · ')
-        : null;
+        : liveNote && 'Şu anki skorlarla';
     const uefaTabs = useMemo(() => {
         const tabs: Array<{ key: UefaTab; label: string }> = [
             { key: 'path', label: "Fener’in Yolu" },
@@ -92,7 +105,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
         return tabs;
     }, [uefaData]);
     // Finished seasons have nothing left to play, so they keep the plain table.
-    const hasLeagueRace = !isUefa && selectedSeasonStartYear === getCurrentSeasonStartYear();
+    const hasLeagueRace = !isUefa && isCurrentSeason;
     const leagueTab: LeagueTab = hasLeagueRace ? activeLeagueTab : 'standings';
     const tabs = isUefa
         ? uefaTabs.map((tab) => ({ ...tab, active: activeUefaTab === tab.key, open: () => setActiveUefaTab(tab.key) }))
@@ -168,7 +181,12 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
 
                 <div ref={contentRef} className={`min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                     {!isUefa && leagueTab === 'standings' && (
-                        <CustomStandings league="superlig" seasonStartYear={selectedSeasonStartYear} />
+                        <CustomStandings
+                            league="superlig"
+                            seasonStartYear={selectedSeasonStartYear}
+                            standingsData={shownLive ? { id: 'super-lig', name: 'Trendyol Süper Lig', rows: shownLive.rows } : undefined}
+                            liveScores={shownLive?.scores}
+                        />
                     )}
                     {!isUefa && leagueTab !== 'standings' && (
                         <LeagueRace
@@ -196,7 +214,8 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                         <CustomStandings
                             league="uefa"
                             seasonStartYear={selectedSeasonStartYear}
-                            standingsData={uefaData.standings}
+                            standingsData={uefaData.standings && liveUefa ? { ...uefaData.standings, rows: liveUefa.rows } : uefaData.standings}
+                            liveScores={liveUefa?.scores}
                         />
                     )}
                     {isUefa && !uefaLoading && uefaData && activeUefaTab === 'bracket' && (

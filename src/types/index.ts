@@ -261,6 +261,23 @@ export interface LeagueMatch {
   awayGoals: number | null;
 }
 
+export interface LiveLeagueMatch extends LeagueMatch {
+  state: 'pre' | 'live' | 'finished';
+  /** Turkish clock text, only while the match is on. */
+  clock: string | null;
+  homeLogo: string | null;
+  awayLogo: string | null;
+}
+
+/** A league table with today's running scores in it. */
+export interface LiveStandings {
+  rows: StandingsRow[];
+  /** False once today's matches are over and the table is only newer than the official one. */
+  live: boolean;
+  /** Running score by team id, the team's own goals first. */
+  scores: Record<string, string>;
+}
+
 export type DataSourceResource = 'fixtures' | 'standings' | 'statistics';
 export type DataSourceMode = 'espn' | 'cache';
 export type DataSourceModes = Record<DataSourceResource, DataSourceMode>;

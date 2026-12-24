@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import DashboardMatchHero from './DashboardMatchHero';
+import RivalScores from './RivalScores';
 import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LiveMatchModal from './LiveMatchModal';
 import MatchCardSheet from './MatchCardSheet';
@@ -18,6 +19,7 @@ import TeamLogo from './TeamLogo';
 import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import { useRivalScores } from '../hooks/useRivalScores';
 import { useTheme } from '../contexts/themeContextDef';
 import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
@@ -72,6 +74,8 @@ const Dashboard: React.FC<DashboardProps> = ({
     const [showStartingXIModal, setShowStartingXIModal] = useState(false);
     const [startingXI, setStartingXI] = useState<PublishedMatchLineups | null>(null);
     const resolvedStartingXI = safeMode ? startingXIOverride : startingXI;
+    const currentSeason = season?.startYear ?? getCurrentSeasonStartYear();
+    const rivals = useRivalScores(currentSeason, !safeMode);
     const offseasonCrest = resolveTeamCrest({
         theme,
         defaultSrc: FENERBAHCE_CREST_URL,
@@ -122,6 +126,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             visible={showStandingsModal}
             league={standingsLeague}
             initialSeasonStartYear={standingsSeasonStartYear}
+            liveStandings={rivals.standings}
             onClose={() => setShowStandingsModal(false)}
         />
     );
@@ -148,7 +153,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     <FanPolls />
                     <DashboardStandingsPanel
                         onOpen={openStandingsModal}
-                        seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
+                        seasonStartYear={currentSeason}
                         className="mb-0"
                     />
                     {standingsModal}
@@ -209,6 +214,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     {liveMatchError || errorMessage}
                 </p>
             )}
+
+            <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
 
             {(!safeMode || reactionsPreview) && (
                 <div className="mb-6 empty:hidden">
@@ -285,7 +292,8 @@ const Dashboard: React.FC<DashboardProps> = ({
             <NextMatchesPanel next3Matches={next3Matches} currentMatch={matchData} />
             <DashboardStandingsPanel
                 onOpen={openStandingsModal}
-                seasonStartYear={season?.startYear ?? getCurrentSeasonStartYear()}
+                seasonStartYear={currentSeason}
+                liveStandings={rivals.standings}
             />
 
             <div>
