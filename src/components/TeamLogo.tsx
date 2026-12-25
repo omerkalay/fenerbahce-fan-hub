@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import clsx from 'clsx';
 import { BACKEND_URL } from '../services/api';
 import { useTheme } from '../contexts/themeContextDef';
@@ -25,29 +25,12 @@ const TeamLogo = ({
     imageClassName = ''
 }: TeamLogoProps) => {
     const { theme } = useTheme();
-    const [src, setSrc] = useState<string | null>(() => logoUrl || (teamId ? buildLogoUrl(teamId) : null));
-    const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>(logoUrl || teamId ? 'loading' : 'idle');
+    const src = logoUrl || (teamId ? buildLogoUrl(teamId) : null);
     const displaySrc = resolveTeamCrest({ theme, defaultSrc: src, teamName: name });
     const usesAnniversaryCrest = displaySrc === FENERBAHCE_ANNIVERSARY_CREST_URL;
-
-    useEffect(() => {
-        if (logoUrl) {
-            setSrc(logoUrl);
-            setStatus('loading');
-            return;
-        }
-        if (!teamId) {
-            setSrc(null);
-            setStatus('idle');
-            return;
-        }
-        setSrc(buildLogoUrl(teamId));
-        setStatus('loading');
-    }, [logoUrl, teamId]);
-
-    const handleError = () => {
-        setStatus('error');
-    };
+    // Tied to the picture itself: a cached crest can load before effects run, so an effect must not reset this.
+    const [outcome, setOutcome] = useState<{ src: string | null; status: 'ready' | 'error' } | null>(null);
+    const status = outcome?.src === displaySrc ? outcome.status : 'loading';
 
     const initials = name
         ?.split(' ')
@@ -68,17 +51,15 @@ const TeamLogo = ({
                         'w-full h-full object-contain transition-opacity duration-300',
                         imageClassName
                     )}
-                    onLoad={() => {
-                        if (!usesAnniversaryCrest) setStatus('ready');
-                    }}
-                    onError={usesAnniversaryCrest ? undefined : handleError}
+                    onLoad={() => setOutcome({ src: displaySrc, status: 'ready' })}
+                    onError={usesAnniversaryCrest ? undefined : () => setOutcome({ src: displaySrc, status: 'error' })}
                 />
             ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 uppercase font-bold bg-white/5 rounded-full">
                     {initials}
                 </div>
             )}
-            {!usesAnniversaryCrest && status === 'loading' && (
+            {displaySrc && !usesAnniversaryCrest && status === 'loading' && (
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer rounded-full"
                     style={{ backgroundSize: '200% 100%' }} />
             )}
