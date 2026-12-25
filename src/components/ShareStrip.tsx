@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { BarChart3, Image, Megaphone, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
@@ -22,6 +22,8 @@ const NotificationComposer = lazy(() => import('./NotificationComposer'));
 
 interface ShareStripProps {
     onOpenAdmin?: () => void;
+    /** A round button of its own that everyone gets, also without shares. */
+    report?: ReactNode;
 }
 
 /** What a share's ring shows: its small photo, the picture of its link, or an icon. */
@@ -42,7 +44,7 @@ const ShareRingContent = ({ item }: { item: ShareItem }) => {
  * Round 24-hour shares above the match card, after the admin's own buttons.
  * Only signed-in fans get them. Takes no space when empty.
  */
-const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
+const ShareStrip = ({ onOpenAdmin, report }: ShareStripProps) => {
     const { user, isAdmin, loading: authLoading, signInWithGoogle } = useAuth();
     const uid = user?.uid;
     /** Undefined until the shares have been read. */
@@ -56,7 +58,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     const [authError, setAuthError] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
     const rowRef = useRef<HTMLDivElement>(null);
-    useDragScroll(rowRef, items.length > 0 || isAdmin);
+    useDragScroll(rowRef, items.length > 0 || isAdmin || Boolean(report));
 
     useEffect(() => {
         if (!uid) return;
@@ -158,7 +160,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
         );
     }
 
-    if (items.length === 0 && !isAdmin && !notice) return null;
+    if (items.length === 0 && !isAdmin && !notice && !report) return null;
 
     return (
         <section className="share-strip" aria-label="Paylaşımlar">
@@ -185,6 +187,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
                         )}
                     </div>
                 )}
+                {report}
                 {items.map((item) => (
                     <button
                         key={item.id}

@@ -1364,6 +1364,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 /* The photo runs from edge to edge under the name and the caption; anything else sits between them. */
 .share-viewer-stage { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; border-radius: 0 0 1.1rem 1.1rem; background: #0a1230; }
+.share-viewer.is-report .share-viewer-stage { background: #040919; }
 .share-viewer-content { position: relative; display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr); padding: 0.25rem 0.75rem; place-items: center; overflow-y: auto; }
 .share-viewer.is-photo .share-viewer-content { position: absolute; inset: 0; padding: 0; overflow: hidden; }
 .share-viewer-image,

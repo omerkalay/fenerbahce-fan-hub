@@ -21,7 +21,7 @@ const readSavedFixtures = (seasonStartYear: number) => (
 );
 
 /** The fresh list; when it can't be loaded in full, the last full one saved on this device. */
-const loadFixtureList = async (seasonStartYear: number, useSnapshot: boolean, force: boolean): Promise<FixtureData | null> => {
+export const loadFixtureList = async (seasonStartYear: number, useSnapshot: boolean, force: boolean): Promise<FixtureData | null> => {
     const load = () => (useSnapshot
         ? readCachedFixtures(seasonStartYear, force)
         : fetchFenerbahceFixtures(seasonStartYear, { force }));
