@@ -23,4 +23,4 @@ export { fetchCupFixtures, normalizeCupFixtureMatch } from './api/cup-fixtures';
 export { fetchUefaJourney, fetchUefaJourneySummary } from './api/uefa-journey';
 export { fetchFenerbahceFixtures } from './api/combined-fixtures';
 export { fetchPlayerStats, fetchFormResults, fetchPlayerStatus, parsePlayerStatus, subscribePlayerStatus } from './api/statistics';
-export { FENERBAHCE_ESPN_ID, GALATASARAY_ESPN_ID, fetchPointsRun } from './api/points-race';
+export { FENERBAHCE_ESPN_ID, fetchPointsRun } from './api/points-race';

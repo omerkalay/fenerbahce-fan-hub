@@ -2,7 +2,6 @@ import { isDateInSeason } from '../../utils/seasons';
 import { fetchWithSingleRetry, runSessionRequest } from './request-policy';
 
 export const FENERBAHCE_ESPN_ID = '436';
-export const GALATASARAY_ESPN_ID = '432';
 
 interface EspnScheduleEvent {
     date?: string;
