@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
 import ModalViewport from '../ModalViewport';
+import PlayerComparison from './PlayerComparison';
 import PlayerImage from '../PlayerImage';
 import PlayerBadges from '../match-lineups/PlayerBadges';
 import { PLAYER_SHEET_LAYER } from '../modalLayers';
@@ -104,8 +105,10 @@ interface PlayerSheetProps {
 
 /** A player's season at a glance, opened from the bottom over any screen. */
 const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
-    const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status } = usePlayerProfile(target);
+    const profile = usePlayerProfile(target);
+    const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status } = profile;
     const [showAll, setShowAll] = useState(false);
+    const [comparing, setComparing] = useState(false);
     const sheetRef = useRef<HTMLDivElement>(null);
     const name = localizePlayerName(player?.name || target.name);
     const subtitle = [
@@ -130,6 +133,12 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
             previouslyFocused?.focus({ preventScroll: true });
         };
     }, []);
+
+    const showComparison = (value: boolean) => {
+        setComparing(value);
+        // The tapped button leaves the screen, so the focus stays on the window.
+        sheetRef.current?.focus({ preventScroll: true });
+    };
 
     return (
         <ModalViewport
@@ -156,121 +165,137 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                     (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
                 }}
             >
-                <header className="flex shrink-0 items-center gap-4 py-4 pl-5 pr-3">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-800">
-                        <PlayerImage
-                            src={player?.photo}
-                            alt=""
-                            className="h-full w-full object-cover"
-                            fallback={<div className="flex h-full w-full items-center justify-center text-lg font-bold text-white">{player?.number || name.slice(0, 1)}</div>}
-                        />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <h2 id="player-sheet-title" className="text-xl font-bold leading-tight text-[var(--app-text)]">{name}</h2>
-                        <p className="mt-1 text-[13px] text-[var(--app-muted)]">{subtitle}</p>
-                    </div>
-                    <button type="button" onClick={onClose} aria-label="Oyuncu sayfasını kapat" className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-full text-[var(--app-muted)]">
-                        <X className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                </header>
-
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-                    {status && statusLabel && (
-                        <p className="mb-4 flex items-center gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
-                            {isUnavailable(status) && <PlayerAvailabilitySign entry={status} />}
-                            <span>
-                                <span className="font-bold text-[var(--app-text)]">{statusLabel}</span>
-                                {status.detail && ` · ${status.detail}`}
-                                {status.returnDate && status.status !== 'suspended' && ` · Tahmini dönüş: ${status.returnDate}`}
-                            </span>
-                        </p>
-                    )}
-
-                    {statsState === 'error' ? (
-                        <p className="py-3 text-center text-sm text-[var(--app-muted)]">Gol ve asist verileri yüklenemedi.</p>
-                    ) : (
-                        <>
-                            <dl className="flex py-1">
-                                <Figure label="Maç" value={stat?.appearances ?? 0} loading={statsState === 'loading'} />
-                                <Figure label="Gol" value={stat?.goals ?? 0} loading={statsState === 'loading'} />
-                                <Figure label="Asist" value={stat?.assists ?? 0} loading={statsState === 'loading'} />
-                            </dl>
-                            {stat && stat.goals + stat.assists > 0 && matches.length === 0 && (
-                                <p className="mt-2 text-center text-xs text-[var(--app-muted)]">{competitionLine(stat)}</p>
-                            )}
-                        </>
-                    )}
-
-                    {matches.length > 0 && (
-                        <section className="mt-4 border-t border-[var(--app-border)]">
-                            <button
-                                type="button"
-                                onClick={() => setShowMinutes((value) => !value)}
-                                aria-expanded={showMinutes}
-                                className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-[15px] text-[var(--app-text-soft)]"
-                            >
-                                Dakikalar
-                                <span className="flex items-center gap-1.5 font-bold text-[var(--app-text)]">
-                                    {formatMinutes(playingTime.total)}
-                                    <ChevronDown className={`h-4 w-4 text-[var(--app-muted)] transition-transform ${showMinutes ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                </span>
+                {comparing ? (
+                    <PlayerComparison target={target} profile={profile} onBack={() => showComparison(false)} onClose={onClose} />
+                ) : (
+                    <>
+                        <header className="flex shrink-0 items-center gap-4 py-4 pl-5 pr-3">
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                                <PlayerImage
+                                    src={player?.photo}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                    fallback={<div className="flex h-full w-full items-center justify-center text-lg font-bold text-white">{player?.number || name.slice(0, 1)}</div>}
+                                />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <h2 id="player-sheet-title" className="text-xl font-bold leading-tight text-[var(--app-text)]">{name}</h2>
+                                <p className="mt-1 text-[13px] text-[var(--app-muted)]">{subtitle}</p>
+                                {statsState === 'ready' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => showComparison(true)}
+                                        className="tap-area relative mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--app-wash-strong)] px-3 text-[13px] font-semibold text-[var(--app-text)]"
+                                    >
+                                        <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden="true" />
+                                        Karşılaştır
+                                    </button>
+                                )}
+                            </div>
+                            <button type="button" onClick={onClose} aria-label="Oyuncu sayfasını kapat" className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-full text-[var(--app-muted)]">
+                                <X className="h-5 w-5" aria-hidden="true" />
                             </button>
-                            {showMinutes && (
-                                <ul className="pb-3">
-                                    {playingTime.competitions.map(({ name: competition, ...time }) => {
-                                        const quiet = competition === 'Hazırlık';
-                                        return (
-                                            <li key={competition} className={`flex items-baseline gap-3 py-1.5 ${quiet ? 'text-xs text-[var(--app-subtle)]' : 'text-sm text-[var(--app-text-soft)]'}`}>
-                                                <span className="min-w-0 flex-1">
-                                                    {competition}
-                                                    <span className={`ml-2 text-xs ${quiet ? '' : 'text-[var(--app-muted)]'}`}>{describePlayingTime(time)}</span>
-                                                </span>
-                                                <span className={`shrink-0 tabular-nums ${quiet ? '' : 'font-semibold text-[var(--app-text)]'}`}>{formatMinutes(time)}</span>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
-                        </section>
-                    )}
+                        </header>
 
-                    {seasonState === 'ready' && (
-                        <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
-                            {rating && <Row label="Puan ortalaması">{rating.value.toFixed(1)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
-                            <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
-                            {cards && (
-                                <Row label="Ligde kart">
-                                    {[`${cards.yellows} sarı`, cards.reds > 0 ? `${cards.reds} kırmızı` : null].filter(Boolean).join(', ')}
-                                </Row>
+                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
+                            {status && statusLabel && (
+                                <p className="mb-4 flex items-center gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
+                                    {isUnavailable(status) && <PlayerAvailabilitySign entry={status} />}
+                                    <span>
+                                        <span className="font-bold text-[var(--app-text)]">{statusLabel}</span>
+                                        {status.detail && ` · ${status.detail}`}
+                                        {status.returnDate && status.status !== 'suspended' && ` · Tahmini dönüş: ${status.returnDate}`}
+                                    </span>
+                                </p>
                             )}
-                            {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-medium text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
-                        </dl>
-                    )}
 
-                    {matches.length > 0 && (
-                        <section className="mt-4">
-                            <h3 className="text-sm font-bold text-[var(--app-text)]">Son maçları</h3>
-                            <ul className="mt-1">
-                                {visibleMatches.map((match) => <MatchRow key={match.id} match={match} />)}
-                            </ul>
-                            {matches.length > VISIBLE_MATCHES && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAll((value) => !value)}
-                                    aria-expanded={showAll}
-                                    className="mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-semibold text-[var(--app-text-soft)]"
-                                >
-                                    {showAll ? 'Daha az' : `Tüm maçları (${matches.length})`}
-                                    <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                </button>
+                            {statsState === 'error' ? (
+                                <p className="py-3 text-center text-sm text-[var(--app-muted)]">Gol ve asist verileri yüklenemedi.</p>
+                            ) : (
+                                <>
+                                    <dl className="flex py-1">
+                                        <Figure label="Maç" value={stat?.appearances ?? 0} loading={statsState === 'loading'} />
+                                        <Figure label="Gol" value={stat?.goals ?? 0} loading={statsState === 'loading'} />
+                                        <Figure label="Asist" value={stat?.assists ?? 0} loading={statsState === 'loading'} />
+                                    </dl>
+                                    {stat && stat.goals + stat.assists > 0 && matches.length === 0 && (
+                                        <p className="mt-2 text-center text-xs text-[var(--app-muted)]">{competitionLine(stat)}</p>
+                                    )}
+                                </>
                             )}
-                        </section>
-                    )}
 
-                    <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">
-                        Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}
-                    </p>
-                </div>
+                            {matches.length > 0 && (
+                                <section className="mt-4 border-t border-[var(--app-border)]">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowMinutes((value) => !value)}
+                                        aria-expanded={showMinutes}
+                                        className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-[15px] text-[var(--app-text-soft)]"
+                                    >
+                                        Dakikalar
+                                        <span className="flex items-center gap-1.5 font-bold text-[var(--app-text)]">
+                                            {formatMinutes(playingTime.total)}
+                                            <ChevronDown className={`h-4 w-4 text-[var(--app-muted)] transition-transform ${showMinutes ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                        </span>
+                                    </button>
+                                    {showMinutes && (
+                                        <ul className="pb-3">
+                                            {playingTime.competitions.map(({ name: competition, ...time }) => {
+                                                const quiet = competition === 'Hazırlık';
+                                                return (
+                                                    <li key={competition} className={`flex items-baseline gap-3 py-1.5 ${quiet ? 'text-xs text-[var(--app-subtle)]' : 'text-sm text-[var(--app-text-soft)]'}`}>
+                                                        <span className="min-w-0 flex-1">
+                                                            {competition}
+                                                            <span className={`ml-2 text-xs ${quiet ? '' : 'text-[var(--app-muted)]'}`}>{describePlayingTime(time)}</span>
+                                                        </span>
+                                                        <span className={`shrink-0 tabular-nums ${quiet ? '' : 'font-semibold text-[var(--app-text)]'}`}>{formatMinutes(time)}</span>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </section>
+                            )}
+
+                            {seasonState === 'ready' && (
+                                <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
+                                    {rating && <Row label="Puan ortalaması">{rating.value.toFixed(1)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
+                                    <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
+                                    {cards && (
+                                        <Row label="Ligde kart">
+                                            {[`${cards.yellows} sarı`, cards.reds > 0 ? `${cards.reds} kırmızı` : null].filter(Boolean).join(', ')}
+                                        </Row>
+                                    )}
+                                    {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-medium text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
+                                </dl>
+                            )}
+
+                            {matches.length > 0 && (
+                                <section className="mt-4">
+                                    <h3 className="text-sm font-bold text-[var(--app-text)]">Son maçları</h3>
+                                    <ul className="mt-1">
+                                        {visibleMatches.map((match) => <MatchRow key={match.id} match={match} />)}
+                                    </ul>
+                                    {matches.length > VISIBLE_MATCHES && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowAll((value) => !value)}
+                                            aria-expanded={showAll}
+                                            className="mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-semibold text-[var(--app-text-soft)]"
+                                        >
+                                            {showAll ? 'Daha az' : `Tüm maçları (${matches.length})`}
+                                            <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </section>
+                            )}
+
+                            <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">
+                                Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}
+                            </p>
+                        </div>
+                    </>
+                )}
             </div>
         </ModalViewport>
     );
