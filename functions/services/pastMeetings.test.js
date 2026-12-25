@@ -77,6 +77,16 @@ describe('buildPastMeetings', () => {
         expect(world.calls.filter((path) => path.includes('/summary'))).toEqual(['tur.1/summary?event=2']);
     });
 
+    it('ignores friendlies stored by an earlier version', async () => {
+        const world = makeWorld();
+        world.store[`${RESULTS_ROOT}/2025`] = { matches: [
+            { id: '8', league: 'club.friendly', date: '2025-07-20T17:00Z', opponentId: '432', fenerbahceScore: 0, opponentScore: 0 }
+        ] };
+        const meetings = await buildPastMeetings({ ...options, ...world });
+        expect(meetings.record.played).toBe(1);
+        expect(meetings.matches.map((match) => match.id)).toEqual(['3']);
+    });
+
     it('lists a friendly without counting it', async () => {
         const summary = { seasonseries: [{ type: 'head-to-head', events: [{
             id: '7', date: '2022-12-03T16:00:00Z', statusType: { completed: true }, competitionName: '2022 Club Friendly',
