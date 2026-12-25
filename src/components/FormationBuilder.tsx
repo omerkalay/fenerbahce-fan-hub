@@ -369,7 +369,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 {/* Positions */}
                 {sortedPositions.map(([posKey, style]) => {
                     const player = pitchPlayers[posKey];
-                    const status = player ? getAvailability(availability, player)?.status : undefined;
+                    const entry = player ? getAvailability(availability, player) : null;
                     return (
                         <div
                             key={posKey}
@@ -408,8 +408,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                             }
                                         />
                                     </div>
-                                    {status && !isExporting && (
-                                        <PlayerAvailabilityIcon status={status} className="left-0.5 top-0" />
+                                    {entry && !isExporting && (
+                                        <PlayerAvailabilityIcon entry={entry} className="left-0.5 top-0" />
                                     )}
                                     <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-white font-medium truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
                                         {player.name.split(' ').pop()}

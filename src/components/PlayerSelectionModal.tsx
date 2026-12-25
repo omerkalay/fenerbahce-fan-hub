@@ -57,7 +57,7 @@ const PlayerSelectionModal = ({ visible, squad, slot, activePitchPlayers, availa
 
     const renderPlayer = (player: Player) => {
         const isAlreadyOnPitch = isOnPitch(player);
-        const status = getAvailability(availability, player)?.status;
+        const entry = getAvailability(availability, player);
         return (
             <button
                 key={player.id}
@@ -67,8 +67,8 @@ const PlayerSelectionModal = ({ visible, squad, slot, activePitchPlayers, availa
                 className="flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left transition-colors hover:bg-[var(--app-wash)] active:bg-[var(--app-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 <span className="relative shrink-0">
-                    {status && <PlayerAvailabilityIcon status={status} className="-right-1 -top-0.5" />}
-                    <span className={`block h-11 w-11 overflow-hidden rounded-full bg-slate-800 ${status ? 'opacity-60' : ''}`}>
+                    {entry && <PlayerAvailabilityIcon entry={entry} className="-right-1 -top-0.5" />}
+                    <span className={`block h-11 w-11 overflow-hidden rounded-full bg-slate-800 ${entry ? 'opacity-60' : ''}`}>
                         <PlayerImage
                             src={player.photo}
                             alt=""
@@ -80,7 +80,7 @@ const PlayerSelectionModal = ({ visible, squad, slot, activePitchPlayers, availa
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
                     <span className="block text-[13px] text-[var(--app-muted)]">
-                        {status ? <PlayerAvailabilityLabel status={status} /> : describePosition(player)}
+                        {entry ? <PlayerAvailabilityLabel entry={entry} /> : describePosition(player)}
                     </span>
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--app-muted)]">{player.number}</span>

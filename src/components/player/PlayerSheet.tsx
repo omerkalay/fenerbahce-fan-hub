@@ -7,6 +7,8 @@ import { PLAYER_SHEET_LAYER } from '../modalLayers';
 import { usePlayerProfile } from '../../hooks/usePlayerProfile';
 import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
+import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
+import { isUnavailable } from '../../utils/playerAvailability';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
@@ -14,11 +16,11 @@ import type { PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
 import { summarizePlayingTime, type PlayerProfileMatch, type PlayingTime } from '../../utils/playerProfile';
 import type { PlayerStat, PlayerStatusEntry } from '../../types';
 
-const STATUS: Record<Exclude<PlayerStatusEntry['status'], 'fit'>, { label: string; dot: string }> = {
-    injured: { label: 'Sakat', dot: 'bg-red-400' },
-    suspended: { label: 'Cezalı', dot: 'bg-yellow-400' },
-    doubtful: { label: 'Belirsiz', dot: 'bg-orange-400' },
-    'card-risk': { label: 'Kart sınırında', dot: 'bg-amber-400' }
+const STATUS: Record<Exclude<PlayerStatusEntry['status'], 'fit'>, string> = {
+    injured: 'Sakat',
+    suspended: 'Cezalı',
+    doubtful: 'Belirsiz',
+    'card-risk': 'Kart sınırında'
 };
 
 const VISIBLE_MATCHES = 5;
@@ -112,7 +114,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
         player?.former ? 'Eski oyuncu' : null,
         formatSeasonLabel(season)
     ].filter(Boolean).join(' · ');
-    const statusMeta = status && status.status !== 'fit' ? STATUS[status.status] : null;
+    const statusLabel = status && status.status !== 'fit' ? STATUS[status.status] : null;
     const playingTime = summarizePlayingTime(matches, stat);
     const [showMinutes, setShowMinutes] = useState(false);
     const visibleMatches = showAll ? matches : matches.slice(0, VISIBLE_MATCHES);
@@ -173,11 +175,11 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                 </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-                    {status && statusMeta && (
-                        <p className="mb-4 flex items-baseline gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
-                            <span className={`h-2 w-2 shrink-0 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
+                    {status && statusLabel && (
+                        <p className="mb-4 flex items-center gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
+                            {isUnavailable(status) && <PlayerAvailabilitySign entry={status} />}
                             <span>
-                                <span className="font-bold text-[var(--app-text)]">{statusMeta.label}</span>
+                                <span className="font-bold text-[var(--app-text)]">{statusLabel}</span>
                                 {status.detail && ` · ${status.detail}`}
                                 {status.returnDate && status.status !== 'suspended' && ` · Tahmini dönüş: ${status.returnDate}`}
                             </span>

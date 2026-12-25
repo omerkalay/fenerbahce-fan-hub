@@ -22,7 +22,7 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                         <div className="col-span-4 text-center text-slate-500 py-4">Yükleniyor...</div>
                     ) : (
                         squad.map(player => {
-                            const status = getAvailability(availability, player)?.status;
+                            const entry = getAvailability(availability, player);
                             return (
                             <div
                                 key={player.id}
@@ -31,8 +31,8 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                                 className="rounded-lg p-2 flex flex-col items-center gap-1 cursor-move active:scale-95 transition-transform bg-slate-900/75 border border-white/10 shadow-lg hover:bg-slate-800/80"
                             >
                                 <div className="relative pointer-events-none">
-                                    {status && <PlayerAvailabilityIcon status={status} className="-right-1.5 -top-0.5" />}
-                                    <div className={`w-10 h-10 rounded-full bg-slate-800 overflow-hidden border border-white/10 ${status ? 'opacity-60' : ''}`}>
+                                    {entry && <PlayerAvailabilityIcon entry={entry} className="-right-1.5 -top-0.5" />}
+                                    <div className={`w-10 h-10 rounded-full bg-slate-800 overflow-hidden border border-white/10 ${entry ? 'opacity-60' : ''}`}>
                                         <PlayerImage
                                             src={player.photo}
                                             alt={player.name}
@@ -49,7 +49,7 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                                 <span className="text-[9px] text-center leading-tight line-clamp-2 h-6 flex items-center pointer-events-none">
                                     {player.name.split(' ').slice(-1)[0]}
                                 </span>
-                                {status ? <PlayerAvailabilityLabel status={status} /> : (
+                                {entry ? <PlayerAvailabilityLabel entry={entry} /> : (
                                     <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded pointer-events-none">
                                         {describePosition(player)}
                                     </span>
