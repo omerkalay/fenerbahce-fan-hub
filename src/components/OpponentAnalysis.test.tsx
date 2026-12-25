@@ -60,6 +60,18 @@ describe('OpponentAnalysis', () => {
         expect(screen.getAllByText(/Süper Lig/)).toHaveLength(6);
     });
 
+    it('lists players of both clubs, the best known first', async () => {
+        const sharedPlayers = Array.from({ length: 9 }, (_, index) => ({
+            name: `Oyuncu ${index + 1}`, fenerbahceYears: '2004-2006', opponentYears: '2018-?'
+        }));
+        render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={{ ...analysis, sharedPlayers }} />);
+        await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
+        expect(screen.getByText('9 oyuncu, en tanınanlar üstte')).toBeInTheDocument();
+        expect(screen.queryByText('Oyuncu 9')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Tümünü göster' }));
+        expect(screen.getByText('Oyuncu 9')).toBeInTheDocument();
+    });
+
     it('hides for another match, after kickoff and without data', () => {
         const { container, rerender } = render(<OpponentAnalysis matchId={99} kickoffMs={kickoff} preview={analysis} />);
         expect(container).toBeEmptyDOMElement();
