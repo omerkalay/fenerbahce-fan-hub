@@ -82,6 +82,17 @@ describe('LeagueRace', () => {
         expect(within(screen.getByRole('table')).getByText('Fenerbahçe').closest('tr')).toHaveTextContent('37');
     });
 
+    it('shows the chances and what the next match changes', async () => {
+        const played = { ...match('0', 'Fenerbahce', 'Goztepe', '2026-09-01T17:00Z'), completed: true, homeGoals: 2, awayGoals: 0 };
+        const pending = [match('1', 'Fenerbahce', 'Galatasaray', '2027-01-16T17:00Z')];
+        vi.mocked(fetchLeagueFixtures).mockImplementation(async (season) => (season === 2026 ? [played, ...pending] : [played]));
+        await open('Şansımız');
+        const next = await screen.findByRole('region', { name: 'Sıradaki maç ne değiştirir?' });
+        expect(next).toHaveTextContent('16 Ocak, iç saha');
+        expect(within(next).getByRole('row', { name: /^Kazanırsak/ })).toHaveTextContent('%100');
+        expect(screen.getByRole('region', { name: 'Kaçıncı bitiririz?' })).toHaveTextContent('1. sıra');
+    });
+
     it('explains when ESPN cannot be reached', async () => {
         vi.mocked(fetchLeagueFixtures).mockResolvedValue(null);
         await open('Ne Olursa');

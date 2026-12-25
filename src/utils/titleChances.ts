@@ -1,0 +1,315 @@
+import type { LeagueMatch, StandingsRow } from '../types';
+import { isFenerbahceTeamName } from '../theme/teamCrest';
+import { getPendingMatches, groupByWeek } from './leagueRace';
+
+export interface ChancePair {
+    title: number;
+    topFour: number;
+}
+
+export interface NextMatchChances {
+    match: LeagueMatch;
+    isHome: boolean;
+    win: ChancePair;
+    draw: ChancePair;
+    loss: ChancePair;
+}
+
+export interface TitleChances {
+    now: ChancePair;
+    /** Chance of each final place, the title first. */
+    places: number[];
+    next: NextMatchChances | null;
+    remaining: number;
+}
+
+interface Strength {
+    attack: number;
+    defence: number;
+}
+
+interface Model {
+    strengths: Map<string, Strength>;
+    goals: number;
+    homeEdge: number;
+}
+
+const RUNS = 12_000;
+const HISTORY_RUNS = 1_200;
+/** Short steps, so the page keeps answering touches while it counts. */
+const RUNS_PER_STEP = 200;
+const EUROPE_PLACES = 4;
+
+// Tuned on the 2023-2025 seasons, half way through each.
+const PRIOR_MATCHES = 12;
+const PRIOR_SHARE = 0.6;
+const PROMOTED: Strength = { attack: 0.85, defence: 1.15 };
+const STRENGTH_SPREAD = 0.18;
+const PRIOR_GOAL_MATCHES = 150;
+
+/** A fixed seed: the same results always give the same numbers. */
+const createRandom = (seed: number) => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+};
+
+const collectGoals = (played: LeagueMatch[]) => {
+    const teams = new Map<string, { matches: number; scored: number; conceded: number }>();
+    let home = 0;
+    let away = 0;
+    const add = (id: string, scored: number, conceded: number) => {
+        const team = teams.get(id) ?? { matches: 0, scored: 0, conceded: 0 };
+        teams.set(id, { matches: team.matches + 1, scored: team.scored + scored, conceded: team.conceded + conceded });
+    };
+    for (const match of played) {
+        const homeGoals = match.homeGoals ?? 0;
+        const awayGoals = match.awayGoals ?? 0;
+        add(match.home.id, homeGoals, awayGoals);
+        add(match.away.id, awayGoals, homeGoals);
+        home += homeGoals;
+        away += awayGoals;
+    }
+    return { teams, home, away, matches: played.length };
+};
+
+/** Goals per team from this season, pulled towards last season while few matches are played. */
+const buildModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: string[]): Model => {
+    const current = collectGoals(played);
+    const last = collectGoals(previous.filter((match) => match.completed));
+    const lastGoals = (last.home + last.away) / last.matches / 2;
+    const goals = ((current.home + current.away) / 2 + PRIOR_GOAL_MATCHES * lastGoals) / (current.matches + PRIOR_GOAL_MATCHES);
+    const strengths = new Map(teamIds.map((id): [string, Strength] => {
+        const before = last.teams.get(id);
+        const prior = before ? {
+            attack: 1 + PRIOR_SHARE * (before.scored / before.matches / lastGoals - 1),
+            defence: 1 + PRIOR_SHARE * (before.conceded / before.matches / lastGoals - 1)
+        } : PROMOTED;
+        const now = current.teams.get(id) ?? { matches: 0, scored: 0, conceded: 0 };
+        const blend = (made: number, expected: number) => (made / goals + PRIOR_MATCHES * expected) / (now.matches + PRIOR_MATCHES);
+        return [id, { attack: blend(now.scored, prior.attack), defence: blend(now.conceded, prior.defence) }];
+    }));
+    return { strengths, goals, homeEdge: Math.sqrt(last.home / Math.max(1, last.away)) };
+};
+
+const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+
+interface Simulation {
+    played: LeagueMatch[];
+    pending: LeagueMatch[];
+    previous: LeagueMatch[];
+    teamIds: string[];
+    ownId: string;
+    /** Points taken away or given by the league, by team. */
+    corrections: Map<string, number>;
+    runs: number;
+    nextId?: string;
+    isCancelled: () => boolean;
+}
+
+/** Plays the pending matches many times and counts Fenerbahçe's final places, also for each result of the next match. */
+const simulate = async ({ played, pending, previous, teamIds, ownId, corrections, runs, nextId, isCancelled }: Simulation) => {
+    const model = buildModel(played, previous, teamIds);
+    const index = new Map(teamIds.map((id, position) => [id, position]));
+    const size = teamIds.length;
+    const own = index.get(ownId)!;
+    const points = Float64Array.from(teamIds, (id) => corrections.get(id) ?? 0);
+    const goalDiff = new Float64Array(size);
+    const addResult = (p: Float64Array, d: Float64Array, home: number, away: number, difference: number) => {
+        d[home] += difference;
+        d[away] -= difference;
+        if (difference === 0) {
+            p[home] += 1;
+            p[away] += 1;
+        } else p[difference > 0 ? home : away] += 3;
+    };
+    for (const match of played) {
+        addResult(points, goalDiff, index.get(match.home.id)!, index.get(match.away.id)!, match.homeGoals! - match.awayGoals!);
+    }
+    const games = pending.map((match) => {
+        const home = model.strengths.get(match.home.id)!;
+        const away = model.strengths.get(match.away.id)!;
+        return {
+            isNext: match.id === nextId,
+            home: index.get(match.home.id)!,
+            away: index.get(match.away.id)!,
+            homeGoals: model.goals * model.homeEdge * home.attack * away.defence,
+            awayGoals: model.goals / model.homeEdge * away.attack * home.defence
+        };
+    });
+
+    const next = games.find((game) => game.isNext);
+
+    const random = createRandom(1907);
+    const drawGoals = (expected: number) => {
+        let share = Math.exp(-expected);
+        let left = random() - share;
+        let goals = 0;
+        while (left > 0 && goals < 15) {
+            goals += 1;
+            share *= expected / goals;
+            left -= share;
+        }
+        return goals;
+    };
+    const drawForm = () => Math.exp(STRENGTH_SPREAD * Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()));
+
+    const places = new Array<number>(size).fill(0);
+    // Rows: next match lost, drawn, won.
+    const byResult = [0, 1, 2].map(() => new Array<number>(size).fill(0));
+    const p = new Float64Array(size);
+    const d = new Float64Array(size);
+    const attack = new Float64Array(size);
+    const defence = new Float64Array(size);
+    for (let run = 0; run < runs; run += 1) {
+        if (run > 0 && run % RUNS_PER_STEP === 0) {
+            await pause();
+            if (isCancelled()) return null;
+        }
+        p.set(points);
+        d.set(goalDiff);
+        for (let team = 0; team < size; team += 1) {
+            attack[team] = drawForm();
+            defence[team] = drawForm();
+        }
+        const getPlace = () => {
+            let place = 0;
+            for (let team = 0; team < size; team += 1) {
+                if (team === own) continue;
+                const lead = p[team] - p[own] || d[team] - d[own];
+                if (lead > 0 || (lead === 0 && random() < 0.5)) place += 1;
+            }
+            return place;
+        };
+        let nextDifference = 0;
+        for (const game of games) {
+            const difference = drawGoals(game.homeGoals * attack[game.home] * defence[game.away])
+                - drawGoals(game.awayGoals * attack[game.away] * defence[game.home]);
+            if (game === next) nextDifference = game.home === own ? difference : -difference;
+            else addResult(p, d, game.home, game.away, difference);
+        }
+        if (!next) {
+            places[getPlace()] += 1;
+            continue;
+        }
+        // The rest of the season stays the same while the next match ends in each of the three ways.
+        const rival = next.home === own ? next.away : next.home;
+        const [ownPoints, rivalPoints, ownDiff, rivalDiff] = [p[own], p[rival], d[own], d[rival]];
+        for (let result = 0; result < 3; result += 1) {
+            const happened = Math.sign(nextDifference) === result - 1;
+            p[own] = ownPoints;
+            p[rival] = rivalPoints;
+            d[own] = ownDiff;
+            d[rival] = rivalDiff;
+            addResult(p, d, own, rival, happened ? nextDifference : result - 1);
+            const place = getPlace();
+            byResult[result][place] += 1;
+            if (happened) places[place] += 1;
+        }
+    }
+    return { places, byResult };
+};
+
+const toShares = (counts: number[]): number[] => {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    return counts.map((count) => (total ? count / total : 0));
+};
+
+const toPair = (places: number[]): ChancePair => ({
+    title: places[0],
+    topFour: Math.min(1, places.slice(0, EUROPE_PLACES).reduce((sum, share) => sum + share, 0))
+});
+
+/** The league's own table minus the points from results, once both know the same matches. */
+const getCorrections = (rows: StandingsRow[], played: LeagueMatch[]): Map<string, number> => {
+    const corrections = new Map<string, number>();
+    for (const row of rows) {
+        const own = played.filter((match) => match.home.id === row.team.id || match.away.id === row.team.id);
+        if (own.length !== row.matches) continue;
+        const earned = own.reduce((sum, match) => {
+            const difference = (match.homeGoals! - match.awayGoals!) * (match.home.id === row.team.id ? 1 : -1);
+            return sum + (difference > 0 ? 3 : difference === 0 ? 1 : 0);
+        }, 0);
+        corrections.set(row.team.id, row.points - earned);
+    }
+    return corrections;
+};
+
+const prepare = (rows: StandingsRow[], matches: LeagueMatch[], previous: LeagueMatch[]) => {
+    const ownId = rows.find((row) => isFenerbahceTeamName(row.team.name))?.team.id;
+    const teamIds = [...new Set(matches.flatMap((match) => [match.home.id, match.away.id]))];
+    if (!ownId || !teamIds.includes(ownId) || !previous.some((match) => match.completed)) return null;
+    const played = matches.filter((match) => match.completed);
+    return {
+        played,
+        isOwn: (match: LeagueMatch) => match.home.id === ownId || match.away.id === ownId,
+        shared: { previous, teamIds, ownId, corrections: getCorrections(rows, played) }
+    };
+};
+
+/** Null when there is nothing to count from, or when the caller has left. */
+export const calculateTitleChances = async (
+    rows: StandingsRow[],
+    matches: LeagueMatch[],
+    previous: LeagueMatch[],
+    isCancelled: () => boolean = () => false,
+    runs = RUNS
+): Promise<TitleChances | null> => {
+    const setup = prepare(rows, matches, previous);
+    if (!setup) return null;
+    const { played, isOwn, shared } = setup;
+    const pending = getPendingMatches(matches);
+    const nextMatch = pending.find((match) => isOwn(match) && !match.postponed) ?? null;
+    const counts = await simulate({ ...shared, played, pending, runs, nextId: nextMatch?.id, isCancelled });
+    if (!counts) return null;
+
+    const places = toShares(counts.places);
+    const [loss, draw, win] = counts.byResult.map((result) => toPair(toShares(result)));
+    return {
+        now: toPair(places),
+        places,
+        next: nextMatch && { match: nextMatch, isHome: nextMatch.home.id === shared.ownId, win, draw, loss },
+        remaining: pending.length
+    };
+};
+
+/** Title chance after each of Fenerbahçe's league matches; the last one is today's number. */
+export const calculateTitleHistory = async (
+    rows: StandingsRow[],
+    matches: LeagueMatch[],
+    previous: LeagueMatch[],
+    today: number,
+    isCancelled: () => boolean = () => false,
+    runs = HISTORY_RUNS
+): Promise<number[] | null> => {
+    const setup = prepare(rows, matches, previous);
+    if (!setup) return null;
+    const { played, isOwn, shared } = setup;
+    const done = new Set<string>();
+    const stops: Array<Set<string>> = [];
+    for (const week of groupByWeek(played)) {
+        week.forEach((match) => done.add(match.id));
+        if (week.some(isOwn)) stops.push(new Set(done));
+    }
+    const history: number[] = [];
+    for (const stop of stops.slice(0, -1)) {
+        const past = await simulate({
+            ...shared,
+            played: played.filter((match) => stop.has(match.id)),
+            pending: matches.filter((match) => !stop.has(match.id)),
+            runs,
+            isCancelled
+        });
+        if (!past) return null;
+        history.push(toShares(past.places)[0]);
+    }
+    return stops.length > 0 ? [...history, today] : [];
+};
+
+/** %7, and never a flat zero or hundred for something that can still go the other way. */
+export const formatChance = (chance: number): string => {
+    if (chance > 0 && chance < 0.01) return '<%1';
+    if (chance > 0.99 && chance < 1) return '>%99';
+    return `%${Math.round(chance * 100)}`;
+};
