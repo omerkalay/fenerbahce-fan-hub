@@ -377,6 +377,27 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                         'Maç başladı, devre arası ve maç sonu',
                         'Skorla birlikte kısa durum bildirimi',
                       )}
+                      {renderNotificationOption(
+                        'redCards',
+                        'Kırmızı kart',
+                        'İki takımdan biri kırmızı kart görünce haber alırsın',
+                      )}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="settings-section notify-group">
+                    <legend>Takım ve rakipler</legend>
+                    <div className="notify-list">
+                      {renderNotificationOption(
+                        'squadNews',
+                        'Ceza ve sakatlık',
+                        'Bir oyuncumuz cezalı duruma düşünce veya sakatlanınca haber alırsın',
+                      )}
+                      {renderNotificationOption(
+                        'rivalDrops',
+                        'Rakip puan kaybedince',
+                        'Galatasaray, Beşiktaş ve Trabzonspor’un ligde işimize yarayan sonuçları',
+                      )}
                     </div>
                   </fieldset>
 
@@ -387,6 +408,11 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                         'predictionReminder',
                         'Tahmin hatırlatması',
                         'Tahmin yapmadıysan maçtan 1,5 saat önce hatırlatma alırsın',
+                      )}
+                      {renderNotificationOption(
+                        'predictionResult',
+                        'Tahminimin sonucu',
+                        'Maç bitince kaç puan aldığını görürsün',
                       )}
                     </div>
                   </fieldset>

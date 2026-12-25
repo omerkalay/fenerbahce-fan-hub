@@ -21,6 +21,7 @@ const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../servic
 const { PRIMARY_REGION } = require('../regions');
 const { fetchFenerbahceRatings } = require('../services/sofascore');
 const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
+const { publishPredictionResults } = require('../services/predictionResults');
 const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
 const { publishMatchPredictor } = require('../services/matchPredictor');
@@ -583,6 +584,11 @@ const runUpdateLiveMatch = async (_event) => {
                     } catch (xiError) {
                         console.error('Starting XI prediction scoring failed:', xiError);
                     }
+                }
+                try {
+                    await publishPredictionResults({ matchId: nextMatch.id, now });
+                } catch (resultPushError) {
+                    console.error('Prediction result push failed:', resultPushError?.code || resultPushError?.message || resultPushError);
                 }
                 await showMatchPredictor({ matchId: nextMatch.id, finalScore, now });
             }

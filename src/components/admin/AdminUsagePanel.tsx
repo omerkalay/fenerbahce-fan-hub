@@ -13,6 +13,10 @@ const NOTIFICATION_OPTION_LABELS: Record<AdminUsageNotificationOption, string> =
     predictionReminder: 'Tahmin hatırlatması',
     liveGoals: 'Goller',
     liveMatchEvents: 'Maç başı ve sonu',
+    redCards: 'Kırmızı kart',
+    predictionResult: 'Tahmin sonucu',
+    squadNews: 'Ceza ve sakatlık',
+    rivalDrops: 'Rakip puan kaybı',
     shares: 'Paylaşımlar'
 };
 

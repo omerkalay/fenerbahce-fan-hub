@@ -787,6 +787,10 @@ const USAGE_NOTIFICATION_OPTIONS = Object.freeze([
     'predictionReminder',
     'liveGoals',
     'liveMatchEvents',
+    'redCards',
+    'predictionResult',
+    'squadNews',
+    'rivalDrops',
     'shares'
 ]);
 

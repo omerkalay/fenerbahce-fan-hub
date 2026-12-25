@@ -76,6 +76,10 @@ describe('buildNotificationOptions', () => {
                 predictionReminder: true,
                 liveGoals: true,
                 liveMatchEvents: true,
+                redCards: true,
+                predictionResult: true,
+                squadNews: true,
+                rivalDrops: true,
                 shares: true,
                 updatedAt: 123
             }
@@ -90,6 +94,10 @@ describe('buildNotificationOptions', () => {
             predictionReminder: true,
             liveGoals: true,
             liveMatchEvents: true,
+            redCards: true,
+            predictionResult: true,
+            squadNews: true,
+            rivalDrops: true,
             shares: true,
             dailyCheck: true,
             updatedAt: 123
@@ -187,6 +195,7 @@ describe('isDisablingAll', () => {
     it('returns false when only a live or prediction option is true', () => {
         expect(isDisablingAll({ liveGoals: true })).toBe(false);
         expect(isDisablingAll({ liveMatchEvents: true })).toBe(false);
+        expect(isDisablingAll({ rivalDrops: true })).toBe(false);
         expect(isDisablingAll({ predictionReminder: true })).toBe(false);
     });
 
@@ -328,6 +337,10 @@ describe('buildSavedOptions', () => {
             predictionReminder: false,
             liveGoals: true,
             liveMatchEvents: false,
+            redCards: false,
+            predictionResult: false,
+            squadNews: false,
+            rivalDrops: false,
             shares: false,
             dailyCheck: true,
             updatedAt: 999
@@ -403,7 +416,7 @@ describe('notification decision contracts', () => {
             defaultOptions: { threeHours: true, oneHour: false, thirtyMinutes: true, fifteenMinutes: false }
         };
         const opts = buildNotificationOptions(data);
-        expect(countActiveOptions(opts)).toBe(7); // general, daily, 3h, 30m + default-on goals, prediction reminder and shares
+        expect(countActiveOptions(opts)).toBe(11); // general, daily, 3h, 30m + the six default-on options and shares
     });
 
     it('generalNotifications only (topic subscription, no match reminders)', () => {
@@ -418,7 +431,7 @@ describe('notification decision contracts', () => {
         expect(opts.liveGoals).toBe(true);
         expect(opts.predictionReminder).toBe(true);
         expect(opts.shares).toBe(true);
-        expect(countActiveOptions(opts)).toBe(4);
+        expect(countActiveOptions(opts)).toBe(8);
     });
 
     it('match reminders without generalNotifications', () => {
@@ -429,7 +442,7 @@ describe('notification decision contracts', () => {
         };
         const opts = buildNotificationOptions(data);
         expect(opts.generalNotifications).toBe(false);
-        expect(countActiveOptions(opts)).toBe(5); // daily, 3h, 1h + default-on goals and prediction reminder
+        expect(countActiveOptions(opts)).toBe(9); // daily, 3h, 1h + the six default-on options
         expect(isDisablingAll(opts)).toBe(false);
     });
 

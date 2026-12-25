@@ -1,14 +1,15 @@
 const { admin, db } = require('../config');
 const { LIVE_ALERT_OPTIONS, buildLiveAlertData, planLiveAlerts } = require('../utils/liveAlerts');
 const { addFeedItem } = require('./notificationFeed');
+const { getFullTimeFeedId, listResultFans } = require('./predictionResults');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
 
 const LIVE_ALERTS_ROOT = 'liveAlerts';
 /** Kick-off and half time are over in minutes, so the "Bildirimler" list leaves them out. */
-const FEED_KINDS = new Set(['goal', 'disallowed', 'fulltime']);
+const FEED_KINDS = new Set(['goal', 'disallowed', 'redcard', 'fulltime']);
 
 /**
- * Records the latest live score of a match and pushes goal, disallowed goal,
+ * Records the latest live score of a match and pushes goal, disallowed goal, red card,
  * kickoff, half time and full time alerts to fans who asked for them. The
  * transaction makes sure only one scheduler run sends a given change.
  */
@@ -38,7 +39,8 @@ const publishLiveAlerts = async ({
     if (alerts.length === 0) return [];
 
     const feedIds = alerts.map((alert, index) => (
-        FEED_KINDS.has(alert.kind) ? `live-${matchId}-${now}-${index}` : null
+        !FEED_KINDS.has(alert.kind) ? null
+            : alert.kind === 'fulltime' ? getFullTimeFeedId(matchId) : `live-${matchId}-${now}-${index}`
     ));
     for (const [index, alert] of alerts.entries()) {
         if (!feedIds[index]) continue;
@@ -52,13 +54,18 @@ const publishLiveAlerts = async ({
             title,
             body: alert.body,
             url,
-            ...(teamId > 0 ? { teamId } : {})
+            ...(teamId > 0 && alert.kind !== 'redcard' ? { teamId } : {})
         }, { database, now });
     }
 
     const allNotifications = (await database.ref('notifications').once('value')).val() || {};
     for (const [index, alert] of alerts.entries()) {
-        const recipients = findRecipients(allNotifications, LIVE_ALERT_OPTIONS[alert.kind]);
+        // Fans who predicted the match hear the final score together with their own result.
+        const resultFans = alert.kind === 'fulltime'
+            ? await listResultFans({ matchId, allNotifications, database })
+            : new Set();
+        const recipients = findRecipients(allNotifications, LIVE_ALERT_OPTIONS[alert.kind])
+            .filter(({ userId }) => !resultFans.has(userId));
         if (recipients.length === 0) continue;
         try {
             const result = await sendToRecipients({

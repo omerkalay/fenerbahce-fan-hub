@@ -7,7 +7,17 @@
  * never switched back on, and a fan who turned every notification off stays
  * silent.
  */
-const DEFAULT_ON_OPTIONS = new Set(['liveGoals', 'predictionReminder']);
+const DEFAULT_ON_OPTIONS = new Set([
+    'liveGoals',
+    'redCards',
+    'predictionReminder',
+    'predictionResult',
+    'squadNews',
+    'rivalDrops'
+]);
+
+/** Newer options that go with an older one until the fan makes a choice of their own. */
+const FOLLOWED_OPTIONS = { redCards: 'liveGoals', predictionResult: 'predictionReminder' };
 
 const hasActiveNotification = (record) => {
     if (!record) return false;
@@ -22,6 +32,7 @@ const isNotificationOptionOn = (record, optionKey) => {
     if (typeof value === 'boolean') return value;
     // Shares follow "Önemli duyurular" until the fan makes a choice of their own.
     if (optionKey === 'shares') return record?.generalNotifications === true;
+    if (FOLLOWED_OPTIONS[optionKey]) return isNotificationOptionOn(record, FOLLOWED_OPTIONS[optionKey]);
     return DEFAULT_ON_OPTIONS.has(optionKey) && hasActiveNotification(record);
 };
 

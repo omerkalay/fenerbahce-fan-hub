@@ -25,6 +25,15 @@ describe('notification defaults', () => {
         expect(isNotificationOptionOn(null, 'liveGoals')).toBe(false);
     });
 
+    it('lets a newer option go with the one it belongs to until the fan chooses', () => {
+        const fan = { ...activeFan, defaultOptions: { oneHour: true, liveGoals: false, predictionReminder: false } };
+        expect(isNotificationOptionOn(activeFan, 'redCards')).toBe(true);
+        expect(isNotificationOptionOn(fan, 'redCards')).toBe(false);
+        expect(isNotificationOptionOn(fan, 'predictionResult')).toBe(false);
+        expect(isNotificationOptionOn({ ...fan, defaultOptions: { liveGoals: false, redCards: true } }, 'redCards')).toBe(true);
+        expect(isNotificationOptionOn(fan, 'rivalDrops')).toBe(true);
+    });
+
     it('lets shares follow the general notifications until the fan chooses', () => {
         expect(isNotificationOptionOn(activeFan, 'shares')).toBe(true);
         expect(isNotificationOptionOn({ ...activeFan, generalNotifications: false }, 'shares')).toBe(false);

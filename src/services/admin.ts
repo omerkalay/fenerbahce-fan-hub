@@ -64,6 +64,10 @@ export type AdminUsageNotificationOption =
     | 'predictionReminder'
     | 'liveGoals'
     | 'liveMatchEvents'
+    | 'redCards'
+    | 'predictionResult'
+    | 'squadNews'
+    | 'rivalDrops'
     | 'shares';
 
 export interface AdminUsage {

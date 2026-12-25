@@ -102,6 +102,37 @@ describe('publishLiveAlerts', () => {
         expect(database.data.notificationFeed).toBeUndefined();
     });
 
+    it('sends a red card once, even when it drops out of the feed for a minute', async () => {
+        const database = createDatabase({ notifications });
+        const messaging = createMessaging();
+        const red = [{ isRedCard: true, team: '999', player: 'Adil Demirbağ', clock: "63'" }];
+        for (const [index, events] of [[], red, [], red].entries()) {
+            await publishLiveAlerts({ matchId: 7, snapshot: snapshot({ homeScore: '1', events }), database, messaging, now: index + 1, logger });
+        }
+        expect(messaging.sendEach).toHaveBeenCalledTimes(1);
+        const sent = messaging.sendEach.mock.calls[0][0];
+        expect(sent[0].data).toMatchObject({
+            type: 'live-redcard', title: 'Kırmızı kart: Konyaspor', body: "Adil Demirbağ atıldı, 63'. Fenerbahçe 1-0 Konyaspor"
+        });
+        // Fans who turned goals off before this option existed do not get red cards either.
+        expect(sent.map((message) => message.token)).not.toContain('tok-off');
+        expect(Object.values(database.data.notificationFeed.items)).toMatchObject([{ kind: 'redcard', title: 'Kırmızı kart: Konyaspor' }]);
+    });
+
+    it('leaves fans who predicted the match out of the full-time push', async () => {
+        const database = createDatabase({
+            notifications: {
+                predicted: { fcmToken: 'tok-predicted', defaultOptions: { liveMatchEvents: true } },
+                other: { fcmToken: 'tok-other', defaultOptions: { liveMatchEvents: true } }
+            },
+            predictions: { matches: { 7: { meta: { matchId: '7' }, entries: { predicted: { fenerbahce: 1, opponent: 0 } } } } },
+            liveAlerts: { 7: { score: { home: 1, away: 0 }, phases: { kickoff: true, halftime: true }, updatedAt: 1 } }
+        });
+        const messaging = createMessaging();
+        await publishLiveAlerts({ matchId: 7, snapshot: snapshot({ matchState: 'post', homeScore: '1' }), database, messaging, now: 2, logger });
+        expect(messaging.sendEach.mock.calls.flatMap(([messages]) => messages).map((message) => message.token)).toEqual(['tok-other']);
+    });
+
     it('drops old match states', async () => {
         const now = 10 * 24 * 60 * 60 * 1000;
         const database = createDatabase({ liveAlerts: { old: { updatedAt: 1 }, keep: { updatedAt: 1 }, fresh: { updatedAt: now } } });
