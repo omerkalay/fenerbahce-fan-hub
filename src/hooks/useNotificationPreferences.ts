@@ -20,6 +20,7 @@ import {
     clearFcmToken
 } from '../utils/notificationStorage';
 import useNotificationTokenSync from './useNotificationTokenSync';
+import { showSiteNotice } from '../utils/siteNotice';
 
 export interface NotificationPreferencesState {
     selectedOptions: NotificationOptions;
@@ -150,7 +151,7 @@ const useNotificationPreferences = (
         if (user && !serverLoaded) {
             // Saving now could replace the fan's real choices with the defaults on screen.
             setLoadAttempt((attempt) => attempt + 1);
-            alert('Kayıtlı bildirim ayarların henüz yüklenemedi. Birazdan tekrar dene.');
+            showSiteNotice('Kayıtlı bildirim ayarların henüz yüklenemedi. Birazdan tekrar dene.');
             return false;
         }
 
@@ -165,13 +166,13 @@ const useNotificationPreferences = (
             if (!isDisablingAll) {
                 try {
                     if (!('Notification' in window)) {
-                        alert('Bu tarayıcı bildirimleri desteklemiyor.');
+                        showSiteNotice('Bu tarayıcı bildirimleri desteklemiyor.');
                         return false;
                     }
 
                     const permission = await Notification.requestPermission();
                     if (permission !== 'granted') {
-                        alert('Bildirim izni reddedildi! Tarayıcı ayarlarından izin verebilirsin.');
+                        showSiteNotice('Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin.');
                         return false;
                     }
 
@@ -181,7 +182,7 @@ const useNotificationPreferences = (
                     }
                 } catch (err) {
                     console.error('Notification token acquisition failed:', err);
-                    alert(`Bildirim hatası: ${(err as Error).message}`);
+                    showSiteNotice('Bildirimler açılamadı. Tekrar dene.');
                     return false;
                 }
             }
@@ -214,19 +215,19 @@ const useNotificationPreferences = (
                     persistFcmToken(token);
                 }
             } else if (!isDisablingAll) {
-                alert('Bildirim tokeni alınamadı. Tekrar dene.');
+                showSiteNotice('Bildirimler açılamadı. Tekrar dene.');
                 return false;
             }
 
-            const syncNote = topicSyncPending ? '\nGenel bildirim senkronu otomatik tekrar denenecek.' : '';
+            const syncNote = topicSyncPending ? ' Duyuru ayarın birazdan güncellenir.' : '';
             if (count === 0) {
                 setHasActiveNotifications(false);
                 persistOptions(optionsToSave, false);
-                alert('Tüm bildirimler temizlendi!' + syncNote);
+                showSiteNotice('Bütün bildirimler kapatıldı.' + syncNote);
             } else {
                 setHasActiveNotifications(true);
                 persistOptions(optionsToSave, true);
-                alert(`${count} bildirim ayarlandı!` + syncNote);
+                showSiteNotice(`Kaydedildi, ${count} bildirim açık.` + syncNote);
             }
 
             setSelectedOptions(optionsToSave);
@@ -234,7 +235,7 @@ const useNotificationPreferences = (
             return true;
         } catch (saveError) {
             console.error('Notification preference save failed:', saveError);
-            alert('Bağlantı hatası! Tekrar dene.');
+            showSiteNotice('Kaydedilemedi. İnternetini kontrol edip tekrar dene.');
             return false;
         } finally {
             setIsSaving(false);
