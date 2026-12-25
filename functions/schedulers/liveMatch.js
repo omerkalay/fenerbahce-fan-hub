@@ -15,7 +15,7 @@ const {
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { isSameMatch } = require('../utils/matchIdentity');
 const { buildFinalMatchCachePlan, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
-const { isLateMatchStillOpen, isUnplayedMatch } = require('../utils/matchPhase');
+const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = require('../utils/matchPhase');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
@@ -206,6 +206,19 @@ const runUpdateLiveMatch = async (_event) => {
         }
 
         if (!fenerbahceMatch) {
+            const liveMatch = (await db.ref('cache/liveMatch').once('value')).val();
+            if (isLateMatchStillOpen({ liveMatch, scheduledMatch: nextMatch, matchTime, now })) {
+                // ESPN skipped a minute of a running match. Dropping the record would hide the match,
+                // and a late one would never be finalised.
+                await db.ref('ops/health/liveMatchScheduler').update({
+                    lastRunAt: now,
+                    completedAt: Date.now(),
+                    status: 'espn-gap',
+                    matchId: String(nextMatch.id || '')
+                });
+                console.warn('⚠️ ESPN did not list the running match; the last live record stays');
+                return;
+            }
             // Clear only transient live data when the scheduled SofaScore match cannot be verified on ESPN.
             // The durable final-match archive remains available to the client.
             await db.ref('cache/liveMatch').remove();
@@ -239,6 +252,18 @@ const runUpdateLiveMatch = async (_event) => {
         const competition = fenerbahceMatch.competitions?.[0];
         const homeTeam = competition?.competitors?.find(c => c.homeAway === 'home');
         const awayTeam = competition?.competitors?.find(c => c.homeAway === 'away');
+        if (isScoreMissing({ matchState, homeScore: homeTeam?.score, awayScore: awayTeam?.score })) {
+            // Reading it as 0 would push a cancelled goal, or score the predictions with a wrong result.
+            await db.ref('ops/health/liveMatchScheduler').update({
+                lastRunAt: now,
+                completedAt: Date.now(),
+                status: 'score-missing',
+                matchId: String(nextMatch.id || ''),
+                espnEventId: String(fenerbahceMatch.id || '')
+            });
+            console.warn('⚠️ ESPN sent no score; the last live record stays until the next minute');
+            return;
+        }
         const homeTeamId = String(homeTeam?.team?.id || '');
         const awayTeamId = String(awayTeam?.team?.id || '');
         const parsedStartTimestamp = Math.floor(new Date(fenerbahceMatch.date || competition?.date).getTime() / 1000);
