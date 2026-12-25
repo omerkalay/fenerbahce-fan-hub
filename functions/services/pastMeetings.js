@@ -76,7 +76,8 @@ const loadResults = async ({ currentSeason, database, fetchJson }) => {
     for (let season = FIRST_SEASON; season <= currentSeason; season += 1) {
         const saved = stored[season]?.matches;
         if (saved) {
-            results.push(...Object.values(saved));
+            // v2.41 could store friendlies here as well.
+            results.push(...Object.values(saved).filter((meeting) => meeting.league !== FRIENDLY_LEAGUE));
             continue;
         }
         const matches = await fetchSeasonResults(season, fetchJson);
