@@ -20,12 +20,13 @@ import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
 type UefaTab = 'path' | 'standings' | 'bracket' | 'country';
-type LeagueTab = 'standings' | 'fixtures' | 'whatIf';
+type LeagueTab = 'standings' | 'fixtures' | 'whatIf' | 'chances';
 
 const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
     { key: 'standings', label: 'Puan Durumu' },
     { key: 'fixtures', label: 'Kalan Maçlar' },
     { key: 'whatIf', label: 'Ne Olursa' },
+    { key: 'chances', label: 'Şansımız' },
 ];
 
 const NO_ROWS: StandingsRow[] = [];

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
+import TitleChances from './TitleChances';
 import { fetchEspnStandings, fetchLeagueFixtures } from '../services/api';
 import { readCachedStandings } from '../services/api/data-source';
 import { useDataSource } from '../contexts/dataSourceContextDef';
@@ -21,7 +22,7 @@ import type { LeagueMatch, LeagueMatchTeam, StandingsRow } from '../types';
 const VISIBLE_WEEKS = 6;
 
 interface LeagueRaceProps {
-    view: 'fixtures' | 'whatIf';
+    view: 'fixtures' | 'whatIf' | 'chances';
     seasonStartYear: number;
     entries: ScoreEntries;
     onEntriesChange: (entries: ScoreEntries) => void;
@@ -400,6 +401,8 @@ const LeagueRace = ({ view, seasonStartYear, entries, onEntriesChange }: LeagueR
     }
     if (!data) return <Notice text="Maç listesi şu anda yüklenemedi. Biraz sonra tekrar deneyebilirsin." />;
     if (weeks.length === 0) return <Notice text="Bu sezon oynanacak lig maçı kalmadı." />;
+
+    if (view === 'chances') return <TitleChances rows={data.rows} matches={data.matches} seasonStartYear={seasonStartYear} />;
 
     const race = pickRaceTeams(data.rows);
     const logos = new Map(data.rows.map((row) => [row.team.id, row.team.logo]));
