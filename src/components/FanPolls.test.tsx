@@ -58,9 +58,9 @@ describe('FanPolls', () => {
         expect(screen.getByText('6 gün kaldı')).toBeInTheDocument();
         expect(screen.queryByText(/%/)).not.toBeInTheDocument();
         fireEvent.click(optionButton(/^Stoper/));
-        expect(await screen.findByText('75%')).toBeInTheDocument();
+        expect(await screen.findByText('%75')).toBeInTheDocument();
         expect(submitVote).toHaveBeenCalledWith('a', 'o1', 'token');
-        expect(optionButton(/^Stoper ✓/)).toBeDisabled();
+        expect(optionButton(/^Stoper Senin oyun/)).toBeDisabled();
         expect(screen.queryByText('Anketi kaldır')).not.toBeInTheDocument();
     });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { get, onValue, ref } from 'firebase/database';
-import { Award, CheckCircle } from 'lucide-react';
+import { Award, Check, CheckCircle, ChevronDown } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useLinkParam } from '../utils/appLinks';
@@ -10,8 +10,10 @@ import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../ut
 import { fetchSquad, submitMotmVote } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
+import RatingChip from './match-lineups/RatingChip';
 import PlayerImage from './PlayerImage';
 import type { MotmBallot, MotmCandidate } from '../types';
+import { showSiteNotice } from '../utils/siteNotice';
 
 export interface ManOfTheMatchPreview {
     ballot: MotmBallot;
@@ -31,11 +33,6 @@ const formatCloseTime = (value: number) => new Date(value).toLocaleString('tr-TR
     hour: '2-digit',
     minute: '2-digit'
 });
-
-const shortName = (name: string) => {
-    const parts = localizePlayerName(name).split(' ').filter(Boolean);
-    return parts.length > 1 ? parts[parts.length - 1] : parts[0] || name;
-};
 
 const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     const items = [
@@ -189,7 +186,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
             setUserVote(result.userVote);
         } catch (voteError) {
             console.error('Man of the match vote failed:', voteError);
-            alert(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
+            showSiteNotice(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
         } finally {
             setSubmitting(false);
         }
@@ -197,14 +194,45 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
 
     const subtitle = hasVoted ? 'Oyunu kullandın' : !user && !preview ? 'Oy vermek için giriş yap' : 'Oyunu ver';
 
-    const choiceButtonClass = (candidate: MotmCandidate) => {
+    const renderCandidate = (candidate: MotmCandidate) => {
+        const share = percentage(candidate.key);
         const isUserChoice = userVote === candidate.key;
-        const isLeader = showResults && leaderKey === candidate.key;
-        return isUserChoice
-            ? 'border-green-400/40 bg-green-500/10'
-            : isLeader
-                ? 'border-white/20 bg-white/10'
-                : 'border-white/10 bg-white/5';
+        return (
+            <li key={candidate.key}>
+                <button
+                    type="button"
+                    onClick={() => void handleVote(candidate)}
+                    disabled={showResults || submitting}
+                    aria-label={`${localizePlayerName(candidate.name)} için oy ver`}
+                    className={`-mx-4 block w-[calc(100%+2rem)] px-4 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 ${showResults ? 'cursor-default' : 'hover:bg-white/5 active:bg-white/5'}`}
+                >
+                    <span className="flex min-h-11 items-center gap-3">
+                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                            <PlayerImage
+                                src={photoFor(candidate)}
+                                alt=""
+                                className="h-full w-full object-cover"
+                                fallback={<span className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">{candidate.jersey}</span>}
+                            />
+                        </span>
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                            <span className={`truncate text-[15px] text-white ${isUserChoice ? 'font-bold' : 'font-medium'}`}>{localizePlayerName(candidate.name)}</span>
+                            {isUserChoice && <Check className="h-4 w-4 shrink-0 text-white" aria-label="Senin oyun" />}
+                            <ContributionIcons candidate={candidate} />
+                        </span>
+                        {ballot.featuredBy === 'rating' && <RatingChip rating={candidate.rating} className="w-10 py-0.5 text-xs" />}
+                        {showResults
+                            ? <span className="w-10 shrink-0 text-right text-sm font-bold tabular-nums text-white">%{share}</span>
+                            : <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />}
+                    </span>
+                    {showResults && (
+                        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                            <span className={`block h-full rounded-full transition-all duration-700 ${leaderKey === candidate.key ? 'bg-yellow-400' : 'bg-slate-500'}`} style={{ width: `${share}%` }} />
+                        </span>
+                    )}
+                </button>
+            </li>
+        );
     };
 
     return (
@@ -277,42 +305,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
 
                 {isExpanded && (
                     <div className="space-y-3 pt-4">
-                        {featured.length > 0 && (
-                            <div className="grid grid-cols-2 gap-2">
-                                {featured.map((candidate) => (
-                                    <button
-                                        key={candidate.key}
-                                        type="button"
-                                        onClick={() => void handleVote(candidate)}
-                                        disabled={showResults || submitting}
-                                        aria-label={`${localizePlayerName(candidate.name)} için oy ver`}
-                                        className={`relative flex min-h-[124px] flex-col items-center gap-1.5 overflow-hidden rounded-xl border p-3 transition-all ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-white/20 hover:bg-white/10 active:scale-[0.98]'}`}
-                                    >
-                                        {showResults && (
-                                            <span className="absolute inset-x-0 bottom-0 bg-white/10 transition-all duration-700" style={{ height: `${percentage(candidate.key)}%` }} aria-hidden="true" />
-                                        )}
-                                        {Number.isFinite(candidate.rating) && ballot.featuredBy === 'rating' && (
-                                            <span className="absolute right-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-black text-yellow-300">{candidate.rating!.toFixed(1)}</span>
-                                        )}
-                                        <span className="relative h-12 w-12 overflow-hidden rounded-full border border-white/10 bg-slate-800">
-                                            <PlayerImage
-                                                src={photoFor(candidate)}
-                                                alt={candidate.name}
-                                                className="h-full w-full object-cover"
-                                                fallback={<span className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">{candidate.jersey}</span>}
-                                            />
-                                        </span>
-                                        <span className="relative max-w-full truncate text-sm font-semibold text-white">
-                                            {shortName(candidate.name)} {userVote === candidate.key && <span className="text-green-400">✓</span>}
-                                        </span>
-                                        <span className="relative"><ContributionIcons candidate={candidate} /></span>
-                                        {showResults && (
-                                            <span className="relative text-xs font-bold text-white/90">%{percentage(candidate.key)}</span>
-                                        )}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        {featured.length > 0 && <ul>{featured.map(renderCandidate)}</ul>}
 
                         {others.length > 0 && (
                             <div>
@@ -321,37 +314,13 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                                         type="button"
                                         onClick={() => setShowOthers((value) => !value)}
                                         aria-expanded={showOthers}
-                                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 text-sm text-slate-300 transition-colors hover:bg-white/10"
+                                        className="flex min-h-11 w-full items-center justify-between border-t border-white/10 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
                                     >
                                         <span>Diğer oyuncular ({others.length})</span>
-                                        <span aria-hidden="true" className={`transition-transform ${showOthers ? 'rotate-180' : ''}`}>⌄</span>
+                                        <ChevronDown className={`h-5 w-5 text-slate-400 transition-transform ${showOthers ? 'rotate-180' : ''}`} aria-hidden="true" />
                                     </button>
                                 )}
-                                {(showOthers || featured.length === 0) && (
-                                    <ul className={`space-y-1.5 ${featured.length > 0 ? 'mt-2' : ''}`}>
-                                        {others.map((candidate) => (
-                                            <li key={candidate.key}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleVote(candidate)}
-                                                    disabled={showResults || submitting}
-                                                    aria-label={`${localizePlayerName(candidate.name)} için oy ver`}
-                                                    className={`relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-xl border px-3 text-left transition-colors ${choiceButtonClass(candidate)} ${showResults ? 'cursor-default' : 'hover:border-white/20 hover:bg-white/10'}`}
-                                                >
-                                                    {showResults && (
-                                                        <span className="absolute inset-y-0 left-0 bg-white/10" style={{ width: `${percentage(candidate.key)}%` }} aria-hidden="true" />
-                                                    )}
-                                                    <span className="relative w-6 text-center text-xs font-black text-slate-500">{candidate.jersey}</span>
-                                                    <span className="relative min-w-0 flex-1 truncate text-sm text-white">
-                                                        {localizePlayerName(candidate.name)} {userVote === candidate.key && <span className="text-green-400">✓</span>}
-                                                    </span>
-                                                    <span className="relative"><ContributionIcons candidate={candidate} /></span>
-                                                    {showResults && <span className="relative w-10 text-right text-xs font-bold text-white/90">%{percentage(candidate.key)}</span>}
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
+                                {(showOthers || featured.length === 0) && <ul>{others.map(renderCandidate)}</ul>}
                             </div>
                         )}
 

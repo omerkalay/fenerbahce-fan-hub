@@ -148,9 +148,7 @@ describe('Poll', () => {
         fireEvent.click(screen.getByText('Fenerbahçe'));
 
         await waitFor(() => {
-            const el = screen.getByText((content) =>
-                content.includes('Fenerbahçe') && content.includes('\u2713')
-            );
+            const el = screen.getByRole('button', { name: /^Fenerbahçe Senin oyun/ });
             expect(el).toBeDefined();
         });
     });
@@ -192,11 +190,11 @@ describe('Poll', () => {
         try {
             render(<Poll opponentName="Galatasaray" matchId={123} startTimestamp={Date.now() / 1000 + 60} />);
             act(() => { onValueCallback?.({ val: () => ({ home: 5, away: 3, draw: 2 }) }); });
-            expect(screen.queryByText('50%')).toBeNull();
+            expect(screen.queryByText('%50')).toBeNull();
 
             act(() => { vi.advanceTimersByTime(60_000); });
             expect(screen.getByText(/anket kapandı/)).toBeTruthy();
-            expect(screen.getByText('50%')).toBeTruthy();
+            expect(screen.getByText('%50')).toBeTruthy();
             fireEvent.click(screen.getByText('Beraberlik'));
             expect(mockSubmitPollVote).not.toHaveBeenCalled();
             expect(screen.queryByTestId('sign-in-modal')).toBeNull();

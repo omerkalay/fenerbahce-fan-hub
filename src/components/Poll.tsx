@@ -7,6 +7,7 @@ import { getSignInErrorMessage } from '../utils/authHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import PollOption from './PollOption';
 import { submitPollVote } from '../services/api';
+import { showSiteNotice } from '../utils/siteNotice';
 
 interface PollProps {
   opponentName?: string;
@@ -155,7 +156,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
       setUserVote(result.userVote);
     } catch (voteError) {
       console.error('Vote failed:', voteError);
-      alert(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
+      showSiteNotice(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
     }
   };
 
@@ -240,7 +241,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
         </button>
 
         <div className={`transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 overflow-hidden opacity-0'}`}>
-          <div className="pt-4 space-y-3">
+          <div className="pt-2">
             <PollOption
               label={match.home}
               percentage={getPercentage(votes.home)}
