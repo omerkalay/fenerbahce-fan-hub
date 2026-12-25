@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react';
+
 interface PollOptionProps {
   label: string;
   percentage: number;
@@ -15,27 +17,27 @@ const PollOption = ({ label, percentage, onClick, disabled, showResult = disable
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`relative w-full min-h-12 rounded-xl overflow-hidden transition-all duration-300 group ${disabled ? 'cursor-default' : 'hover:scale-[1.02] active:scale-[0.98] cursor-pointer'}`}
+      className={`block w-full border-b border-white/5 py-2 text-left transition-colors last-of-type:border-0 ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-white/5 active:bg-white/5'}`}
     >
-      <div className="absolute inset-0 bg-white/5" />
-      <div
-        className={`absolute inset-y-0 left-0 transition-all duration-1000 ease-out ${isUserChoice ? 'bg-green-500/30' : isWinner ? 'bg-white/15' : 'bg-blue-600/30'}`}
-        style={{ width: `${percentage}%` }}
-      />
-
-      <div className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-        <span className={`min-w-0 break-words text-left font-medium transition-colors ${isUserChoice ? 'text-green-400' : isWinner ? 'text-yellow-400' : 'text-white'}`}>
-          {label} {isUserChoice && '✓'}
+      <span className="flex min-h-9 items-center justify-between gap-3">
+        <span className={`flex min-w-0 items-center gap-2 text-[15px] text-white ${isUserChoice ? 'font-bold' : 'font-medium'}`}>
+          <span className="min-w-0 break-words">{label}</span>
+          {isUserChoice && <Check className="h-4 w-4 shrink-0" aria-label="Senin oyun" />}
         </span>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {showResult ? (
-            <span className="text-sm font-bold text-white/90">{percentage}%</span>
-          ) : (
-            <div className="w-4 h-4 rounded-full border-2 border-white/20 group-hover:border-yellow-400 transition-colors" />
-          )}
-        </div>
-      </div>
+        {showResult ? (
+          <span className="shrink-0 text-sm font-bold tabular-nums text-white">%{percentage}</span>
+        ) : (
+          <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" aria-hidden="true" />
+        )}
+      </span>
+      {showResult && (
+        <span className="mb-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+          <span
+            className={`block h-full rounded-full transition-all duration-1000 ease-out ${isWinner ? 'bg-yellow-400' : 'bg-slate-500'}`}
+            style={{ width: `${percentage}%` }}
+          />
+        </span>
+      )}
     </button>
   );
 };

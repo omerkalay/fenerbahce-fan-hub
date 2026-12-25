@@ -139,7 +139,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
             </button>
 
             {isExpanded && (
-                <div className="space-y-3 pt-4">
+                <div className="pt-2">
                     {poll.options.map(({ key, label }) => {
                         const count = Number(votes[key]) || 0;
                         return (
