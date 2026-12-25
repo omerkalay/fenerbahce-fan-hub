@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { BarChart3, Image, Megaphone, Plus, SlidersHorizontal } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useLinkParam } from '../utils/appLinks';
 import { deleteAdminShare, type AdminFanPollResult, type AdminShareResult } from '../services/admin';
+import { useDragScroll } from '../hooks/useDragScroll';
 import useShareImage from '../hooks/useShareImage';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
@@ -54,6 +55,8 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
     const [notice, setNotice] = useState<string | null>(null);
     const [authError, setAuthError] = useState<string | null>(null);
     const items = useMemo(() => listActiveShares(stored, now), [stored, now]);
+    const rowRef = useRef<HTMLDivElement>(null);
+    useDragScroll(rowRef, items.length > 0 || isAdmin);
 
     useEffect(() => {
         if (!uid) return;
@@ -159,7 +162,7 @@ const ShareStrip = ({ onOpenAdmin }: ShareStripProps) => {
 
     return (
         <section className="share-strip" aria-label="Paylaşımlar">
-            <div className="share-strip-row no-scrollbar">
+            <div ref={rowRef} className="share-strip-row no-scrollbar">
                 {isAdmin && (
                     <div className="share-admin">
                         <button type="button" className="share-bubble" onClick={() => setComposing('share')}>

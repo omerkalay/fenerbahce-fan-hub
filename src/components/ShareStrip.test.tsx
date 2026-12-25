@@ -105,6 +105,28 @@ describe('ShareStrip', () => {
         expect(window.location.search).toBe('');
     });
 
+    it('is pulled along with the mouse without opening a share', async () => {
+        const { container } = render(<ShareStrip />);
+        publish([share('a')]);
+        const row = container.querySelector<HTMLElement>('.share-strip-row')!;
+        Object.defineProperty(row, 'scrollWidth', { value: 900 });
+        Object.defineProperty(row, 'clientWidth', { value: 300 });
+        const bubble = screen.getByLabelText('Paylaşımı aç, 2 sa önce');
+        const pull = (distance: number) => {
+            fireEvent.pointerDown(bubble, { pointerType: 'mouse', button: 0, clientX: 250 });
+            fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 250 - distance });
+            fireEvent.pointerUp(window, { pointerType: 'mouse' });
+            fireEvent.click(bubble);
+        };
+        pull(120);
+        expect(row.scrollLeft).toBe(120);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        await new Promise((resolve) => setTimeout(resolve));
+        pull(2);
+        expect(row.scrollLeft).toBe(120);
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
     it('says so when the share of a notification is over', () => {
         window.history.replaceState(null, '', '/?paylasim=gone');
         render(<ShareStrip />);
