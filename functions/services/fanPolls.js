@@ -78,6 +78,9 @@ const createFanPoll = async ({ body, database = db, messaging = admin.messaging(
     };
     await database.ref(`${FAN_POLLS_ROOT}/items`).update({ [poll.id]: poll });
 
+    // Without the box ticked the poll only appears on the home screen, not in "Bildirimler".
+    if (!request.notify) return { poll, notification: null };
+
     await addFeedItem({
         id: `poll-${poll.id}`,
         kind: 'poll',
@@ -86,11 +89,7 @@ const createFanPoll = async ({ body, database = db, messaging = admin.messaging(
         url: `${APP_URL}?anket=${poll.id}`,
         expiresAt: poll.closesAt
     }, { database, now });
-
-    const notification = request.notify
-        ? await sendFanPollNotification({ poll, database, messaging, now })
-        : null;
-    return { poll, notification };
+    return { poll, notification: await sendFanPollNotification({ poll, database, messaging, now }) };
 };
 
 const buildFanPollRemoval = (pollId) => ({
