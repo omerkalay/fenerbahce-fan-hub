@@ -1,5 +1,5 @@
 export type FeedKind = 'goal' | 'disallowed' | 'fulltime' | 'lineup' | 'motm' | 'poll' | 'share'
-    | 'predictor' | 'prediction' | 'matchday' | 'announcement';
+    | 'predictor' | 'prediction' | 'matchday' | 'announcement' | 'redcard' | 'rival' | 'squad';
 
 export interface FeedItem {
     id: string;
@@ -10,7 +10,7 @@ export interface FeedItem {
     at: number;
     expiresAt?: number;
     matchId?: string;
-    /** The team a goal belongs to. */
+    /** The team a goal or a dropped point belongs to. */
     teamId?: number;
 }
 
@@ -20,7 +20,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const FEED_TTL_MS = 14 * DAY_MS;
 /** The home screen keeps a match for about a day; later its goals are found in Fikstür. */
 const MATCH_ON_HOME_MS = DAY_MS;
-const MATCH_KINDS = new Set<FeedKind>(['goal', 'disallowed', 'fulltime', 'lineup']);
+const MATCH_KINDS = new Set<FeedKind>(['goal', 'disallowed', 'fulltime', 'lineup', 'redcard']);
 
 /** Rows about shares, which only signed-in fans see. Matches MEMBER_KINDS on the server. */
 export const isMemberFeedItem = (item: FeedItem): boolean => item.kind === 'share' || item.kind === 'predictor';

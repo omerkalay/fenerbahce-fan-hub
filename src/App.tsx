@@ -57,7 +57,9 @@ type TabId = 'dashboard' | 'fixtures' | 'statistics' | 'predictions' | 'builder'
 const TAB_ORDER: TabId[] = ['dashboard', 'fixtures', 'statistics', 'predictions', 'builder'];
 
 /** Tabs a notification link can name. */
-const LINKED_TABS = new Map<string | null, TabId>([['fikstur', 'fixtures'], ['tahmin', 'predictions']]);
+const LINKED_TABS = new Map<string | null, TabId>([
+  ['fikstur', 'fixtures'], ['tahmin', 'predictions'], ['istatistik', 'statistics'],
+]);
 /** What each tab can show from this device without a connection. */
 const SAVED_ON_TAB: Record<TabId, SavedResource[]> = {
   dashboard: ['match', 'standings'],

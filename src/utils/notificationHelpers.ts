@@ -12,21 +12,31 @@ export const createEmptyOptions = (): NotificationOptions => ({
     predictionReminder: false,
     liveGoals: false,
     liveMatchEvents: false,
+    redCards: false,
+    predictionResult: false,
+    squadNews: false,
+    rivalDrops: false,
     shares: false,
     dailyCheck: false
 });
 
 /**
- * What a fan sees ticked the first time they open the settings: goal alerts,
- * the prediction reminder and shares. Once they save, their own choice is kept.
+ * What a fan sees ticked the first time they open the settings. Once they
+ * save, their own choice is kept.
  */
-export const DEFAULT_ON_OPTION_KEYS = ['liveGoals', 'predictionReminder', 'shares'] as const;
+export const DEFAULT_ON_OPTION_KEYS = [
+    'liveGoals',
+    'redCards',
+    'predictionReminder',
+    'predictionResult',
+    'squadNews',
+    'rivalDrops',
+    'shares'
+] as const;
 
 export const createDefaultOptions = (): NotificationOptions => ({
     ...createEmptyOptions(),
-    liveGoals: true,
-    predictionReminder: true,
-    shares: true
+    ...Object.fromEntries(DEFAULT_ON_OPTION_KEYS.map((key) => [key, true]))
 });
 
 export const normalizeOptions = (options?: Partial<NotificationOptions>): NotificationOptions => ({
@@ -46,7 +56,11 @@ export const MATCH_OPTION_KEYS = [
     'dailyCheck',
     'predictionReminder',
     'liveGoals',
-    'liveMatchEvents'
+    'liveMatchEvents',
+    'redCards',
+    'predictionResult',
+    'squadNews',
+    'rivalDrops'
 ] as const;
 
 export const countMatchOptions = (options: NotificationOptions): number => (

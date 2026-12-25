@@ -528,6 +528,10 @@ export interface NotificationOptions {
   predictionReminder: boolean;
   liveGoals: boolean;
   liveMatchEvents: boolean;
+  redCards: boolean;
+  predictionResult: boolean;
+  squadNews: boolean;
+  rivalDrops: boolean;
   shares: boolean;
   dailyCheck: boolean;
   updatedAt?: number;

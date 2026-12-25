@@ -3,6 +3,8 @@ const { admin, db } = require('../config');
 const { PRIMARY_REGION } = require('../regions');
 const { runScheduledHealthCheck } = require('../services/healthAlerts');
 const { cleanupExpiredShares } = require('../services/shares');
+const { announceRivalDrops } = require('../services/rivalDrops');
+const { announceSquadNews } = require('../services/squadNews');
 const { cleanupFanPolls } = require('../services/fanPolls');
 const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
 const { listDeviceTokens } = require('../utils/deviceTokens');
@@ -89,7 +91,7 @@ const createTopicSyncReconciler = ({
 
 const runTopicSyncReconciler = createTopicSyncReconciler();
 
-// The admin health check and the share cleanup ride on this scheduler, so they need no job of their own.
+// The admin health check, the cleanups and the squad and rival news ride on this scheduler, so they need no job of their own.
 const reconcileTopicSyncEurope = onSchedule(
     { schedule: "every 5 minutes", maxInstances: 1, region: PRIMARY_REGION },
     async (event) => {
@@ -102,6 +104,12 @@ const reconcileTopicSyncEurope = onSchedule(
         });
         await cleanupFanPolls().catch((error) => {
             console.error('Fan poll cleanup failed:', error?.code || error?.message || 'unknown');
+        });
+        await announceSquadNews().catch((error) => {
+            console.error('Squad news failed:', error?.code || error?.message || 'unknown');
+        });
+        await announceRivalDrops().catch((error) => {
+            console.error('Rival results failed:', error?.code || error?.message || 'unknown');
         });
     }
 );

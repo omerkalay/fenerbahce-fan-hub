@@ -6,6 +6,7 @@ const LIVE_ALERT_OPTIONS = {
     disallowed: 'liveGoals',
     kickoff: 'liveMatchEvents',
     halftime: 'liveMatchEvents',
+    redcard: 'redCards',
     fulltime: 'liveMatchEvents'
 };
 
@@ -25,6 +26,9 @@ const lastGoalFor = (events, teamId) => {
         .filter((event) => event?.isGoal && String(event.team || '') === String(teamId || ''));
     return goals[goals.length - 1] || null;
 };
+
+const redCardsOf = (events, teamId) => (Array.isArray(events) ? events : [])
+    .filter((event) => event?.isRedCard && String(event.team || '') === String(teamId || ''));
 
 const describeScorer = (goal) => {
     if (!goal?.player) return '';
@@ -46,8 +50,8 @@ const finalVerdict = (snapshot, score) => {
 
 /**
  * Compares the stored live state of a match with the latest ESPN snapshot and
- * returns the alerts to send: goals, goals taken back (VAR), kickoff, half
- * time and full time. The first snapshot of a match only records a baseline,
+ * returns the alerts to send: goals, goals taken back (VAR), red cards,
+ * kickoff, half time and full time. The first snapshot of a match only records a baseline,
  * so a late start never replays old goals.
  */
 const planLiveAlerts = ({ previous, snapshot, now }) => {
@@ -59,11 +63,17 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
         fulltime: snapshot.matchState === 'post'
     };
 
+    const redCards = {
+        home: redCardsOf(snapshot.events, snapshot.homeId),
+        away: redCardsOf(snapshot.events, snapshot.awayId)
+    };
+    const reds = { home: redCards.home.length, away: redCards.away.length };
+
     if (!previous || !previous.score) {
         return {
             changed: true,
             alerts: [],
-            state: { score, phases: phase, startedAt: now, updatedAt: now }
+            state: { score, reds, phases: phase, startedAt: now, updatedAt: now }
         };
     }
 
@@ -100,6 +110,22 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
         }
     }
 
+    // The highest count is kept, so a card that drops out of the feed for a minute is not sent twice.
+    const prevReds = previous.reds || reds;
+    for (const side of ['home', 'away']) {
+        if (reds[side] > prevReds[side]) {
+            const teamName = side === 'home' ? snapshot.homeName : snapshot.awayName;
+            const { player, clock } = redCards[side].at(-1);
+            alerts.push({
+                kind: 'redcard',
+                side,
+                title: `Kırmızı kart: ${teamName}`,
+                body: player ? `${player} atıldı${clock ? `, ${clock}` : ''}. ${line}` : line
+            });
+        }
+        reds[side] = Math.max(reds[side], prevReds[side]);
+    }
+
     if (isHalftime && !phases.halftime) {
         alerts.push({ kind: 'halftime', title: '⏸️ Devre arası', body: line });
     }
@@ -112,10 +138,11 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
 
     const scoreChanged = score.home !== prevScore.home || score.away !== prevScore.away;
     const phasesChanged = ['kickoff', 'halftime', 'fulltime'].some((key) => Boolean(phases[key]) !== Boolean(previous.phases?.[key]));
+    const redsChanged = !previous.reds || reds.home !== prevReds.home || reds.away !== prevReds.away;
     return {
-        changed: scoreChanged || phasesChanged,
+        changed: scoreChanged || phasesChanged || redsChanged,
         alerts,
-        state: { ...previous, score, phases, updatedAt: now }
+        state: { ...previous, score, reds, phases, updatedAt: now }
     };
 };
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-    BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, Trophy, Users, X, type LucideIcon,
+    BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, TrendingDown, Trophy, UserX, Users, X, type LucideIcon,
 } from 'lucide-react';
 import ModalViewport from './ModalViewport';
 import MatchEventIcon from './MatchEventIcon';
@@ -11,7 +11,7 @@ import useNotificationFeed from '../hooks/useNotificationFeed';
 import { openAppLink } from '../utils/appLinks';
 import { formatFeedAge, resolveFeedTarget, type FeedItem, type FeedKind } from '../utils/notificationFeed';
 
-const ICONS: Record<Exclude<FeedKind, 'goal'>, LucideIcon> = {
+const ICONS: Record<Exclude<FeedKind, 'goal' | 'redcard'>, LucideIcon> = {
     disallowed: CircleX,
     fulltime: Flag,
     lineup: Users,
@@ -22,12 +22,15 @@ const ICONS: Record<Exclude<FeedKind, 'goal'>, LucideIcon> = {
     prediction: Target,
     matchday: CalendarDays,
     announcement: Megaphone,
+    rival: TrendingDown,
+    squad: UserX,
 };
 
-/** Goals carry the crest of the team that scored; everything else a plain icon. */
+/** Goals and rivals' results carry the team's crest; everything else a plain icon. */
 const FeedIcon = ({ item: { kind, teamId } }: { item: FeedItem }) => {
     if (teamId) return <TeamLogo teamId={teamId} name="" wrapperClassName="h-8 w-8" />;
     if (kind === 'goal') return <MatchEventIcon event={{ isGoal: true }} className="h-7 w-7" />;
+    if (kind === 'redcard') return <MatchEventIcon event={{ isRedCard: true }} className="h-6 w-6" />;
     // A kind added by a newer server than this page still gets an icon.
     const Icon = ICONS[kind] ?? Megaphone;
     return <Icon className="h-[26px] w-[26px]" strokeWidth={1.9} aria-hidden="true" />;

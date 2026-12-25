@@ -11,7 +11,10 @@ const {
 } = require('./notificationLogic');
 const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
 const { getDeviceKey, listDeviceTokens, planDeviceRegistration } = require('../utils/deviceTokens');
-const { isNotificationOptionOn } = require('../utils/notificationDefaults');
+const { DEFAULT_ON_OPTIONS, isNotificationOptionOn } = require('../utils/notificationDefaults');
+
+/** Options that are on by default, plus shares; the rest are off unless the fan picks them. */
+const KEPT_OPTION_KEYS = [...DEFAULT_ON_OPTIONS, 'shares'];
 
 async function handleReminder(req, res) {
     const authenticatedUid = await requireAuthenticatedUid(req, res);
@@ -75,7 +78,7 @@ async function handleReminder(req, res) {
         rootUpdates[`${basePath}/defaultOptions/fifteenMinutes`] = !!options.fifteenMinutes;
         // An older app version that doesn't know these options leaves them out;
         // keep what is stored instead of switching them off.
-        for (const key of ['predictionReminder', 'liveGoals', 'shares']) {
+        for (const key of KEPT_OPTION_KEYS) {
             rootUpdates[`${basePath}/defaultOptions/${key}`] = typeof options[key] === 'boolean'
                 ? options[key]
                 : isNotificationOptionOn(currentData, key) && !isDisablingAll(options);
@@ -138,9 +141,7 @@ async function handleReminder(req, res) {
 
         const savedOptions = buildSavedOptions({
             ...options,
-            predictionReminder: rootUpdates[`${basePath}/defaultOptions/predictionReminder`],
-            liveGoals: rootUpdates[`${basePath}/defaultOptions/liveGoals`],
-            shares: rootUpdates[`${basePath}/defaultOptions/shares`]
+            ...Object.fromEntries(KEPT_OPTION_KEYS.map((key) => [key, rootUpdates[`${basePath}/defaultOptions/${key}`]]))
         }, rootUpdates[`${basePath}/defaultOptions/updatedAt`]);
         const activeCount = countActiveOptions(savedOptions);
 
