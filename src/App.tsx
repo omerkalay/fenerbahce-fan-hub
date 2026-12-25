@@ -23,6 +23,7 @@ import SwipePager, { type SwipePage } from './components/SwipePager';
 import OfflineNotice from './components/OfflineNotice';
 import SiteNotice from './components/SiteNotice';
 import InstallNotice from './components/InstallNotice';
+import SeasonReportBubble from './components/SeasonReportBubble';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import type { MatchReactionsPreview } from './components/MatchReactions';
@@ -33,6 +34,8 @@ import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
 import { useLinkParam } from './utils/appLinks';
 import { trackScreen } from './services/analytics';
 import { lazyWithPreload } from './utils/lazyWithPreload';
+import { isHalfSeasonReportTime } from './utils/seasonReport';
+import { getCurrentSeasonStartYear } from './utils/seasons';
 import { warmOfflineData } from './utils/warmOfflineData';
 import { getSavedAt, type SavedResource } from './utils/savedData';
 
@@ -255,6 +258,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
     </div>
   );
 
+  const reportSeason = season?.startYear ?? getCurrentSeasonStartYear();
+  const nextKickoff = next3Matches[0]?.startTimestamp ?? matchData?.startTimestamp;
+  const showSeasonReport = isHalfSeasonReportTime(nextKickoff ? nextKickoff * 1000 : null, reportSeason);
+
   const tabContent: Record<TabId, ReactNode> = {
     dashboard: (
       <>
@@ -262,7 +269,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
         {!safeMode && <InstallNotice />}
         {!safeMode && (
           <ErrorBoundary fallbackTitle="Paylaşımlar">
-            <ShareStrip onOpenAdmin={openAdminPanel} />
+            <ShareStrip
+              onOpenAdmin={openAdminPanel}
+              report={showSeasonReport ? <SeasonReportBubble seasonStartYear={reportSeason} /> : null}
+            />
           </ErrorBoundary>
         )}
         <ErrorBoundary fallbackTitle="Pano">

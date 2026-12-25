@@ -1,0 +1,49 @@
+import { lazy, Suspense, useState } from 'react';
+import { useAuth } from '../contexts/authContextDef';
+import ErrorBoundary from './ErrorBoundary';
+import SeasonReportIcon from './SeasonReportIcon';
+
+const SeasonReportViewer = lazy(() => import('./SeasonReportViewer'));
+
+const SEEN_STORAGE_KEY = 'fb_seen_season_report';
+
+const readSeenSeason = (): string | null => {
+    try {
+        return localStorage.getItem(SEEN_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+};
+
+/** The round "Karne" button beside the shares. */
+const SeasonReportBubble = ({ seasonStartYear }: { seasonStartYear: number }) => {
+    const { user } = useAuth();
+    const [open, setOpen] = useState(false);
+    const [seen, setSeen] = useState(() => readSeenSeason() === String(seasonStartYear));
+
+    const handleOpen = () => {
+        setOpen(true);
+        setSeen(true);
+        try {
+            localStorage.setItem(SEEN_STORAGE_KEY, String(seasonStartYear));
+        } catch { /* private mode: the ring simply stays lit */ }
+    };
+
+    return (
+        <>
+            <button type="button" className="share-bubble" onClick={handleOpen} aria-label="Devre Arası Karnesi">
+                <span className={`share-ring ${seen ? 'is-seen' : ''}`}><SeasonReportIcon className="h-full w-full" /></span>
+                <span className="share-bubble-label">Karne</span>
+            </button>
+            {open && (
+                <ErrorBoundary fallbackTitle="Karne">
+                    <Suspense fallback={null}>
+                        <SeasonReportViewer uid={user?.uid} seasonStartYear={seasonStartYear} onClose={() => setOpen(false)} />
+                    </Suspense>
+                </ErrorBoundary>
+            )}
+        </>
+    );
+};
+
+export default SeasonReportBubble;
