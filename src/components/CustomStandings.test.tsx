@@ -1,0 +1,63 @@
+// @vitest-environment happy-dom
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fetchLeagueFixtures = vi.fn();
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('../services/api', () => ({
+    fetchEspnStandings: vi.fn(),
+    fetchTodaysLeagueMatches: vi.fn().mockResolvedValue([]),
+    fetchLeagueFixtures: (...args: unknown[]) => fetchLeagueFixtures(...args)
+}));
+
+const { default: CustomStandings } = await import('./CustomStandings');
+
+const row = (id: string, name: string, rank: number) => ({
+    team: { id, name, logo: '' }, rank, points: 40 - rank, matches: 16,
+    wins: 11, draws: 1, losses: 4, goalsFor: 32, goalsAgainst: 12, goalDiff: 20
+});
+const rows = [row('997', 'Trabzonspor', 1), row('436', 'Fenerbahce', 2), row('7914', 'Istanbul Basaksehir', 3)];
+const side = (id: string, name: string) => ({ id, name, shortName: name });
+const renderTable = () => render(
+    <CustomStandings
+        league="superlig" leagueSlug="tur.1" leagueName="Süper Lig" seasonStartYear={2026}
+        standingsData={{ id: 'x', name: 'x', rows }} liveScores={{ 436: '2-0' }}
+    />
+);
+
+describe('CustomStandings', () => {
+    beforeEach(() => { fetchLeagueFixtures.mockReset(); });
+
+    it('keeps the running score beside a short team name and reads no matches yet', () => {
+        renderTable();
+        expect(screen.getByRole('button', { name: /Fenerbahçe.*2-0/ })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Başakşehir' })).toBeInTheDocument();
+        expect(fetchLeagueFixtures).not.toHaveBeenCalled();
+    });
+
+    it('opens the tapped team with its last matches and closes again', async () => {
+        fetchLeagueFixtures.mockResolvedValue([{
+            id: '1', date: '2026-12-13T16:00Z', timeValid: true, postponed: false, completed: true,
+            home: side('436', 'Fenerbahce'), away: side('997', 'Trabzonspor'), homeGoals: 3, awayGoals: 1
+        }]);
+        renderTable();
+        await userEvent.click(screen.getByRole('button', { name: 'Trabzonspor' }));
+
+        const sheet = screen.getByRole('dialog', { name: 'Trabzonspor' });
+        expect(within(sheet).getByText('1. sıra · 39 puan · Süper Lig')).toBeInTheDocument();
+        expect(await within(sheet).findByText('Son 5 maç')).toBeInTheDocument();
+        expect(within(sheet).getAllByText('3-1')[0]).toHaveClass('text-rose-400');
+        expect(fetchLeagueFixtures).toHaveBeenCalledWith(2026, 'tur.1');
+
+        await userEvent.click(within(sheet).getByRole('button', { name: 'Kapat' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('says so when the matches cannot load', async () => {
+        fetchLeagueFixtures.mockResolvedValue(null);
+        renderTable();
+        await userEvent.click(screen.getByRole('button', { name: 'Trabzonspor' }));
+        expect(await screen.findByText('Maçlar şu anda yüklenemedi.')).toBeInTheDocument();
+    });
+});

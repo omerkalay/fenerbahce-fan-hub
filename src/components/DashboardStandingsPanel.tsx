@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import LiveScore from './LiveScore';
+import TeamCrest from './TeamCrest';
 import { fetchUefaJourneySummary } from '../services/api';
-import { useTheme } from '../contexts/themeContextDef';
 import { useStandings } from '../hooks/useStandings';
-import { resolveTeamCrest } from '../theme/teamCrest';
-import { localizeTeamName } from '../utils/localize';
+import { shortTeamName } from '../utils/localize';
 import { isFenerbahceRow, rowsAroundFenerbahce } from '../utils/standings';
 import type { LiveStandings, UefaJourneySummary } from '../types';
 
@@ -19,7 +18,9 @@ interface DashboardStandingsPanelProps {
     className?: string;
 }
 
-const COLUMNS = 'grid grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_1.75rem_2.25rem_2rem] items-center gap-x-2';
+const COLUMNS = 'grid grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_1.75rem_2.25rem_2rem] items-center gap-x-2 max-[359px]:grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_2.25rem_2rem]';
+/** The narrowest phones need the room for the team's name and running score. */
+const MATCHES = 'max-[359px]:hidden';
 const ROW_BUTTON = 'block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400';
 
 const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
@@ -28,7 +29,6 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
     liveStandings = null,
     className = ''
 }) => {
-    const { theme } = useTheme();
     const [uefaSummary, setUefaSummary] = useState<UefaJourneySummary | null>(null);
     const { rows, loading } = useStandings('superlig', seasonStartYear);
     const nearby = useMemo(() => rowsAroundFenerbahce(liveStandings?.rows ?? rows), [liveStandings, rows]);
@@ -63,26 +63,25 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
                     <span className="mt-2 block">
                         <span className={`${COLUMNS} text-center text-[11px] text-slate-500`}>
                             <span className="col-span-3" />
-                            <span>O</span><span>AV</span><span>P</span>
+                            <span className={MATCHES}>O</span><span>AV</span><span>P</span>
                         </span>
                         {nearby.map((row) => {
                             const isFener = isFenerbahceRow(row);
-                            const crest = resolveTeamCrest({ theme, defaultSrc: row.team.logo, teamName: row.team.name, isFenerbahce: isFener });
                             return (
                                 <span
                                     key={row.team.id}
                                     data-testid="mini-standings-row"
-                                    className={`${COLUMNS} border-b border-white/5 py-2 text-center text-sm tabular-nums last:border-0 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-300'}`}
+                                    className={`${COLUMNS} border-b border-white/5 py-2.5 text-center text-sm tabular-nums last:border-0 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-400'}`}
                                 >
-                                    <span className={isFener ? '' : 'text-slate-500'}>{row.rank}</span>
-                                    {crest ? <img src={crest} alt="" className="h-6 w-6 object-contain" loading="lazy" /> : <span />}
+                                    <span>{row.rank}</span>
+                                    <TeamCrest team={row.team} className="h-7 w-7" />
                                     <span className="flex min-w-0 items-baseline gap-2 text-left">
-                                        <span className="truncate">{localizeTeamName(row.team.name)}</span>
+                                        <span className={`truncate text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
                                         <LiveScore score={liveStandings?.scores[row.team.id]} />
                                     </span>
-                                    <span className={isFener ? '' : 'text-slate-400'}>{row.matches}</span>
-                                    <span className={isFener ? '' : 'text-slate-400'}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</span>
-                                    <span className={`font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>
+                                    <span className={MATCHES}>{row.matches}</span>
+                                    <span>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</span>
+                                    <span className={`text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>
                                 </span>
                             );
                         })}
