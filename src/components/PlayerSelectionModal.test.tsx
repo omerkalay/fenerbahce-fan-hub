@@ -17,7 +17,7 @@ describe('PlayerSelectionModal suggestions', () => {
         render(<PlayerSelectionModal visible squad={squad} slot="RAM" activePitchPlayers={{ LAM: squad[3] }} onSelect={onSelect} onClose={vi.fn()} />);
 
         const suggestions = within(screen.getByRole('region', { name: 'Sağ kanat için öneriler' })).getAllByRole('button');
-        expect(suggestions.map((button) => button.textContent)).toEqual(['11WingerSağ kanat', '70SidesKanat']);
+        expect(suggestions.map((button) => button.textContent)).toEqual(['11Right WingerSağ kanat11', '70Both SidesKanat70']);
         fireEvent.click(screen.getByRole('button', { name: /Back/ }));
         expect(onSelect).toHaveBeenCalledWith(squad[0]);
     });

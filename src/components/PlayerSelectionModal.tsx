@@ -1,10 +1,9 @@
-import CloseButton from './CloseButton';
-import ModalViewport from './ModalViewport';
 import { useState } from 'react';
+import { Search } from 'lucide-react';
+import BottomSheet from './BottomSheet';
 import PlayerImage from './PlayerImage';
 import { PlayerAvailabilityIcon, PlayerAvailabilityLabel } from './PlayerAvailabilityMark';
 import { getAvailability, type AvailabilityMap } from '../utils/playerAvailability';
-import { PLAYER_PICKER_LAYER } from './modalLayers';
 import { describePosition, describeSlot, fitsSlot } from '../utils/playerPosition';
 import type { Player, PitchPlayers } from '../types';
 
@@ -62,89 +61,67 @@ const PlayerSelectionModal = ({ visible, squad, slot, activePitchPlayers, availa
         return (
             <button
                 key={player.id}
+                type="button"
                 onClick={() => handleSelect(player)}
                 disabled={isAlreadyOnPitch}
-                className={`rounded-lg p-2 flex flex-col items-center gap-1 transition-all bg-slate-900/75 border border-white/10 shadow-lg ${isAlreadyOnPitch
-                    ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:bg-white/10 hover:border-white/20 cursor-pointer'
-                    }`}
+                className="flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left transition-colors hover:bg-[var(--app-wash)] active:bg-[var(--app-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
-                <div className="relative">
+                <span className="relative shrink-0">
                     {status && <PlayerAvailabilityIcon status={status} className="-right-1 -top-0.5" />}
-                    <div className={`w-12 h-12 rounded-full bg-slate-800 overflow-hidden border border-white/10 ${status ? 'opacity-60' : ''}`}>
+                    <span className={`block h-11 w-11 overflow-hidden rounded-full bg-slate-800 ${status ? 'opacity-60' : ''}`}>
                         <PlayerImage
                             src={player.photo}
-                            alt={player.name}
-                            className="w-full h-full object-cover"
-                            fallback={
-                            <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
-                                {player.number}
-                            </div>
-                            }
+                            alt=""
+                            className="h-full w-full object-cover"
+                            fallback={<span className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">{player.number}</span>}
                         />
-                    </div>
-                </div>
-                <span className="text-[9px] text-center leading-tight line-clamp-2 h-6 flex items-center">
-                    {player.name.split(' ').slice(-1)[0]}
-                </span>
-                {status ? <PlayerAvailabilityLabel status={status} /> : (
-                    <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded">
-                        {describePosition(player)}
                     </span>
-                )}
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
+                    <span className="block text-[13px] text-[var(--app-muted)]">
+                        {status ? <PlayerAvailabilityLabel status={status} /> : describePosition(player)}
+                    </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--app-muted)]">{player.number}</span>
             </button>
         );
     };
 
     return (
-        <ModalViewport
-            className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="player-selection-title"
-            onClick={handleClose}
-        >
-            <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 shadow-2xl w-full max-w-sm max-h-[75vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
-                <div className="flex justify-between items-center mb-4 gap-3">
-                    <div className="flex-1">
-                        <h3 id="player-selection-title" className="text-lg font-bold text-white">Oyuncu Seç</h3>
-                        <div className="mt-3 relative">
-                            <input
-                                type="text"
-                                value={playerSearch}
-                                onChange={(e) => setPlayerSearch(e.target.value)}
-                                placeholder="İsim ya da forma no ile ara..."
-                                className="w-full bg-slate-900/60 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-yellow-400"
-                            />
-                            {playerSearch && (
-                                <button
-                                    onClick={() => setPlayerSearch('')}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
-                                >
-                                    Temizle
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                    <CloseButton onClick={handleClose} label="Oyuncu seçimini kapat" className="-mr-2" />
-                </div>
-                <div className="flex-1 overflow-y-auto no-scrollbar overscroll-contain [-webkit-overflow-scrolling:touch]">
-                    {filteredPlayers.length === 0 && (
-                        <p className="text-center text-slate-500 text-xs py-6">Oyuncu bulunamadı</p>
+        <BottomSheet title="Oyuncu Seç" onClose={handleClose}>
+            <div className="sticky top-0 z-30 bg-[var(--app-surface)] px-5 pb-3">
+                <div className="flex h-11 items-center gap-3 rounded-full bg-[var(--app-wash-strong)] px-4">
+                    <Search className="h-[18px] w-[18px] shrink-0 text-[var(--app-muted)]" aria-hidden="true" />
+                    <input
+                        type="text"
+                        value={playerSearch}
+                        onChange={(event) => setPlayerSearch(event.target.value)}
+                        placeholder="İsim ya da forma no"
+                        aria-label="Oyuncu ara"
+                        className="min-w-0 flex-1 bg-transparent text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)]"
+                    />
+                    {playerSearch && (
+                        <button type="button" onClick={() => setPlayerSearch('')} className="shrink-0 text-[13px] font-semibold text-[var(--app-text-soft)]">
+                            Temizle
+                        </button>
                     )}
-                    {suggested.length > 0 && (
-                        <section aria-labelledby="suggested-players-title" className="mb-5">
-                            <h4 id="suggested-players-title" className="mb-2 text-sm font-semibold text-white">{describeSlot(slot!)} için öneriler</h4>
-                            <div className="grid grid-cols-3 gap-2">{suggested.map(renderPlayer)}</div>
-                        </section>
-                    )}
-                    {suggested.length > 0 && others.length > 0 && (
-                        <h4 className="mb-2 text-sm font-semibold text-slate-400">Diğer oyuncular</h4>
-                    )}
-                    <div className="grid grid-cols-3 gap-2">{others.map(renderPlayer)}</div>
                 </div>
             </div>
-        </ModalViewport>
+            {filteredPlayers.length === 0 && (
+                <p className="py-6 text-center text-sm text-[var(--app-muted)]">Oyuncu bulunamadı</p>
+            )}
+            {suggested.length > 0 && (
+                <section aria-labelledby="suggested-players-title" className="mb-3">
+                    <h4 id="suggested-players-title" className="px-5 pb-1 text-sm font-bold text-[var(--app-text)]">{describeSlot(slot!)} için öneriler</h4>
+                    {suggested.map(renderPlayer)}
+                </section>
+            )}
+            {suggested.length > 0 && others.length > 0 && (
+                <h4 className="border-t border-[var(--app-border)] px-5 pb-1 pt-4 text-sm font-bold text-[var(--app-text)]">Diğer oyuncular</h4>
+            )}
+            {others.map(renderPlayer)}
+        </BottomSheet>
     );
 };
 
