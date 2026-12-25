@@ -1,7 +1,7 @@
 import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
 import PlayerButton from '../player/PlayerButton';
 import type { PlayerStatusEntry } from '../../types';
-import type { UnavailableStatus } from '../../utils/playerAvailability';
+import { isUnavailable } from '../../utils/playerAvailability';
 
 interface PlayerStatusSectionProps {
     entries: PlayerStatusEntry[];
@@ -14,10 +14,6 @@ const STATUS_LABELS: Record<PlayerStatusEntry['status'], string> = {
     'card-risk': 'Sınırda',
     fit: 'Uygun'
 };
-
-const isUnavailable = (status: PlayerStatusEntry['status']): status is UnavailableStatus => (
-    status === 'injured' || status === 'suspended' || status === 'doubtful'
-);
 
 const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     const elapsed = Math.max(0, Date.now() - timestamp);
@@ -47,7 +43,7 @@ const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
                         )}
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-[13px] font-semibold text-slate-200">
-                        {isUnavailable(entry.status) && <PlayerAvailabilitySign status={entry.status} />}
+                        {isUnavailable(entry) && <PlayerAvailabilitySign entry={entry} />}
                         {STATUS_LABELS[entry.status]}
                     </span>
                 </PlayerButton>
