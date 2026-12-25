@@ -6,17 +6,29 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.41.1-blue)
+![Version](https://img.shields.io/badge/version-2.42.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.41.1
+## What's New in v2.42.0
+
+- **Half-Season Report** - A round button on the home screen sums up the first half of the season until 10 January
+- **Player Comparison** - Two players side by side, opened from a player's page
+- **Points Race** - This season's points against an earlier season or Galatasaray, match by match
+- **Country Points and Shared Players** - Türkiye's UEFA points in the European window, and players of both clubs in the opponent analysis
+- **Shares and Polls** - The share row is pulled by hand, and a share or poll is listed in notifications only when its notification is sent
+- **One Look** - Sign-in, voting, polls, player picking and short messages match the rest of the site, and red card bans show a red card
+
+<details>
+<summary>Previous: v2.41.0 – v2.41.1</summary>
 
 - **Friendlies and Minutes** - Friendlies have their own filter in Fikstür, and player pages split minutes by competition
 - **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers. It shows both crests and sits above the predictions on the home screen
 - **European Path** - Green and red mark match results only, and matches not played yet show a dash
+
+</details>
 
 <details>
 <summary>Previous: v2.40.0</summary>
@@ -42,18 +54,12 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.38.0</summary>
+<summary>Previous: v2.26.0 – v2.38.0</summary>
 
 - **Fan Polls** - Admins start a poll of 1 day, 1 week or 1 month from the home screen, fans vote once below the match card, and it closes and cleans up by itself
 - **Season-End Prediction** - Twice a season fans guess Fenerbahçe's final place in Tahmin Ligi, and the points are added when the league ends
 - **Add to Home Screen** - Phone browser visitors get one line that installs the site or shows the iPhone steps
 - **Swipes and Colours** - A swipe moves the inner tabs before the page, Kadro Kur swipes back, and every screen shares the same navy with plain icon circles
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.37.0</summary>
-
 - **Clearer Match Centre** - Every goal shows under the score, the match card and Maç Merkezi use the site's own colours for live and past matches, and all fan windows close with the same icon
 - **Matching Windows** - Every window opens in the home screen's own colour, and the season picker opens in place like the formation picker
 - **European Journey** - The newest round comes first, and on phones the knockout tree shows one round at a time
@@ -690,4 +696,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.41.1** | December 2026
+**v2.42.0** | December 2026
