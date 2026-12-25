@@ -66,4 +66,38 @@ describe('match reminders to several devices', () => {
             [`notifications/fan/devices/${getDeviceKey('laptop')}`]: null
         });
     });
+
+    it('sends no reminder for a match postponed after the morning refresh', async () => {
+        const startTimestamp = (NOW + 60 * 60 * 1000) / 1000;
+        useData({
+            'cache/next3Matches': [{
+                id: 77,
+                startTimestamp,
+                homeTeam: { name: 'Fenerbahçe' },
+                awayTeam: { name: 'Konyaspor' },
+                tournament: { uniqueTournament: { name: 'Trendyol Süper Lig' } }
+            }],
+            notifications: { fan: { fcmToken: 'phone', defaultOptions: { oneHour: true } } }
+        });
+        const status = { type: { state: 'post', completed: false } };
+        vi.stubGlobal('fetch', async () => ({
+            ok: true,
+            json: async () => ({ events: [{
+                date: new Date(startTimestamp * 1000).toISOString(),
+                status,
+                competitions: [{ competitors: [
+                    { homeAway: 'home', team: { displayName: 'Fenerbahce' } },
+                    { homeAway: 'away', team: { displayName: 'Konyaspor' } }
+                ] }]
+            }] })
+        }));
+
+        await runCheckMatchNotifications();
+        expect(send).not.toHaveBeenCalled();
+
+        status.type = { state: 'pre', completed: false };
+        await runCheckMatchNotifications();
+        expect(send).toHaveBeenCalledTimes(1);
+        vi.unstubAllGlobals();
+    });
 });

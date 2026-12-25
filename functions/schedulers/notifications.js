@@ -3,6 +3,7 @@ const { admin, db, ISTANBUL_TIMEZONE } = require('../config');
 const { buildNotificationSchedule } = require('../utils/notificationSchedule');
 const { PRIMARY_REGION } = require('../regions');
 const { isPredictableMatch } = require('../services/predictions');
+const { isMatchCalledOff } = require('../services/postponedMatch');
 const { addFeedItem } = require('../services/notificationFeed');
 const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
 const { buildGoneTokenUpdates, isGoneTokenCode, listAccountRecipients } = require('../utils/deviceTokens');
@@ -44,8 +45,24 @@ const addScheduledFeedItems = async (schedule, now) => {
     }
 };
 
+/** Takes matches out of the schedule that were called off after the morning refresh. */
+const dropCalledOffMatches = async (schedule) => {
+    const matches = new Map([schedule.dailyMatch, ...schedule.matchWindows.map(({ match }) => match)]
+        .filter(Boolean).map((match) => [String(match.id), match]));
+    const calledOff = new Set();
+    for (const [matchId, match] of matches) {
+        if (await isMatchCalledOff(match)) calledOff.add(matchId);
+    }
+    if (calledOff.size === 0) return schedule;
+    console.log(`[notifications] called off, no reminder: ${[...calledOff].join(', ')}`);
+    const dailyMatch = schedule.dailyMatch && !calledOff.has(String(schedule.dailyMatch.id)) ? schedule.dailyMatch : null;
+    const matchWindows = schedule.matchWindows.filter(({ matchId }) => !calledOff.has(matchId));
+    return { ...schedule, dailyMatch, matchWindows, shouldReadNotifications: Boolean(dailyMatch) || matchWindows.length > 0 };
+};
+
 /**
- * Checks cached match notification windows every minute without calling a sports API.
+ * Checks cached match notification windows every minute. Only a due reminder
+ * asks ESPN whether the match is still on.
  */
 const runCheckMatchNotifications = async (_event) => {
     const schedulerStartedAt = Date.now();
@@ -60,7 +77,11 @@ const runCheckMatchNotifications = async (_event) => {
         }
 
         const now = Date.now();
-        const schedule = buildNotificationSchedule(nextMatches, now, ISTANBUL_TIMEZONE);
+        const planned = buildNotificationSchedule(nextMatches, now, ISTANBUL_TIMEZONE);
+        if (!planned.shouldReadNotifications) {
+            return;
+        }
+        const schedule = await dropCalledOffMatches(planned);
         if (!schedule.shouldReadNotifications) {
             return;
         }
