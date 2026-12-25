@@ -1,17 +1,23 @@
+import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
 import PlayerButton from '../player/PlayerButton';
 import type { PlayerStatusEntry } from '../../types';
+import type { UnavailableStatus } from '../../utils/playerAvailability';
 
 interface PlayerStatusSectionProps {
     entries: PlayerStatusEntry[];
 }
 
-const STATUS_META: Record<PlayerStatusEntry['status'], { label: string; text: string }> = {
-    injured: { label: 'Sakat', text: 'text-red-400' },
-    suspended: { label: 'Cezalı', text: 'text-yellow-400' },
-    doubtful: { label: 'Belirsiz', text: 'text-orange-400' },
-    'card-risk': { label: 'Sınırda', text: 'text-amber-400' },
-    fit: { label: 'Uygun', text: 'text-emerald-400' }
+const STATUS_LABELS: Record<PlayerStatusEntry['status'], string> = {
+    injured: 'Sakat',
+    suspended: 'Cezalı',
+    doubtful: 'Belirsiz',
+    'card-risk': 'Sınırda',
+    fit: 'Uygun'
 };
+
+const isUnavailable = (status: PlayerStatusEntry['status']): status is UnavailableStatus => (
+    status === 'injured' || status === 'suspended' || status === 'doubtful'
+);
 
 const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     const elapsed = Math.max(0, Date.now() - timestamp);
@@ -24,7 +30,6 @@ const formatPlayerStatusRelativeTime = (timestamp: number): string => {
 const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
     <div className="space-y-0">
         {entries.map((entry, index) => {
-            const badge = STATUS_META[entry.status];
             return (
                 <PlayerButton
                     key={`${entry.playerId || entry.name}-${index}`}
@@ -41,8 +46,9 @@ const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
                             <span className="mt-0.5 block text-[13px] text-slate-500">Tahmini dönüş: {entry.returnDate}</span>
                         )}
                     </span>
-                    <span className={`shrink-0 text-[13px] font-semibold uppercase tracking-wider opacity-70 ${badge.text}`}>
-                        {badge.label}
+                    <span className="flex shrink-0 items-center gap-2 text-[13px] font-semibold text-slate-200">
+                        {isUnavailable(entry.status) && <PlayerAvailabilitySign status={entry.status} />}
+                        {STATUS_LABELS[entry.status]}
                     </span>
                 </PlayerButton>
             );
@@ -72,7 +78,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
                     <h3 className="mb-3 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
-                            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{group.title}</h4>
+                            <h4 className="mb-1 text-[13px] font-medium text-slate-400">{group.title}</h4>
                             <StatusRows entries={group.entries} />
                         </div>
                     ))}

@@ -33,13 +33,13 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
             const title = this.props.fallbackTitle ?? 'Bu bölüm';
 
             return (
-                <div className="glass-panel rounded-2xl p-6 text-center space-y-3 my-4">
+                <div className="space-y-3 px-4 py-8 text-center">
                     <p className="text-sm text-slate-300">
                         {title} yüklenirken bir hata oluştu.
                     </p>
                     <button
                         onClick={this.handleReset}
-                        className="px-4 py-2 rounded-full bg-yellow-400 text-black hover:bg-yellow-300 transition-colors text-sm font-semibold"
+                        className="min-h-11 rounded-2xl bg-yellow-400 px-5 text-sm font-bold text-black transition-colors hover:bg-yellow-300"
                     >
                         Tekrar Dene
                     </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
+import { Maximize2 } from 'lucide-react';
 import DashboardMatchHero from './DashboardMatchHero';
 import RivalScores from './RivalScores';
 import DashboardStandingsPanel from './DashboardStandingsPanel';
@@ -166,7 +167,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <p>Maç bilgisi bulunamadı.</p>
                 {errorMessage && <p className="text-sm text-slate-300">{errorMessage}</p>}
                 {onRetry && (
-                    <button onClick={onRetry} className="rounded-full bg-yellow-400 px-4 py-2 text-black transition-colors hover:bg-yellow-300">
+                    <button onClick={onRetry} className="min-h-11 rounded-2xl bg-yellow-400 px-5 text-sm font-bold text-black transition-colors hover:bg-yellow-300">
                         Tekrar Dene
                     </button>
                 )}
@@ -260,32 +261,23 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <button
                     type="button"
                     onClick={() => setShowStartingXIModal(true)}
-                    className="page-section flex min-h-12 items-center justify-between text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+                    className="page-section block text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
                 >
-                    <div className="min-w-0 flex-1">
-                        <div className="mb-2 flex items-center gap-2.5">
-                            <span className="text-base font-bold text-white">
-                                {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
-                            </span>
-                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-emerald-300">
-                                {safeMode ? 'Yerel' : 'Yeni'}
-                            </span>
-                        </div>
-                        <div className={`grid gap-2 text-[11px] ${lineupSides.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                            {lineupSides.map(({ side, lineup, team, matchTeam }) => (
-                                <div key={side} className="min-w-0 rounded-lg bg-white/5 px-2.5 py-2">
-                                    <div className="flex items-center gap-2">
-                                        <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold text-slate-200">{team.name}</p>
-                                            <p className="mt-0.5 font-black text-slate-400">{lineup.formation || 'Diziliş hazır'}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <span className="ml-2 text-slate-500" aria-hidden="true">→</span>
+                    <span className="flex items-center justify-between gap-3">
+                        <span className="text-base font-bold text-white">
+                            {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
+                            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
+                            <span className="sr-only">{safeMode ? 'Yerel' : 'Yeni'}</span>
+                        </span>
+                        <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
+                    </span>
+                    {lineupSides.map(({ side, lineup, team, matchTeam }) => (
+                        <span key={side} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 last:pb-0">
+                            <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{team.name}</span>
+                            <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
+                        </span>
+                    ))}
                 </button>
             )}
 

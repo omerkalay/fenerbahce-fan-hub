@@ -4,6 +4,7 @@ import { createAdminShare, previewAdminShareLink, type AdminShareLinkPreview, ty
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { prepareShareImage } from '../utils/shareImage';
 import { parseShareUrl } from '../utils/shares';
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
 import ShareTweet from './ShareTweet';
@@ -107,9 +108,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
             >
                 <div className="settings-header">
                     <h2 id="share-composer-title">Yeni paylaşım</h2>
-                    <button type="button" onClick={onClose} className="settings-close" aria-label="Paylaşım ekranını kapat">
-                        <X className="h-5 w-5" aria-hidden="true" />
-                    </button>
+                    <CloseButton onClick={onClose} label="Paylaşım ekranını kapat" className="-mr-3 -mt-2" />
                 </div>
 
                 <div className="share-composer-body">

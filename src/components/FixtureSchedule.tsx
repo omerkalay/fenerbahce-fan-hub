@@ -1,4 +1,5 @@
 import { useFixtureData } from '../hooks/useFixtureData';
+import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import MatchSummaryModal from './MatchSummaryModal';
 import { localizeTeamName } from '../utils/localize';
@@ -422,35 +423,21 @@ function FixtureSchedule() {
 
                 {showFilters && (
                     <div className="space-y-3 border-b border-white/10 pb-4 pt-3">
-                        <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/5">
-                            <div className="flex items-center gap-2 min-w-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12m-9 8h6" />
-                                </svg>
-                                <p className="text-xs font-semibold text-white">Maç Filtreleri</p>
-                            </div>
-                            <button
-                                onClick={() => setShowFilters(false)}
-                                className="text-slate-400 hover:text-white hover:rotate-90 transition-all duration-300 shrink-0"
-                                aria-label="Filtre panelini kapat"
-                                title="Kapat"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-white">Maç Filtreleri</p>
+                            <CloseButton onClick={() => setShowFilters(false)} label="Filtre panelini kapat" className="-my-2 -mr-3" />
                         </div>
 
                         <div>
-                            <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Saha</p>
+                            <p className="mb-2 text-[13px] text-slate-400">Saha</p>
                             <div className="flex flex-wrap gap-2">
                                 {VENUE_FILTERS.map((item) => (
                                     <button
                                         key={item.id}
                                         onClick={() => setVenueFilter(item.id)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${venueFilter === item.id
-                                            ? 'bg-yellow-400 text-black border border-yellow-400'
-                                            : 'bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10'
+                                        className={`min-h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${venueFilter === item.id
+                                            ? 'bg-yellow-400 text-black'
+                                            : 'bg-white/10 text-white hover:bg-white/15'
                                             }`}
                                     >
                                         {item.label}
@@ -460,15 +447,15 @@ function FixtureSchedule() {
                         </div>
 
                         <div>
-                            <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Kulvar</p>
+                            <p className="mb-2 text-[13px] text-slate-400">Kulvar</p>
                             <div className="flex flex-wrap gap-2">
                                 {COMPETITION_FILTERS.map((item) => (
                                     <button
                                         key={item.id}
                                         onClick={() => setCompetitionFilter(item.id)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${competitionFilter === item.id
-                                            ? 'bg-yellow-400 text-black border border-yellow-400'
-                                            : 'bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10'
+                                        className={`min-h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${competitionFilter === item.id
+                                            ? 'bg-yellow-400 text-black'
+                                            : 'bg-white/10 text-white hover:bg-white/15'
                                             }`}
                                     >
                                         {item.label}

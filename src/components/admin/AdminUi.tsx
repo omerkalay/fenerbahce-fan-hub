@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
-export const ADMIN_BUTTON = 'min-h-11 w-full rounded-full bg-[var(--app-wash-strong)] px-4 text-sm font-bold text-[var(--app-text)] disabled:cursor-not-allowed disabled:opacity-40';
-export const ADMIN_PRIMARY_BUTTON = 'min-h-11 w-full rounded-full bg-yellow-400 px-4 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40';
+export const ADMIN_BUTTON = 'min-h-11 w-full rounded-2xl bg-[var(--app-wash-strong)] px-4 text-sm font-bold text-[var(--app-text)] disabled:cursor-not-allowed disabled:opacity-40';
+export const ADMIN_PRIMARY_BUTTON = 'min-h-11 w-full rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40';
 
 export const AdminSection = ({ title, hint, action, children }: {
     title: string;

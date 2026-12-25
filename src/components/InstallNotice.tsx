@@ -86,7 +86,7 @@ const InstallNotice = () => {
             <button
                 type="button"
                 onClick={() => void install()}
-                className="min-h-11 shrink-0 rounded-xl bg-yellow-400 px-4 text-sm font-bold text-black max-[359px]:px-3 transition-colors hover:bg-yellow-300"
+                className="min-h-11 shrink-0 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black max-[359px]:px-3 transition-colors hover:bg-yellow-300"
             >
                 {iosBrowser ? 'Nasıl?' : 'Ekle'}
             </button>

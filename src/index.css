@@ -1229,6 +1229,8 @@ html[data-theme='white-kit'] .theme-option-check {
     filter: none;
 }
 
+html[data-theme='classic'] .notify-button { border-radius: 1rem; }
+
 html[data-theme='white-kit'] .notify-option,
 html[data-theme='white-kit'] .notify-button {
     border: 2px solid var(--app-border-strong);
@@ -2674,3 +2676,34 @@ html[data-swiping] .swipe-page :is(.glass-card, .glass-panel, [class*='backdrop-
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
+
+/* ── Short messages that used to open the browser's own window ─────────── */
+
+.site-notice {
+    position: fixed;
+    z-index: 200;
+    right: 0;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    display: flex;
+    justify-content: center;
+    padding: 0 1rem;
+    pointer-events: none;
+}
+
+.site-notice-box {
+    display: flex;
+    width: 100%;
+    max-width: 26rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.25rem 0.25rem 1.1rem;
+    color: var(--app-text);
+    border: 1px solid var(--app-border);
+    border-radius: 1rem;
+    background: var(--app-surface-raised);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+}
+
+.site-notice-box p { flex: 1; min-width: 0; padding-block: 0.6rem; font-size: 0.875rem; font-weight: 500; line-height: 1.35; white-space: pre-line; }
