@@ -44,7 +44,7 @@ const BottomSheet = ({ title, subtitle, onClose, children }: BottomSheetProps) =
                     event.stopPropagation();
                     if (event.key === 'Escape') onClose();
                     if (event.key !== 'Tab') return;
-                    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button'));
+                    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input'));
                     const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
                     if (document.activeElement !== edge && document.activeElement !== event.currentTarget) return;
                     event.preventDefault();
