@@ -21,6 +21,7 @@ import DesktopHint from './components/DesktopHint';
 import NotificationCenter from './components/NotificationCenter';
 import SwipePager, { type SwipePage } from './components/SwipePager';
 import OfflineNotice from './components/OfflineNotice';
+import SiteNotice from './components/SiteNotice';
 import InstallNotice from './components/InstallNotice';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
@@ -337,6 +338,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         <ClassicBackdrop />
       )}
 
+      <SiteNotice />
       {!safeMode && <DesktopHint />}
       <div className="relative z-10 max-w-md mx-auto h-full min-h-screen flex flex-col">
         {/* Header */}

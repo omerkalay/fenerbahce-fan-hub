@@ -15,6 +15,7 @@ import { readFormationDraft, saveFormationDraft } from '../utils/formationStorag
 import useRetryCount from '../hooks/useRetryCount';
 import { readSaved } from '../utils/savedData';
 import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailability';
+import { showSiteNotice } from '../utils/siteNotice';
 
 interface FormationBuilderProps {
     adminMode?: boolean;
@@ -275,7 +276,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             link.click();
         } catch (error) {
             console.error('Lineup card download failed:', error);
-            window.alert(`Kart indirilirken bir hata oluştu: ${(error as Error).message}`);
+            showSiteNotice('Kart indirilemedi. Tekrar dene.');
         } finally {
             setIsExporting(false);
         }
