@@ -76,23 +76,24 @@ describe('createShare', () => {
         silent: { fcmToken: 'tok-silent', generalNotifications: false, defaultOptions: { oneHour: true } }
     };
 
-    it('stores a photo for 24 hours without a push unless asked', async () => {
+    it('stores a photo for 24 hours without a push or a list row unless asked', async () => {
         const database = createDatabase({ notifications });
         const messaging = createMessaging();
         const { share, notification } = await createShare({ body: photo(), database, messaging, now: NOW });
         expect(share.expiresAt - share.createdAt).toBe(24 * HOUR);
         expect(notification).toBeNull();
         expect(messaging.sendEach).not.toHaveBeenCalled();
+        expect(database.data.notificationFeed).toBeUndefined();
         expect(database.data.shares.items[share.id]).toEqual(share);
         expect(database.data.shares.images[share.id].contentType).toBe('image/jpeg');
     });
 
     it('pushes only to fans whose share notifications are on', async () => {
         const messaging = createMessaging();
-        const { share, notification } = await createShare({
-            body: photo({ notify: true }), database: createDatabase({ notifications }), messaging, now: NOW
-        });
+        const database = createDatabase({ notifications });
+        const { share, notification } = await createShare({ body: photo({ notify: true }), database, messaging, now: NOW });
         expect(notification).toEqual({ sent: 1, failed: 0 });
+        expect(Object.keys(database.data.notificationFeed.memberItems)).toEqual([`share-${share.id}`]);
         const [message] = messaging.sendEach.mock.calls[0][0];
         expect(message.token).toBe('tok-follows');
         expect(message.data).toMatchObject({ body: 'Hepimiz böyleyiz', type: 'share' });

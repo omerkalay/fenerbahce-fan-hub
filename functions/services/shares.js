@@ -119,6 +119,9 @@ const createShare = async ({
         } : {})
     });
 
+    // Without the box ticked the share only appears on the home screen, not in "Bildirimler".
+    if (!request.notify) return { share, notification: null };
+
     await addFeedItem({
         id: `share-${id}`,
         kind: 'share',
@@ -127,11 +130,7 @@ const createShare = async ({
         url: `${APP_URL}?paylasim=${id}`,
         expiresAt: share.expiresAt
     }, { database, now });
-
-    const notification = request.notify
-        ? await sendShareNotification({ share, database, messaging, now })
-        : null;
-    return { share, notification };
+    return { share, notification: await sendShareNotification({ share, database, messaging, now }) };
 };
 
 const buildShareRemoval = (shareId) => ({
