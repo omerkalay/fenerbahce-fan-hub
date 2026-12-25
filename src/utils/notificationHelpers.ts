@@ -17,6 +17,7 @@ export const createEmptyOptions = (): NotificationOptions => ({
     squadNews: false,
     rivalDrops: false,
     shares: false,
+    nationalGoals: false,
     dailyCheck: false
 });
 
@@ -31,7 +32,8 @@ export const DEFAULT_ON_OPTION_KEYS = [
     'predictionResult',
     'squadNews',
     'rivalDrops',
-    'shares'
+    'shares',
+    'nationalGoals'
 ] as const;
 
 export const createDefaultOptions = (): NotificationOptions => ({
@@ -60,7 +62,8 @@ export const MATCH_OPTION_KEYS = [
     'redCards',
     'predictionResult',
     'squadNews',
-    'rivalDrops'
+    'rivalDrops',
+    'nationalGoals'
 ] as const;
 
 export const countMatchOptions = (options: NotificationOptions): number => (

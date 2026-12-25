@@ -68,7 +68,8 @@ export type AdminUsageNotificationOption =
     | 'predictionResult'
     | 'squadNews'
     | 'rivalDrops'
-    | 'shares';
+    | 'shares'
+    | 'nationalGoals';
 
 export interface AdminUsage {
     generatedAt: number;

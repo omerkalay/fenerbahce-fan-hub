@@ -17,7 +17,8 @@ const NOTIFICATION_OPTION_LABELS: Record<AdminUsageNotificationOption, string> =
     predictionResult: 'Tahmin sonucu',
     squadNews: 'Ceza ve sakatlık',
     rivalDrops: 'Rakip puan kaybı',
-    shares: 'Paylaşımlar'
+    shares: 'Paylaşımlar',
+    nationalGoals: 'Milli maçta golümüz'
 };
 
 const ANALYTICS_URL = 'https://console.firebase.google.com/project/fb-hub-ed9de/analytics';

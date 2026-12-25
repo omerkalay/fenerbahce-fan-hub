@@ -791,7 +791,8 @@ const USAGE_NOTIFICATION_OPTIONS = Object.freeze([
     'predictionResult',
     'squadNews',
     'rivalDrops',
-    'shares'
+    'shares',
+    'nationalGoals'
 ]);
 
 const toTimestamp = (value) => {

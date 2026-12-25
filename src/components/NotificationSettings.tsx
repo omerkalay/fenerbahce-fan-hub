@@ -398,6 +398,11 @@ const NotificationSettings = ({ themeOnly = false, isUclNight = false }: Notific
                         'Rakip puan kaybedince',
                         'Galatasaray, Beşiktaş ve Trabzonspor’un ligde işimize yarayan sonuçları',
                       )}
+                      {renderNotificationOption(
+                        'nationalGoals',
+                        'Milli maçta golümüz',
+                        'Bir oyuncumuz milli formayla gol atınca',
+                      )}
                     </div>
                   </fieldset>
 

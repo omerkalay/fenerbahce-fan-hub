@@ -26,6 +26,7 @@ const { refreshCardTracking } = require('../services/cardTracking');
 const { cleanupMatchReactions } = require('../services/matchReactions');
 const { syncPlayerMatches } = require('../services/playerMatches');
 const { syncCupPlayerMatches } = require('../services/cupPlayerMatches');
+const { refreshNationalMatches } = require('../services/nationalMatches');
 const { refreshPlayerRoles } = require('../services/playerRoles');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
@@ -164,6 +165,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🧭 Player roles: ${checked} players checked`);
         } catch (error) {
             console.error(`❌ Player role refresh failed: ${error.message}`);
+        }
+        try {
+            const listed = await refreshNationalMatches({ squad: cache.squad });
+            console.log(`🌍 National matches: ${listed} listed`);
+        } catch (error) {
+            console.error(`❌ National match refresh failed: ${error.message}`);
         }
         try {
             const imageStats = await refreshCachedImagesForCache(cache);
