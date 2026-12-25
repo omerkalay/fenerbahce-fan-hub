@@ -11,7 +11,7 @@ import useNotificationFeed from '../hooks/useNotificationFeed';
 import { openAppLink } from '../utils/appLinks';
 import { formatFeedAge, resolveFeedTarget, type FeedItem, type FeedKind } from '../utils/notificationFeed';
 
-const ICONS: Record<Exclude<FeedKind, 'goal' | 'redcard'>, LucideIcon> = {
+const ICONS: Record<Exclude<FeedKind, 'goal' | 'nationalGoal' | 'redcard'>, LucideIcon> = {
     disallowed: CircleX,
     fulltime: Flag,
     lineup: Users,
@@ -29,7 +29,7 @@ const ICONS: Record<Exclude<FeedKind, 'goal' | 'redcard'>, LucideIcon> = {
 /** Goals and rivals' results carry the team's crest; everything else a plain icon. */
 const FeedIcon = ({ item: { kind, teamId } }: { item: FeedItem }) => {
     if (teamId) return <TeamLogo teamId={teamId} name="" wrapperClassName="h-8 w-8" />;
-    if (kind === 'goal') return <MatchEventIcon event={{ isGoal: true }} className="h-7 w-7" />;
+    if (kind === 'goal' || kind === 'nationalGoal') return <MatchEventIcon event={{ isGoal: true }} className="h-7 w-7" />;
     if (kind === 'redcard') return <MatchEventIcon event={{ isRedCard: true }} className="h-6 w-6" />;
     // A kind added by a newer server than this page still gets an icon.
     const Icon = ICONS[kind] ?? Megaphone;

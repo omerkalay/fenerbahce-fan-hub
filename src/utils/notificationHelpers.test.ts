@@ -115,6 +115,7 @@ describe('normalizeOptions — edge cases', () => {
             squadNews: true,
             rivalDrops: true,
             shares: true,
+            nationalGoals: true,
             dailyCheck: true,
         };
         expect(normalizeOptions(all)).toEqual(all);
@@ -155,8 +156,8 @@ describe('countMatchOptions — edge cases', () => {
 });
 
 describe('MATCH_OPTION_KEYS', () => {
-    it('contains 12 entries, including live and prediction options', () => {
-        expect(MATCH_OPTION_KEYS).toHaveLength(12);
+    it('contains 13 entries, including live and prediction options', () => {
+        expect(MATCH_OPTION_KEYS).toHaveLength(13);
         expect(MATCH_OPTION_KEYS).toEqual(expect.arrayContaining(['liveGoals', 'liveMatchEvents', 'predictionReminder']));
     });
 

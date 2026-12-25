@@ -517,6 +517,45 @@ export interface MatchSummaryData {
   shots?: MatchShot[] | null;
 }
 
+// ─── National team matches of our players ────────────────
+
+export interface NationalPlayer {
+  id: string;
+  name: string;
+  teamId: string;
+  /** Missing when ESPN has no lineup and only a goal shows that the player took part. */
+  started?: boolean;
+  played: boolean;
+  off: boolean;
+  /** Missing while the match runs, and when ESPN does not tell the playing time. */
+  minutes?: number | null;
+  goals: number;
+  assists: number;
+}
+
+export interface NationalTeam {
+  id: string;
+  name: string;
+  logo?: string | null;
+}
+
+export interface NationalMatch {
+  id: string;
+  date: number;
+  state: 'pre' | 'in' | 'post';
+  clock?: string;
+  home: NationalTeam;
+  away: NationalTeam;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  hasLineup?: boolean;
+  /** Postponed, abandoned or never finished by ESPN. */
+  unplayed?: boolean;
+  players: NationalPlayer[];
+  /** Our players in the country's previous squad, until the lineup is out. */
+  expected: Array<Pick<NationalPlayer, 'id' | 'name' | 'teamId'>>;
+}
+
 // ─── Notification Options ────────────────────────────────
 
 export interface NotificationOptions {
@@ -533,6 +572,7 @@ export interface NotificationOptions {
   squadNews: boolean;
   rivalDrops: boolean;
   shares: boolean;
+  nationalGoals: boolean;
   dailyCheck: boolean;
   updatedAt?: number;
 }

@@ -26,6 +26,7 @@ const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
 const { publishMatchPredictor } = require('../services/matchPredictor');
 const { savePlayerMatch } = require('../services/playerMatches');
+const { updateNationalMatches } = require('../services/nationalMatches');
 const { getSeasonStartYear } = require('../utils/seasonState');
 const { refreshCardTracking } = require('../services/cardTracking');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
@@ -648,11 +649,17 @@ const runUpdateLiveMatch = async (_event) => {
     }
 };
 
+// National matches ride on this scheduler, so they need no job of their own.
 const updateLiveMatchEurope = onSchedule({
     schedule: "every 1 minutes",
     region: PRIMARY_REGION,
     secrets: [rapidApiKey, rapidApiHost]
-}, runUpdateLiveMatch);
+}, async (event) => {
+    await runUpdateLiveMatch(event);
+    await updateNationalMatches().catch((error) => {
+        console.error('National match update failed:', error?.code || error?.message || 'unknown');
+    });
+});
 
 module.exports = {
     updateLiveMatchEurope,

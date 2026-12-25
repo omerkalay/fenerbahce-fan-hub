@@ -13,7 +13,8 @@ const DEFAULT_ON_OPTIONS = new Set([
     'predictionReminder',
     'predictionResult',
     'squadNews',
-    'rivalDrops'
+    'rivalDrops',
+    'nationalGoals'
 ]);
 
 /** Newer options that go with an older one until the fan makes a choice of their own. */

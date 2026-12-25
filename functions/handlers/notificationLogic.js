@@ -19,6 +19,7 @@ const buildNotificationOptions = (data = {}) => ({
     squadNews: isNotificationOptionOn(data, 'squadNews'),
     rivalDrops: isNotificationOptionOn(data, 'rivalDrops'),
     shares: isNotificationOptionOn(data, 'shares'),
+    nationalGoals: isNotificationOptionOn(data, 'nationalGoals'),
     dailyCheck: !!data.dailyCheck,
     updatedAt: data.defaultOptions?.updatedAt || null
 });
@@ -32,7 +33,7 @@ const isDisablingAll = (options) => (
     !options.threeHours && !options.oneHour && !options.thirtyMinutes && !options.fifteenMinutes &&
     !options.predictionReminder && !options.liveGoals && !options.liveMatchEvents &&
     !options.redCards && !options.predictionResult && !options.squadNews && !options.rivalDrops &&
-    !options.shares
+    !options.shares && !options.nationalGoals
 );
 
 const TOKEN_MAX_LENGTH = 4096;
@@ -83,6 +84,7 @@ const buildSavedOptions = (options, updatedAt) => ({
     squadNews: !!options.squadNews,
     rivalDrops: !!options.rivalDrops,
     shares: !!options.shares,
+    nationalGoals: !!options.nationalGoals,
     dailyCheck: !!options.dailyCheck,
     updatedAt
 });
