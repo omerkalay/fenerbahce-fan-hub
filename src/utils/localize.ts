@@ -113,6 +113,37 @@ export const localizeTeamName = (name: string = ''): string => {
     return result;
 };
 
+/** Longer than a table row has room for beside a running score. */
+const SHORT_TEAM_NAMES: Record<string, string> = {
+    'İstanbul Başakşehir': 'Başakşehir',
+    'Çaykur Rizespor': 'Rizespor',
+    'Paris Saint-Germain': 'PSG',
+    'Borussia Dortmund': 'Dortmund',
+    'Borussia Mönchengladbach': 'M’gladbach',
+    'Internazionale': 'Inter',
+    'Manchester City': 'Man. City',
+    'Manchester United': 'Man. United',
+    'Bayern Munich': 'Bayern',
+    'Bayer Leverkusen': 'Leverkusen',
+    'Eintracht Frankfurt': 'Frankfurt',
+    'Atlético Madrid': 'A. Madrid',
+    'Shakhtar Donetsk': 'Shakhtar',
+    'Feyenoord Rotterdam': 'Feyenoord',
+    'PSV Eindhoven': 'PSV',
+    'AFC Bournemouth': 'Bournemouth',
+    'Tottenham Hotspur': 'Tottenham',
+    'Nottingham Forest': 'N. Forest',
+    'Union St.-Gilloise': 'Union SG',
+    'TSG Hoffenheim': 'Hoffenheim',
+    'Slovan Bratislava': 'S. Bratislava',
+    'Jagiellonia Bialystok': 'Jagiellonia'
+};
+
+export const shortTeamName = (name: string = ''): string => {
+    const localized = localizeTeamName(name);
+    return SHORT_TEAM_NAMES[localized] ?? localized;
+};
+
 export const localizeCompetitionName = (name: string = ''): string => {
     if (!name) return name;
     let result = name;

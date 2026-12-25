@@ -6,12 +6,14 @@ import { PLAYER_PICKER_LAYER } from './modalLayers';
 interface BottomSheetProps {
     title: string;
     subtitle?: string;
+    /** Shown before the title. */
+    icon?: ReactNode;
     onClose: () => void;
     children: ReactNode;
 }
 
 /** A panel that opens from the bottom over any screen. */
-const BottomSheet = ({ title, subtitle, onClose, children }: BottomSheetProps) => {
+const BottomSheet = ({ title, subtitle, icon, onClose, children }: BottomSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -52,6 +54,7 @@ const BottomSheet = ({ title, subtitle, onClose, children }: BottomSheetProps) =
                 }}
             >
                 <header className="flex shrink-0 items-center gap-3 py-3 pl-5 pr-3">
+                    {icon}
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-lg font-bold text-[var(--app-text)]">{title}</h2>
                         {subtitle && <p className="truncate text-[13px] text-[var(--app-muted)]">{subtitle}</p>}

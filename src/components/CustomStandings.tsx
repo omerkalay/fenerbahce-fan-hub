@@ -1,14 +1,18 @@
+import { useState } from 'react';
 import LiveScore from './LiveScore';
+import TeamCrest from './TeamCrest';
+import TeamProfileSheet from './TeamProfileSheet';
 import { useStandings } from '../hooks/useStandings';
-import { localizeTeamName } from '../utils/localize';
-import { useTheme } from '../contexts/themeContextDef';
-import { resolveTeamCrest } from '../theme/teamCrest';
+import { shortTeamName } from '../utils/localize';
+import { isFenerbahceRow } from '../utils/standings';
 import type { StandingsData } from '../types';
 
 interface CustomStandingsProps {
     league: string;
+    /** ESPN's name for the league, for the match lists in a team's profile. */
+    leagueSlug: string;
+    leagueName: string;
     seasonStartYear: number;
-    showLegend?: boolean;
     standingsData?: StandingsData | null;
     /** Running score by team id. */
     liveScores?: Record<string, string>;
@@ -40,27 +44,31 @@ const EUROPA_ZONES: Zone[] = [
 const getZones = (league: string): Zone[] =>
     league === 'superlig' ? SUPERLIG_ZONES : EUROPA_ZONES;
 
-const getZoneColor = (rank: number, league: string): string | null => {
-    const zones = getZones(league);
-    const zone = zones.find(z => z.ranks.includes(rank));
-    return zone?.color ?? null;
-};
+/* ── Columns ────────────────────────────────────────────── */
+
+/** The line is a shadow because a collapsed border does not stay with a sticky head. */
+const HEAD = 'py-2.5 font-medium shadow-[inset_0_-1px_0_var(--app-border)]';
+const CELL = 'py-[11px]';
+/** Too many numbers for a phone; there they are in the team's profile. */
+const WIDE_ONLY = 'w-12 max-sm:hidden';
+/** The narrowest phones need the room for the team's name and running score. */
+const MATCHES = 'w-9 max-[379px]:hidden sm:w-12';
 
 const CustomStandings = ({
     league,
+    leagueSlug,
+    leagueName,
     seasonStartYear,
-    showLegend = true,
     standingsData,
     liveScores
 }: CustomStandingsProps) => {
-    const { theme } = useTheme();
     const externallyManaged = standingsData !== undefined;
     const { rows: standings, loading, error } = useStandings(league, seasonStartYear, !externallyManaged);
+    const [openTeamId, setOpenTeamId] = useState<string | null>(null);
 
-    const displayedStandings = externallyManaged ? standingsData?.rows ?? [] : standings;
-    const displayedLoading = externallyManaged ? false : loading;
+    const rows = externallyManaged ? standingsData?.rows ?? [] : standings;
 
-    if (displayedLoading) {
+    if (!externallyManaged && loading) {
         return (
             <div className="flex items-center justify-center h-64">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400"></div>
@@ -76,9 +84,7 @@ const CustomStandings = ({
         );
     }
 
-    const zones = getZones(league);
-
-    if (displayedStandings.length === 0) {
+    if (rows.length === 0) {
         return (
             <div className="px-5 py-12 text-center text-sm text-slate-400">
                 Puan durumu henüz yayınlanmadı.
@@ -86,105 +92,81 @@ const CustomStandings = ({
         );
     }
 
-    return (
-        <div className="w-full">
-            {showLegend && (
-                <div className="flex flex-wrap gap-x-3 gap-y-1 px-4 py-2.5 border-b border-white/5">
-                    {zones.map(z => (
-                        <div key={z.label} className="flex items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full ${z.color}`} />
-                            <span className="text-[10px] text-slate-500">{z.label}</span>
-                        </div>
-                    ))}
-                </div>
-            )}
+    const zones = getZones(league);
+    const openRow = rows.find((row) => row.team.id === openTeamId);
 
-            <table className="w-full text-left border-collapse">
-                <thead className="standings-table-head sticky top-0 z-10">
-                    <tr className="text-[10px] sm:text-[11px] text-slate-400">
-                        <th className="py-2.5 pl-3 pr-1 font-medium w-8 text-center">#</th>
-                        <th className="py-2.5 px-1 font-medium">Takım</th>
-                        <th className="py-2.5 px-1 font-medium w-8 text-center">O</th>
-                        <th className="py-2.5 px-1 font-medium w-8 text-center">G</th>
-                        <th className="py-2.5 px-1 font-medium w-8 text-center">B</th>
-                        <th className="py-2.5 px-1 font-medium w-8 text-center">M</th>
-                        <th className="py-2.5 px-1 font-medium w-9 text-center">AV</th>
-                        <th className="py-2.5 pr-3 pl-1 font-medium w-8 text-center">P</th>
-                    </tr>
+    return (
+        <div className="w-full pb-4">
+            <table className="w-full table-fixed border-collapse text-center text-sm tabular-nums">
+                <thead className="standings-table-head sticky top-0 z-10 text-xs text-slate-400">
                     <tr>
-                        <th colSpan={8} className="p-0"><div className="border-b border-white/10" /></th>
+                        <th className={`${HEAD} w-11`}><span className="sr-only">Sıra</span></th>
+                        <th className={HEAD}><span className="sr-only">Takım</span></th>
+                        <th className={`${HEAD} ${MATCHES}`}>O</th>
+                        <th className={`${HEAD} ${WIDE_ONLY}`}>G</th>
+                        <th className={`${HEAD} ${WIDE_ONLY}`}>B</th>
+                        <th className={`${HEAD} ${WIDE_ONLY}`}>M</th>
+                        <th className={`${HEAD} w-11 sm:w-14`}>AV</th>
+                        <th className={`${HEAD} w-12 pr-3`}>P</th>
                     </tr>
                 </thead>
-                <tbody className="text-xs sm:text-sm">
-                    {displayedStandings.map((row) => {
-                        const isFener = row.team.name.toLowerCase().includes('fenerbahce') ||
-                            row.team.name.toLowerCase().includes('fener');
-                        const zoneColor = getZoneColor(row.rank, league);
-                        const teamCrest = resolveTeamCrest({
-                            theme,
-                            defaultSrc: row.team.logo,
-                            teamName: row.team.name,
-                            isFenerbahce: isFener,
-                        });
+                <tbody>
+                    {rows.map((row) => {
+                        const isFener = isFenerbahceRow(row);
+                        const zone = zones.find(({ ranks }) => ranks.includes(row.rank));
 
                         return (
+                            // The button in the row is the keyboard's way in; its click lands here too.
                             <tr
                                 key={row.team.id}
-                                className={`border-b border-white/5 last:border-0 transition-colors duration-200 ${isFener
-                                    ? 'text-white'
-                                    : 'hover:bg-white/[0.03] text-slate-300'
-                                    }`}
+                                onClick={() => setOpenTeamId(row.team.id)}
+                                className={`cursor-pointer border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03] active:bg-white/5 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-400'}`}
                             >
-                                <td className="py-2 pl-3 pr-1 text-center">
-                                    <div className="flex items-center gap-1">
-                                        {zoneColor ? (
-                                            <span className={`w-[3px] h-4 rounded-full ${zoneColor} flex-shrink-0`} />
-                                        ) : (
-                                            <span className="w-[3px] flex-shrink-0" />
-                                        )}
-                                        <span className={`inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 text-[10px] sm:text-[11px] font-bold ${
-                                            isFener ? 'text-yellow-400' : 'text-slate-400'
-                                        }`}>
-                                            {row.rank}
+                                <td className="relative p-0">
+                                    {zone && <span className={`absolute inset-y-0 left-0 w-1 ${zone.color}`} aria-hidden="true" />}
+                                    <span className="pl-1">{row.rank}</span>
+                                </td>
+                                <td className="p-0">
+                                    <button type="button" aria-haspopup="dialog" className={`${CELL} flex w-full min-w-0 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}>
+                                        <TeamCrest team={row.team} className="h-6 w-6 min-[360px]:h-7 min-[360px]:w-7" />
+                                        <span className="flex min-w-0 items-baseline gap-2">
+                                            <span className={`truncate text-sm min-[360px]:text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
+                                            <LiveScore score={liveScores?.[row.team.id]} />
                                         </span>
-                                    </div>
+                                    </button>
                                 </td>
-                                <td className="w-full max-w-0 py-2 px-1">
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <div className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0">
-                                            {teamCrest ? (
-                                                <img
-                                                    src={teamCrest}
-                                                    alt={localizeTeamName(row.team.name)}
-                                                    className="w-full h-full object-contain"
-                                                    onError={(e) => {
-                                                        (e.target as HTMLImageElement).style.display = 'none';
-                                                    }}
-                                                />
-                                            ) : null}
-                                        </div>
-                                        <span className={`truncate text-xs sm:text-sm ${isFener ? 'font-bold text-yellow-400' : ''}`}>
-                                            {localizeTeamName(row.team.name)}
-                                        </span>
-                                        <LiveScore score={liveScores?.[row.team.id]} />
-                                    </div>
-                                </td>
-                                <td className="py-2 px-1 text-center text-slate-400">{row.matches || 0}</td>
-                                <td className="py-2 px-1 text-center text-slate-300">{row.wins || 0}</td>
-                                <td className="py-2 px-1 text-center text-slate-500">{row.draws || 0}</td>
-                                <td className="py-2 px-1 text-center text-slate-300">{row.losses || 0}</td>
-                                <td className="py-2 px-1 text-center text-slate-400">
-                                    {row.goalDiff > 0 ? '+' : ''}
-                                    {row.goalDiff || 0}
-                                </td>
-                                <td className={`py-2 pr-3 pl-1 text-center font-bold ${isFener ? 'text-yellow-400' : 'text-white'}`}>
-                                    {row.points || 0}
-                                </td>
+                                <td className={`${CELL} ${MATCHES}`}>{row.matches}</td>
+                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.wins}</td>
+                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.draws}</td>
+                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.losses}</td>
+                                <td className={CELL}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</td>
+                                <td className={`${CELL} pr-3 text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</td>
                             </tr>
                         );
                     })}
                 </tbody>
             </table>
+
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pt-4 text-xs text-slate-400">
+                {zones.map((zone) => (
+                    <li key={zone.label} className="flex items-center gap-2">
+                        <span className={`h-3 w-1 ${zone.color}`} aria-hidden="true" />
+                        {zone.label}
+                    </li>
+                ))}
+            </ul>
+
+            {openRow && (
+                <TeamProfileSheet
+                    key={openRow.team.id}
+                    row={openRow}
+                    rows={rows}
+                    leagueName={leagueName}
+                    leagueSlug={leagueSlug}
+                    seasonStartYear={seasonStartYear}
+                    onClose={() => setOpenTeamId(null)}
+                />
+            )}
         </div>
     );
 };

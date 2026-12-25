@@ -59,7 +59,7 @@ describe('StandingsModal UEFA journey', () => {
         countryPoints.value = null;
     });
 
-    it('keeps the Super Lig table in its compact mobile modal', () => {
+    it('fills the phone with the Süper Lig table and keeps a small window on wide screens', () => {
         render(
             <StandingsModal
                 visible
@@ -70,9 +70,7 @@ describe('StandingsModal UEFA journey', () => {
         );
 
         const surface = screen.getByTestId('standings-modal-surface');
-        expect(surface).toHaveAttribute('data-mobile-layout', 'compact');
-        expect(surface).toHaveClass('max-h-[88vh]', 'rounded-2xl');
-        expect(surface).not.toHaveClass('h-[100dvh]');
+        expect(surface).toHaveClass('h-[100dvh]', 'sm:max-h-[88vh]', 'sm:max-w-2xl');
     });
 
     it('stays generic during qualifying and shows the current route in plain text', async () => {
@@ -89,7 +87,6 @@ describe('StandingsModal UEFA journey', () => {
 
         expect(await screen.findByText('Avrupa Yolculuğu')).toBeInTheDocument();
         const surface = screen.getByTestId('standings-modal-surface');
-        expect(surface).toHaveAttribute('data-mobile-layout', 'fullscreen');
         expect(surface).toHaveClass('h-[100dvh]', 'sm:h-[90vh]');
         expect(surface).not.toHaveClass('sm:h-auto');
         expect(screen.getByText('UEFA Şampiyonlar Ligi Elemeleri · Eleme Play-off Turu')).toBeInTheDocument();
@@ -110,7 +107,7 @@ describe('StandingsModal UEFA journey', () => {
             />
         );
 
-        expect(await screen.findByText('UEFA Şampiyonlar Ligi')).toBeInTheDocument();
+        expect(await screen.findByText('Şampiyonlar Ligi')).toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('button', { name: 'Puan Durumu' })).toBeInTheDocument());
         expect(screen.getByRole('button', { name: 'Turnuva Ağacı' })).toBeInTheDocument();
         expect(screen.getByText('UEFA tablosu')).toBeInTheDocument();

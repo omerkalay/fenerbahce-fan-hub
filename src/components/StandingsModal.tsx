@@ -92,8 +92,8 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const shownLive = isUefa ? liveUefa : isCurrentSeason ? liveStandings : null;
     const liveNote = shownLive?.live && (isUefa ? activeUefaTab : activeLeagueTab) === 'standings' ? 'şu anki skorlarla' : null;
     const modalTitle = isUefa
-        ? competition?.name || 'Avrupa Yolculuğu'
-        : 'Süper Lig Puan Durumu';
+        ? competition?.shortName || 'Avrupa Yolculuğu'
+        : 'Süper Lig';
     const modalSubtitle = isUefa
         ? [competition ? null : qualifier?.qualifierName, uefaData?.participation.phaseLabel, liveNote]
             .filter(Boolean)
@@ -130,35 +130,28 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
 
     return (
         <ModalViewport
-            className={`fixed inset-0 z-[100] flex items-center justify-center animate-fadeIn ${isUefa ? 'bg-[var(--app-surface)] p-0 sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm' : 'bg-black/70 p-4 backdrop-blur-sm'}`}
+            className="fixed inset-0 z-[100] flex items-center justify-center animate-fadeIn bg-[var(--app-surface)] p-0 sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm"
             onClick={onClose}
         >
             <div
-                className={`standings-dialog-surface relative flex w-full flex-col overflow-hidden animate-slideUp ${isUefa
-                    ? 'h-[100dvh] sm:border sm:h-[90vh] sm:max-w-7xl sm:rounded-2xl'
-                    : 'max-h-[88vh] max-w-2xl border rounded-2xl'
-                }`}
+                className={`standings-dialog-surface relative flex h-[100dvh] w-full flex-col overflow-hidden animate-slideUp sm:rounded-2xl sm:border ${isUefa ? 'sm:h-[90vh] sm:max-w-7xl' : 'sm:h-auto sm:max-h-[88vh] sm:max-w-2xl'}`}
                 data-testid="standings-modal-surface"
-                data-mobile-layout={isUefa ? 'fullscreen' : 'compact'}
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >
-                <div className={`flex shrink-0 items-start justify-between gap-3 border-b border-white/10 ${isUefa
-                    ? 'px-4 pb-3 pt-4 sm:p-4'
-                    : 'p-4'
-                }`}>
+                <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 pb-3 pt-4 sm:p-4">
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-white">{modalTitle}</p>
+                        <p className="truncate text-base font-bold text-white min-[380px]:text-lg">{modalTitle}</p>
                         {modalSubtitle && (
-                            <p className="mt-0.5 truncate text-[11px] text-slate-400">{modalSubtitle}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-400">{modalSubtitle}</p>
                         )}
-                        <SeasonSelector
-                            value={selectedSeasonStartYear}
-                            options={seasonOptions}
-                            onChange={setSelectedSeasonStartYear}
-                            className="mt-2"
-                        />
                     </div>
-                    <CloseButton onClick={onClose} className="-mr-2" />
+                    <SeasonSelector
+                        value={selectedSeasonStartYear}
+                        options={seasonOptions}
+                        onChange={setSelectedSeasonStartYear}
+                        className="shrink-0"
+                    />
+                    <CloseButton onClick={onClose} className="-mr-2 shrink-0" />
                 </div>
 
                 {hasTabs && (
@@ -183,10 +176,12 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
 
                 <OfflineNotice resources={isUefa ? [] : ['standings']} className="shrink-0 pt-3.5" />
 
-                <div ref={contentRef} className={`min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+                <div ref={contentRef} className={`relative min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                     {!isUefa && leagueTab === 'standings' && (
                         <CustomStandings
                             league="superlig"
+                            leagueSlug="tur.1"
+                            leagueName="Süper Lig"
                             seasonStartYear={selectedSeasonStartYear}
                             standingsData={shownLive ? { id: 'super-lig', name: 'Trendyol Süper Lig', rows: shownLive.rows } : undefined}
                             liveScores={shownLive?.scores}
@@ -217,6 +212,8 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     {isUefa && !uefaLoading && uefaData && activeUefaTab === 'standings' && (
                         <CustomStandings
                             league="uefa"
+                            leagueSlug={uefaSlug}
+                            leagueName={modalTitle}
                             seasonStartYear={selectedSeasonStartYear}
                             standingsData={uefaData.standings && liveUefa ? { ...uefaData.standings, rows: liveUefa.rows } : uefaData.standings}
                             liveScores={liveUefa?.scores}
