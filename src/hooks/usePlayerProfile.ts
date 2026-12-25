@@ -53,7 +53,9 @@ export const usePlayerProfile = ({ name, playerId, seasonStartYear }: PlayerShee
         return {
             season,
             player,
+            squad,
             statsState: stats.state,
+            seasonStats: statRows ?? [],
             stat: statRows ? findPlayerStat(statRows, name) : null,
             seasonState: seasonData.state,
             matches,
@@ -65,3 +67,5 @@ export const usePlayerProfile = ({ name, playerId, seasonStartYear }: PlayerShee
         };
     }, [directory, isCurrentSeason, name, playerId, season, seasonData, stats, statuses]);
 };
+
+export type PlayerProfile = ReturnType<typeof usePlayerProfile>;

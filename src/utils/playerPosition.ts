@@ -51,3 +51,11 @@ export const describeSlot = (slot: string): string | null => ROLES[rolesForSlot(
 export const fitsSlot = ({ role, position }: Pick<Player, 'role' | 'position'>, slot: string): boolean => (
     rolesForSlot(slot).includes(role || (position === 'G' ? 'GK' : ''))
 );
+
+const ROLE_GROUPS: readonly (readonly string[])[] = [['GK'], ['CB'], ['RB', 'LB', 'FB'], ['DM', 'CM'], ['AM', 'RW', 'LW', 'W', 'ST']];
+
+/** Whether two players do a similar job. The squad list's general position decides while a real role is missing. */
+export const playsSimilarPosition = (left: Pick<Player, 'role' | 'position'>, right: Pick<Player, 'role' | 'position'>): boolean => {
+    if (!left.role || !right.role) return left.position === right.position;
+    return ROLE_GROUPS.some((group) => group.includes(left.role!) && group.includes(right.role!));
+};

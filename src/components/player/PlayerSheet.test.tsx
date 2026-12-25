@@ -101,6 +101,33 @@ describe('PlayerSheet', () => {
         document.removeEventListener('keydown', underneath);
     });
 
+    it('compares with a picked player in the same window, swaps one and goes back', async () => {
+        const stat = { assists: 0, leagueAssists: 0, europaGoals: 0, europaAssists: 0 };
+        api.fetchSeasonStats.mockResolvedValue([
+            { ...stat, playerId: '1', name: 'Kerem Akturkoglu', goals: 9, leagueGoals: 9, appearances: 7 },
+            { ...stat, playerId: '2', name: 'Vedat Muriqi', goals: 11, leagueGoals: 11, appearances: 20 },
+            { ...stat, playerId: '3', name: 'Ederson', goals: 0, leagueGoals: 0, appearances: 18 },
+            { ...stat, playerId: '4', name: 'Hiç Oynamayan', goals: 0, leagueGoals: 0, appearances: 0 }
+        ]);
+        api.fetchPlayerDirectory.mockResolvedValue([
+            { id: 7, name: 'Kerem Aktürkoğlu', position: 'F' }, { id: 8, name: 'Vedat Muriqi', position: 'F' }, { id: 9, name: 'Ederson', position: 'G' }
+        ]);
+        openSheet();
+        fireEvent.click(await screen.findByRole('button', { name: 'Karşılaştır' }));
+        expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+            expect.stringContaining('Vedat Muriqi'), expect.stringContaining('Ederson')
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: /Vedat Muriqi/ }));
+        await waitFor(() => expect(screen.getByRole('row', { name: 'Gol 9 11' })).toBeInTheDocument());
+        expect(screen.getByRole('dialog', { name: 'Karşılaştırma' })).toHaveFocus();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Vedat Muriqi, oyuncuyu değiştir' }));
+        fireEvent.click(screen.getByRole('button', { name: /Ederson/ }));
+        expect(await screen.findByRole('row', { name: 'Gol 9 0' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Geri' }));
+        expect(screen.getByRole('dialog', { name: 'Kerem Aktürkoğlu' })).toBeInTheDocument();
+    });
+
     it('leaves plain text where player pages are off', () => {
         render(<PlayerButton name="Fred">Fred</PlayerButton>);
         expect(screen.queryByRole('button')).toBeNull();
