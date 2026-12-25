@@ -65,7 +65,7 @@ describe('PredictionLeague', () => {
         expect(screen.getByText('Skor 12 · İlk 11 7')).toBeInTheDocument();
         expect(screen.getByTitle('3 maçtır sonucu biliyor')).toHaveTextContent('3');
         expect(screen.getByText('3 maçtır sonucu biliyorsun')).toBeInTheDocument();
-        expect(screen.getByText('KARİYER')).toBeInTheDocument();
+        expect(screen.getByText('Kariyer')).toBeInTheDocument();
         expect(screen.getByText('8 maç · 12 puan · 2 tam skor')).toBeInTheDocument();
         expect(screen.getByText('3 tahmin · 10 puan')).toBeInTheDocument();
         expect(screen.getByText(/Skor tahminin 0-1/)).toBeInTheDocument();

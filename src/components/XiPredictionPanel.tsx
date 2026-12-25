@@ -138,7 +138,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
                     type="button"
                     onClick={() => void handleSave()}
                     disabled={saving || (Boolean(user) && (!complete || unchanged))}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                 >
                     {user && unchanged && complete && <CheckCircle className="h-4 w-4" />}
                     {buttonLabel}

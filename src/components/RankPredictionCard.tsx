@@ -221,7 +221,7 @@ const RankPredictionCard = () => {
                         type="button"
                         onClick={() => void handleSubmit()}
                         disabled={submitting || selected == null}
-                        className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
+                        className="mt-4 flex min-h-11 w-full items-center justify-center rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                     >
                         {submitting ? 'Kaydediliyor...' : selected == null ? 'Bir sıra seç' : `${selected}. oluruz`}
                     </button>

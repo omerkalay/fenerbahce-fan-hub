@@ -182,7 +182,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
                                 <p className="truncate text-sm text-white">{item.title}</p>
                                 <p className="text-[11px] text-slate-500">{formatDate(item.kickoffAt)} · {item.detail}</p>
                             </div>
-                            <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-black ${item.points > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
+                            <span className={`shrink-0 text-sm font-bold tabular-nums ${item.points > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
                                 +{item.points}
                             </span>
                         </li>
@@ -224,7 +224,7 @@ const BadgeGrid = ({ badges, earned, counts = {} }: {
 
 const BadgeGroupTitle = ({ title, detail }: { title: string; detail: string }) => (
     <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-white/5 pb-1.5">
-        <p className="text-[11px] font-black tracking-wider text-yellow-400">{title}</p>
+        <p className="text-sm font-bold text-white">{title}</p>
         <p className="truncate text-[11px] text-slate-500">{detail}</p>
     </div>
 );
@@ -249,12 +249,12 @@ const BadgePanel = ({ entry, career }: { entry?: RankedEntry; career: CareerStat
                     </p>
                 </div>
             </div>
-            <BadgeGroupTitle title="BU SEZON" detail="Her sezon sıfırdan" />
+            <BadgeGroupTitle title="Bu sezon" detail="Her sezon sıfırdan" />
             <BadgeGrid badges={PREDICTION_BADGES} earned={seasonEarned} />
             {career && (
                 <div className="mt-5">
                     <BadgeGroupTitle
-                        title="KARİYER"
+                        title="Kariyer"
                         detail={`${career.played} maç · ${career.points} puan · ${career.exact} tam skor`}
                     />
                     <BadgeGrid badges={CAREER_BADGES} earned={careerEarned} counts={{ 'career-champion': career.titles }} />

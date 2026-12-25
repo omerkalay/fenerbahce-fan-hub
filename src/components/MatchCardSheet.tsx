@@ -58,7 +58,7 @@ export default function MatchCardSheet({ onClose, ...request }: MatchCardSheetPr
                         <button
                             type="button"
                             onClick={() => void share()}
-                            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-yellow-400 text-sm font-bold text-black transition-colors hover:bg-yellow-300"
+                            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-yellow-400 text-sm font-bold text-black transition-colors hover:bg-yellow-300"
                         >
                             <Share2 className="h-[18px] w-[18px]" aria-hidden="true" />
                             Paylaş
@@ -69,7 +69,7 @@ export default function MatchCardSheet({ onClose, ...request }: MatchCardSheetPr
                         onClick={download}
                         disabled={!image}
                         aria-label="Kartı indir"
-                        className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 ${canShare ? 'w-12 bg-white/10 text-white hover:bg-white/15' : 'flex-1 bg-yellow-400 text-black hover:bg-yellow-300'}`}
+                        className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-bold transition-colors disabled:opacity-40 ${canShare ? 'w-12 bg-white/10 text-white hover:bg-white/15' : 'flex-1 bg-yellow-400 text-black hover:bg-yellow-300'}`}
                     >
                         <Download className="h-[18px] w-[18px]" aria-hidden="true" />
                         {!canShare && 'Kartı indir'}
