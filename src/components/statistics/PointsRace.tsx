@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FENERBAHCE_ESPN_ID, GALATASARAY_ESPN_ID, fetchPointsRun } from '../../services/api';
+import { useStandings } from '../../hooks/useStandings';
+import { FENERBAHCE_ESPN_ID, fetchPointsRun } from '../../services/api';
 import { formatSeasonLabel, getCurrentSeasonStartYear } from '../../utils/seasons';
 import PillSelect from '../PillSelect';
 import SkeletonCard from './SkeletonCard';
 
-const RIVAL = 'galatasaray';
+const RIVAL = 'rival';
 const PAST_SEASONS = 4;
 
 const W = 358;
@@ -15,7 +16,9 @@ const TOP = 14;
 const BOTTOM = 24;
 
 interface RaceRuns {
-    choice: string;
+    /** Set when the other line is another team instead of an earlier season. */
+    rivalName: string | null;
+    season: string;
     own: number[];
     other: number[];
 }
@@ -59,7 +62,7 @@ const PointsRaceChart = ({ own, other, label }: { own: number[]; other: number[]
     );
 };
 
-/** This season's league points next to an earlier season or Galatasaray, after the same number of matches. */
+/** This season's league points next to an earlier season or the league leader (second place when we lead), after the same number of matches. */
 const PointsRace = () => {
     const season = getCurrentSeasonStartYear();
     const pastSeasons = useMemo(() => Array.from({ length: PAST_SEASONS }, (_, index) => season - index - 1), [season]);
@@ -67,32 +70,41 @@ const PointsRace = () => {
     const [runs, setRuns] = useState<RaceRuns | null>(null);
     const [failed, setFailed] = useState(false);
 
+    const { rows, loading: tableLoading } = useStandings('superlig', season);
+    const ranked = rows.filter((row) => row.rank > 0).sort((left, right) => left.rank - right.rank);
+    const rival = ranked.find((row) => row.team.id !== FENERBAHCE_ESPN_ID)?.team;
+    const leading = ranked[0]?.team.id === FENERBAHCE_ESPN_ID;
+    const rivalId = rival?.id;
+    const rivalName = rival?.name;
+
     useEffect(() => {
         let cancelled = false;
-        setFailed(false);
+        const againstRival = choice === RIVAL;
+        setFailed(againstRival && !rivalId && !tableLoading);
+        if (againstRival && !rivalId) return;
         Promise.all([
             fetchPointsRun(FENERBAHCE_ESPN_ID, season),
-            choice === RIVAL ? fetchPointsRun(GALATASARAY_ESPN_ID, season) : fetchPointsRun(FENERBAHCE_ESPN_ID, Number(choice))
+            againstRival ? fetchPointsRun(rivalId!, season) : fetchPointsRun(FENERBAHCE_ESPN_ID, Number(choice))
         ]).then(([own, other]) => {
-            if (!cancelled) setRuns({ choice, own, other });
+            if (!cancelled) setRuns({ rivalName: againstRival ? rivalName ?? null : null, season: choice, own, other });
         }).catch(() => {
             if (!cancelled) setFailed(true);
         });
         return () => { cancelled = true; };
-    }, [season, choice]);
+    }, [season, choice, rivalId, rivalName, tableLoading]);
 
     if (!runs && !failed) return <SkeletonCard lines={4} />;
     // Nothing to compare until the first league match of the season is over.
     if (runs && runs.own.length < 2) return null;
 
     // While another choice loads, the drawn lines keep the name they belong to.
-    const shownName = runs?.choice === RIVAL ? 'Galatasaray' : formatSeasonLabel(Number(runs?.choice ?? choice));
+    const shownName = runs ? runs.rivalName ?? formatSeasonLabel(Number(runs.season)) : '';
     const played = runs ? Math.min(runs.own.length, runs.other.length) - 1 : 0;
     const ready = runs && !failed && played > 0;
     const gap = ready ? runs.own[played] - runs.other[played] : 0;
     const headline = gap === 0 ? 'Puanlar eşit' : `${Math.abs(gap)} puan ${gap < 0 ? 'geride' : 'önde'}`;
     const detail = ready
-        ? `${played} maç sonunda ${runs.own[played]} puan, ${runs.choice === RIVAL ? shownName : `${shownName} sezonunda`} ${runs.other[played]}`
+        ? `${played} maç sonunda ${runs.own[played]} puan, ${runs.rivalName ? shownName : `${shownName} sezonunda`} ${runs.other[played]}`
         : '';
 
     return (
@@ -101,7 +113,7 @@ const PointsRace = () => {
                 <h3 className="text-sm font-bold text-white">Puan Yarışı</h3>
                 <PillSelect label="Karşılaştır" value={choice} onChange={setChoice} className="shrink-0">
                     {pastSeasons.map((year) => <option key={year} value={year}>{formatSeasonLabel(year)}</option>)}
-                    <option value={RIVAL}>Galatasaray</option>
+                    <option value={RIVAL}>{leading ? '2. sıradaki' : 'Lider'}</option>
                 </PillSelect>
             </div>
             {ready ? (
@@ -110,7 +122,7 @@ const PointsRace = () => {
                     <p className="mt-0.5 text-[13px] text-slate-400">{detail}</p>
                     <PointsRaceChart own={runs.own} other={runs.other} label={`${headline}. ${detail}`} />
                     <div className="mt-2 flex gap-5 text-xs text-slate-300">
-                        <span className="flex items-center gap-2"><span className="h-[3px] w-4 rounded bg-yellow-400" />{runs.choice === RIVAL ? 'Fenerbahçe' : 'Bu sezon'}</span>
+                        <span className="flex items-center gap-2"><span className="h-[3px] w-4 rounded bg-yellow-400" />{runs.rivalName ? 'Fenerbahçe' : 'Bu sezon'}</span>
                         <span className="flex items-center gap-2"><span className="h-[3px] w-4 rounded bg-slate-400" />{shownName}</span>
                     </div>
                 </>
