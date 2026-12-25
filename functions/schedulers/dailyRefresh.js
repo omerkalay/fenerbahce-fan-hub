@@ -17,6 +17,7 @@ const { refreshDataSnapshots } = require('../services/dataSnapshots');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
+const { refreshSharedPlayers } = require('../services/sharedPlayers');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
@@ -131,6 +132,8 @@ const runDailyDataRefresh = async (_event) => {
         try {
             const analysis = await refreshOpponentAnalysis({ nextMatch: cache.nextMatch, now });
             console.log(analysis ? '✅ Opponent analysis cached' : 'ℹ️ No opponent analysis for the next match');
+            const shared = await refreshSharedPlayers({ analysis, squad: cache.squad, now });
+            console.log(`👕 Players of both clubs: ${shared}`);
         } catch (error) {
             console.error(`❌ Opponent analysis refresh failed: ${error.message}`);
         }

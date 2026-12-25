@@ -939,6 +939,13 @@ export interface PastMeetings {
   matches?: PastMeeting[];
 }
 
+export interface SharedPlayer {
+  name: string;
+  /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. */
+  fenerbahceYears: string;
+  opponentYears: string;
+}
+
 export interface OpponentAnalysisData {
   matchId: string;
   league?: string | null;
@@ -947,5 +954,6 @@ export interface OpponentAnalysisData {
   form?: OpponentFormGame[];
   headToHead?: HeadToHeadGame[];
   pastMeetings?: PastMeetings | null;
+  sharedPlayers?: SharedPlayer[] | null;
   updatedAt: number;
 }

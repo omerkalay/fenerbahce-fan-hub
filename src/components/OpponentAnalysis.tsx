@@ -4,6 +4,7 @@ import { Maximize2, Swords } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
 import PastMeetingList from './PastMeetingList';
+import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
 import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
 import { localizeTeamName } from '../utils/localize';
@@ -74,6 +75,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
     const form = Array.isArray(analysis.form) ? analysis.form : [];
     const headToHead = Array.isArray(analysis.headToHead) ? analysis.headToHead : [];
     const pastMatches = Array.isArray(analysis.pastMeetings?.matches) ? analysis.pastMeetings.matches : [];
+    const sharedPlayers = Array.isArray(analysis.sharedPlayers) ? analysis.sharedPlayers : [];
     const opponentName = localizeTeamName(analysis.opponent?.name || 'Rakip');
     const opponentStanding = standingLine(analysis.opponent?.standing ?? null);
     const fenerbahceStanding = standingLine(analysis.fenerbahceStanding);
@@ -168,6 +170,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 </ul>
                             </div>
                         )}
+                        {sharedPlayers.length > 0 && <SharedPlayerList players={sharedPlayers} opponentName={opponentName} />}
                     </div>
                 </BottomSheet>
             )}
