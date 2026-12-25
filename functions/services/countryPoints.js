@@ -30,10 +30,15 @@ const fetchSeasonMatches = async (seasonStartYear, fetchImpl) => {
     return [...matches.values()];
 };
 
-/** Caches the UEFA country ranking. A failed request keeps the last one, since a missing cup would lower every country. */
+/** Caches the UEFA country ranking. A failed or incomplete answer keeps the last one, since a missing cup would lower every country. */
 const refreshCountryPoints = async ({ seasonStartYear, database = db, fetchImpl, now = Date.now() }) => {
     const matches = await fetchSeasonMatches(seasonStartYear, fetchImpl);
-    if (!matches.some((match) => match.completed)) return null;
+    const playedCount = matches.filter((match) => match.completed).length;
+    if (playedCount === 0) return null;
+    const stored = (await database.ref(COUNTRY_POINTS_PATH).once('value')).val();
+    if (stored?.seasonStartYear === seasonStartYear && playedCount < Number(stored.playedCount || 0)) {
+        throw new Error(`ESPN lists ${playedCount} played matches, ${stored.playedCount} were counted before`);
+    }
 
     const clubs = calculateClubPoints(matches);
     const season = calculateSeason(clubs);
@@ -48,6 +53,7 @@ const refreshCountryPoints = async ({ seasonStartYear, database = db, fetchImpl,
     const payload = {
         seasonStartYear,
         updatedAt: now,
+        playedCount,
         ranking: ranking.slice(0, Math.max(RANKING_SIZE, turkey + 4)),
         clubs: clubs
             .filter((club) => club.country === 'tur')

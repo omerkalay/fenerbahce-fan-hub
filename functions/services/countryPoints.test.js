@@ -23,7 +23,7 @@ describe('refreshCountryPoints', () => {
         expect(database.store['cache/countryPoints']).toBe('old');
     });
 
-    it('stores the ranking and the season for later years', async () => {
+    it('stores the ranking and keeps it when a later answer has fewer matches', async () => {
         const database = makeDatabase();
         const event = {
             id: '5', season: { year: 2026, slug: 'league-phase' }, status: { type: { completed: true } },
@@ -39,5 +39,11 @@ describe('refreshCountryPoints', () => {
         expect(points.clubs).toEqual([{ id: '436', name: 'Fenerbahce', points: 2 + 6 + 6 + 1.5, played: 1 }]);
         expect(database.store['countryPointSeasons/2026'].tur).toBe(15.5);
         expect(points.ranking.find((row) => row.code === 'tur').total).toBe(60.675);
+
+        const emptyAnswer = async () => ({ ok: true, json: async () => ({ events: [] }) });
+        expect(await refreshCountryPoints({ seasonStartYear: 2026, database, fetchImpl: emptyAnswer })).toBeNull();
+        database.store['cache/countryPoints'] = { ...points, playedCount: 2 };
+        await expect(refreshCountryPoints({ seasonStartYear: 2026, database, fetchImpl })).rejects.toThrow('1 played matches');
+        expect(database.store['cache/countryPoints'].playedCount).toBe(2);
     });
 });
