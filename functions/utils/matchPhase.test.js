@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import matchPhase from './matchPhase.js';
 
-const { isLateMatchStillOpen, isUnplayedMatch } = matchPhase;
+const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = matchPhase;
 const HOUR = 60 * 60 * 1000;
 
 describe('isUnplayedMatch', () => {
@@ -10,6 +10,15 @@ describe('isUnplayedMatch', () => {
         expect(isUnplayedMatch({ state: 'post', completed: true })).toBe(false);
         expect(isUnplayedMatch({ state: 'post' })).toBe(false);
         expect(isUnplayedMatch({ state: 'in', completed: false })).toBe(false);
+    });
+});
+
+describe('isScoreMissing', () => {
+    it('only wants a score once the match has started', () => {
+        expect(isScoreMissing({ matchState: 'in', homeScore: '1' })).toBe(true);
+        expect(isScoreMissing({ matchState: 'post', homeScore: '', awayScore: '0' })).toBe(true);
+        expect(isScoreMissing({ matchState: 'in', homeScore: '0', awayScore: 2 })).toBe(false);
+        expect(isScoreMissing({ matchState: 'pre' })).toBe(false);
     });
 });
 
