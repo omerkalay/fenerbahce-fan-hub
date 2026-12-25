@@ -4,6 +4,7 @@ import { Maximize2 } from 'lucide-react';
 import DashboardMatchHero from './DashboardMatchHero';
 import RivalScores from './RivalScores';
 import DashboardStandingsPanel from './DashboardStandingsPanel';
+import LineupChangeList from './LineupChangeList';
 import LiveMatchModal from './LiveMatchModal';
 import MatchCardSheet from './MatchCardSheet';
 import NextMatchesPanel from './NextMatchesPanel';
@@ -20,6 +21,7 @@ import TeamLogo from './TeamLogo';
 import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import { useLineupChanges } from '../hooks/useLineupChanges';
 import { useRivalScores } from '../hooks/useRivalScores';
 import { useTheme } from '../contexts/themeContextDef';
 import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
@@ -77,6 +79,11 @@ const Dashboard: React.FC<DashboardProps> = ({
     const resolvedStartingXI = safeMode ? startingXIOverride : startingXI;
     const currentSeason = season?.startYear ?? getCurrentSeasonStartYear();
     const rivals = useRivalScores(currentSeason, !safeMode);
+    const lineupChanges = useLineupChanges(
+        safeMode || !matchData ? null : startingXI?.lineups[matchData.homeTeam.id === 3052 ? 'home' : 'away'],
+        matchData?.startTimestamp ? matchData.startTimestamp * 1000 : null,
+        currentSeason,
+    );
     const offseasonCrest = resolveTeamCrest({
         theme,
         defaultSrc: FENERBAHCE_CREST_URL,
@@ -278,6 +285,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                             <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
                         </span>
                     ))}
+                    {lineupChanges && <LineupChangeList changes={lineupChanges} className="border-t border-white/5 pt-3" />}
                 </button>
             )}
 
@@ -298,6 +306,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     data={resolvedStartingXI}
                     onClose={() => setShowStartingXIModal(false)}
                     isSimulation={safeMode}
+                    changes={lineupChanges}
                     useSquadPhotos={!safeMode}
                 />
             )}

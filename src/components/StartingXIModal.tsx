@@ -2,6 +2,7 @@ import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import MatchLineups from './MatchLineups';
 import type { PublishedMatchLineups } from '../types';
+import type { LineupChanges } from '../utils/lineupChanges';
 
 interface StartingXIModalProps {
     visible: boolean;
@@ -9,6 +10,8 @@ interface StartingXIModalProps {
     onClose: () => void;
     isSimulation?: boolean;
     useSquadPhotos?: boolean;
+    /** Fenerbahçe's changes since the last match. */
+    changes?: LineupChanges | null;
 }
 
 const StartingXIModal = ({
@@ -17,6 +20,7 @@ const StartingXIModal = ({
     onClose,
     isSimulation = false,
     useSquadPhotos = true,
+    changes = null,
 }: StartingXIModalProps) => {
     if (!visible) return null;
     const availableSides = (['home', 'away'] as const).filter((side) => Boolean(data.lineups[side]));
@@ -52,6 +56,7 @@ const StartingXIModal = ({
                         matchId={data.matchId}
                         useSquadPhotos={useSquadPhotos}
                         embedded
+                        changes={changes}
                     />
                 </div>
             </div>
