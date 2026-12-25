@@ -10,6 +10,7 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seas
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
+import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
 
 const Statistics: React.FC = () => {
@@ -152,6 +153,8 @@ const Statistics: React.FC = () => {
             />
 
             <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
+
+            <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
 
             <PointsRace />
 
