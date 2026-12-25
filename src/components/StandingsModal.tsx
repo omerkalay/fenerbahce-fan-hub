@@ -5,19 +5,21 @@ import CustomStandings from './CustomStandings';
 import LeagueRace from './LeagueRace';
 import SeasonSelector from './SeasonSelector';
 import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
+import { useCountryPoints } from '../hooks/useCountryPoints';
 import { useLiveTable, useTodaysMatches } from '../hooks/useLiveTable';
 import { fetchUefaJourney } from '../services/api';
 import type { LiveStandings, StandingsRow, UefaJourneyPayload } from '../types';
 import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import OfflineNotice from './OfflineNotice';
+import CountryPointsView from './uefa/CountryPointsView';
 import EmptyState from './uefa/EmptyState';
 import UefaPathView from './uefa/UefaPathView';
 import { UefaBracketView } from './UefaJourneyContent';
 import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
-type UefaTab = 'path' | 'standings' | 'bracket';
+type UefaTab = 'path' | 'standings' | 'bracket' | 'country';
 type LeagueTab = 'standings' | 'fixtures' | 'whatIf';
 
 const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
@@ -78,6 +80,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     }, [league, selectedSeasonStartYear, visible]);
 
     const isUefa = league === 'uefa';
+    const countryPoints = useCountryPoints(visible && isUefa, selectedSeasonStartYear);
     const competition = uefaData?.participation?.competition;
     const qualifier = uefaData?.participation?.qualifier;
     const isCurrentSeason = selectedSeasonStartYear === getCurrentSeasonStartYear();
@@ -102,8 +105,9 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
         ];
         if (uefaData?.standings) tabs.push({ key: 'standings', label: 'Puan Durumu' });
         if (uefaData?.participation.competition) tabs.push({ key: 'bracket', label: 'Turnuva Ağacı' });
+        if (countryPoints) tabs.push({ key: 'country', label: 'Ülke Puanı' });
         return tabs;
-    }, [uefaData]);
+    }, [uefaData, countryPoints]);
     // Finished seasons have nothing left to play, so they keep the plain table.
     const hasLeagueRace = !isUefa && isCurrentSeason;
     const leagueTab: LeagueTab = hasLeagueRace ? activeLeagueTab : 'standings';
@@ -204,7 +208,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     {isUefa && !uefaLoading && uefaError && (
                         <EmptyState text="Avrupa verileri şu anda yüklenemedi. Biraz sonra tekrar deneyebilirsin." />
                     )}
-                    {isUefa && !uefaLoading && uefaData?.participation.state === 'not_participating' && (
+                    {isUefa && !uefaLoading && uefaData?.participation.state === 'not_participating' && activeUefaTab !== 'country' && (
                         <EmptyState text="Bu sezonda Fenerbahçe’nin Avrupa maçı bulunamadı." />
                     )}
                     {isUefa && !uefaLoading && uefaData && uefaData.participation.state !== 'not_participating' && activeUefaTab === 'path' && (
@@ -220,6 +224,9 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     )}
                     {isUefa && !uefaLoading && uefaData && activeUefaTab === 'bracket' && (
                         <UefaBracketView bracket={uefaData.bracket} />
+                    )}
+                    {isUefa && !uefaLoading && uefaData && activeUefaTab === 'country' && countryPoints && (
+                        <CountryPointsView points={countryPoints} />
                     )}
                 </div>
             </div>

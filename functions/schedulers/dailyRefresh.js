@@ -17,6 +17,7 @@ const { refreshDataSnapshots } = require('../services/dataSnapshots');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
+const { refreshCountryPoints } = require('../services/countryPoints');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
@@ -120,6 +121,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log('✅ UEFA journey cache updated');
         } catch (error) {
             console.error(`❌ UEFA journey refresh failed: ${error.message}`);
+        }
+        try {
+            const points = await refreshCountryPoints({ seasonStartYear: cache.season.startYear, now });
+            console.log(points ? '✅ UEFA country points updated' : 'ℹ️ No UEFA country points for this season yet');
+        } catch (error) {
+            console.error(`❌ UEFA country points refresh failed: ${error.message}`);
         }
         try {
             const analysis = await refreshOpponentAnalysis({ nextMatch: cache.nextMatch, now });

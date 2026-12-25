@@ -422,6 +422,22 @@ export interface UefaJourneyPayload {
   bracket: UefaBracket | null;
 }
 
+export interface CountryPointsRow {
+  code: string;
+  rank: number;
+  clubs: number;
+  season: number;
+  /** Five seasons together. */
+  total: number;
+}
+
+export interface CountryPoints {
+  seasonStartYear: number;
+  updatedAt: number;
+  ranking: CountryPointsRow[];
+  clubs?: Array<{ id: string; name: string; points: number; played: number }>;
+}
+
 export interface UefaJourneySummary {
   source: 'ESPN';
   seasonStartYear: number | null;

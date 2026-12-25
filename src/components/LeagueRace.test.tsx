@@ -6,6 +6,8 @@ import { fetchEspnStandings, fetchLeagueFixtures } from '../services/api';
 import type { LeagueMatch, StandingsRow } from '../types';
 import StandingsModal from './StandingsModal';
 
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({ ref: vi.fn(), onValue: vi.fn(() => vi.fn()) }));
 vi.mock('../services/api', () => ({
     fetchUefaJourney: vi.fn(),
     fetchEspnStandings: vi.fn(),
