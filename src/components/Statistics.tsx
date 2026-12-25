@@ -10,6 +10,7 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seas
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
+import PointsRace from './statistics/PointsRace';
 
 const Statistics: React.FC = () => {
     const { modes } = useDataSource();
@@ -151,6 +152,8 @@ const Statistics: React.FC = () => {
             />
 
             <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
+
+            <PointsRace />
 
             {formLoading ? (
                 <SkeletonCard lines={2} />
