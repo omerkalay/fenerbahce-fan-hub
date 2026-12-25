@@ -17,6 +17,8 @@ export interface MiniPitchProps {
     photoMaps: SquadPhotoMaps;
     subOutByPlayer: Map<string, string>;
     contributions?: Map<string, PlayerContribution>;
+    /** Starters who were not in the last match's eleven. */
+    newcomers?: string[];
 }
 
 export default function MiniPitch({
@@ -24,7 +26,8 @@ export default function MiniPitch({
     isFenerbahceTeam,
     photoMaps,
     subOutByPlayer,
-    contributions
+    contributions,
+    newcomers = []
 }: MiniPitchProps) {
     const { rows, confident, renderedFormation } = buildRows(
         lineup.formation,
@@ -74,6 +77,12 @@ export default function MiniPitch({
                                             />
                                         </span>
                                         <RatingChip rating={player.rating} className="lineup-rating-badge absolute -right-4 -top-1.5 px-1 py-[1px] text-[10px] shadow-lg" />
+                                        {!subOutMinute && newcomers.includes(player.name) && (
+                                            <span className="absolute -bottom-0.5 -right-1 rounded-full ring-2 ring-slate-950">
+                                                <SubArrow direction="in" />
+                                                <span className="sr-only">İlk 11’e girdi</span>
+                                            </span>
+                                        )}
                                         {subOutMinute && (
                                             <span className="lineup-sub-out-badge absolute -bottom-0.5 -right-4 inline-flex items-center gap-0.5 rounded-full bg-slate-950/90 py-[1px] pl-[1px] pr-1 text-[9px] font-semibold text-white tabular-nums shadow-lg">
                                                 <SubArrow direction="out" className="h-3 w-3" />

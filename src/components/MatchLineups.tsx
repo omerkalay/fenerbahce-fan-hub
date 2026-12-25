@@ -6,10 +6,12 @@ import type { SquadPhotoMaps } from '../utils/squadPhotoLookup';
 import type { MatchEvent, MatchLineups as MatchLineupsType } from '../types';
 import { buildContributionMap } from '../utils/lineupContributions';
 import { formatSoccerMinute } from './match-lineups/formation-engine';
+import LineupChangeList from './LineupChangeList';
 import MiniPitch from './match-lineups/MiniPitch';
 import BenchList from './match-lineups/BenchList';
 import SubstitutionList from './match-lineups/SubstitutionList';
 import { normalizeMatchLineups } from '../utils/lineupData';
+import type { LineupChanges } from '../utils/lineupChanges';
 
 const FENERBAHCE_NAMES = ['fenerbahce', 'fenerbahce sk'];
 
@@ -33,9 +35,11 @@ interface MatchLineupsProps {
     embedded?: boolean;
     /** Goal and assist icons come from these events. */
     events?: MatchEvent[];
+    /** Fenerbahçe's changes since the last match, shown before kickoff. */
+    changes?: LineupChanges | null;
 }
 
-function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPhotos = true, embedded = false, events }: MatchLineupsProps) {
+function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPhotos = true, embedded = false, events, changes }: MatchLineupsProps) {
     const normalizedLineups = normalizeMatchLineups(lineups);
     const homeName = homeTeamName || normalizedLineups.home?.teamName || 'Ev Sahibi';
     const awayName = awayTeamName || normalizedLineups.away?.teamName || 'Deplasman';
@@ -133,8 +137,10 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
                 photoMaps={photoMaps}
                 subOutByPlayer={subOutByPlayer}
                 contributions={contributions}
+                newcomers={activeTeamIsFb ? changes?.cameIn : undefined}
             />
 
+            {activeTeamIsFb && changes && <LineupChangeList changes={changes} className="mt-5" />}
             <SubstitutionList
                 substitutions={resolvedLineup.substitutions}
                 players={[...resolvedLineup.starters, ...resolvedLineup.bench]}
