@@ -1,6 +1,8 @@
 ﻿import { useState, type ReactNode } from 'react';
+import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
+import BottomSheet from './BottomSheet';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 
 interface UserAvatarProps {
@@ -11,6 +13,7 @@ interface UserAvatarProps {
 }
 
 const BUTTON_CLASS = 'block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400';
+const MENU_ROW = 'flex h-14 w-full items-center gap-4 px-5 text-left text-base font-semibold text-[var(--app-text)] transition-colors hover:bg-[var(--app-wash)] active:bg-[var(--app-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400';
 
 /** Makes the logo the way into the account: sign-in, or the menu with sign-out and the admin panel. */
 const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAvatarProps) => {
@@ -91,35 +94,32 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAv
         {children}
       </button>
       {showMenu && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="absolute right-0 top-12 bg-[var(--app-surface)] border border-white/10 rounded-xl p-3 z-50 min-w-[180px] shadow-2xl">
-            <p className="text-sm text-white font-medium truncate">{user.displayName}</p>
-            <p className="text-xs text-slate-400 truncate mb-2">{user.email}</p>
-            {isAdmin && onOpenAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMenu(false);
-                  onOpenAdmin();
-                }}
-                className="mb-1 w-full rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-yellow-300 hover:bg-white/10"
-              >
-                Yönetim
-              </button>
-            )}
+        <BottomSheet title={user.displayName || 'Hesap'} subtitle={user.email ?? undefined} onClose={() => setShowMenu(false)}>
+          {isAdmin && onOpenAdmin && (
             <button
               type="button"
-              onClick={async () => {
+              onClick={() => {
                 setShowMenu(false);
-                await signOut();
+                onOpenAdmin();
               }}
-              className="w-full text-left text-sm text-red-400 hover:text-red-300 py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors"
+              className={MENU_ROW}
             >
-              Çıkış Yap
+              <SlidersHorizontal className="h-[22px] w-[22px] shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
+              Yönetim
             </button>
-          </div>
-        </>
+          )}
+          <button
+            type="button"
+            onClick={async () => {
+              setShowMenu(false);
+              await signOut();
+            }}
+            className={MENU_ROW}
+          >
+            <LogOut className="h-[22px] w-[22px] shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
+            Çıkış Yap
+          </button>
+        </BottomSheet>
       )}
     </div>
   );
