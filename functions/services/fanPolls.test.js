@@ -79,10 +79,11 @@ describe('createFanPoll', () => {
         expect(poll.closesAt - NOW).toBe(days * DAY);
         expect(database.data.fanPolls.items[poll.id]).toEqual(poll);
         expect(notification).toBeNull();
+        expect(database.data.notificationFeed).toBeUndefined();
         expect(messaging.sendEach).not.toHaveBeenCalled();
     });
 
-    it('pushes to fans with share notifications on, only when asked', async () => {
+    it('pushes to fans with share notifications on and lists it, only when asked', async () => {
         const database = createDatabase({ notifications: {
             on: { fcmToken: 'tok-on', generalNotifications: true },
             off: { fcmToken: 'tok-off', generalNotifications: true, defaultOptions: { shares: false } }
@@ -94,6 +95,7 @@ describe('createFanPoll', () => {
         expect(message.token).toBe('tok-on');
         expect(message.data).toMatchObject({ body: poll.question, type: 'fanPoll' });
         expect(message.data.url).toContain(`?anket=${poll.id}`);
+        expect(Object.keys(database.data.notificationFeed.items)).toEqual([`poll-${poll.id}`]);
     });
 
     it('allows three open polls, and closed ones do not count', async () => {
