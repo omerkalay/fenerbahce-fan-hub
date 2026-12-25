@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UefaJourneyPayload } from '../types';
+import type { CountryPoints, UefaJourneyPayload } from '../types';
 import StandingsModal from './StandingsModal';
 import { fetchUefaJourney } from '../services/api';
 
@@ -9,6 +10,13 @@ vi.mock('../services/api', () => ({
     fetchUefaJourney: vi.fn(),
     fetchEspnStandings: vi.fn(),
     fetchTodaysLeagueMatches: vi.fn().mockResolvedValue([])
+}));
+
+const countryPoints = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('firebase/database', () => ({
+    ref: vi.fn(),
+    onValue: vi.fn((_ref, next) => { next({ val: () => countryPoints.value }); return vi.fn(); })
 }));
 
 vi.mock('./CustomStandings', () => ({
@@ -48,6 +56,7 @@ const payload = (mainCompetition: boolean): UefaJourneyPayload => ({
 describe('StandingsModal UEFA journey', () => {
     beforeEach(() => {
         vi.mocked(fetchUefaJourney).mockReset();
+        countryPoints.value = null;
     });
 
     it('keeps the Super Lig table in its compact mobile modal', () => {
@@ -105,5 +114,30 @@ describe('StandingsModal UEFA journey', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Puan Durumu' })).toBeInTheDocument());
         expect(screen.getByRole('button', { name: 'Turnuva Ağacı' })).toBeInTheDocument();
         expect(screen.getByText('UEFA tablosu')).toBeInTheDocument();
+    });
+
+    it('shows the country ranking for its own season only', async () => {
+        vi.mocked(fetchUefaJourney).mockResolvedValue(payload(true));
+        countryPoints.value = {
+            seasonStartYear: 2026,
+            updatedAt: 1,
+            ranking: [
+                { code: 'ned', rank: 1, clubs: 6, season: 10.458, total: 59.187 },
+                { code: 'tur', rank: 2, clubs: 5, season: 10.9, total: 56.075 },
+                { code: 'gre', rank: 3, clubs: 5, season: 8.1, total: 48.512 }
+            ],
+            clubs: [{ id: '436', name: 'Fenerbahce', points: 18, played: 12 }, { id: '7914', name: 'Istanbul Basaksehir', points: 0.5, played: 2 }]
+        } satisfies CountryPoints;
+        const { rerender } = render(<StandingsModal visible league="uefa" initialSeasonStartYear={2026} onClose={vi.fn()} />);
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Ülke Puanı' }));
+        expect(screen.getByText('Türkiye 2. sırada')).toBeInTheDocument();
+        expect(screen.getByText(/Hollanda 3,112 puan önde, Yunanistan 7,563 puan geride/)).toBeInTheDocument();
+        expect(screen.getByText('Bir galibiyet 0,4, bir beraberlik 0,2 puan.')).toBeInTheDocument();
+        expect(screen.getByText('Fenerbahçe')).toBeInTheDocument();
+        expect(screen.getByText('18,0')).toBeInTheDocument();
+
+        rerender(<StandingsModal visible league="uefa" initialSeasonStartYear={2025} onClose={vi.fn()} />);
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Ülke Puanı' })).not.toBeInTheDocument());
     });
 });
