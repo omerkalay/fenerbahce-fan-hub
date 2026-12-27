@@ -1,6 +1,6 @@
 import type { PredictionLeaderboardEntry, RankLeaderboardEntry, XiLeaderboardEntry } from '../types';
 import { earnedBadges, getMonthKey, rankLeaderboard, type PredictionBadge } from './predictions';
-import { XI_SIZE, buildOverallTable, rankXiLeaderboard } from './xiPredictions';
+import { XI_OVERALL_WEIGHT, XI_SIZE, buildOverallTable, rankXiLeaderboard } from './xiPredictions';
 
 type ScoreTable = Record<string, Partial<PredictionLeaderboardEntry>> | null;
 type XiTable = Record<string, Partial<XiLeaderboardEntry>> | null;
@@ -13,6 +13,8 @@ export interface FanProfile {
     /** Place in the overall season table; null without any points table entry. */
     rank: number | null;
     points: number;
+    /** What each game adds to the total; the three always sum up to `points`. */
+    parts: { score: number; xi: number; finalRank: number };
     played: number;
     /** Matches with the right result, exact scores included. */
     known: number;
@@ -36,6 +38,11 @@ export const buildFanProfile = (uid: string, score: ScoreTable, xi: XiTable, fin
     return {
         rank: overall?.rank ?? null,
         points: overall?.points ?? 0,
+        parts: {
+            score: overall?.scorePoints ?? 0,
+            xi: (overall?.xiPoints ?? 0) * XI_OVERALL_WEIGHT,
+            finalRank: overall?.rankPoints ?? 0
+        },
         played: scoreEntry?.played ?? 0,
         known: (scoreEntry?.exact ?? 0) + (scoreEntry?.outcome ?? 0),
         exact: scoreEntry?.exact ?? 0,

@@ -56,7 +56,7 @@ const PredictionHowTo = ({ compact = false }: PredictionHowToProps) => {
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="flex min-h-9 w-full items-center gap-2 text-left text-xs font-semibold text-slate-300 transition-colors hover:text-yellow-300"
+                className="flex min-h-9 w-full items-center gap-2 text-left text-sm font-semibold text-slate-300 transition-colors hover:text-yellow-300"
             >
                 <HelpCircle className="h-4 w-4 shrink-0 text-yellow-400" />
                 <span className="flex-1">Nasıl oynanır?</span>
@@ -66,11 +66,11 @@ const PredictionHowTo = ({ compact = false }: PredictionHowToProps) => {
                 <div id={panelId} className="mt-2 space-y-3 pb-1">
                     {SECTIONS.map((section) => (
                         <div key={section.title}>
-                            <p className="mb-1 text-[11px] font-black text-yellow-400">{section.title}</p>
+                            <p className="mb-1 text-sm font-bold text-yellow-400">{section.title}</p>
                             <ul className="space-y-1.5">
                                 {section.rules.map((rule) => (
-                                    <li key={rule} className="flex gap-2 text-[11px] leading-relaxed text-slate-400">
-                                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-yellow-400/70" aria-hidden="true" />
+                                    <li key={rule} className="flex gap-2 text-xs leading-relaxed text-slate-400">
+                                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-yellow-400/70" aria-hidden="true" />
                                         <span>{rule}</span>
                                     </li>
                                 ))}

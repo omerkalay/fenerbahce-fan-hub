@@ -85,6 +85,6 @@ describe('RankPredictionCard', () => {
         data['predictions/rank/2026/result'] = { rank: 2 };
         showAt('2027-05-25T12:00:00Z');
         expect(screen.getByText('Fenerbahçe ligi 2. bitirdi')).toBeInTheDocument();
-        expect(screen.getByText('+18')).toBeInTheDocument();
+        expect(screen.getByText('+18 puan')).toBeInTheDocument();
     });
 });
