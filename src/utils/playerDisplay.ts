@@ -12,7 +12,15 @@ const PLAYER_NAME_OVERRIDES: Record<string, string> = {
     'dorgeles nene': 'Dorgeles Nene',
     'nene dorgeles': 'Dorgeles Nene',
     'tarik cetin': 'Tar\u0131k \u00c7etin',
-    'cherif': 'Sidiki Cherif'
+    'cherif': 'Sidiki Cherif',
+    // Süper Lig keepers, listed in İstatistikler
+    'arda ozcimen': 'Arda Özçimen',
+    'bahadir han gungordu': 'Bahadır Han Güngördü',
+    'ertugrul taskiran': 'Ertuğrul Taşkıran',
+    'irfan can egribayat': 'İrfan Can Eğribayat',
+    'muhammed sengezer': 'Muhammed Şengezer',
+    'serhat oztasdelen': 'Serhat Öztaşdelen',
+    'ugurcan cakir': 'Uğurcan Çakır'
 };
 
 const normalizePlayerKey = (value = ''): string =>
