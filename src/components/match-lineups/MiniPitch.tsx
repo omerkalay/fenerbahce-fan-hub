@@ -2,8 +2,7 @@ import { PITCH_SVG } from '../../data/formations';
 import PlayerButton from '../player/PlayerButton';
 import PlayerImage from '../PlayerImage';
 import { localizePlayerName } from '../../utils/playerDisplay';
-import { findPlayerPhoto, normalizeLookupKey } from '../../utils/squadPhotoLookup';
-import type { SquadPhotoMaps } from '../../utils/squadPhotoLookup';
+import { normalizeLookupKey } from '../../utils/squadPhotoLookup';
 import type { TeamLineup } from '../../types';
 import { buildRows } from './formation-engine';
 import PlayerBadges from './PlayerBadges';
@@ -14,7 +13,7 @@ import { contributionFor, type PlayerContribution } from '../../utils/lineupCont
 export interface MiniPitchProps {
     lineup: Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'>;
     isFenerbahceTeam: boolean;
-    photoMaps: SquadPhotoMaps;
+    findPhoto: (name: string) => string | null;
     subOutByPlayer: Map<string, string>;
     contributions?: Map<string, PlayerContribution>;
     /** Starters who were not in the last match's eleven. */
@@ -24,7 +23,7 @@ export interface MiniPitchProps {
 export default function MiniPitch({
     lineup,
     isFenerbahceTeam,
-    photoMaps,
+    findPhoto,
     subOutByPlayer,
     contributions,
     newcomers = []
@@ -52,7 +51,7 @@ export default function MiniPitch({
                 {rows.map((row, rowIndex) => (
                     row.slots.map((slot, slotIndex) => {
                         const { player, x } = slot;
-                        const photoUrl = isFenerbahceTeam ? findPlayerPhoto(player.name, photoMaps) : null;
+                        const photoUrl = findPhoto(player.name);
                         const subOutMinute = subOutByPlayer.get(normalizeLookupKey(player.name));
                         const displayName = localizePlayerName(player.name);
                         const shortName = displayName.split(' ').pop() || displayName;

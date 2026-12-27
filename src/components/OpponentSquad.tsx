@@ -1,16 +1,15 @@
 import { localizeTeamName } from '../utils/localize';
 import { localizePlayerName } from '../utils/playerDisplay';
 import type { OpponentLineup, OpponentScorer } from '../types';
-import type { SquadPhotoMaps } from '../utils/squadPhotoLookup';
+import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
 import MiniPitch from './match-lineups/MiniPitch';
 
 interface OpponentSquadProps {
+    teamId?: string | null;
     lineup?: OpponentLineup | null;
     scorers?: OpponentScorer[] | null;
 }
 
-// There are no photos of opponents; the pitch shows shirt numbers.
-const NO_PHOTOS: SquadPhotoMaps = { byName: {}, byAlias: {} };
 const NO_SUBSTITUTIONS = new Map<string, string>();
 
 const formatDate = (value: string | null) => {
@@ -34,8 +33,9 @@ const Count = ({ value, unit, className }: { value: number; unit: string; classN
 );
 
 /** The next opponent's last eleven and its top three by goals and assists. */
-const OpponentSquad = ({ lineup, scorers }: OpponentSquadProps) => {
+const OpponentSquad = ({ teamId, lineup, scorers }: OpponentSquadProps) => {
     const hasLineup = Array.isArray(lineup?.starters) && lineup.starters.length === 11;
+    const findPhoto = useOpponentPhotos(hasLineup ? teamId : null);
     const topScorers = Array.isArray(scorers) ? scorers : [];
 
     return (
@@ -47,7 +47,7 @@ const OpponentSquad = ({ lineup, scorers }: OpponentSquadProps) => {
                         note={[`${localizeTeamName(lineup.opponentName)} maçı`, formatDate(lineup.date)].filter(Boolean).join(', ')}
                     />
                     <div className="mt-3">
-                        <MiniPitch lineup={lineup} isFenerbahceTeam={false} photoMaps={NO_PHOTOS} subOutByPlayer={NO_SUBSTITUTIONS} />
+                        <MiniPitch lineup={lineup} isFenerbahceTeam={false} findPhoto={findPhoto} subOutByPlayer={NO_SUBSTITUTIONS} />
                     </div>
                 </div>
             )}

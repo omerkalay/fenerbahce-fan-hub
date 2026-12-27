@@ -100,6 +100,13 @@ export interface Player {
   former?: boolean;
 }
 
+/** An opponent whose photo is stored on our side. */
+export interface OpponentPlayer {
+  id: number;
+  name: string;
+  photo: string;
+}
+
 // ─── Live Match (ESPN via backend) ───────────────────────
 
 export interface LiveMatchTeam {

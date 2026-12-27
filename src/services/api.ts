@@ -13,7 +13,7 @@ export { fetchShareImage, submitShareReaction } from './api/shares';
 export { submitFanPollVote } from './api/fanPolls';
 export { submitMatchReaction } from './api/matchReactions';
 export { submitRankPrediction, submitScorePrediction, submitXiPrediction } from './api/predictions';
-export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchMatchSummary } from './api/fixtures';
+export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchOpponentPlayers, fetchMatchSummary } from './api/fixtures';
 export { fetchPlayerDirectory, fetchSeasonPlayerData, fetchSeasonStats } from './api/player-profile';
 export type { SeasonPlayerData } from './api/player-profile';
 export { fetchEspnStandings } from './api/standings';

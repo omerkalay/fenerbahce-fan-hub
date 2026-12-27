@@ -42,6 +42,9 @@ const sofascoreFetch = async (url, init, { endpoint, trackOutcome = true } = {})
     return response;
 };
 
+/** The quota as the latest RapidAPI answer of this run stated it; null before the first one. */
+const getLatestQuota = () => healthReport.quota || null;
+
 /** Saves what this run's SofaScore calls saw, then starts a fresh report. */
 const flushSofascoreHealth = async (database) => {
     const report = healthReport;
@@ -77,9 +80,9 @@ const fetchLastMatches = async (pageIndex = 0) => {
     return data.events || [];
 };
 
-const fetchSquad = async () => {
+const fetchSquad = async (teamId = FENERBAHCE_ID) => {
     const response = await sofascoreFetch(
-        `https://${getApiHost()}/teams/get-squad?teamId=${FENERBAHCE_ID}`,
+        `https://${getApiHost()}/teams/get-squad?teamId=${encodeURIComponent(teamId)}`,
         { headers: getSofascoreHeaders() },
         { endpoint: 'squad' }
     );
@@ -214,5 +217,6 @@ module.exports = {
     fetchLastMatches,
     fetchSquad,
     fetchImage,
+    getLatestQuota,
     flushSofascoreHealth
 };

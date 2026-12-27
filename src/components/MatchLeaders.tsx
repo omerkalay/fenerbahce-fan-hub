@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PlayerImage from './PlayerImage';
 import PlayerButton from './player/PlayerButton';
+import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
 import { fetchSquadWithFormer } from '../services/api';
 import { localizePlayerName } from '../utils/playerDisplay';
 import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../utils/squadPhotoLookup';
@@ -23,11 +24,11 @@ const initialsOf = (name: string) => {
 interface LeaderProps {
     leader?: MatchLeader | null;
     side: 'home' | 'away';
-    photos: SquadPhotoMaps | null;
+    findPhoto: (name: string) => string | null;
     hasPage: boolean;
 }
 
-const Leader = ({ leader, side, photos, hasPage }: LeaderProps) => {
+const Leader = ({ leader, side, findPhoto, hasPage }: LeaderProps) => {
     const isAway = side === 'away';
     if (!leader) {
         return <span className={`text-slate-500 ${isAway ? 'text-right' : ''}`}><span aria-hidden="true">-</span><span className="sr-only">Yok</span></span>;
@@ -38,7 +39,7 @@ const Leader = ({ leader, side, photos, hasPage }: LeaderProps) => {
         <PlayerButton name={leader.name} enabled={hasPage} className={`flex min-w-0 items-center gap-1.5 ${isAway ? 'flex-row-reverse' : ''}`}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[11px] font-bold text-slate-300">
                 <PlayerImage
-                    src={photos ? findPlayerPhoto(leader.name, photos) : null}
+                    src={findPhoto(leader.name)}
                     alt=""
                     className="h-full w-full object-cover object-top"
                     fallback={<span aria-hidden="true">{initialsOf(name)}</span>}
@@ -62,12 +63,13 @@ const Leader = ({ leader, side, photos, hasPage }: LeaderProps) => {
 
 interface MatchLeadersProps {
     leaders?: MatchLeaderRow[] | null;
-    /** Fenerbahçe's side gets photos and player pages; null for past squads. */
+    /** Fenerbahçe's side opens player pages; null for past squads, which get no photos. */
     squadSide: 'home' | 'away' | null;
+    opponentId?: string | number | null;
 }
 
 /** The leading player of each side. Renders nothing when the provider has no player numbers. */
-export default function MatchLeaders({ leaders, squadSide }: MatchLeadersProps) {
+export default function MatchLeaders({ leaders, squadSide, opponentId }: MatchLeadersProps) {
     const [photos, setPhotos] = useState<SquadPhotoMaps | null>(null);
     const rows = (leaders ?? []).filter((row) => LABELS[row.stat]);
     const needsPhotos = rows.length > 0 && squadSide !== null;
@@ -81,6 +83,10 @@ export default function MatchLeaders({ leaders, squadSide }: MatchLeadersProps) 
         return () => { active = false; };
     }, [needsPhotos]);
 
+    const findOpponentPhoto = useOpponentPhotos(needsPhotos ? opponentId : null);
+    const findSquadPhoto = (name: string) => (photos ? findPlayerPhoto(name, photos) : null);
+    const photoFinderOf = (side: 'home' | 'away') => (squadSide === side ? findSquadPhoto : findOpponentPhoto);
+
     if (rows.length === 0) return null;
 
     return (
@@ -89,9 +95,9 @@ export default function MatchLeaders({ leaders, squadSide }: MatchLeadersProps) 
             <ul className="mt-1 divide-y divide-white/[0.07]">
                 {rows.map((row) => (
                     <li key={row.stat} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 py-3">
-                        <Leader leader={row.home} side="home" photos={squadSide === 'home' ? photos : null} hasPage={squadSide === 'home'} />
+                        <Leader leader={row.home} side="home" findPhoto={photoFinderOf('home')} hasPage={squadSide === 'home'} />
                         <span className="w-16 text-center text-[13px] font-medium leading-tight text-slate-400">{LABELS[row.stat]}</span>
-                        <Leader leader={row.away} side="away" photos={squadSide === 'away' ? photos : null} hasPage={squadSide === 'away'} />
+                        <Leader leader={row.away} side="away" findPhoto={photoFinderOf('away')} hasPage={squadSide === 'away'} />
                     </li>
                 ))}
             </ul>
