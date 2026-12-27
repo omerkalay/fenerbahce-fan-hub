@@ -5,6 +5,7 @@ import { calculateEuropeChances, type EuropeChances as Chances, type EuropePair 
 import { localizeTeamName } from '../../utils/localize';
 import { formatChance } from '../../utils/titleChances';
 import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, NextMatchTable, Places } from '../ChanceParts';
+import PlayoffOpponents from './PlayoffOpponents';
 
 const Enough = ({ chances }: { chances: Chances }) => (
     <ChanceSection title="İlk 24 için kaç puan yeter?" note={`Şu an ${chances.points} puandayız, ${chances.ownRemaining} maç kaldı`}>
@@ -63,6 +64,7 @@ const EuropeChances = ({ slug, rows, seasonStartYear }: { slug: string; rows: St
                 />
             )}
             {chances.ownRemaining > 0 && chances.enough.length > 0 && <Enough chances={chances} />}
+            <PlayoffOpponents rows={rows} places={chances.places} />
             <Places places={chances.places} />
             <p className="mt-5 text-xs leading-5 text-slate-500">
                 Kalan {chances.remaining} maç binlerce kez oynatılıp sayılıyor. Puan eşitse averaja, sonra atılan gole bakılır.
