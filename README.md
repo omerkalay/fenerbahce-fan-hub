@@ -6,19 +6,30 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.44.0-blue)
+![Version](https://img.shields.io/badge/version-2.45.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.44.0
+## What's New in v2.45.0
+
+- **Match Times** - Every match time says TSİ. Devices abroad see their own time everywhere, with the place's name beside it
+- **Match Leaders** - After full time the match centre shows who led each side in shots, assists, fouls won and saves
+- **Opponent's Last Eleven** - The opponent analysis shows how the opponent lined up last time and its top scorers
+- **90-Minute Predictions** - Score predictions count the result after 90 minutes, without extra time and penalties
+- **Any Link** - Admin notifications can open any https page
+
+<details>
+<summary>Previous: v2.44.0</summary>
 
 - **Our Chances** - A new tab in the Süper Lig window shows the title and top-four chances, what the next match changes and the likeliest final place
 - **National Team Matches** - During international breaks the home screen follows our players' matches, with an optional goal notification
 - **More Notifications** - Prediction results, rivals dropping points, suspensions and injuries, and red cards, each with its own switch
 - **Points Race** - The comparison follows the current league leader
 - **Fixes** - Live matches survive a gap in the ESPN data, and a match postponed on the day sends no reminder
+
+</details>
 
 <details>
 <summary>Previous: v2.43.0</summary>
@@ -707,4 +718,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.44.0** | December 2026
+**v2.45.0** | December 2026
