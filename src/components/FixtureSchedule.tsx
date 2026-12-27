@@ -1,5 +1,5 @@
 import { useFixtureData } from '../hooks/useFixtureData';
-import { ClockNote, ClockTag } from './ClockNote';
+import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import MatchSummaryModal from './MatchSummaryModal';
@@ -146,7 +146,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
                     {', '}
-                    {match.timeValid ? <>{dateInfo.time}<ClockTag /></> : 'Saat belirlenmedi'}
+                    {match.timeValid ? dateInfo.time : 'Saat belirlenmedi'}
                 </p>
             </div>
 

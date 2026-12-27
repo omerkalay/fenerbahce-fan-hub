@@ -6,13 +6,13 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.50.1-blue)
+![Version](https://img.shields.io/badge/version-2.50.2-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.50.1
+## What's New in v2.50.2
 
 - **Player Search** - A search field at the top of İstatistikler opens the squad by position and finds any player by name or shirt number
 - **Last Eleven** - On an empty Kadro Kur pitch, "Son 11" places the starting eleven of the last league or European match
@@ -619,4 +619,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.50.1** | December 2026
+**v2.50.2** | December 2026

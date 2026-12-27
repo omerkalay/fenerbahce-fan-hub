@@ -4,7 +4,7 @@ import { CheckCircle } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { submitXiPrediction } from '../services/api';
-import { describeClock } from '../utils/kickoffClock';
+import { withClock } from '../utils/kickoffClock';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { isPredictableMatch } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
@@ -20,12 +20,12 @@ interface XiPredictionPanelProps {
 
 const FENERBAHCE_ID = 3052;
 
-const formatLockTime = (timestamp: number) => `${new Date(timestamp).toLocaleString('tr-TR', {
+const formatLockTime = (timestamp: number) => withClock(new Date(timestamp).toLocaleString('tr-TR', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit'
-})} ${describeClock()}`;
+}));
 
 const sameLineup = (entry: XiPredictionEntry | null, players: Player[]) => {
     if (!entry) return false;

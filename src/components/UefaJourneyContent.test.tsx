@@ -101,7 +101,7 @@ describe('UefaPathView', () => {
 
         expect(screen.getByText('-')).toBeInTheDocument();
         expect(screen.queryByText('0-0')).not.toBeInTheDocument();
-        expect(screen.getByText('İç saha · 20:45')).toHaveTextContent('20:45TSİ');
+        expect(screen.getByText('İç saha · 20:45')).toBeInTheDocument();
         expect(screen.getByText('Devam ediyor')).toHaveClass('text-white');
     });
 
