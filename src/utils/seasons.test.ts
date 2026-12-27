@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     formatSeasonLabel,
     getCurrentSeasonStartYear,
+    getFinishedSeasonStartYear,
     getRecentSeasonOptions,
     isDateInSeason,
     isHistoricalSeason
@@ -13,6 +14,11 @@ describe('season helpers', () => {
     it('uses July as the start of a football season', () => {
         expect(getCurrentSeasonStartYear(new Date('2026-06-30T12:00:00Z'))).toBe(2025);
         expect(getCurrentSeasonStartYear(referenceDate)).toBe(2026);
+    });
+
+    it('keeps naming the season that ended through July', () => {
+        expect(getFinishedSeasonStartYear(new Date('2027-06-10T12:00:00Z'))).toBe(2026);
+        expect(getFinishedSeasonStartYear(new Date('2027-07-10T12:00:00Z'))).toBe(2026);
     });
 
     it('formats and lists recent seasons', () => {
