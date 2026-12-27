@@ -6,16 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.49.1-blue)
+![Version](https://img.shields.io/badge/version-2.50.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.49.1
+## What's New in v2.50.0
+
+- **Player Search** - A search field at the top of İstatistikler opens the squad by position and finds any player by name or shirt number
+- **Last Eleven** - On an empty Kadro Kur pitch, "Son 11" places the starting eleven of the last league or European match
+
+<details>
+<summary>Previous: v2.49.1</summary>
 
 - **Match Card** - Bigger crests and kickoff time on the home screen, a countdown without boxes, and the whole live card opens the match centre
 - **Champions League Nights** - Small print is easier to read on the blue home screen, and settings and notifications keep the dark window colour
+
+</details>
 
 <details>
 <summary>Previous: v2.46.0 – v2.48.0</summary>
@@ -28,19 +36,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.45.1</summary>
+<summary>Previous: v2.5.0 – v2.45.1</summary>
 
-- **Match Times** - Match times in lists say TSİ; the big match card shows the hour alone. Devices abroad see their own time everywhere, with the place's name beside it
-- **Match Leaders** - After full time the match centre shows who led each side in shots, assists, fouls won and saves
-- **Opponent's Last Eleven** - The opponent analysis shows how the opponent lined up last time and its top scorers
-- **90-Minute Predictions** - Score predictions count the result after 90 minutes, without extra time and penalties
-- **Any Link** - Admin notifications can open any https page
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.44.0</summary>
-
+- **v2.45.0** - Match leaders, opponent's last eleven, 90-minute predictions
 - **v2.44.0** - Title and top-four chances, national team matches
 - **v2.43.0** - Simpler league tables with team profiles, squad appearances
 - **v2.42.0** - Half-season report, player comparison, points race
@@ -621,4 +619,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.49.1** | December 2026
+**v2.50.0** | December 2026
