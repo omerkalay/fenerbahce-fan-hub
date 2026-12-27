@@ -6,15 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.46.0-blue)
+![Version](https://img.shields.io/badge/version-2.47.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.46.0
+## What's New in v2.47.0
+
+- **Statistics Page** - The goal, assist and player of the match rankings show player photos, and all sections share the same larger text
+
+<details>
+<summary>Previous: v2.46.0</summary>
 
 - **Opponent Photos** - The next opponent's players appear with their photos in the last eleven, the match leaders and the lineups
+
+</details>
 
 <details>
 <summary>Previous: v2.45.1</summary>
@@ -39,7 +46,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.43.0</summary>
+<summary>Previous: v2.41.0 – v2.43.0</summary>
 
 - **Simpler League Tables** - Fewer columns on phones, live scores beside the team names, and tapping a team shows its last and next matches and its record
 - **Squad Appearances** - İstatistikler shows who played how much, match by match
@@ -47,24 +54,12 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Score Prediction Result** - The finished card says how the prediction went next to the points
 - **Link Preview** - Links to the site show a preview card in chat apps
 - **Fixes** - Friendlies stay out of the official record against an opponent, saved notification groups can be edited again, and a match summary is only stored after the final whistle
-
-</details>
-
-<details>
-<summary>Previous: v2.42.0</summary>
-
 - **Half-Season Report** - A round button on the home screen sums up the first half of the season until 10 January
 - **Player Comparison** - Two players side by side, opened from a player's page
 - **Points Race** - This season's points against an earlier season or the league leader, match by match
 - **Country Points and Shared Players** - Türkiye's UEFA points in the European window, and players of both clubs in the opponent analysis
 - **Shares and Polls** - The share row is pulled by hand, and a share or poll is listed in notifications only when its notification is sent
 - **One Look** - Sign-in, voting, polls, player picking and short messages match the rest of the site, and red card bans show a red card
-
-</details>
-
-<details>
-<summary>Previous: v2.41.0 – v2.41.1</summary>
-
 - **Friendlies and Minutes** - Friendlies have their own filter in Fikstür, and player pages split minutes by competition
 - **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers. It shows both crests and sits above the predictions on the home screen
 - **European Path** - Green and red mark match results only, and matches not played yet show a dash
@@ -725,4 +720,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.46.0** | December 2026
+**v2.47.0** | December 2026
