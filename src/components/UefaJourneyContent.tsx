@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UefaBracket, UefaBracketTie } from '../types';
-import { describeClock } from '../utils/kickoffClock';
+import { withClock } from '../utils/kickoffClock';
 import { localizeTeamName } from '../utils/localize';
 import {
     buildBracketLayout,
@@ -22,7 +22,7 @@ const formatMatchDate = (date: string | null): string => {
     const parsed = new Date(date);
     if (Number.isNaN(parsed.getTime())) return 'Tarih bekleniyor';
     const kickoff = parsed.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return `${kickoff} ${describeClock()}`;
+    return withClock(kickoff);
 };
 
 const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {

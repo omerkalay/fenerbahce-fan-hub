@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { onValue, ref } from 'firebase/database';
 import BottomSheet from './BottomSheet';
-import { ClockNote, ClockTag } from './ClockNote';
+import ClockNote from './ClockNote';
 import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
 import PlayerButton from './player/PlayerButton';
@@ -81,7 +81,7 @@ const PlayerRow = ({ row, photos }: { row: NationalRow; photos: SquadPhotoMaps |
                             {row.minutes}<span className="ml-0.5 text-xs font-medium text-slate-400">dk</span>
                         </span>
                     )}
-                    {row.label && <span className="block text-sm font-semibold leading-none tabular-nums text-white">{row.label}{match.state === 'pre' && <ClockTag />}</span>}
+                    {row.label && <span className="block text-sm font-semibold leading-none tabular-nums text-white">{row.label}</span>}
                     {row.note && <span className="mt-1 block text-[11px] text-slate-400">{row.note}</span>}
                 </span>
             </PlayerButton>
@@ -134,7 +134,7 @@ const BreakSheet = ({ matches, photos, onClose }: { matches: NationalMatch[]; ph
                                 <li key={match.id} className="border-b border-white/5 py-2.5 last:border-0">
                                     <p className="flex justify-between gap-3 text-sm font-semibold text-white">
                                         <span className="min-w-0 truncate">{match.home.name} - {match.away.name}</span>
-                                        <span className="shrink-0 tabular-nums">{formatNationalTime(match.date)}<ClockTag /></span>
+                                        <span className="shrink-0 tabular-nums">{formatNationalTime(match.date)}</span>
                                     </p>
                                     <p className="mt-0.5 flex justify-between gap-3 text-xs text-slate-400">
                                         <span className="min-w-0">{listNationalRows([match]).map((row) => row.name).join(', ')}</span>

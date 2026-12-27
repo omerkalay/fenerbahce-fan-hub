@@ -5,7 +5,7 @@ const readClock = (date: Date, timeZone?: string): string => new Intl.DateTimeFo
 }).format(date);
 
 /** Whether a device shows Turkey's hour all year; leave `timeZone` out for this device. */
-export const isTurkeyClock = (timeZone?: string): boolean => {
+const isTurkeyClock = (timeZone?: string): boolean => {
     // Some countries share Turkey's hour in summer only, so both halves of the year count.
     const year = new Date().getUTCFullYear();
     return [0, 6].every((month) => {
@@ -14,11 +14,14 @@ export const isTurkeyClock = (timeZone?: string): boolean => {
     });
 };
 
-/** Whose time the kickoffs on screen are in: "TSİ", or the device's own place such as "Almanya saati". */
-export const describeClock = (timeZone?: string): string => {
-    if (isTurkeyClock(timeZone)) return 'TSİ';
+/** The place whose time a device abroad shows, such as "Almanya saati"; null in Turkey, where nobody needs telling. */
+export const describeClock = (timeZone?: string): string | null => {
+    if (isTurkeyClock(timeZone)) return null;
     const place = new Intl.DateTimeFormat('tr-TR', { timeZone, timeZoneName: 'shortGeneric' })
         .formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value;
     // Without a place name the browser falls back to an offset such as "GMT+4".
     return place?.endsWith(' Saati') ? place.replace(/ Saati$/, ' saati') : 'Yerel saat';
 };
+
+/** A single kickoff text, with the place after it abroad. */
+export const withClock = (kickoff: string): string => [kickoff, describeClock()].filter(Boolean).join(' ');

@@ -2,7 +2,7 @@ import type { UefaJourneyMatch, UefaPathStage, UefaPathStageStatus } from '../..
 import { localizeTeamName } from '../../utils/localize';
 import UefaTeamCrest from '../UefaTeamCrest';
 import { FENERBAHCE_ESPN_ID, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
-import { ClockNote, ClockTag } from '../ClockNote';
+import ClockNote from '../ClockNote';
 import EmptyState from './EmptyState';
 
 const STATUS_LABELS: Record<UefaPathStageStatus, string> = {
@@ -45,7 +45,7 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
             <UefaTeamCrest team={opponent} className="h-6 w-6" />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
-                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}{kickoff && <ClockTag />}</p>
+                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="shrink-0 text-right">
                 {hasScore ? (

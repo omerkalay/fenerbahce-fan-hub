@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
 import TeamCrest from './TeamCrest';
-import { ClockNote, ClockTag } from './ClockNote';
+import ClockNote from './ClockNote';
 import { useTeamProfile } from '../hooks/useTeamProfile';
 import { isFenerbahceTeamName } from '../theme/teamCrest';
 import { shortTeamName } from '../utils/localize';
@@ -39,7 +39,7 @@ const Kickoff = ({ match }: { match: LeagueMatch }) => {
     if (!match.timeValid) return <span className="shrink-0 text-[13px] text-[var(--app-muted)]">{dayFormat.format(date)} haftası</span>;
     return (
         <span className="shrink-0 text-[13px] tabular-nums text-[var(--app-text-soft)]">
-            {dayFormat.format(date)} <span className="ml-1 font-bold text-[var(--app-text)]">{hourFormat.format(date)}</span><ClockTag />
+            {dayFormat.format(date)} <span className="ml-1 font-bold text-[var(--app-text)]">{hourFormat.format(date)}</span>
         </span>
     );
 };
