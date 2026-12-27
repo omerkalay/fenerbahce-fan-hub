@@ -1945,30 +1945,14 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
     box-shadow: none;
 }
 
-/* The same corner in the fixtures panel, mirrored into the opposite corner and
-   at a third of the strength: enough for the two cards to belong together. */
-[data-match-skin='ucl-night'] .next-matches-panel {
-    position: relative;
-    overflow: hidden;
+/* Small print written for the near-black page fades out on royal blue. */
+[data-match-skin='ucl-night'] .page-section :is(.text-slate-500, .text-slate-600) {
+    color: var(--app-muted);
 }
 
-[data-match-skin='ucl-night'] .next-matches-panel::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 48%;
-    aspect-ratio: 820 / 470;
-    pointer-events: none;
-    background-image: url('./assets/ucl-corner.webp');
-    background-size: cover;
-    background-position: top right;
-    background-repeat: no-repeat;
-    transform: scale(-1, -1);
-    opacity: 0.26;
-    mix-blend-mode: screen;
-    -webkit-mask-image: radial-gradient(115% 125% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
-    mask-image: radial-gradient(115% 125% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
+/* These screens cover the whole page, so they keep the navy of every other window. */
+html[data-match-skin='ucl-night'] .settings-screen {
+    --app-bg: var(--app-surface);
 }
 
 /* ── The floating nav: quiet navy glass, no borrowed colour ─────────────── */
