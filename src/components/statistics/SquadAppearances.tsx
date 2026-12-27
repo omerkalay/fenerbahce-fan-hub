@@ -8,8 +8,8 @@ import { localizeTeamName } from '../../utils/localize';
 import { findByPlayerName } from '../../utils/playerIdentity';
 import type { Player } from '../../types';
 import BottomSheet from '../BottomSheet';
-import PlayerImage from '../PlayerImage';
 import TeamLogo from '../TeamLogo';
+import PlayerAvatar from './PlayerAvatar';
 import SkeletonCard from './SkeletonCard';
 
 const SHOWN_ON_PAGE = 3;
@@ -25,19 +25,12 @@ const describeCounts = ({ starts, substitute }: PlayerAppearances, total: number
 
 const PlayerSummary = ({ player, photo, total }: { player: PlayerAppearances; photo?: string | null; total: number }) => (
     <>
-        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-800">
-            <PlayerImage
-                src={photo}
-                alt=""
-                className="h-full w-full object-cover"
-                fallback={<span className="flex h-full w-full items-center justify-center text-sm font-bold text-white">{player.name.slice(0, 1)}</span>}
-            />
-        </span>
+        <PlayerAvatar name={player.name} photo={photo} />
         <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
-                <span className="shrink-0 text-xs text-[var(--app-muted)]">
-                    <b className="text-[15px] tabular-nums text-[var(--app-text)]">{player.starts + player.substitute}</b> maç
+                <span className="truncate text-base font-semibold text-[var(--app-text)]">{player.name}</span>
+                <span className="shrink-0 text-[13px] text-[var(--app-muted)]">
+                    <b className="text-base tabular-nums text-[var(--app-text)]">{player.starts + player.substitute}</b> maç
                 </span>
             </span>
             <span className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-[var(--app-wash-strong)]" aria-hidden="true">
@@ -76,7 +69,7 @@ const MatchGrid = ({ player, matches, logos }: { player: PlayerAppearances; matc
 );
 
 const Legend = () => (
-    <p className="flex gap-3 text-xs text-[var(--app-muted)]">
+    <p className="flex gap-3 text-[13px] text-[var(--app-muted)]">
         {[ROLE.started.bar, ROLE.substitute.bar].map((bar, index) => (
             <span key={bar} className="flex items-center gap-1.5">
                 <span className={`h-1.5 w-4 rounded-full ${bar}`} aria-hidden="true" />
@@ -132,7 +125,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
     if (failed) {
         return (
             <section className="page-section">
-                <h3 className="text-sm font-bold text-white">{TITLE}</h3>
+                <h3 className="text-base font-bold text-white">{TITLE}</h3>
                 <p className="mt-3 text-xs text-rose-300">Maç kadroları yüklenemedi.</p>
             </section>
         );
@@ -154,8 +147,8 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
 
     return (
         <section className="page-section">
-            <h3 className="text-sm font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">{subtitle}</p>
+            <h3 className="text-base font-bold text-white">{TITLE}</h3>
+            <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>
             <ul className="mt-1">
                 {players.slice(0, SHOWN_ON_PAGE).map(({ player, photo, key }) => (
                     <li key={key} className="border-b border-white/5">
@@ -168,7 +161,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
             </ul>
             <div className="mt-1 flex items-center justify-between gap-3">
                 <Legend />
-                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-slate-200">
+                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 shrink-0 items-center gap-1 text-[13px] font-semibold text-slate-200">
                     Tüm oyuncular
                     <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
                 </button>

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 let publish: ((value: unknown) => void) | null = null;
 vi.mock('../../firebase', () => ({ database: {} }));
+vi.mock('../../services/api', () => ({ fetchPlayerDirectory: async () => [] }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     onValue: (_path: string, callback: (snapshot: { val: () => unknown }) => void) => {
@@ -30,7 +31,7 @@ describe('MotmLeaderboard', () => {
         expect(screen.getByText('Taraftar oylarıyla seçilmiştir.')).toBeInTheDocument();
         const names = screen.getAllByText(/Kerem|Talisca|Fred|Ederson|Škriniar|Asensio/).map((node) => node.textContent);
         expect(names.slice(0, 2)).toEqual(['Kerem Aktürkoğlu', 'Anderson Talisca']);
-        expect(names).toHaveLength(5);
+        expect(names).toHaveLength(3);
 
         fireEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
         expect(screen.getAllByText(/Kerem|Talisca|Fred|Ederson|Škriniar|Asensio/)).toHaveLength(6);

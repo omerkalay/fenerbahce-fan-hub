@@ -110,7 +110,7 @@ const PointsRace = () => {
     return (
         <section className="page-section" aria-label="Puan yarışı">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-white">Puan Yarışı</h3>
+                <h3 className="text-base font-bold text-white">Puan Yarışı</h3>
                 <PillSelect label="Karşılaştır" value={choice} onChange={setChoice} className="shrink-0">
                     {pastSeasons.map((year) => <option key={year} value={year}>{formatSeasonLabel(year)}</option>)}
                     <option value={RIVAL}>{leading ? '2. sıradaki' : 'Lider'}</option>
