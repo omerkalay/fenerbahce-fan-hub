@@ -14,9 +14,9 @@ describe('PlayerPool scrolling', () => {
             />
         );
 
-        const scrollRegion = screen.getByRole('heading', { name: 'Oyuncular' }).nextElementSibling;
+        const scrollRegion = screen.getByRole('heading', { name: 'Oyuncular' }).closest('section');
         expect(scrollRegion).toHaveClass('touch-pan-y', 'pb-[calc(7rem+env(safe-area-inset-bottom))]');
         expect(scrollRegion).not.toHaveClass('overflow-y-auto', 'overscroll-contain', 'sm:overscroll-auto');
-        expect(scrollRegion?.parentElement).not.toHaveClass('overflow-hidden');
+        expect(scrollRegion).not.toHaveClass('overflow-hidden');
     });
 });

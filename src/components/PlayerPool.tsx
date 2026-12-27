@@ -14,53 +14,53 @@ interface PlayerPoolProps {
 
 const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }: PlayerPoolProps) => {
     return (
-        <div className="flex flex-col">
-            <h3 className="text-sm font-bold text-slate-400 mb-2 px-2 uppercase tracking-wider">Oyuncular</h3>
-            <div className="px-2 pb-[calc(7rem+env(safe-area-inset-bottom))] touch-pan-y">
-                <div className="grid grid-cols-4 gap-2">
-                    {loading ? (
-                        <div className="col-span-4 text-center text-slate-500 py-4">Yükleniyor...</div>
-                    ) : (
-                        squad.map(player => {
-                            const entry = getAvailability(availability, player);
-                            return (
+        <section className="page-section mt-5 touch-pan-y pb-[calc(7rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-base font-bold text-white">Oyuncular</h3>
+                <p className="text-xs text-slate-400">Tutup sahaya sürükle</p>
+            </div>
+            {loading ? (
+                <p className="py-6 text-center text-sm text-slate-400">Yükleniyor...</p>
+            ) : (
+                <div className="mt-3 grid grid-cols-4 gap-x-1 gap-y-2">
+                    {squad.map(player => {
+                        const entry = getAvailability(availability, player);
+                        return (
                             <div
                                 key={player.id}
                                 draggable={!isTouchDevice}
                                 onDragStart={(e) => onDragStart(e, player)}
-                                className="rounded-lg p-2 flex flex-col items-center gap-1 cursor-move active:scale-95 transition-transform bg-slate-900/75 border border-white/10 shadow-lg hover:bg-slate-800/80"
+                                title={player.name}
+                                className="flex min-w-0 cursor-grab flex-col items-center rounded-xl px-1 py-2 text-center transition-colors hover:bg-white/5 active:cursor-grabbing"
                             >
-                                <div className="relative pointer-events-none">
-                                    {entry && <PlayerAvailabilityIcon entry={entry} className="-right-1.5 -top-0.5" />}
-                                    <div className={`w-10 h-10 rounded-full bg-slate-800 overflow-hidden border border-white/10 ${entry ? 'opacity-60' : ''}`}>
+                                <div className="pointer-events-none relative">
+                                    {entry && <PlayerAvailabilityIcon entry={entry} className="-right-1 -top-0.5" />}
+                                    <div className={`h-12 w-12 overflow-hidden rounded-full bg-slate-800 ${entry ? 'opacity-60' : ''}`}>
                                         <PlayerImage
                                             src={player.photo}
-                                            alt={player.name}
-                                            className="w-full h-full object-cover"
+                                            alt=""
+                                            className="h-full w-full object-cover"
                                             draggable="false"
                                             fallback={
-                                            <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
-                                                {player.number}
-                                            </div>
+                                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">
+                                                    {player.number}
+                                                </div>
                                             }
                                         />
                                     </div>
                                 </div>
-                                <span className="text-[9px] text-center leading-tight line-clamp-2 h-6 flex items-center pointer-events-none">
+                                <span className="pointer-events-none mt-2 w-full truncate text-sm font-semibold text-white">
                                     {player.name.split(' ').slice(-1)[0]}
                                 </span>
-                                {entry ? <PlayerAvailabilityLabel entry={entry} /> : (
-                                    <span className="text-[8px] text-slate-500 bg-slate-900/50 px-1.5 rounded pointer-events-none">
-                                        {describePosition(player)}
-                                    </span>
-                                )}
+                                <span className="pointer-events-none mt-0.5 w-full truncate text-xs text-slate-400">
+                                    {entry ? <PlayerAvailabilityLabel entry={entry} /> : describePosition(player)}
+                                </span>
                             </div>
-                            );
-                        })
-                    )}
+                        );
+                    })}
                 </div>
-            </div>
-        </div>
+            )}
+        </section>
     );
 };
 
