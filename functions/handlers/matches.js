@@ -255,6 +255,7 @@ const createMatchSummaryHandler = ({
                             updates.events = Array.isArray(enriched.events) ? enriched.events : [];
                             updates.stats = Array.isArray(enriched.stats) ? enriched.stats : [];
                             updates.shots = enriched.shots || null;
+                            updates.leaders = enriched.leaders || null;
                         }
 
                         Object.assign(cachedSummary, updates);

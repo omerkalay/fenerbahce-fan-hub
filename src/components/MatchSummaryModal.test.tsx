@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import MatchSummaryModal from './MatchSummaryModal';
 import type { FixtureMatch, MatchSummaryData } from '../types';
 
+vi.mock('../firebase', () => ({ database: {}, auth: {}, getFirebaseMessaging: vi.fn() }));
 vi.mock('./MatchLineups', () => ({ default: () => <div>Ortak kadro görünümü</div> }));
 vi.mock('./MatchCardSheet', () => ({ default: ({ competition, match }: { competition: string; match: { matchId?: string } }) => <div>Kart: {competition} {match.matchId}</div> }));
 
