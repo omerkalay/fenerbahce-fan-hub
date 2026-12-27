@@ -1,10 +1,12 @@
 const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
-const { isSameMatch } = require('../utils/matchIdentity');
+const { isSameMatch, normalizeTeamName } = require('../utils/matchIdentity');
+const { buildOpponentSquad } = require('./opponentSquad');
 const { buildPastMeetings } = require('./pastMeetings');
 
 const FENERBAHCE_ESPN_ID = '436';
+const LEAGUE = 'tur.1';
 const ESPN_HOSTS = ['site.web.api.espn.com', 'site.api.espn.com'];
 const OPPONENT_ANALYSIS_PATH = 'cache/opponentAnalysis';
 const MATCH_WINDOW_MS = 3 * 60 * 60 * 1000;
@@ -154,12 +156,40 @@ const findEspnEventForMatch = async (match, { fetchImpl } = {}) => {
     return null;
 };
 
-/** Past matches are an extra: when they cannot be read, the last known ones stay and the card still appears. */
-const loadPastMeetings = async ({ analysis, summary, nextMatch, database, fetchImpl }) => {
-    let known = null;
+// "Istanbulspor" and "Istanbul Basaksehir" must stay apart, so names are compared as a whole.
+const toTeamKey = (name) => normalizeTeamName(name).replace(/^istanbul /, '').replace(/ ?(spor|sfk|bb)$/, '');
+
+/**
+ * ESPN does not list the Turkish cups. When the cup opponent is also a Süper
+ * Lig team, their coming league match has the same table, form and history.
+ */
+const findLeagueEventForCupMatch = async (match, { fetchImpl } = {}) => {
+    if (getEspnLeaguesForMatch(match).length > 0) return null;
+    const teamKeys = [match.homeTeam?.name, match.awayTeam?.name].map(toTeamKey).filter(Boolean);
+    if (teamKeys.length < 2) return null;
+    const schedule = await fetchEspnJson(`${LEAGUE}/teams/${FENERBAHCE_ESPN_ID}/schedule?fixture=true`, fetchImpl);
+    const event = (schedule?.events || []).find((candidate) => {
+        const competitors = candidate?.competitions?.[0]?.competitors || [];
+        return competitors.length === 2
+            && competitors.every((item) => teamKeys.includes(toTeamKey(item.team?.displayName)));
+    });
+    return event?.id ? { eventId: String(event.id), league: LEAGUE } : null;
+};
+
+/** What is already stored about this opponent, for the parts ESPN fails to answer today. */
+const readKnownAnalysis = async (database, opponentId) => {
     try {
         const cached = (await database.ref(OPPONENT_ANALYSIS_PATH).once('value')).val();
-        if (cached?.opponent?.id === analysis.opponent.id) known = cached.pastMeetings || null;
+        return cached?.opponent?.id === opponentId ? cached : null;
+    } catch (error) {
+        console.warn('Stored opponent analysis could not be read:', error?.message || error);
+        return null;
+    }
+};
+
+/** Past matches are an extra: when they cannot be read, the last known ones stay and the card still appears. */
+const loadPastMeetings = async ({ analysis, known, summary, nextMatch, database, fetchImpl }) => {
+    try {
         return await buildPastMeetings({
             opponentId: analysis.opponent.id,
             summary,
@@ -175,8 +205,8 @@ const loadPastMeetings = async ({ analysis, summary, nextMatch, database, fetchI
 };
 
 /**
- * Caches the opponent analysis for the next match. Cups and matches ESPN
- * does not list leave no analysis, and the card stays hidden.
+ * Caches the opponent analysis for the next match. A match or cup opponent
+ * ESPN does not list leaves no analysis, and the card stays hidden.
  */
 const refreshOpponentAnalysis = async ({ nextMatch, database = db, fetchImpl, now = Date.now() } = {}) => {
     const ref = database.ref(OPPONENT_ANALYSIS_PATH);
@@ -185,7 +215,8 @@ const refreshOpponentAnalysis = async ({ nextMatch, database = db, fetchImpl, no
         return null;
     }
 
-    const espnEvent = await findEspnEventForMatch(nextMatch, { fetchImpl });
+    const espnEvent = await findEspnEventForMatch(nextMatch, { fetchImpl })
+        || await findLeagueEventForCupMatch(nextMatch, { fetchImpl });
     if (!espnEvent) {
         await ref.remove();
         return null;
@@ -197,8 +228,19 @@ const refreshOpponentAnalysis = async ({ nextMatch, database = db, fetchImpl, no
         await ref.remove();
         return null;
     }
-    const pastMeetings = await loadPastMeetings({ analysis, summary, nextMatch, database, fetchImpl });
+    const known = await readKnownAnalysis(database, analysis.opponent.id);
+    const [pastMeetings, squad] = await Promise.all([
+        loadPastMeetings({ analysis, known: known?.pastMeetings || null, summary, nextMatch, database, fetchImpl }),
+        buildOpponentSquad({
+            opponentId: analysis.opponent.id,
+            known,
+            fetchJson: (path) => fetchEspnJson(path, fetchImpl),
+            now
+        })
+    ]);
     if (pastMeetings) analysis.pastMeetings = pastMeetings;
+    if (squad.lastLineup) analysis.lastLineup = squad.lastLineup;
+    if (squad.topScorers) analysis.topScorers = squad.topScorers;
     await ref.set({ ...analysis, espnEventId: espnEvent.eventId });
     return analysis;
 };

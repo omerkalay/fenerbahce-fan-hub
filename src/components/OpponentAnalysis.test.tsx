@@ -72,6 +72,26 @@ describe('OpponentAnalysis', () => {
         expect(screen.getByText('Oyuncu 9')).toBeInTheDocument();
     });
 
+    it('shows the last eleven and the top scorers in the sheet only', async () => {
+        const starters = Array.from({ length: 11 }, (_, index) => ({ name: `Ad Soyad${index + 1}`, jersey: String(index + 1), position: '', formationPlace: index + 1 }));
+        const extended: OpponentAnalysisData = {
+            ...analysis,
+            lastLineup: { date: '2026-12-21T17:00Z', opponentName: 'Besiktas', formation: '4-3-3', formationSource: 'espn', starters },
+            topScorers: [{ name: 'Mohamed Salah', goals: 11, assists: 4 }]
+        };
+        const { rerender } = render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={extended} />);
+        expect(screen.queryByText('Son 11’i')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
+        expect(screen.getByText('Beşiktaş maçı, 21 Aralık')).toBeInTheDocument();
+        expect(screen.getByText('4-3-3')).toBeInTheDocument();
+        expect(screen.getByText('Soyad11')).toBeInTheDocument();
+        expect(screen.getByText('Mohamed Salah').closest('li')).toHaveTextContent('11 gol4 asist');
+
+        rerender(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={{ ...extended, lastLineup: null, topScorers: null }} />);
+        expect(screen.queryByText('Son 11’i')).not.toBeInTheDocument();
+        expect(screen.queryByText('Gol yükü')).not.toBeInTheDocument();
+    });
+
     it('hides for another match, after kickoff and without data', () => {
         const { container, rerender } = render(<OpponentAnalysis matchId={99} kickoffMs={kickoff} preview={analysis} />);
         expect(container).toBeEmptyDOMElement();

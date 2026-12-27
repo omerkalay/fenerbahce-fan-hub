@@ -986,6 +986,18 @@ export interface SharedPlayer {
   opponentYears: string;
 }
 
+/** The opponent's starting eleven in its last official match. */
+export interface OpponentLineup extends Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'> {
+  date: string | null;
+  opponentName: string;
+}
+
+export interface OpponentScorer {
+  name: string;
+  goals: number;
+  assists: number;
+}
+
 export interface OpponentAnalysisData {
   matchId: string;
   league?: string | null;
@@ -994,6 +1006,9 @@ export interface OpponentAnalysisData {
   form?: OpponentFormGame[];
   headToHead?: HeadToHeadGame[];
   pastMeetings?: PastMeetings | null;
+  lastLineup?: OpponentLineup | null;
+  /** Goals and assists in the opponent's own league this season. */
+  topScorers?: OpponentScorer[] | null;
   sharedPlayers?: SharedPlayer[] | null;
   updatedAt: number;
 }

@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database';
 import { Maximize2, Swords } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
+import OpponentSquad from './OpponentSquad';
 import PastMeetingList from './PastMeetingList';
 import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
@@ -138,6 +139,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 ))}
                             </div>
                         )}
+                        <OpponentSquad lineup={analysis.lastLineup} scorers={analysis.topScorers} />
                         {form.length > 0 && (
                             <div>
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
