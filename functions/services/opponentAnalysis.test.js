@@ -101,4 +101,29 @@ describe('refreshOpponentAnalysis', () => {
         expect(database.store.value).toMatchObject({ matchId: '14000002', espnEventId: '401888195', league: 'tur.1' });
         expect(calls.some((url) => url.includes('summary?event=401888195'))).toBe(true);
     });
+
+    it('uses the coming league match of a Süper Lig cup opponent and skips similar club names', async () => {
+        const event = (id, homeName) => ({ id, date: '2027-05-09T18:00Z', competitions: [{ competitors: [
+            { homeAway: 'home', team: { displayName: homeName } },
+            { homeAway: 'away', team: { displayName: 'Fenerbahce' } }
+        ] }] });
+        const fetchImpl = async (url) => ({
+            ok: true,
+            json: async () => (url.includes('/teams/436/schedule')
+                ? { events: [event('1', 'Istanbul Basaksehir'), event('2', 'Konyaspor')] }
+                : summary)
+        });
+        const cupMatch = (name) => ({
+            id: 5,
+            startTimestamp: Date.UTC(2027, 0, 5) / 1000,
+            tournament: { name: 'Super Kupa', uniqueTournament: { name: 'TFF Süper Kupa' } },
+            homeTeam: { name },
+            awayTeam: { name: 'Fenerbahçe' }
+        });
+        const database = makeDatabase();
+        await refreshOpponentAnalysis({ nextMatch: cupMatch('Konyaspor'), database, fetchImpl });
+        expect(database.store.value).toMatchObject({ matchId: '5', espnEventId: '2' });
+        await refreshOpponentAnalysis({ nextMatch: cupMatch('İstanbulspor'), database, fetchImpl });
+        expect(database.store.value).toBeNull();
+    });
 });

@@ -12,7 +12,7 @@ import SubArrow from './SubArrow';
 import { contributionFor, type PlayerContribution } from '../../utils/lineupContributions';
 
 export interface MiniPitchProps {
-    lineup: TeamLineup;
+    lineup: Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'>;
     isFenerbahceTeam: boolean;
     photoMaps: SquadPhotoMaps;
     subOutByPlayer: Map<string, string>;
