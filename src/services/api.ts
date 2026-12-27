@@ -16,6 +16,7 @@ export { submitRankPrediction, submitScorePrediction, submitXiPrediction } from 
 export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchOpponentPlayers, fetchMatchSummary } from './api/fixtures';
 export { fetchPlayerDirectory, fetchSeasonPlayerData, fetchSeasonStats } from './api/player-profile';
 export type { SeasonPlayerData } from './api/player-profile';
+export { fetchLeagueLeaders } from './api/league-leaders';
 export { fetchEspnStandings } from './api/standings';
 export { fetchLeagueFixtures, fetchTodaysLeagueMatches } from './api/league-fixtures';
 export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';
