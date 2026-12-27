@@ -1,7 +1,7 @@
 {
   "name": "football",
   "private": true,
-  "version": "2.50.2",
+  "version": "2.51.0",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

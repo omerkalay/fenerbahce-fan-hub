@@ -6,16 +6,26 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.50.2-blue)
+![Version](https://img.shields.io/badge/version-2.51.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.50.2
+## What's New in v2.51.0
+
+- **League Rankings** - Goal and assist rankings also cover the whole Süper Lig and the season's European cup, with Fenerbahçe's best player always listed
+- **Keepers** - İstatistikler ranks the league's keepers by the share of shots on target they saved
+- **Play-off Opponents** - The European window shows the clubs Fenerbahçe could meet in the knockout play-offs
+- **Share Reactions** - Admins can see who reacted to a share
+
+<details>
+<summary>Previous: v2.50.2</summary>
 
 - **Player Search** - A search field at the top of İstatistikler opens the squad by position and finds any player by name or shirt number
 - **Last Eleven** - On an empty Kadro Kur pitch, "Son 11" places the starting eleven of the last league or European match
+
+</details>
 
 <details>
 <summary>Previous: v2.49.1</summary>
@@ -26,18 +36,11 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.46.0 – v2.48.0</summary>
+<summary>Previous: v2.5.0 – v2.48.0</summary>
 
-- **European Chances** - A new tab in the European window shows the top 24 and top 8 chances, what the next match changes and how many points are enough
-- **Streaks** - İstatistikler lists the running streaks next to the longest ones since 2016, and tapping one opens its matches
-- **Statistics Page** - The goal, assist and player of the match rankings show player photos, and all sections share the same larger text
-- **Opponent Photos** - The next opponent's players appear with their photos in the last eleven, the match leaders and the lineups
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.45.1</summary>
-
+- **v2.48.0** - European chances, streaks
+- **v2.47.0** - Player photos on the statistics page
+- **v2.46.0** - Opponent player photos
 - **v2.45.0** - Match leaders, opponent's last eleven, 90-minute predictions
 - **v2.44.0** - Title and top-four chances, national team matches
 - **v2.43.0** - Simpler league tables with team profiles, squad appearances
