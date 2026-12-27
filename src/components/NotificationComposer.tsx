@@ -20,6 +20,22 @@ import NotificationPeoplePicker from './NotificationPeoplePicker';
 
 const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 
+const MAX_URL_LENGTH = 1000;
+
+/** The typed link as a full https address, `APP_URL` when left empty, or null when it can't be opened. */
+const parseLink = (text: string): string | null => {
+    const typed = text.trim();
+    if (!typed) return APP_URL;
+    try {
+        const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+        const isValid = url.protocol === 'https:' && !url.username && !url.password
+            && url.hostname.includes('.') && url.href.length <= MAX_URL_LENGTH;
+        return isValid ? url.href : null;
+    } catch {
+        return null;
+    }
+};
+
 type AudienceType = AdminNotificationAudience['type'];
 type View =
     | { name: 'write' }
@@ -162,7 +178,12 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
 
     const sendTest = () => {
         if (!audience || !canTest) return;
-        const payload = { title: title.trim(), body: body.trim(), url: url.trim() || APP_URL, audience };
+        const link = parseLink(url);
+        if (!link) {
+            setError('Bu link açılmaz. https:// ile başlayan tam adresi yapıştır.');
+            return;
+        }
+        const payload = { title: title.trim(), body: body.trim(), url: link, audience };
         void run(async () => {
             const { testId, expiresAt } = await sendAdminNotificationTest(payload);
             setView({ name: 'check', payload, testId, expiresAt });
@@ -277,8 +298,8 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
                             {showUrl ? (
                                 <label className="share-composer-caption">
                                     <span>Link <small>boşsa site açılır</small></span>
-                                    <input type="url" inputMode="url" value={url} maxLength={300} onChange={(event) => setUrl(event.target.value)} placeholder="https://" aria-label="Link" />
-                                    <small>Bu site ya da Fenerbahçe’nin resmî X ve Instagram linkleri olur.</small>
+                                    <input type="url" inputMode="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" aria-label="Link" />
+                                    <small>YouTube, TikTok, X, haber sitesi, istediğin sayfa olur.</small>
                                 </label>
                             ) : (
                                 <button type="button" className="fan-poll-add" onClick={() => setShowUrl(true)}>
@@ -321,6 +342,9 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
                                 </span>
                             </div>
                             <p className="share-composer-hint">Bu bildirim az önce sadece senin cihazlarına gitti. İyi görünüyorsa gönderebilirsin.</p>
+                            {view.payload.url !== APP_URL && (
+                                <p className="share-composer-hint break-words">Dokununca {new URL(view.payload.url).hostname.replace(/^www\./, '')} açılır.</p>
+                            )}
                         </div>
                         <button type="button" className="notify-button notify-button-primary w-full" disabled={busy} onClick={() => void send()}>
                             {busy ? 'Gönderiliyor...' : `${targetLabel} gönder`}

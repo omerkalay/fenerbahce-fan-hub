@@ -54,6 +54,20 @@ describe('NotificationComposer', () => {
         expect(api.sendAdminNotificationBroadcast).toHaveBeenCalledWith(payload, 't1');
     });
 
+    it('sends to any https link and says where it leads', async () => {
+        setup();
+        write();
+        fireEvent.click(screen.getByText('Link ekle'));
+        fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'http://youtube.com/watch?v=1' } });
+        fireEvent.click(screen.getByText('Önce bana gönder'));
+        expect(screen.getByRole('alert')).toHaveTextContent('Bu link açılmaz');
+        expect(api.sendAdminNotificationTest).not.toHaveBeenCalled();
+        fireEvent.change(screen.getByLabelText('Link'), { target: { value: ' www.youtube.com/watch?v=1 ' } });
+        fireEvent.click(screen.getByText('Önce bana gönder'));
+        expect(await screen.findByText('Dokununca youtube.com açılır.')).toBeInTheDocument();
+        expect(api.sendAdminNotificationTest.mock.calls[0][0].url).toBe('https://www.youtube.com/watch?v=1');
+    });
+
     it('asks for a new test after going back to edit', async () => {
         setup();
         write();
