@@ -1,4 +1,5 @@
 import { useFixtureData } from '../hooks/useFixtureData';
+import { ClockNote, ClockTag } from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import MatchSummaryModal from './MatchSummaryModal';
@@ -145,7 +146,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
                     {', '}
-                    {match.timeValid ? dateInfo.time : 'Saat belirlenmedi'}
+                    {match.timeValid ? <>{dateInfo.time}<ClockTag /></> : 'Saat belirlenmedi'}
                 </p>
             </div>
 
@@ -503,6 +504,7 @@ function FixtureSchedule() {
                     )}
 
                     {/* Kalan, Biten and Tümü come first; past either end the swipe changes the page. */}
+                    {!error && <ClockNote className="block pt-3 text-right" />}
                     {!error && (
                         <SwipePager
                             pages={STATUS_FILTERS

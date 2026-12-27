@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSwipeNavigation } from '../../hooks/useSwipeNavigation';
 import type { UefaBracketTie, UefaJourneyTeam } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
+import { describeClock } from '../../utils/kickoffClock';
 import { slideIn } from '../../utils/slideIn';
 import type { UefaBracketStageLayout } from '../../utils/uefaBracketLayout';
 import { hasFenerbahce, isFenerbahce, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
@@ -18,9 +19,8 @@ const TAB_LABELS: Record<UefaBracketStageLayout['key'], string> = {
 const formatDate = (tie: UefaBracketTie): string => {
     const date = parseUefaDate((tie.legs.find((leg) => !leg.status.completed) ?? tie.legs[0])?.date);
     if (!date) return 'Tarih bekleniyor';
-    return new Intl.DateTimeFormat('tr-TR', {
-        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
-    }).format(date);
+    const kickoff = date.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return `${kickoff} ${describeClock()}`;
 };
 
 const getNote = (tie: UefaBracketTie): string | null => {

@@ -20,12 +20,12 @@ export interface NationalTotal {
     assists: number;
 }
 
-const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' });
-const DAY_LABEL = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
+const DAY_KEY = new Intl.DateTimeFormat('en-CA');
+const DAY_LABEL = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' });
 const WEEKDAY_LABEL = new Intl.DateTimeFormat('tr-TR', {
-    timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long'
+    day: 'numeric', month: 'long', weekday: 'long'
 });
-const TIME_LABEL = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+const TIME_LABEL = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
 const dayKey = (date: number) => DAY_KEY.format(date);
 export const formatNationalDay = (date: number) => DAY_LABEL.format(date);
