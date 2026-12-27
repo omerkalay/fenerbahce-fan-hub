@@ -10,6 +10,10 @@ export const getCurrentSeasonStartYear = (referenceDate = new Date()): number =>
   return month >= 6 ? year : year - 1;
 };
 
+/** The season that ended last, asked between its last match in May and the new one's first in August. */
+export const getFinishedSeasonStartYear = (referenceDate = new Date()): number =>
+  referenceDate.getFullYear() - 1;
+
 export const formatSeasonLabel = (startYear: number): string =>
   `${startYear}/${String(startYear + 1).slice(-2)}`;
 

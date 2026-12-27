@@ -26,7 +26,7 @@ import { useLineupChanges } from '../hooks/useLineupChanges';
 import { useRivalScores } from '../hooks/useRivalScores';
 import { useTheme } from '../contexts/themeContextDef';
 import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
-import { getCurrentSeasonStartYear } from '../utils/seasons';
+import { formatSeasonLabel, getCurrentSeasonStartYear, getFinishedSeasonStartYear } from '../utils/seasons';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups, SeasonMeta, SeasonState } from '../types';
 import { normalizePublishedLineups } from '../utils/lineupData';
 import { localizeCompetitionName } from '../utils/localize';
@@ -146,6 +146,8 @@ const Dashboard: React.FC<DashboardProps> = ({
 
     if (!matchData) {
         if (seasonState === 'offseason' && !errorMessage) {
+            // The new season starts on 1 July, but the one that ended is still the last with a table.
+            const finishedSeason = getFinishedSeasonStartYear();
             return (
                 <div className="min-h-screen space-y-4 pb-20">
                     <div className="glass-panel w-full rounded-2xl p-6 text-center">
@@ -155,15 +157,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                             </div>
                         </div>
                         <p className="text-lg font-black text-white">
-                            {season?.label ? `${season.label} sezonu tamamlandı` : 'Sezon tamamlandı'}
+                            {formatSeasonLabel(finishedSeason)} sezonu tamamlandı
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-slate-300">Yeni sezon fikstürü açıklandığında pano otomatik güncellenecek.</p>
                     </div>
                     <NationalMatches />
                     <FanPolls />
                     <DashboardStandingsPanel
-                        onOpen={openStandingsModal}
-                        seasonStartYear={currentSeason}
+                        onOpen={(league) => openStandingsModal(league, finishedSeason)}
+                        seasonStartYear={finishedSeason}
                         className="mb-0"
                     />
                     {standingsModal}
