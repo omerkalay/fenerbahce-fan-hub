@@ -101,8 +101,17 @@ const SwipePager = <Id extends string>({
             return list[list.findIndex(({ id }) => id === current) + step]?.id ?? null;
         };
 
-        /** The scroll position the next page opens at: its top, or less while the header is in view. */
+        /**
+         * The scroll position the next page opens at: its top, or less while the header is in view.
+         * A page with a data-opens-here element opens with that one in the middle.
+         */
         const openingScroll = () => {
+            const page = elementOf(besideId);
+            const mark = page?.querySelector('[data-opens-here]')?.getBoundingClientRect();
+            if (page && mark?.height) {
+                const middle = mark.top - page.getBoundingClientRect().top + mark.height / 2;
+                return Math.max(0, track.getBoundingClientRect().top + window.scrollY + middle - window.innerHeight / 2);
+            }
             const shell = track.closest('.app-shell');
             const safeTop = shell ? parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0;
             const top = track.getBoundingClientRect().top + window.scrollY - safeTop;

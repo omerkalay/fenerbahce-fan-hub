@@ -8,7 +8,7 @@ import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Award, ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -31,8 +31,6 @@ interface TeamInlineProps {
 
 interface FixtureMatchCardProps {
     match: FixtureMatch;
-    featured?: boolean;
-    cardRef?: React.Ref<HTMLElement> | null;
     onOpenSummary?: ((match: FixtureMatch) => void) | null;
     motmResult?: MotmResultSummary | null;
 }
@@ -118,7 +116,58 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
     );
 };
 
-export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOpenSummary = null, motmResult = null }: FixtureMatchCardProps) => {
+const describeDaysLeft = (date: string): string | null => {
+    const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const days = Math.round((startOfDay(new Date(date)) - startOfDay(new Date())) / 86_400_000);
+    if (days < 0) return null;
+    if (days === 0) return 'Bugün';
+    return days === 1 ? 'Yarın' : `${days} gün sonra`;
+};
+
+const NextMatchTeam = ({ team, isFenerbahce }: { team: FixtureTeam; isFenerbahce: boolean }) => {
+    const { theme } = useTheme();
+    const name = localizeTeamName(team.shortName || team.name);
+    const crest = resolveTeamCrest({ theme, defaultSrc: team.logo, teamName: team.name, isFenerbahce });
+    return (
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+            <span className="flex h-12 w-12 items-center justify-center">
+                {crest
+                    ? <img src={crest} alt="" className="h-full w-full object-contain" />
+                    : <span className="text-sm font-bold text-slate-200" aria-hidden="true">{(team.abbreviation || name.slice(0, 2)).toUpperCase()}</span>}
+            </span>
+            <span className={`line-clamp-2 text-center text-sm font-semibold leading-tight ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>{name}</span>
+        </div>
+    );
+};
+
+/** The next match in the list of the whole season, between two yellow lines so it is found at once. */
+export const NextFixtureMatch = ({ match, cardRef = null }: { match: FixtureMatch; cardRef?: React.Ref<HTMLElement> }) => {
+    const isLive = isScoredMatch(match);
+    const day = new Date(match.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+    const competition = (match.competitionLabel || match.competitionName).replace(/^UEFA /, '');
+    const time = match.timeValid ? formatMatchDate(match.date).time : 'VS';
+
+    return (
+        <article ref={cardRef} data-opens-here className="-mx-4 -mt-px border-y-2 border-yellow-400 px-4 py-6">
+            <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-lg font-bold text-yellow-400">Sıradaki maç</h3>
+                <span className="text-xs text-slate-300">{isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
+            </div>
+            <div className="mt-4 flex items-start">
+                <NextMatchTeam team={match.homeTeam} isFenerbahce={match.isFbHome} />
+                <p className="shrink-0 px-2 text-[28px] font-extrabold leading-[48px] tracking-tight tabular-nums text-white">
+                    {isLive ? `${match.homeTeam.score ?? '-'} : ${match.awayTeam.score ?? '-'}` : time}
+                </p>
+                <NextMatchTeam team={match.awayTeam} isFenerbahce={!match.isFbHome} />
+            </div>
+            <p className="mt-4 text-center text-xs text-slate-300">
+                {[day, !match.timeValid && 'Saat belirlenmedi', competition, match.roundLabel].filter(Boolean).join(' · ')}
+            </p>
+        </article>
+    );
+};
+
+export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = null }: FixtureMatchCardProps) => {
     const dateInfo = formatMatchDate(match.date);
     const scored = isScoredMatch(match);
     const isFinished = match.status.completed || match.status.state === 'post';
@@ -127,10 +176,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
     const motmWinner = isFinished && motmResult?.winnerName ? localizePlayerName(motmResult.winnerName) : null;
 
     return (
-        <article
-            ref={cardRef}
-            className="page-row"
-        >
+        <article className="page-row">
             <div className="mb-3 flex items-center justify-center gap-1.5 text-xs">
                 <span className={`min-w-0 truncate ${match.competitionGroup === 'friendly' ? 'text-slate-400' : 'font-semibold text-white'}`} title={competitionLabel}>
                     {competitionLabel.replace(/^UEFA /, '')}
@@ -142,7 +188,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                     </>
                 )}
                 <span className="text-slate-600" aria-hidden="true">·</span>
-                <p className={`shrink-0 whitespace-nowrap ${featured ? 'text-slate-300' : 'text-slate-400'}`}>
+                <p className="shrink-0 whitespace-nowrap text-slate-400">
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
                     {', '}
@@ -163,7 +209,7 @@ export const FixtureMatchCard = ({ match, featured = false, cardRef = null, onOp
                             {match.homeTeam.score ?? '-'} <span className="text-slate-500">:</span> {match.awayTeam.score ?? '-'}
                         </span>
                     ) : (
-                        <span className={`font-bold text-sm ${featured ? 'text-yellow-300' : 'text-slate-400'}`}>VS</span>
+                        <span className="text-sm font-bold text-slate-400">VS</span>
                     )}
                 </div>
 
@@ -247,6 +293,10 @@ function FixtureSchedule() {
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
     const pageRef = useRef<HTMLDivElement>(null);
     const [nextMatch, ...laterMatches] = lists.upcoming;
+    // The whole season opens at the next match, not at last summer's first one.
+    useLayoutEffect(() => {
+        if (statusFilter === 'all') nextMatchFocusRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }, [nextMatchFocusRef, statusFilter]);
     // While a swiped list is still arriving, the tabs already show where it goes.
     const [arrivingFilter, setArrivingFilter] = useState<string | null>(null);
     const openFilter = (status: string) => {
@@ -270,14 +320,9 @@ function FixtureSchedule() {
             ));
         }
         return (
-            <div className="relative space-y-4 pt-4">
+            <div>
                 {lists.played.length > 0 && (
                     <section>
-                        <div className="flex items-center gap-2 px-1">
-                            <div className="h-px bg-white/10 flex-1" />
-                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Geçmiş</p>
-                            <div className="h-px bg-white/10 flex-1" />
-                        </div>
                         {lists.playedOldestFirst.map((match) => (
                             <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                         ))}
@@ -285,55 +330,16 @@ function FixtureSchedule() {
                 )}
 
                 {nextMatch && (
-                    <section>
-                        {lists.played.length > 0 && (
-                            <div className="flex justify-center">
-                                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-                                    </svg>
-                                    <span>Geçmiş</span>
-                                    <span className="text-white/30">•</span>
-                                    <span>Kaydır</span>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="flex items-center gap-2 px-1">
-                            <div className="h-px bg-white/10 flex-1" />
-                            <p className="text-[11px] uppercase tracking-[0.14em] text-yellow-300">Sıradaki Maç</p>
-                            <div className="h-px bg-white/10 flex-1" />
-                        </div>
-                        <FixtureMatchCard match={nextMatch} featured cardRef={nextMatchFocusRef} onOpenSummary={openSummaryModal} />
-
-                        {laterMatches.length > 0 && (
-                            <div className="flex justify-center">
-                                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-white/65 backdrop-blur-sm">
-                                    <span>Kaydır</span>
-                                    <span className="text-white/30">•</span>
-                                    <span>Gelecek</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                </div>
-                            </div>
-                        )}
-                    </section>
+                    <NextFixtureMatch match={nextMatch} cardRef={nextMatchFocusRef} />
                 )}
 
                 {laterMatches.length > 0 && (
                     <section>
-                        <div className="flex items-center gap-2 px-1">
-                            <div className="h-px bg-white/10 flex-1" />
-                            <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Gelecek</p>
-                            <div className="h-px bg-white/10 flex-1" />
-                        </div>
                         {laterMatches.map((match) => (
                             <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
                         ))}
                     </section>
                 )}
-
             </div>
         );
     };

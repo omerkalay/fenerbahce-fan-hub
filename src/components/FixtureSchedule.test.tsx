@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { FixtureMatch } from '../types';
-import { FixtureMatchCard } from './FixtureSchedule';
+import { FixtureMatchCard, NextFixtureMatch } from './FixtureSchedule';
 import { COMPETITION_FILTERS } from './fixtureFilters';
 
 vi.mock('../services/api', () => ({
@@ -99,5 +99,16 @@ describe('FixtureSchedule competition UI', () => {
 
         action.click();
         expect(onOpenSummary).toHaveBeenCalledWith(finishedMatch);
+    });
+
+    it('marks the next match with its hour, or the score while it is played', () => {
+        const upcoming = { ...cupFixture, status: { ...cupFixture.status, state: 'pre', completed: false } };
+        const { rerender } = render(<NextFixtureMatch match={{ ...upcoming, timeValid: false }} />);
+        expect(screen.getByRole('heading', { name: 'Sıradaki maç' })).toBeInTheDocument();
+        expect(screen.getByText(/Saat belirlenmedi · Türkiye Kupası · 5\. Tur/)).toBeInTheDocument();
+
+        rerender(<NextFixtureMatch match={{ ...upcoming, status: { ...upcoming.status, state: 'in' } }} />);
+        expect(screen.getByText('2 : 1')).toBeInTheDocument();
+        expect(screen.getByText('Oynanıyor')).toBeInTheDocument();
     });
 });
