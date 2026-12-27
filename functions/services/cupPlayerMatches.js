@@ -1,6 +1,6 @@
 const { db } = require('../config');
 const { asArray } = require('../utils/cardTracking');
-const { isMatchCompleted } = require('../utils/cupFixtures');
+const { isMatchCompleted, isSuperCupMatch } = require('../utils/cupFixtures');
 const { fetchMatchIncidents, fetchMatchLineups } = require('./sofascore');
 const { PLAYER_MATCHES_ROOT } = require('./playerMatches');
 
@@ -80,7 +80,7 @@ const syncCupPlayerMatches = async ({
     const root = `${PLAYER_MATCHES_ROOT}/${seasonStartYear}`;
     const recent = asArray(matches).filter((match) => {
         const age = now - Number(match?.startTimestamp) * 1000;
-        return match?.id && isMatchCompleted(match) && age >= 0 && age < RETRY_WINDOW_MS;
+        return match?.id && !isSuperCupMatch(match) && isMatchCompleted(match) && age >= 0 && age < RETRY_WINDOW_MS;
     });
     let saved = 0;
     for (const match of recent) {

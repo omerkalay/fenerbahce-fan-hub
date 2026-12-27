@@ -83,6 +83,15 @@ describe('cupFixtures', () => {
         expect(updated.cupFixtures[2026].matches.map(({ id }) => id)).toEqual([20, 21]);
     });
 
+    it('keeps the Süper Kupa match next to the Türkiye Kupası ones', () => {
+        const superCup = buildMatch({ id: 40, timestamp: Date.UTC(2027, 0, 5) / 1000, tournamentId: 505, tournamentName: 'TFF Süper Kupa' });
+        const league = buildMatch({ id: 41, timestamp: Date.UTC(2027, 0, 16) / 1000, tournamentId: 52, tournamentName: 'Trendyol Süper Lig' });
+        const uefa = buildMatch({ id: 42, timestamp: Date.UTC(2027, 0, 20) / 1000, tournamentId: 465, tournamentName: 'UEFA Super Cup' });
+
+        expect(mergeCupFixtureMatches([], [league, superCup, uefa], 2026).map(({ id }) => id)).toEqual([40]);
+        expect(isTurkeyCupMatch(superCup)).toBe(false);
+    });
+
     it('requests result refresh only for started, unfinished cup fixtures', () => {
         const started = buildMatch({ id: 30, timestamp: 1_800_000_000 });
         const finished = buildMatch({
