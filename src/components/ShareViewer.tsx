@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { get, onValue, ref } from 'firebase/database';
-import { ExternalLink, MoreHorizontal, SmilePlus, Trash2, X } from 'lucide-react';
+import { ChevronRight, ExternalLink, MoreHorizontal, SmilePlus, Trash2, X } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { submitShareReaction } from '../services/api';
@@ -14,6 +14,7 @@ import { getYouTubeVideo } from '../utils/youtube';
 import ModalViewport from './ModalViewport';
 import ShareEmojiPicker from './ShareEmojiPicker';
 import ShareLinkCard from './ShareLinkCard';
+import ShareReactors from './ShareReactors';
 import SharePredictorCard from './SharePredictorCard';
 import ShareTweet from './ShareTweet';
 import ShareVideo from './ShareVideo';
@@ -37,14 +38,17 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     const [confirmingRemove, setConfirmingRemove] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [picking, setPicking] = useState(false);
+    const [showingReactors, setShowingReactors] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const pickerButtonRef = useRef<HTMLButtonElement>(null);
+    const reactorsButtonRef = useRef<HTMLButtonElement>(null);
     const viewerRef = useRef<HTMLDivElement>(null);
     const index = Math.max(0, items.findIndex((item) => item.id === activeId));
     const item = items[index];
     const image = useShareImage(item?.hasImage ? item.id : null);
     const video = item?.link?.site === 'youtube' ? getYouTubeVideo(item.link.url) : null;
+    const reactionTotal = Object.values(counts).reduce((total, count) => total + count, 0);
     const isPhoto = item?.kind === 'image' && Boolean(image.url);
 
     useBodyScrollLock(true);
@@ -59,6 +63,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
         setError(null);
         setConfirmingRemove(false);
         setMenuOpen(false);
+        setShowingReactors(false);
         return onValue(ref(database, `shares/reactions/${activeId}/counts`), (snapshot) => {
             setCounts((snapshot.val() as Record<ShareReaction, number> | null) || {});
         }, () => setCounts({}));
@@ -89,10 +94,19 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
         pickerButtonRef.current?.focus({ preventScroll: true });
     };
 
+    const closeReactors = () => {
+        setShowingReactors(false);
+        reactorsButtonRef.current?.focus({ preventScroll: true });
+    };
+
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (picking) {
                 if (event.key === 'Escape') closePicker();
+                return;
+            }
+            if (showingReactors) {
+                if (event.key === 'Escape') closeReactors();
                 return;
             }
             if (event.key === 'Escape') onClose();
@@ -219,6 +233,12 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
 
                 <div className="share-viewer-bottom">
                     {error && <p role="alert" className="share-viewer-error">{error}</p>}
+                    {isAdmin && reactionTotal > 0 && (
+                        <button ref={reactorsButtonRef} type="button" className="share-viewer-reactors" onClick={() => setShowingReactors(true)}>
+                            {reactionTotal} kişi tepki verdi
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
                     <div className="share-viewer-actions">
                         <div className="share-viewer-reactions no-scrollbar">
                             {listReactions(counts, ownReaction).map(({ id, emoji, label, count }) => (
@@ -259,6 +279,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
                     onClose={closePicker}
                 />
             )}
+            {showingReactors && <ShareReactors shareId={item.id} version={JSON.stringify(counts)} onClose={closeReactors} />}
         </ModalViewport>
     );
 };

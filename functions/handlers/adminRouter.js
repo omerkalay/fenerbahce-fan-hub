@@ -27,7 +27,7 @@ const {
 const { mergeCardStatuses } = require('../utils/cardTracking');
 const { version: APP_VERSION } = require('../package.json');
 const { registerHealthAlertRecipient } = require('../services/healthAlerts');
-const { createShare, removeShare } = require('../services/shares');
+const { createShare, listShareReactions, removeShare } = require('../services/shares');
 const { createFanPoll, removeFanPoll } = require('../services/fanPolls');
 const { buildLinkPreview } = require('../services/linkPreview');
 const { parsePublicUrl } = require('../utils/publicFetch');
@@ -1141,6 +1141,12 @@ const handleShareDelete = async (_req, res, claims, shareId, database) => {
     return res.json({ success: true });
 };
 
+const handleShareReactionsList = async (_req, res, shareId, database, authService) => {
+    const people = await listShareReactions(shareId, { database, authService });
+    if (!people) return res.status(400).json({ error: 'Invalid share ID' });
+    return res.json({ people: people.map((person) => ({ ...person, photoURL: sanitizePhotoUrl(person.photoURL) })) });
+};
+
 const handleFanPollCreate = async (req, res, claims, database, messaging) => {
     const result = await createFanPoll({ body: req.body, database, messaging });
     if (result.error) {
@@ -1575,6 +1581,9 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
             }
             if (segments.length === 2 && req.method === 'DELETE') {
                 return await handleShareDelete(req, res, claims, rawMatchId, database);
+            }
+            if (segments.length === 3 && segments[2] === 'reactions' && req.method === 'GET') {
+                return await handleShareReactionsList(req, res, rawMatchId, database, authService);
             }
             return res.status(405).json({ error: 'Method not allowed' });
         }

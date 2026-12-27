@@ -13,6 +13,8 @@ const MAX_ACTIVE_SHARES = 10;
 const MAX_IMAGE_BYTES = 1024 * 1024;
 const MAX_THUMB_BYTES = 30 * 1024;
 const CAPTION_MAX_LENGTH = 140;
+/** The most accounts Firebase Auth looks up in one call. */
+const AUTH_LOOKUP_SIZE = 100;
 const SHARE_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Ids the ready-made emojis are stored under; any other emoji is its own id. */
 const DEFAULT_REACTIONS = { '😂': 'laugh', '🔥': 'fire', '💛': 'heart' };
@@ -133,6 +135,32 @@ const createShare = async ({
     return { share, notification: await sendShareNotification({ share, database, messaging, now }) };
 };
 
+/** Who gave which reaction, for the admin: the most used reaction first, then by name. */
+const listShareReactions = async (shareId, { database = db, authService = admin.auth() } = {}) => {
+    if (!SHARE_ID_PATTERN.test(String(shareId || ''))) return null;
+    const users = (await database.ref(`${SHARES_ROOT}/reactions/${shareId}/users`).once('value')).val() || {};
+    const uids = Object.keys(users);
+    const accounts = new Map();
+    for (let start = 0; start < uids.length; start += AUTH_LOOKUP_SIZE) {
+        const identifiers = uids.slice(start, start + AUTH_LOOKUP_SIZE).map((uid) => ({ uid }));
+        (await authService.getUsers(identifiers)).users.forEach((user) => accounts.set(user.uid, user));
+    }
+    const totals = {};
+    Object.values(users).forEach((reaction) => { totals[reaction] = (totals[reaction] || 0) + 1; });
+    return uids
+        .map((uid) => ({
+            id: uid,
+            displayName: accounts.has(uid)
+                ? String(accounts.get(uid).displayName || '').trim() || 'İsimsiz kullanıcı'
+                : 'Silinmiş hesap',
+            photoURL: accounts.get(uid)?.photoURL || null,
+            reaction: users[uid]
+        }))
+        .sort((left, right) => totals[right.reaction] - totals[left.reaction]
+            || left.reaction.localeCompare(right.reaction)
+            || left.displayName.localeCompare(right.displayName, 'tr'));
+};
+
 const buildShareRemoval = (shareId) => ({
     [`${SHARES_ROOT}/items/${shareId}`]: null,
     [`${SHARES_ROOT}/images/${shareId}`]: null,
@@ -170,6 +198,7 @@ module.exports = {
     cleanupExpiredShares,
     createShare,
     isShareActive,
+    listShareReactions,
     normalizeShareReaction,
     normalizeShareRequest,
     removeShare

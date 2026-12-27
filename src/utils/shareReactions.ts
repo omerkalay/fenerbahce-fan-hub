@@ -22,6 +22,10 @@ export const toReactionId = (emoji: string): ShareReaction => (
     DEFAULT_REACTIONS.find((reaction) => reaction.emoji === emoji)?.id ?? emoji
 );
 
+export const toReactionEmoji = (id: ShareReaction): string => (
+    DEFAULT_REACTIONS.find((reaction) => reaction.id === id)?.emoji ?? id
+);
+
 /** The ready-made three first, then what else fans chose, the fan's own pick leading. */
 export const listReactions = (
     counts: Record<ShareReaction, number>,

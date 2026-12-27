@@ -1419,6 +1419,14 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-picker-sheet input::placeholder { color: #94a3b8; }
 .share-picker-sheet p { margin-top: 0.5rem; color: #cbd5e1; font-size: 0.8rem; text-align: center; }
 
+/* Who reacted, only for the admin. */
+.share-viewer button.share-viewer-reactors { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.15rem; padding: 0 0.4rem; color: #cbd5e1; background: transparent; font-size: 0.86rem; font-weight: 600; }
+.share-reactors-title { padding: 0.3rem 0 0.5rem; font-size: 1rem; font-weight: 700; text-align: center; }
+.share-reactors { max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; }
+.share-reactors li { display: flex; min-height: 3.4rem; align-items: center; gap: 0.75rem; }
+.share-reactors strong { min-width: 0; flex: 1; font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.share-reactors-emoji { flex: 0 0 auto; font-size: 1.5rem; line-height: 1; }
+
 .share-link-card {
     display: grid;
     width: 100%;

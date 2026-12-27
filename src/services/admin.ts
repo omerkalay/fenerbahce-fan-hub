@@ -11,7 +11,8 @@ import type {
     MatchData,
     PublishedMatchLineups,
     ShareItem,
-    ShareLink
+    ShareLink,
+    ShareReaction
 } from '../types';
 
 export interface AdminOverview {
@@ -422,6 +423,17 @@ export const createAdminShare = (payload: AdminSharePayload) => (
 
 export const deleteAdminShare = (shareId: string) => (
     adminRequest<{ success: true }>(`shares/${shareId}`, { method: 'DELETE' })
+);
+
+export interface AdminShareReactor {
+    id: string;
+    displayName: string;
+    photoURL: string | null;
+    reaction: ShareReaction;
+}
+
+export const fetchAdminShareReactions = (shareId: string) => (
+    adminRequest<{ people: AdminShareReactor[] }>(`shares/${shareId}/reactions`)
 );
 
 export type AdminFanPollDuration = 'day' | 'week' | 'month';
