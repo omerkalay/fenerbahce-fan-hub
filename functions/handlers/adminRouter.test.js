@@ -141,18 +141,23 @@ describe('admin route validation', () => {
         expect(normalizeDataRefreshRequest({ resource: 'unknown', seasonStartYear: 2026 })).toBeNull();
     });
 
-    it('restricts notification content, audiences, and trusted destinations', () => {
+    it('restricts notification content and audiences, and accepts any public https link', () => {
         const valid = normalizeNotification({ title: 'Test', body: 'Message', url: '/fenerbahce-fan-hub/' });
         expect(valid?.url).toBe('https://omerkalay.com/fenerbahce-fan-hub/');
         expect(valid?.audience).toEqual({ type: 'topic', topic: 'all_fans' });
-        expect(normalizeNotificationUrl('https://x.com/Fenerbahce/status/123456')).toBe('https://x.com/Fenerbahce/status/123456');
-        expect(normalizeNotificationUrl('https://www.instagram.com/p/ABC_123/')).toBe('https://www.instagram.com/p/ABC_123/');
-        expect(normalizeNotification({ title: 'Test', body: 'Message', url: 'https://attacker.example/' })).toBeNull();
-        expect(normalizeNotificationUrl('https://x.com/attacker/status/123456')).toBeNull();
-        expect(normalizeNotificationUrl('https://instagram.com.evil.example/p/ABC/')).toBeNull();
+        [
+            'https://x.com/baska/status/123456',
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://vm.tiktok.com/ZMabc123/',
+            'https://www.example.com/haber?id=5#yorumlar'
+        ].forEach((url) => expect(normalizeNotificationUrl(url)).toBe(url));
+        [
+            'http://www.youtube.com/watch?v=1', 'javascript:alert(1)', 'https://user:pass@youtube.com/',
+            'https://localhost/', 'https://192.168.1.1/', 'youtube'
+        ].forEach((url) => expect(normalizeNotificationUrl(url)).toBeNull());
         expect(normalizeNotification({ title: 'x'.repeat(61), body: 'Message' })).toBeNull();
         expect(normalizeNotification({ title: 'Test', body: 'x'.repeat(181) })).toBeNull();
-        expect(normalizeNotification({ title: 'Test', body: 'Message', url: `/fenerbahce-fan-hub/${'x'.repeat(300)}` })).toBeNull();
+        expect(normalizeNotification({ title: 'Test', body: 'Message', url: `/fenerbahce-fan-hub/${'x'.repeat(1000)}` })).toBeNull();
         expect(normalizeNotification({ title: 'Test', body: 'Message', uid: 'fake-admin' })).toBeNull();
         expect(normalizeNotificationAudience({ type: 'users', userUids: ['friend-b', 'friend-a', 'friend-a'] })).toEqual({
             type: 'users',

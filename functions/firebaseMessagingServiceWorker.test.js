@@ -8,7 +8,5 @@ describe('Firebase Messaging service worker template', () => {
             .toBeGreaterThan(-1);
         expect(template.indexOf("self.addEventListener('notificationclick'"))
             .toBeLessThan(template.indexOf("importScripts('https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js')"));
-        expect(template).toContain("new Set(['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'])");
-        expect(template).toContain("new Set(['instagram.com', 'www.instagram.com'])");
     });
 });

@@ -30,6 +30,7 @@ const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, removeShare } = require('../services/shares');
 const { createFanPoll, removeFanPoll } = require('../services/fanPolls');
 const { buildLinkPreview } = require('../services/linkPreview');
+const { parsePublicUrl } = require('../utils/publicFetch');
 const { toImageDataUrl } = require('../utils/shareImage');
 const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
@@ -51,7 +52,6 @@ const NOTIFICATION_TEST_TTL_MS = 10 * 60 * 1000;
 const NOTIFICATION_GROUP_MAX_MEMBERS = 25;
 const NOTIFICATION_GROUP_NAME_MAX_LENGTH = 40;
 const NOTIFICATION_USER_PAGE_SIZE = 100;
-const NOTIFICATION_URL_MAX_LENGTH = 300;
 const NOTIFICATION_GROUP_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const NOTIFICATION_USER_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const PLAYER_STATUS_VALUES = new Set(['injured', 'suspended', 'doubtful', 'card-risk']);
@@ -236,43 +236,11 @@ const normalizeNotificationAudience = (value) => {
     return null;
 };
 
+/** The admin may send fans to any public https page; a path alone means a page of this site. */
 const normalizeNotificationUrl = (value) => {
     const raw = String(value || APP_URL).trim();
-    if (!raw || raw.length > NOTIFICATION_URL_MAX_LENGTH) return null;
-
-    let url;
-    try {
-        url = new URL(raw, APP_URL);
-    } catch {
-        return null;
-    }
-
-    if (url.protocol !== 'https:' || url.username || url.password) return null;
-    const hostname = url.hostname.toLowerCase();
-    const segments = url.pathname.split('/').filter(Boolean);
-
-    if (hostname === 'omerkalay.com' && url.pathname.startsWith('/fenerbahce-fan-hub/')) {
-        return url.toString();
-    }
-
-    if (new Set(['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com']).has(hostname)) {
-        if (segments[0]?.toLowerCase() !== 'fenerbahce') return null;
-        if (segments.length === 1) return url.toString();
-        if (segments.length === 3 && segments[1]?.toLowerCase() === 'status' && /^\d+$/.test(segments[2])) {
-            return url.toString();
-        }
-        return null;
-    }
-
-    if (new Set(['instagram.com', 'www.instagram.com']).has(hostname)) {
-        const first = segments[0]?.toLowerCase();
-        if (first === 'fenerbahce' && segments.length === 1) return url.toString();
-        if (segments.length === 2 && new Set(['p', 'reel', 'tv']).has(first) && /^[A-Za-z0-9_-]+$/.test(segments[1] || '')) {
-            return url.toString();
-        }
-    }
-
-    return null;
+    const isPath = raw.startsWith('/') && URL.canParse(raw, APP_URL);
+    return parsePublicUrl(isPath ? new URL(raw, APP_URL).href : raw)?.href ?? null;
 };
 
 const normalizeNotification = (body) => {
