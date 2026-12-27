@@ -37,6 +37,15 @@ describe('Türkiye Kupası fixture normalization', () => {
         });
     });
 
+    it('names a Süper Kupa match and keeps it out of the Türkiye Kupası filter', () => {
+        const tournament = { name: 'Super Kupa', uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } };
+        expect(normalizeCupFixtureMatch({ ...cupMatch, tournament, roundInfo: { round: 28, name: 'Semifinals' } })).toMatchObject({
+            competitionGroup: null,
+            competitionLabel: 'Süper Kupa',
+            roundLabel: 'Yarı Final'
+        });
+    });
+
     it('does not call the backend for seasons before coverage began', async () => {
         const fetchMock = vi.spyOn(globalThis, 'fetch');
         const result = await fetchCupFixtures(2025);

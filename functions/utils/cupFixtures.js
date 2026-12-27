@@ -1,4 +1,5 @@
 const TURKEY_CUP_UNIQUE_TOURNAMENT_ID = 96;
+const SUPER_CUP_UNIQUE_TOURNAMENT_ID = 505;
 const TURKEY_CUP_COVERAGE_START_YEAR = 2026;
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
@@ -25,6 +26,14 @@ const isTurkeyCupMatch = (match) => {
     const normalizedName = normalizeTournamentName(getTournamentName(match));
     return /\b(turkiye kupasi|turkish cup|turkey cup)\b/.test(normalizedName);
 };
+
+const isSuperCupMatch = (match) => (
+    Number(getTournament(match)?.id) === SUPER_CUP_UNIQUE_TOURNAMENT_ID
+    || /\b(tff super kupa|turkish super cup)\b/.test(normalizeTournamentName(getTournamentName(match)))
+);
+
+/** The domestic cups ESPN does not cover: Türkiye Kupası and Süper Kupa. */
+const isDomesticCupMatch = (match) => isTurkeyCupMatch(match) || isSuperCupMatch(match);
 
 const getSeasonStartYearForTimestamp = (startTimestamp) => {
     const numericTimestamp = Number(startTimestamp);
@@ -56,12 +65,12 @@ const mergeCupFixtureMatches = (existingMatches, incomingEvents, seasonStartYear
     const byId = new Map();
 
     for (const match of asArray(existingMatches)) {
-        if (!match?.id || !isTurkeyCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
+        if (!match?.id || !isDomesticCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
         byId.set(String(match.id), match);
     }
 
     for (const match of asArray(incomingEvents)) {
-        if (!match?.id || !isTurkeyCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
+        if (!match?.id || !isDomesticCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
         byId.set(String(match.id), match);
     }
 
@@ -123,6 +132,7 @@ module.exports = {
     TURKEY_CUP_COVERAGE_START_YEAR,
     getSeasonStartYearForTimestamp,
     isTurkeyCupMatch,
+    isSuperCupMatch,
     isMatchCompleted,
     sortMatchesChronologically,
     mergeCupFixtureMatches,

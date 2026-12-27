@@ -1,4 +1,5 @@
 const { db } = require('../config');
+const { isSuperCupMatch } = require('../utils/cupFixtures');
 
 const ESPN_TEAM_ID = '436';
 const SOFASCORE_TEAM_ID = 3052;
@@ -145,10 +146,9 @@ const normalizeCupMatch = (match) => {
         summaryAvailable: false,
         date: new Date(startTimestamp * 1000).toISOString(),
         timeValid: match.timeValid !== false,
-        competitionName: 'Türkiye Kupası',
-        competitionKey: 'turkiye-kupasi',
-        competitionGroup: 'cup',
-        competitionLabel: 'Türkiye Kupası',
+        ...(isSuperCupMatch(match)
+            ? { competitionName: 'Süper Kupa', competitionKey: 'super-kupa', competitionGroup: null, competitionLabel: 'Süper Kupa' }
+            : { competitionName: 'Türkiye Kupası', competitionKey: 'turkiye-kupasi', competitionGroup: 'cup', competitionLabel: 'Türkiye Kupası' }),
         roundLabel: match.roundInfo?.name || (match.roundInfo?.round ? `${match.roundInfo.round}. Tur` : null),
         venueName: match.venue?.stadium?.name || match.venue?.name || null,
         venueCity: match.venue?.city?.name || null,
