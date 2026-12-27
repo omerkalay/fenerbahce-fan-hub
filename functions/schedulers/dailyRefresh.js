@@ -22,6 +22,7 @@ const { refreshSharedPlayers } = require('../services/sharedPlayers');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
+const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
@@ -53,8 +54,9 @@ const runDailyDataRefresh = async (_event) => {
 
         // 1. Fetch matches from SofaScore
         console.log('1️⃣ Fetching matches from SofaScore...');
+        let events = [];
         try {
-            const events = await fetchNextMatches();
+            events = await fetchNextMatches();
             cache = applyMatchFetchSuccess(cache, events, { now, referenceDate });
             cache = mergeCupFixturesIntoCache(cache, events, {
                 seasonStartYear: cache.season.startYear,
@@ -121,8 +123,10 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             console.error(`❌ Core data snapshot refresh failed: ${error.message}`);
         }
+        let europeSlug = null;
         try {
-            await refreshUefaJourneyCache(cache.season.startYear, { now });
+            const journey = await refreshUefaJourneyCache(cache.season.startYear, { now });
+            europeSlug = journey?.participation?.competition?.mainSlug || null;
             console.log('✅ UEFA journey cache updated');
         } catch (error) {
             console.error(`❌ UEFA journey refresh failed: ${error.message}`);
@@ -201,6 +205,12 @@ const runDailyDataRefresh = async (_event) => {
             if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
         } catch (error) {
             console.error(`❌ Opponent photo refresh failed: ${error.message}`);
+        }
+        try {
+            const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, now });
+            if (photos) console.log(`📸 Ranking photos: ${photos.stored} of ${photos.players} players`);
+        } catch (error) {
+            console.error(`❌ Ranking photo refresh failed: ${error.message}`);
         }
         console.log(`✨ Cache updated at ${new Date().toISOString()}`);
 

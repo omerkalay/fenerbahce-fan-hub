@@ -7,10 +7,11 @@ import { getCurrentSeasonStartYear } from '../../utils/seasons';
 import KeeperRanking from './KeeperRanking';
 
 const stored = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('../../services/api', () => ({ fetchPlayerDirectory: vi.fn().mockResolvedValue([]) }));
 vi.mock('../../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: vi.fn(),
-    onValue: vi.fn((_ref, next) => { next({ val: () => stored.value }); return vi.fn(); })
+    onValue: vi.fn((_ref: unknown, next) => { next({ val: () => stored.value }); return vi.fn(); })
 }));
 
 const keepers: LeagueKeeper[] = Array.from({ length: 12 }, (_, index) => ({
@@ -30,7 +31,7 @@ it('shows nothing before the first count or for a past season', () => {
 it('lists the first three and Fenerbahçe’s keeper with his real place, then ten', async () => {
     show(getCurrentSeasonStartYear());
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getAllByRole('listitem')[3]).toHaveTextContent('5Ederson%7810 maç, 36 kurtarış, 10 gol yedi');
+    expect(screen.getAllByRole('listitem')[3]).toHaveTextContent('5EEderson%78Team, 36 kurtarış, 10 gol yedi');
     await userEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(10);
 });
