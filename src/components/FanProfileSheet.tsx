@@ -56,6 +56,9 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                 {profile && (
                     <>
                         <dl className="mt-3 border-t border-[var(--app-border)] empty:hidden">
+                            {profile.parts.score > 0 && <Row label="Skor tahminlerinden">{profile.parts.score} puan</Row>}
+                            {profile.parts.xi > 0 && <Row label="İlk 11 tahminlerinden">{formatPoints(profile.parts.xi)} puan</Row>}
+                            {profile.parts.finalRank > 0 && <Row label="Sezon sonu tahmininden">{profile.parts.finalRank} puan</Row>}
                             {profile.full && profile.played > 0 && (
                                 <Row label="Bilinen sonuç">{profile.known} <span className="text-xs font-medium text-[var(--app-muted)]">/ {profile.played} maç</span></Row>
                             )}
@@ -76,7 +79,7 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                                     {badges.map((badge) => (
                                         <li key={badge.id} className="flex flex-col items-center text-center" title={badge.description}>
                                             <PredictionBadgeIcon badgeId={badge.id} size={44} count={badge.id === 'career-champion' ? titles : undefined} />
-                                            <p className="mt-1.5 text-[11px] font-semibold leading-tight text-[var(--app-text-soft)]">{badge.label}</p>
+                                            <p className="mt-1.5 text-xs font-semibold leading-tight text-[var(--app-text-soft)]">{badge.label}</p>
                                         </li>
                                     ))}
                                 </ul>

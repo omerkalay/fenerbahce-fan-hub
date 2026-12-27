@@ -111,11 +111,11 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
                                 Fenerbahçe - {localizeTeamName(latest.meta.opponentName)} · {latest.entry.correct}/{XI_SIZE} doğru
                             </p>
                         </div>
-                        <span className={`rounded-xl px-3 py-2 text-lg font-black ${(latest.entry.points ?? 0) > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
+                        <span className={`shrink-0 text-sm font-bold ${(latest.entry.points ?? 0) > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
                             +{latest.entry.points ?? 0} puan
                         </span>
                     </div>
-                    <p className="pt-3 text-[11px] text-slate-500">
+                    <p className="pt-3 text-xs text-slate-500">
                         {latest.result.predictions} tahmin · ortalama {String(latest.result.averageCorrect).replace('.', ',')} doğru · {latest.result.perfect} kişi 11'de 11
                     </p>
                 </section>
@@ -140,7 +140,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
                                         ? 'Tahminin kayıtlı · Kadro Kur\'dan değiştirebilirsin'
                                         : 'Kadro Kur\'da 11\'ini diz ve kaydet'}
                             </p>
-                            {count > 0 && <p className="text-[11px] text-slate-500">{count} kişi tahmin etti</p>}
+                            {count > 0 && <p className="text-xs text-slate-500">{count} kişi tahmin etti</p>}
                         </div>
                         {!locked && onOpenBuilder && <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />}
                     </button>

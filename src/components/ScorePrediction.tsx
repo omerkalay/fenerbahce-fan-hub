@@ -93,13 +93,13 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
                 {parts.map((part) => (
                     <div key={part.key} className="min-w-0">
                         <p className={`text-sm font-black tabular-nums ${part.text}`}>%{percent(part.count, total)}</p>
-                        <p className="truncate text-[11px] text-slate-500">{part.label}</p>
+                        <p className="truncate text-xs text-slate-500">{part.label}</p>
                     </div>
                 ))}
             </div>
             {distribution.topScores && distribution.topScores.length > 0 && (
                 <div className="mt-3">
-                    <p className="mb-1.5 text-[11px] text-slate-500">En çok tahmin edilen skorlar</p>
+                    <p className="mb-1.5 text-xs text-slate-400">En çok tahmin edilen skorlar</p>
                     <div className="grid grid-cols-3 gap-2">
                         {distribution.topScores.map((score, index) => (
                             <div
@@ -107,7 +107,7 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
                                 className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-white/10 bg-white/10' : 'border-white/5 bg-white/5'}`}
                             >
                                 <p className="text-base font-black tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
-                                <p className="text-[10px] text-slate-400">{score.count} kişi</p>
+                                <p className="text-xs text-slate-400">{score.count} kişi</p>
                             </div>
                         ))}
                     </div>
@@ -338,7 +338,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                         </p>
                     </div>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-500">
+                <p className="mt-3 text-xs text-slate-500">
                     {latestResult.predictions} tahmin · {latestResult.exact} tam skor · Tam skor 3, doğru sonuç 1 puan
                 </p>
             </CardShell>
@@ -386,7 +386,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                     {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
                 </>
             )}
-            <p className={`text-[11px] text-slate-500 ${isLocked ? '' : 'mt-3'}`}>
+            <p className={`text-xs text-slate-500 ${isLocked ? '' : 'mt-3'}`}>
                 {isLocked && distribution ? distribution.total : count} kişi tahmin etti · Tam skor 3, doğru sonuç 1 puan
             </p>
             {!isLocked && showHowTo && (

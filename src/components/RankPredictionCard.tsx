@@ -235,7 +235,7 @@ const RankPredictionCard = () => {
                 </p>
             )}
             {open && (
-                <p className="mt-3 text-[11px] text-slate-500">
+                <p className="mt-3 text-xs text-slate-500">
                     {league?.currentRank ? `Şu an ${league.currentRank}. sırada · ` : ''}
                     {count > 0 ? `${count} kişi tahmin etti · ` : ''}
                     Doğru sıra {open.exact}, bir sıra farkla {open.near} puan
@@ -257,7 +257,7 @@ const RankPredictionCard = () => {
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-3 text-[11px] text-slate-500">
+                    <p className="mt-3 text-xs text-slate-500">
                         {total} kişi tahmin etti{result ? '' : ' · Puanlar lig bitince eklenir'}
                     </p>
                 </div>
@@ -267,8 +267,8 @@ const RankPredictionCard = () => {
 };
 
 const PointsPill = ({ points }: { points: number }) => (
-    <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-black ${points > 0 ? 'bg-green-500/15 text-green-300' : 'bg-white/5 text-slate-400'}`}>
-        +{points}
+    <span className={`shrink-0 text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
+        +{points} puan
     </span>
 );
 

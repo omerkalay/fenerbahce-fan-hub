@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Award, ChevronRight, History, Trophy } from 'lucide-react';
+import { Award, ChevronDown, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import SeasonSelector from './SeasonSelector';
@@ -28,7 +28,8 @@ import { localizeTeamName } from '../utils/localize';
 import { buildOverallTable, formatPoints, rankXiLeaderboard, type RankedXiEntry } from '../utils/xiPredictions';
 import type { MatchData, PredictionHistoryEntry, PredictionLeaderboardEntry, RankHistoryEntry, RankLeaderboardEntry, XiHistoryEntry, XiLeaderboardEntry } from '../types';
 
-const TOP_COUNT = 20;
+const COLLAPSED_COUNT = 10;
+const EXPANDED_COUNT = 50;
 const HISTORY_PREVIEW_COUNT = 5;
 const SEASON_TAB = 'season';
 
@@ -37,7 +38,8 @@ interface TableRow {
     rank: number;
     name: string;
     points: number;
-    detail: string;
+    /** Extra line under the name; the overall table keeps its split in the fan's profile. */
+    detail?: string;
     badgeEntry?: RankedEntry;
 }
 
@@ -46,18 +48,18 @@ const Row = ({ row, highlight, onOpen }: { row: TableRow; highlight: boolean; on
     const badges = entry ? earnedBadges(entry) : [];
     return (
         <li className={`border-b border-white/5 last:border-0 ${highlight ? 'rounded-lg bg-white/5' : ''}`}>
-            <button type="button" onClick={() => onOpen(row)} aria-haspopup="dialog" className="flex w-full items-center gap-3 px-1 py-2 text-left">
-                <span className={`w-6 text-right text-xs font-black ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-500'}`}>{row.rank}</span>
+            <button type="button" onClick={() => onOpen(row)} aria-haspopup="dialog" className="flex min-h-12 w-full items-center gap-3 px-1 py-2.5 text-left">
+                <span className={`min-w-6 shrink-0 text-center text-sm font-medium tabular-nums ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-400'}`}>{row.rank}</span>
                 <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-1.5 text-sm text-white">
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white">
                         <span className="truncate">{row.name}</span>
-                        {highlight && <span className="shrink-0 text-[10px] font-bold text-yellow-300">Sen</span>}
+                        {highlight && <span className="shrink-0 text-xs font-semibold text-yellow-300">Sen</span>}
                         {badges.slice(-1).map((badge) => (
                             <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
                         ))}
                         {entry && entry.streak >= 2 && (
                             <span
-                                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-black tabular-nums text-yellow-300"
+                                className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-yellow-300"
                                 title={`${entry.streak} maçtır sonucu biliyor`}
                             >
                                 <StreakIcon className="h-3 w-3" aria-hidden="true" />
@@ -66,9 +68,9 @@ const Row = ({ row, highlight, onOpen }: { row: TableRow; highlight: boolean; on
                             </span>
                         )}
                     </span>
-                    <span className="block truncate text-[11px] text-slate-500">{row.detail}</span>
+                    {row.detail && <span className="block truncate text-xs text-slate-400">{row.detail}</span>}
                 </span>
-                <span className="w-10 shrink-0 text-right text-sm font-black text-yellow-400">{formatPoints(row.points)}</span>
+                <span className="shrink-0 text-base font-bold tabular-nums text-yellow-400">{formatPoints(row.points)}</span>
                 <ChevronRight className="-ml-2 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
             </button>
         </li>
@@ -99,7 +101,7 @@ const toScoreHistory = (value: unknown): HistoryItem[] => toList<PredictionHisto
         key: `score-${matchId}`,
         kickoffAt: Number(entry?.kickoffAt) || null,
         points: Number(entry?.points) || 0,
-        title: <>{homeName} <span className="font-black">{formatPair(Number(entry?.actualFenerbahce) || 0, Number(entry?.actualOpponent) || 0, home)}</span> {awayName}</>,
+        title: <>{homeName} <span className="font-bold tabular-nums">{formatPair(Number(entry?.actualFenerbahce) || 0, Number(entry?.actualOpponent) || 0, home)}</span> {awayName}</>,
         detail: `Skor tahminin ${formatPair(Number(entry?.fenerbahce) || 0, Number(entry?.opponent) || 0, home)}${entry?.extraTimeScore ? ' · 90 dakika sonucu' : ''}`
     };
 });
@@ -177,12 +179,12 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
             {items.length > 0 && (
                 <ul>
                     {visible.map((item) => (
-                        <li key={item.key} className="flex items-center gap-3 border-b border-white/5 px-1 py-2 last:border-0">
+                        <li key={item.key} className="flex items-center gap-3 border-b border-white/5 px-1 py-2.5 last:border-0">
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm text-white">{item.title}</p>
-                                <p className="text-[11px] text-slate-500">{formatDate(item.kickoffAt)} · {item.detail}</p>
+                                <p className="truncate text-sm font-semibold text-white">{item.title}</p>
+                                <p className="text-xs text-slate-400">{formatDate(item.kickoffAt)} · {item.detail}</p>
                             </div>
-                            <span className={`shrink-0 text-sm font-bold tabular-nums ${item.points > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            <span className={`shrink-0 text-base font-bold tabular-nums ${item.points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
                                 +{item.points}
                             </span>
                         </li>
@@ -193,9 +195,11 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
                 <button
                     type="button"
                     onClick={() => setExpanded((value) => !value)}
-                    className="mt-2 min-h-9 w-full text-xs font-semibold text-yellow-300 transition-colors hover:text-yellow-200"
+                    aria-expanded={expanded}
+                    className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
                 >
-                    {expanded ? 'Daha az göster' : `Tümünü göster (${items.length})`}
+                    <span>{expanded ? 'Daha Az' : `Daha Fazla (${items.length})`}</span>
+                    <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                 </button>
             )}
         </section>
@@ -214,7 +218,7 @@ const BadgeGrid = ({ badges, earned, counts = {} }: {
                 <li key={badge.id} className="flex flex-col items-center text-center">
                     <PredictionBadgeIcon badgeId={badge.id} earned={has} size={48} count={counts[badge.id]} />
                     <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-500'}`}>{badge.label}</p>
-                    <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{badge.description}</p>
+                    <p className="mt-0.5 text-balance text-xs leading-snug text-slate-400">{badge.description}</p>
                     <span className="sr-only">{has ? 'Kazanıldı' : 'Henüz kazanılmadı'}</span>
                 </li>
             );
@@ -225,7 +229,7 @@ const BadgeGrid = ({ badges, earned, counts = {} }: {
 const BadgeGroupTitle = ({ title, detail }: { title: string; detail: string }) => (
     <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-white/5 pb-1.5">
         <p className="text-sm font-bold text-white">{title}</p>
-        <p className="truncate text-[11px] text-slate-500">{detail}</p>
+        <p className="truncate text-xs text-slate-400">{detail}</p>
     </div>
 );
 
@@ -341,6 +345,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const monthKeys = useMemo(() => getRecentMonthKeys(), []);
     const [game, setGame] = useState<GameTab>('overall');
     const [tab, setTab] = useState<string>(SEASON_TAB);
+    const [expanded, setExpanded] = useState(false);
     const [profile, setProfile] = useState<TableRow | null>(null);
     const isSeason = tab === SEASON_TAB;
 
@@ -367,13 +372,12 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
             rank: entry.rank,
             name: entry.name,
             points: entry.points,
-            detail: `Skor ${entry.scorePoints} · İlk 11 ${entry.xiPoints}${entry.rankPoints > 0 ? ` · Sezon sonu ${entry.rankPoints}` : ''}`,
             badgeEntry: isSeason ? badgeEntries.get(entry.uid) : undefined
         }));
     }, [game, isSeason, periodScore.entries, periodXi.entries, finalRankTable]);
     const error = game === 'score' ? periodScore.error : game === 'xi' ? periodXi.error : periodScore.error || periodXi.error;
 
-    const top = (rows || []).slice(0, TOP_COUNT);
+    const top = (rows || []).slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT);
     const own = user ? (rows || []).find((row) => row.uid === user.uid) : undefined;
     const ownOutsideTop = own && !top.some((row) => row.uid === own.uid);
     const ownSeason = user ? (seasonScore.entries || []).find((entry) => entry.uid === user.uid) : undefined;
@@ -434,7 +438,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                     </div>
                     <div className="mb-2">
                         <TabBar label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} />
-                        <p className="mt-2 px-1 text-[11px] text-slate-500">{gameHint}</p>
+                        <p className="mt-2 px-1 text-xs text-slate-400">{gameHint}</p>
                     </div>
                     {error ? (
                         <p className="text-xs text-rose-300">Tahmin Ligi yüklenemedi.</p>
@@ -450,6 +454,17 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                                 </>
                             )}
                         </ol>
+                    )}
+                    {!error && (rows || []).length > COLLAPSED_COUNT && (
+                        <button
+                            type="button"
+                            onClick={() => setExpanded((value) => !value)}
+                            aria-expanded={expanded}
+                            className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
+                        >
+                            <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
+                            <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                        </button>
                     )}
                 </section>
             )}
