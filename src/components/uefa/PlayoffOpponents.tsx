@@ -1,0 +1,48 @@
+import type { StandingsRow } from '../../types';
+import { localizeTeamName } from '../../utils/localize';
+import { listPlayoffPairs } from '../../utils/playoffOpponents';
+import { formatChance } from '../../utils/titleChances';
+import { ChanceSection } from '../ChanceParts';
+import UefaTeamCrest from '../UefaTeamCrest';
+
+/** Names too long for half a row on a phone, by ESPN id. */
+const SHORT_NAMES: Record<string, string> = { 110: 'Inter', 360: 'Man. United', 382: 'Man. City' };
+
+/** Who Fenerbahçe would meet in the play-off round from each pair of places, with the table as it is now. */
+const PlayoffOpponents = ({ rows, places }: { rows: StandingsRow[]; places: number[] }) => {
+    const pairs = listPlayoffPairs(rows, places);
+    if (pairs.length === 0) return null;
+    return (
+        <ChanceSection title="Play-off’taki olası rakiplerimiz" note="Bugünkü sıralamaya göre">
+            <table className="mt-2 w-full text-sm">
+                <thead>
+                    <tr className="text-left text-xs text-slate-400">
+                        <th className="pb-1.5 font-normal">Sıramız</th>
+                        <th className="pb-1.5 font-normal">İhtimal</th>
+                        <th className="pb-1.5 font-normal">Rakip, ikisinden biri</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {pairs.map(({ place, chance, isCurrent, opponents }) => (
+                        <tr key={place} className={`border-t border-white/5 ${isCurrent ? 'text-yellow-400' : 'text-slate-200'}`}>
+                            <th scope="row" className="w-[3.75rem] whitespace-nowrap py-2.5 text-left font-semibold tabular-nums">{place}-{place + 1}.</th>
+                            <td className="w-[3.25rem] font-bold tabular-nums">{formatChance(chance)}</td>
+                            <td className="py-2">
+                                <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5 max-[359px]:grid-cols-1">
+                                    {opponents.map((team) => (
+                                        <li key={team.id} className="flex min-w-0 items-center gap-1.5">
+                                            <UefaTeamCrest team={{ ...team, shortName: team.name }} className="h-6 w-6" />
+                                            <span className="min-w-0 break-words text-[13px] leading-4">{SHORT_NAMES[team.id] ?? localizeTeamName(team.name)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </ChanceSection>
+    );
+};
+
+export default PlayoffOpponents;
