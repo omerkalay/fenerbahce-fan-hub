@@ -208,7 +208,7 @@ const runDailyDataRefresh = async (_event) => {
         }
         try {
             const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, now });
-            if (photos) console.log(`📸 Ranking photos: ${photos.stored} of ${photos.players} players`);
+            if (photos) console.log(`📸 Ranking photos: ${photos.listed} of ${photos.players} players, ${photos.stored} stored, ${photos.quotaLeft} requests left`);
         } catch (error) {
             console.error(`❌ Ranking photo refresh failed: ${error.message}`);
         }

@@ -9,11 +9,10 @@ const PHOTO_DELAY_MS = 250;
 // The daily refresh, match ratings and our own pictures come first: this many
 // requests a day stay untouched until the quota renews, on top of a fixed rest
 // that also keeps the admin quota warning (50 of 500) from going off.
-const RESERVED_REQUESTS = 60;
-const RESERVED_REQUESTS_PER_DAY = 6;
+const QUOTA_RESERVE = { fixed: 60, perDay: 6 };
 
-/** Whether one more opponent request leaves enough quota for everything else. */
-const hasSpareQuota = (quota, now = Date.now()) => {
+/** Whether one more photo request leaves enough quota for everything else. */
+const hasSpareQuota = (quota, now = Date.now(), { fixed, perDay } = QUOTA_RESERVE) => {
     const remaining = Number(quota?.remaining);
     const resetSeconds = Number(quota?.resetSeconds);
     // Without a clear answer from RapidAPI the photos wait.
@@ -21,7 +20,7 @@ const hasSpareQuota = (quota, now = Date.now()) => {
     if (!Number.isFinite(remaining) || !Number.isFinite(resetSeconds)) return false;
     const resetsAt = (Number(quota.updatedAt) || now) + resetSeconds * 1000;
     const daysLeft = Math.max(0, Math.ceil((resetsAt - now) / DAY_MS));
-    return remaining > RESERVED_REQUESTS + daysLeft * RESERVED_REQUESTS_PER_DAY;
+    return remaining > fixed + daysLeft * perDay;
 };
 
 /**
