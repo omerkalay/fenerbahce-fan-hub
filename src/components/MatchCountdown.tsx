@@ -59,7 +59,7 @@ const MatchCountdown: React.FC<MatchCountdownProps> = ({ matchData, liveMatchSta
         <div className="grid grid-cols-4 pt-1 text-center">
             {parts.map(({ label, value }) => (
                 <div key={label}>
-                    <span className="block text-[26px] font-bold leading-8 tabular-nums text-yellow-400">{value}</span>
+                    <span className="block text-[22px] font-bold leading-7 tabular-nums text-yellow-400">{value}</span>
                     <span className="mt-0.5 block text-[11px] font-medium uppercase leading-4 text-slate-400">{label}</span>
                 </div>
             ))}
