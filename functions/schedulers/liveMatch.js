@@ -16,6 +16,7 @@ const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { isSameMatch } = require('../utils/matchIdentity');
 const { buildFinalMatchCachePlan, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
 const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = require('../utils/matchPhase');
+const { getRegulationScore, wentToExtraTime } = require('../utils/regulationScore');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
@@ -327,6 +328,7 @@ const runUpdateLiveMatch = async (_event) => {
 
         let summaryKeyEvents = [];
         let summaryLineups = null;
+        let summaryCompetitors = null;
         let shots;
         try {
             const summaryResponse = await fetchWithTimeout(summaryUrl);
@@ -342,6 +344,7 @@ const runUpdateLiveMatch = async (_event) => {
                             event.assist
                         ])
                 );
+                summaryCompetitors = summaryJson?.header?.competitions?.[0]?.competitors;
                 summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
                 shots = extractShotsFromSummary(summaryJson);
             }
@@ -568,10 +571,23 @@ const runUpdateLiveMatch = async (_event) => {
 
             if (lineupSide) {
                 const finalScore = finalScoreOf(liveData, lineupSide);
+                // Predictions are about 90 minutes plus stoppage time, so extra time does not count.
+                const regulation = getRegulationScore({
+                    status: fenerbahceMatch.status,
+                    home: homeTeam,
+                    away: awayTeam,
+                    summaryCompetitors,
+                    details: rawDetails
+                });
+                if (!regulation) console.error('90-minute score is not known yet; predictions wait for the next minute');
                 try {
                     await scoreMatchPredictions({
                         matchId: nextMatch.id,
-                        finalScore,
+                        regulationScore: regulation && {
+                            fenerbahce: regulation[lineupSide],
+                            opponent: regulation[lineupSide === 'home' ? 'away' : 'home']
+                        },
+                        extraTimeScore: wentToExtraTime(fenerbahceMatch.status) ? finalScore : null,
                         now
                     });
                 } catch (predictionError) {

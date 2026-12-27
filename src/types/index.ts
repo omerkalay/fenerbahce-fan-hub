@@ -611,6 +611,8 @@ export interface SharePredictor {
   fenerbahceIsHome: boolean;
   fenerbahce?: number | null;
   opponent?: number | null;
+  /** The match went to extra time, so the score is the one after 90 minutes. */
+  regulationOnly?: boolean;
 }
 
 /** A 24-hour home screen share: an admin's photo or link, or the automatic predictor card. */
@@ -815,7 +817,10 @@ export interface ScorePredictionMeta {
   seasonStartYear: number | null;
 }
 
+/** The score after 90 minutes plus stoppage time, which predictions are about. */
 export interface ScorePredictionResult extends ScorePredictionValue {
+  /** Only on matches that went to extra time: the score after it. */
+  extraTimeScore?: ScorePredictionValue;
   predictions: number;
   exact: number;
   outcome: number;
@@ -847,6 +852,7 @@ export interface PredictionHistoryEntry {
   opponent: number;
   actualFenerbahce: number;
   actualOpponent: number;
+  extraTimeScore?: ScorePredictionValue;
   points: number;
   exact: boolean;
   opponentName: string;

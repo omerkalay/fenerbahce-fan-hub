@@ -48,6 +48,14 @@ describe('buildResultPush', () => {
             title: 'Bu sefer olmadı', body: 'Fenerbahçe 2-1 Konyaspor. Sen 0-0 demiştin.'
         });
     });
+
+    it('tells the 90-minute score apart from the one after extra time', () => {
+        const extraTime = { fenerbahce: 1, opponent: 0, extraTimeScore: { fenerbahce: 1, opponent: 1 } };
+        expect(buildResultPush({ prediction: { fenerbahce: 2, opponent: 0 }, result: extraTime, meta, place: null })).toEqual({
+            title: 'Sonucu bildin, +1 puan',
+            body: 'Fenerbahçe 1-0 Konyaspor. 90 dakika sonucu, uzatma sonunda 1-1. Sen 2-0 demiştin.'
+        });
+    });
 });
 
 describe('rankOverallTable', () => {

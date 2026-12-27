@@ -7,6 +7,7 @@ const SECTIONS = [
         rules: [
             'Skor Tahmini kartından (ana ekranda ve Tahmin Ligi\'nde) Fenerbahçe\'nin Süper Lig ve Avrupa maçlarının skorunu tahmin et.',
             'Maç başlayana kadar istediğin kadar değiştirebilirsin, ilk düdükle tahminler kilitlenir.',
+            '90 dakika ve duraklamalar sayılır. Uzatma golleri ve penaltı atışları tahminini etkilemez.',
             'Tam skoru bilirsen 3 puan, sadece sonucu (galibiyet, beraberlik ya da mağlubiyet) bilirsen 1 puan alırsın.'
         ]
     },

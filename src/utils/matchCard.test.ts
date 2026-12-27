@@ -42,6 +42,11 @@ describe('match card', () => {
         expect(grade(0, 0)).toEqual({ score: '0-0', result: 'Tutmadı' });
     });
 
+    it('uses the awarded points, which leave extra time out', () => {
+        expect(buildMatchCard(source({ prediction: { fenerbahce: 2, opponent: 2, points: 3 } })).prediction)
+            .toEqual({ score: '2-2', result: 'Tam skor' });
+    });
+
     it('writes an away prediction in the order of the score', () => {
         const away = { ...match, homeTeam: match.awayTeam, awayTeam: match.homeTeam };
         expect(buildMatchCard(source({ match: away, prediction: { fenerbahce: 3, opponent: 2 } })).prediction)

@@ -37,6 +37,7 @@ const SharePredictorCard = ({ predictor }: { predictor: SharePredictor }) => {
                 <strong>{goals.every((value) => value != null) ? goals.join('-') : '-'}</strong>
                 {teams[1]}
             </p>
+            {predictor.regulationOnly && <p className="share-predictor-footer">90 dakika sonucu</p>}
             {!shared && (
                 <dl className="share-predictor-rows">
                     {winner.scorePoints != null && (
