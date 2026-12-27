@@ -12,11 +12,12 @@ const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const PREDICTIONS_URL = `${APP_URL}?sayfa=tahmin`;
 
-const formatKickoffTime = (matchTime) => new Date(matchTime).toLocaleTimeString('tr-TR', {
+/** A push reads the same on every device, so the hour says that it is Turkey's. */
+const formatKickoffTime = (matchTime) => `${new Date(matchTime).toLocaleTimeString('tr-TR', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: ISTANBUL_TIMEZONE
-});
+})} TSİ`;
 
 /** Match day and open predictions also appear in the "Bildirimler" list, for every fan. */
 const addScheduledFeedItems = async (schedule, now) => {

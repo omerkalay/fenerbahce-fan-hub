@@ -2,6 +2,7 @@ import type { UefaJourneyMatch, UefaPathStage, UefaPathStageStatus } from '../..
 import { localizeTeamName } from '../../utils/localize';
 import UefaTeamCrest from '../UefaTeamCrest';
 import { FENERBAHCE_ESPN_ID, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
+import { ClockNote, ClockTag } from '../ClockNote';
 import EmptyState from './EmptyState';
 
 const STATUS_LABELS: Record<UefaPathStageStatus, string> = {
@@ -19,7 +20,7 @@ const RESULT_TONES = { win: 'text-emerald-400', draw: 'text-slate-300', loss: 't
 
 const formatPart = (date: string | null, options: Intl.DateTimeFormatOptions): string | null => {
     const parsed = parseUefaDate(date);
-    return parsed && new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...options }).format(parsed);
+    return parsed && new Intl.DateTimeFormat('tr-TR', { ...options }).format(parsed);
 };
 
 const getResultTone = (match: UefaJourneyMatch, isHome: boolean): string => {
@@ -44,7 +45,7 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
             <UefaTeamCrest team={opponent} className="h-6 w-6" />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
-                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}{kickoff && <ClockTag />}</p>
             </div>
             <div className="shrink-0 text-right">
                 {hasScore ? (
@@ -101,8 +102,9 @@ const UefaPathView = ({ stages }: { stages: UefaPathStage[] }) => {
                                 {stage.key === 'league-phase' && stage.status === 'completed' ? 'Tamamlandı' : STATUS_LABELS[stage.status]}
                             </span>
                         </div>
-                        <p className="mb-3 mt-0.5 text-[13px] text-slate-400">
-                            {[stage.competitionName, summary].filter(Boolean).join(' · ')}
+                        <p className="mb-3 mt-0.5 flex items-baseline justify-between gap-3 text-[13px] text-slate-400">
+                            <span className="min-w-0">{[stage.competitionName, summary].filter(Boolean).join(' · ')}</span>
+                            {stage.matches.some((match) => match.status.state === 'pre') && <ClockNote />}
                         </p>
                         <ul>
                             {stage.matches.map((match) => <MatchLine key={match.id} match={match} />)}

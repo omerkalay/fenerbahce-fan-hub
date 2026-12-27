@@ -3,6 +3,7 @@ import { get, onValue, ref } from 'firebase/database';
 import { Award, Check, CheckCircle, ChevronDown } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import { describeClock } from '../utils/kickoffClock';
 import { useLinkParam } from '../utils/appLinks';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { localizePlayerName } from '../utils/playerDisplay';
@@ -27,12 +28,12 @@ interface ManOfTheMatchProps {
 
 const EMPTY_PHOTO_MAPS: SquadPhotoMaps = { byName: {}, byAlias: {} };
 
-const formatCloseTime = (value: number) => new Date(value).toLocaleString('tr-TR', {
+const formatCloseTime = (value: number) => `${new Date(value).toLocaleString('tr-TR', {
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
     minute: '2-digit'
-});
+})} ${describeClock()}`;
 
 const ContributionIcons = ({ candidate }: { candidate: MotmCandidate }) => {
     const items = [

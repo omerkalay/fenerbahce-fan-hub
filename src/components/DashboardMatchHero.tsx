@@ -1,5 +1,6 @@
 import MatchCountdown from './MatchCountdown';
 import TeamLogo from './TeamLogo';
+import { describeClock } from '../utils/kickoffClock';
 import { Maximize2, Share2 } from 'lucide-react';
 import MatchEventFeed from './MatchEventFeed';
 import MatchScorers from './MatchScorers';
@@ -104,6 +105,7 @@ export default function DashboardMatchHero({
                             <span className="text-glow text-3xl font-bold tracking-tighter text-white">
                                 {matchDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                             </span>
+                            <p className="mt-1 text-xs text-slate-400">{describeClock()}</p>
                         </div>
                     </div>
 
@@ -209,6 +211,7 @@ export default function DashboardMatchHero({
                                     <p className="mt-2 text-3xl font-black tracking-tight text-white">
                                         {matchDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                                     </p>
+                                    <p className="mt-1 text-xs text-slate-400">{describeClock()}</p>
                                 </>
                             )}
                         </div>

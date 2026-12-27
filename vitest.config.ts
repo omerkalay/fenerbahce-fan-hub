@@ -8,6 +8,9 @@ const APP_VERSION = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
 ).version;
 
+// Most fans are in Turkey, so the tests read the clock there on every machine.
+process.env.TZ = 'Europe/Istanbul';
+
 export default defineConfig({
   plugins: [react()],
   define: {

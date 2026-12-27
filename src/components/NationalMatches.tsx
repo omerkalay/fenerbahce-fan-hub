@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { onValue, ref } from 'firebase/database';
 import BottomSheet from './BottomSheet';
+import { ClockNote, ClockTag } from './ClockNote';
 import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
 import PlayerButton from './player/PlayerButton';
@@ -80,7 +81,7 @@ const PlayerRow = ({ row, photos }: { row: NationalRow; photos: SquadPhotoMaps |
                             {row.minutes}<span className="ml-0.5 text-xs font-medium text-slate-400">dk</span>
                         </span>
                     )}
-                    {row.label && <span className="block text-sm font-semibold leading-none tabular-nums text-white">{row.label}</span>}
+                    {row.label && <span className="block text-sm font-semibold leading-none tabular-nums text-white">{row.label}{match.state === 'pre' && <ClockTag />}</span>}
                     {row.note && <span className="mt-1 block text-[11px] text-slate-400">{row.note}</span>}
                 </span>
             </PlayerButton>
@@ -124,13 +125,16 @@ const BreakSheet = ({ matches, photos, onClose }: { matches: NationalMatch[]; ph
                 )}
                 {upcoming.length > 0 && (
                     <section>
-                        <h3 className="text-[13px] text-slate-400">Sıradaki maçlar</h3>
+                        <div className="flex items-baseline justify-between gap-3">
+                            <h3 className="text-[13px] text-slate-400">Sıradaki maçlar</h3>
+                            <ClockNote />
+                        </div>
                         <ul>
                             {upcoming.map((match) => (
                                 <li key={match.id} className="border-b border-white/5 py-2.5 last:border-0">
                                     <p className="flex justify-between gap-3 text-sm font-semibold text-white">
                                         <span className="min-w-0 truncate">{match.home.name} - {match.away.name}</span>
-                                        <span className="shrink-0 tabular-nums">{formatNationalTime(match.date)}</span>
+                                        <span className="shrink-0 tabular-nums">{formatNationalTime(match.date)}<ClockTag /></span>
                                     </p>
                                     <p className="mt-0.5 flex justify-between gap-3 text-xs text-slate-400">
                                         <span className="min-w-0">{listNationalRows([match]).map((row) => row.name).join(', ')}</span>
@@ -197,7 +201,10 @@ const NationalMatches = () => {
                         Milli Arada Bizimkiler
                         {live && <span className="h-1 w-1 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />}
                     </span>
-                    <span className="block text-xs text-slate-400">{formatNationalDay(shown[0].date)}</span>
+                    <span className="flex gap-2 text-xs text-slate-400">
+                        {formatNationalDay(shown[0].date)}
+                        {shown.some((match) => match.state === 'pre') && <ClockNote />}
+                    </span>
                 </span>
                 <Maximize2 className="mt-1 h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
             </button>

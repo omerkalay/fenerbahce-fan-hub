@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
 import TeamCrest from './TeamCrest';
+import { ClockNote, ClockTag } from './ClockNote';
 import { useTeamProfile } from '../hooks/useTeamProfile';
 import { isFenerbahceTeamName } from '../theme/teamCrest';
 import { shortTeamName } from '../utils/localize';
 import { getGoalMargin, type TeamRecord } from '../utils/teamProfile';
 import type { LeagueMatch, StandingsRow } from '../types';
 
-const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' });
-const hourFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+const hourFormat = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
 const formatRecord = ({ wins, draws, losses }: TeamRecord) => `${wins}G ${draws}B ${losses}M`;
 
@@ -38,7 +39,7 @@ const Kickoff = ({ match }: { match: LeagueMatch }) => {
     if (!match.timeValid) return <span className="shrink-0 text-[13px] text-[var(--app-muted)]">{dayFormat.format(date)} haftası</span>;
     return (
         <span className="shrink-0 text-[13px] tabular-nums text-[var(--app-text-soft)]">
-            {dayFormat.format(date)} <span className="ml-1 font-bold text-[var(--app-text)]">{hourFormat.format(date)}</span>
+            {dayFormat.format(date)} <span className="ml-1 font-bold text-[var(--app-text)]">{hourFormat.format(date)}</span><ClockTag />
         </span>
     );
 };
@@ -54,9 +55,13 @@ interface MatchListProps {
 
 const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
     if (matches.length === 0) return null;
+    const hasKickoff = matches.some((match) => match.timeValid && !match.postponed && getGoalMargin(match, teamId) === null);
     return (
         <section className="mt-5">
-            <h3 className="text-sm font-bold text-[var(--app-text)]">{title}</h3>
+            <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-bold text-[var(--app-text)]">{title}</h3>
+                {hasKickoff && <ClockNote />}
+            </div>
             <ul className="mt-1">
                 {matches.map((match) => {
                     const isHome = match.home.id === teamId;
