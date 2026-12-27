@@ -1,5 +1,5 @@
 import { BACKEND_URL, ensureAbsolutePhoto } from './base';
-import type { Player, MatchSummaryData, MatchStatusPayload } from '../../types';
+import type { OpponentPlayer, Player, MatchSummaryData, MatchStatusPayload } from '../../types';
 import { fetchWithTimeout } from '../../utils/fetchWithTimeout';
 import { readSaved, refreshSaved } from '../../utils/savedData';
 
@@ -49,6 +49,19 @@ export const fetchSquadWithFormer = async (): Promise<Player[]> => {
         }));
     } catch (error) {
         console.error("Error fetching squad archive from backend:", error);
+        return [];
+    }
+};
+
+/** Opponent players with a stored photo; empty when the team has none yet. */
+export const fetchOpponentPlayers = async (espnTeamId: string): Promise<OpponentPlayer[]> => {
+    try {
+        const response = await fetchWithTimeout(`${BACKEND_URL}/opponent-players/${encodeURIComponent(espnTeamId)}`);
+        if (!response.ok) throw new Error('Backend fetch failed');
+        const players: unknown = await response.json();
+        return Array.isArray(players) ? players : [];
+    } catch (error) {
+        console.error('Error fetching opponent players from backend:', error);
         return [];
     }
 };

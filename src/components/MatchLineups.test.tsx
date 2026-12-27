@@ -5,6 +5,7 @@ import type { MatchLineups as MatchLineupsData, TeamLineup } from '../types';
 import MatchLineups from './MatchLineups';
 
 vi.mock('../services/api', () => ({
+    fetchOpponentPlayers: vi.fn().mockResolvedValue([]),
     fetchSquadWithFormer: vi.fn().mockResolvedValue([])
 }));
 

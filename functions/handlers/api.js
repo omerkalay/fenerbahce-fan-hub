@@ -11,7 +11,7 @@ const {
     handleMatchSummary,
     handleStandings
 } = require('./matches');
-const { handleSquad } = require('./squad');
+const { handleOpponentPlayers, handleSquad } = require('./squad');
 const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
@@ -67,6 +67,9 @@ const api = onRequest({
 
             case 'squad':
                 return await handleSquad(req, res);
+
+            case 'opponent-players':
+                return await handleOpponentPlayers(req, res, param);
 
             case 'standings':
                 return await handleStandings(req, res);
@@ -171,6 +174,7 @@ const api = onRequest({
                         '/cup-fixtures?seasonStartYear=YYYY',
                         '/uefa-journey?seasonStartYear=YYYY',
                         '/squad?include=former',
+                        '/opponent-players/:espnTeamId',
                         '/standings',
                         '/live-match',
                         '/match-summary/:matchId',

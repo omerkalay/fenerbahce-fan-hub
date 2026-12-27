@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { fetchSquadWithFormer } from '../services/api';
 import { localizeTeamName } from '../utils/localize';
-import { buildSquadPhotoMaps, normalizeLookupKey } from '../utils/squadPhotoLookup';
+import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
+import { buildSquadPhotoMaps, findPlayerPhoto, normalizeLookupKey } from '../utils/squadPhotoLookup';
 import type { SquadPhotoMaps } from '../utils/squadPhotoLookup';
 import type { MatchEvent, MatchLineups as MatchLineupsType } from '../types';
 import { buildContributionMap } from '../utils/lineupContributions';
@@ -74,6 +75,9 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
         };
     }, [awayIsFb, hasPhotoMaps, homeIsFb, useSquadPhotos]);
 
+    const opponentLineup = homeIsFb ? normalizedLineups.away : awayIsFb ? normalizedLineups.home : null;
+    const findOpponentPhoto = useOpponentPhotos(useSquadPhotos ? opponentLineup?.teamId : null);
+
     const orderedTabs: { key: 'home' | 'away'; label: string }[] = homeIsFb
         ? [
             { key: 'home', label: localizedHomeName },
@@ -134,7 +138,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
             <MiniPitch
                 lineup={resolvedLineup}
                 isFenerbahceTeam={opensPlayerPages}
-                photoMaps={photoMaps}
+                findPhoto={activeTeamIsFb ? (name) => findPlayerPhoto(name, photoMaps) : findOpponentPhoto}
                 subOutByPlayer={subOutByPlayer}
                 contributions={contributions}
                 newcomers={activeTeamIsFb ? changes?.cameIn : undefined}

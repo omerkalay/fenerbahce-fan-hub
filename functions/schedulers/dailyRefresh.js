@@ -17,6 +17,7 @@ const { refreshDataSnapshots } = require('../services/dataSnapshots');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
+const { refreshOpponentPlayers } = require('../services/opponentPlayers');
 const { refreshSharedPlayers } = require('../services/sharedPlayers');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { cleanupPredictions } = require('../services/predictions');
@@ -130,9 +131,11 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             console.error(`❌ UEFA country points refresh failed: ${error.message}`);
         }
+        let opponentEspnId = null;
         try {
             const analysis = await refreshOpponentAnalysis({ nextMatch: cache.nextMatch, now });
             console.log(analysis ? '✅ Opponent analysis cached' : 'ℹ️ No opponent analysis for the next match');
+            opponentEspnId = analysis?.opponent?.id || null;
             const shared = await refreshSharedPlayers({ analysis, squad: cache.squad, now });
             console.log(`👕 Players of both clubs: ${shared}`);
         } catch (error) {
@@ -177,6 +180,13 @@ const runDailyDataRefresh = async (_event) => {
             console.log('Image cache refresh complete:', imageStats);
         } catch (error) {
             console.error(`Image cache refresh failed: ${error.message}`);
+        }
+        // Last, so the fixture, the squad and our own pictures come before opponent photos.
+        try {
+            const photos = await refreshOpponentPlayers({ nextMatch: cache.nextMatch, espnTeamId: opponentEspnId, now });
+            if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
+        } catch (error) {
+            console.error(`❌ Opponent photo refresh failed: ${error.message}`);
         }
         console.log(`✨ Cache updated at ${new Date().toISOString()}`);
 
