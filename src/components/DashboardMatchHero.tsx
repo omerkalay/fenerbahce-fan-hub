@@ -86,6 +86,16 @@ export default function DashboardMatchHero({
         .filter((event) => !event.isGoal && !event.isRedCard)
         .slice(-LATEST_EVENTS);
 
+    // Lies over the card: all of it during the match, and above the ratings once it is over.
+    const openDetailsButton = (area: string) => hasLiveScore && (
+        <button
+            type="button"
+            onClick={onOpenDetails}
+            aria-label="Maç merkezini aç"
+            className={`absolute ${area} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}
+        />
+    );
+
     if (!hasLiveScore && !useModernUpcomingLayout) {
         return (
             <section className="glass-card group relative mb-6 overflow-hidden rounded-3xl p-6" aria-label={`${homeName} ${awayName} maç kartı`}>
@@ -224,14 +234,7 @@ export default function DashboardMatchHero({
                             awayTeamName={awayName}
                         />
                     )}
-                    {hasLiveScore && (
-                        <button
-                            type="button"
-                            onClick={onOpenDetails}
-                            aria-label="Maç merkezini aç"
-                            className="absolute -inset-2 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
-                        />
-                    )}
+                    {liveMatchState === 'post' && openDetailsButton('-inset-5 rounded-3xl sm:-inset-6')}
                 </div>
 
                 <div className="mt-5 border-t border-white/[0.07] pt-4 empty:hidden">
@@ -288,6 +291,7 @@ export default function DashboardMatchHero({
                     )}
                 </div>
             </div>
+            {liveMatchState === 'in' && openDetailsButton('inset-0 rounded-3xl')}
         </section>
     );
 }
