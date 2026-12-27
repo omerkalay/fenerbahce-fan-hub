@@ -159,13 +159,13 @@ describe('share lifetime', () => {
 });
 
 describe('admin share routes', () => {
-    const call = async (method, segments, body, claims = { uid: 'admin-1' }) => {
+    const call = async (method, segments, body, claims = { uid: 'admin-1' }, { initial = {}, authService = {} } = {}) => {
         const res = makeRes();
-        const database = createDatabase();
+        const database = createDatabase(initial);
         await handleAdminRoute({ method, body, headers: {}, query: {} }, res, segments, {
             database,
             messaging: createMessaging(),
-            authService: {},
+            authService,
             requireAdminClaims: async (_req, response) => {
                 if (!claims) response.status(403).json({ error: 'no' });
                 return claims;
@@ -182,6 +182,37 @@ describe('admin share routes', () => {
         const refused = await call('POST', ['shares'], photo(), null);
         expect(refused.res.statusCode).toBe(403);
         expect(refused.database.data.shares).toBeUndefined();
+    });
+
+    it('tells only an admin who gave which reaction, and forgets it with the share', async () => {
+        const id = '11111111-2222-4333-8444-555555555555';
+        const initial = { shares: { reactions: { [id]: { users: { a: 'fire', b: '🐤', c: 'fire', gone: 'laugh' }, counts: {} } } } };
+        const authService = {
+            getUsers: vi.fn(async () => ({
+                users: [
+                    { uid: 'a', displayName: 'Zeki', email: 'zeki@example.com', photoURL: 'https://img.example/z.png' },
+                    { uid: 'b', displayName: '', photoURL: 'javascript:alert(1)' },
+                    { uid: 'c', displayName: 'Çınar' }
+                ]
+            }))
+        };
+        const { res, database } = await call('GET', ['shares', id, 'reactions'], undefined, { uid: 'admin-1' }, { initial, authService });
+        expect(res.body.people).toHaveLength(4);
+        expect(res.body.people.slice(0, 2)).toEqual([
+            { id: 'c', displayName: 'Çınar', photoURL: null, reaction: 'fire' },
+            { id: 'a', displayName: 'Zeki', photoURL: 'https://img.example/z.png', reaction: 'fire' }
+        ]);
+        expect(res.body.people).toContainEqual({ id: 'b', displayName: 'İsimsiz kullanıcı', photoURL: null, reaction: '🐤' });
+        expect(res.body.people).toContainEqual({ id: 'gone', displayName: 'Silinmiş hesap', photoURL: null, reaction: 'laugh' });
+
+        authService.getUsers.mockClear();
+        const refused = await call('GET', ['shares', id, 'reactions'], undefined, null, { initial, authService });
+        expect(refused.res.statusCode).toBe(403);
+        expect(authService.getUsers).not.toHaveBeenCalled();
+        expect((await call('GET', ['shares', 'nope', 'reactions'])).res.statusCode).toBe(400);
+
+        await removeShare(id, database);
+        expect(database.data.shares.reactions).toEqual({});
     });
 
     it('rejects bad ids and links to private addresses', async () => {

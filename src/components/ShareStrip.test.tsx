@@ -12,6 +12,7 @@ const fetchImage = vi.fn();
 const fan = { uid: 'fan', getIdToken: async () => 'token' };
 const deleteShare = vi.fn();
 const createShare = vi.fn();
+const fetchReactors = vi.fn();
 const previewLink = vi.fn();
 const createPoll = vi.fn();
 
@@ -31,6 +32,7 @@ vi.mock('../services/api', () => ({
 }));
 vi.mock('../services/admin', () => ({
     deleteAdminShare: (...args: unknown[]) => deleteShare(...args),
+    fetchAdminShareReactions: (...args: unknown[]) => fetchReactors(...args),
     createAdminShare: (...args: unknown[]) => createShare(...args),
     createAdminFanPoll: (...args: unknown[]) => createPoll(...args),
     previewAdminShareLink: (...args: unknown[]) => previewLink(...args)
@@ -224,6 +226,37 @@ describe('ShareStrip', () => {
         fireEvent.click(screen.getByLabelText('Başka emoji seç'));
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByLabelText('Emoji seç')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Paylaşım')).toBeInTheDocument();
+    });
+
+    it('shows only an admin who reacted, and follows new reactions', async () => {
+        const react = (counts: Record<string, number>) => act(() => {
+            listeners.get('shares/reactions/a/counts')?.({ val: () => counts });
+        });
+        const { unmount } = render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        react({ fire: 1 });
+        expect(screen.queryByText(/kişi tepki verdi/)).not.toBeInTheDocument();
+        unmount();
+
+        isAdmin = true;
+        const ali = { id: '1', displayName: 'Ali Kaya', photoURL: null, reaction: 'fire' };
+        fetchReactors.mockResolvedValueOnce({ people: [ali] })
+            .mockResolvedValueOnce({ people: [ali, { id: '2', displayName: 'Ayşe Demir', photoURL: null, reaction: '🐤' }] });
+        render(<ShareStrip />);
+        publish([share('a')]);
+        fireEvent.click(screen.getByLabelText('Paylaşımı aç, 2 sa önce'));
+        expect(screen.queryByText(/kişi tepki verdi/)).not.toBeInTheDocument();
+        react({ fire: 1 });
+        expect(fetchReactors).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('1 kişi tepki verdi'));
+        expect((await screen.findByText('Ali Kaya')).parentElement).toHaveTextContent('🔥');
+        react({ fire: 1, '🐤': 1 });
+        expect((await screen.findByText('Ayşe Demir')).parentElement).toHaveTextContent('🐤');
+        expect(fetchReactors).toHaveBeenLastCalledWith('a');
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByLabelText('Tepki verenler')).not.toBeInTheDocument();
         expect(screen.getByLabelText('Paylaşım')).toBeInTheDocument();
     });
 
