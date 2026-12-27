@@ -12,6 +12,7 @@ import { readCachedStatistics } from '../services/api/data-source';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
+import StreakList from './statistics/StreakList';
 
 const Statistics: React.FC = () => {
     const { modes } = useDataSource();
@@ -157,6 +158,8 @@ const Statistics: React.FC = () => {
             <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
 
             <PointsRace />
+
+            <StreakList />
 
             {formLoading ? (
                 <SkeletonCard lines={2} />

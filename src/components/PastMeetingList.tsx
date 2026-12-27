@@ -45,7 +45,7 @@ const TeamSide = ({ match, teamId, name, align }: { match: PastMeeting; teamId: 
     </div>
 );
 
-const MeetingRow = ({ match }: { match: PastMeeting }) => {
+export const MeetingRow = ({ match }: { match: PastMeeting }) => {
     const result = RESULT[resultOf(match)];
     const fenerbahce = { teamId: FENERBAHCE_ESPN_ID, name: 'Fenerbahçe', score: match.fenerbahceScore, shootout: match.shootout?.fenerbahce };
     const opponent = { teamId: match.opponentId, name: localizeTeamName(match.opponentName), score: match.opponentScore, shootout: match.shootout?.opponent };

@@ -1004,6 +1004,21 @@ export interface PastMeetings {
   matches?: PastMeeting[];
 }
 
+export interface Streak {
+  kind: 'wins' | 'unbeaten' | 'cleanSheets' | 'scoring';
+  scope: 'all' | 'league' | 'leagueHome' | 'leagueAway' | 'europe' | 'europeHome' | 'europeAway';
+  /** The longest one since the first season; the running one may be it. */
+  best: { length: number; fromYear: number; toYear: number };
+  /** Newest first. */
+  matches: PastMeeting[];
+}
+
+export interface Streaks {
+  sinceYear: number;
+  updatedAt: number;
+  streaks: Streak[];
+}
+
 export interface SharedPlayer {
   name: string;
   /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. */
