@@ -132,6 +132,23 @@ describe('StandingsModal UEFA journey', () => {
         }
     });
 
+    it('drops the chances once our league phase is over, before the first knockout tie is listed', async () => {
+        vi.useFakeTimers({ now: new Date('2027-01-29T12:00:00Z'), toFake: ['Date'] });
+        try {
+            const over = payload(true);
+            over.fenerPath = [{
+                key: 'league-phase', label: 'Lig Aşaması', competitionKey: 'champions', competitionName: null, status: 'completed',
+                matches: [], aggregate: null, winnerTeamId: null, position: 14, points: 12
+            }];
+            vi.mocked(fetchUefaJourney).mockResolvedValue(over);
+            render(<StandingsModal visible league="uefa" initialSeasonStartYear={2026} onClose={vi.fn()} />);
+            expect(await screen.findByRole('button', { name: 'Puan Durumu' })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Şansımız' })).not.toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('shows the country ranking for its own season only', async () => {
         vi.mocked(fetchUefaJourney).mockResolvedValue(payload(true));
         countryPoints.value = {
