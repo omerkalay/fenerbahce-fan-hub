@@ -28,9 +28,9 @@ const PlayerSummary = ({ player, photo, total }: { player: PlayerAppearances; ph
         <PlayerAvatar name={player.name} photo={photo} />
         <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-base font-semibold text-[var(--app-text)]">{player.name}</span>
+                <span className="truncate text-sm font-semibold text-[var(--app-text)]">{player.name}</span>
                 <span className="shrink-0 text-[13px] text-[var(--app-muted)]">
-                    <b className="text-base tabular-nums text-[var(--app-text)]">{player.starts + player.substitute}</b> maç
+                    <b className="text-sm tabular-nums text-[var(--app-text)]">{player.starts + player.substitute}</b> maç
                 </span>
             </span>
             <span className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-[var(--app-wash-strong)]" aria-hidden="true">
