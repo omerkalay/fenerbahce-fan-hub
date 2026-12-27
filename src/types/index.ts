@@ -1019,6 +1019,23 @@ export interface Streaks {
   streaks: Streak[];
 }
 
+export interface LeagueKeeper {
+  id: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  matches: number;
+  saves: number;
+  conceded: number;
+}
+
+export interface LeagueKeepers {
+  seasonStartYear: number;
+  updatedAt: number;
+  /** The best save rate first. */
+  keepers: LeagueKeeper[];
+}
+
 export interface SharedPlayer {
   name: string;
   /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. */

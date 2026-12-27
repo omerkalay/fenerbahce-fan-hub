@@ -10,6 +10,7 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seas
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import PlayerSearch from './player/PlayerSearch';
+import KeeperRanking from './statistics/KeeperRanking';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
@@ -155,6 +156,8 @@ const Statistics: React.FC = () => {
                 seasonStartYear={selectedSeasonStartYear}
                 emptyTabMessage="Bu kategoride asist verisi bulunmuyor."
             />
+
+            <KeeperRanking />
 
             <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
 
