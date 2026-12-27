@@ -137,7 +137,7 @@ const FormChart: React.FC<{ matches: FormResult[] }> = ({ matches }) => {
                             style={{ left: `${xPct}%` }}
                         >
                             <span className="text-[11px] text-slate-400 truncate max-w-[54px] text-center">{localizeTeamName(m.opponent)}</span>
-                            <span className="text-[10px] text-slate-500">{formatShortDate(m.date)}</span>
+                            <span className="text-[11px] text-slate-500">{formatShortDate(m.date)}</span>
                         </div>
                     );
                 })}
@@ -145,16 +145,16 @@ const FormChart: React.FC<{ matches: FormResult[] }> = ({ matches }) => {
 
             <button
                 onClick={() => setExpanded((value) => !value)}
-                className="w-full flex items-center justify-center gap-1.5 mt-3 pt-2.5 pb-1 border-t border-white/5 text-[11px] text-slate-400 hover:text-slate-300 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 mt-3 pt-2.5 pb-1 border-t border-white/5 text-xs text-slate-400 hover:text-slate-300 transition-colors"
             >
                 <span>{expanded ? 'Detayları Gizle' : 'Detayları Gör'}</span>
-                <ChevronDown size={13} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
             </button>
 
             {expanded && (
                 <>
                     <div className="pt-2">
-                        <p className="text-[13px] font-semibold text-slate-300 mb-2">Gol Performansı</p>
+                        <p className="text-xs font-semibold text-slate-300 mb-2">Gol Performansı</p>
                         <div className="relative" style={{ height: `${BAR_H + 20}px` }}>
                             {goals.map((g, i) => {
                                 const xPct = (pts[i].x / SVG_W) * 100;
@@ -196,7 +196,7 @@ const FormChart: React.FC<{ matches: FormResult[] }> = ({ matches }) => {
 
                     {hasPossession && (
                         <div className="border-t border-white/5 mt-3 pt-3">
-                            <p className="text-[13px] font-semibold text-slate-300 mb-2">Topla Oynama %</p>
+                            <p className="text-xs font-semibold text-slate-300 mb-2">Topla Oynama %</p>
                             <svg viewBox={`0 0 ${SVG_W} ${POSS_SVG_H}`} className="w-full" preserveAspectRatio="xMidYMid meet">
                                 {POSS_GUIDE_VALS.map((v) => {
                                     const gy = possY(v);
@@ -245,14 +245,14 @@ const FormChart: React.FC<{ matches: FormResult[] }> = ({ matches }) => {
                                     <g key={`pd-${i}`}>
                                         <circle cx={p.x} cy={p.y} r="8" fill={POSS_GLOW} />
                                         <circle cx={p.x} cy={p.y} r="4" fill={POSS_COLOR} />
-                                        <text x={p.x} y={p.y - 9} textAnchor="middle" fill="rgba(148,163,184,0.8)" fontSize="10" fontFamily="inherit">
+                                        <text x={p.x} y={p.y - 9} textAnchor="middle" fill="rgba(148,163,184,0.8)" fontSize="11" fontFamily="inherit">
                                             {Math.round(p.val)}
                                         </text>
                                     </g>
                                 ))}
                             </svg>
                             {hasMissingPossession && (
-                                <p className="text-[11px] text-slate-500 mt-2 text-right">
+                                <p className="text-xs text-slate-500 mt-2 text-right">
                                     Bazı maçlarda topla oynama verisi yok.
                                 </p>
                             )}

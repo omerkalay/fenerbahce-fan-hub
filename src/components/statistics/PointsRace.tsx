@@ -118,8 +118,8 @@ const PointsRace = () => {
             </div>
             {ready ? (
                 <>
-                    <p className="mt-2 text-xl font-bold text-white">{headline}</p>
-                    <p className="mt-0.5 text-[13px] text-slate-400">{detail}</p>
+                    <p className="mt-2 text-sm font-semibold text-white">{headline}</p>
+                    <p className="mt-0.5 text-xs text-slate-400">{detail}</p>
                     <PointsRaceChart own={runs.own} other={runs.other} label={`${headline}. ${detail}`} />
                     <div className="mt-2 flex gap-5 text-xs text-slate-300">
                         <span className="flex items-center gap-2"><span className="h-[3px] w-4 rounded bg-yellow-400" />{runs.rivalName ? 'Fenerbahçe' : 'Bu sezon'}</span>

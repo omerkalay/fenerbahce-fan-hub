@@ -47,15 +47,15 @@ const StreakRow = ({ streak, onOpen }: { streak: Streak; onOpen: () => void }) =
             <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex w-full items-center gap-3 py-3.5 text-left">
                 <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--app-text)]">{titleOf(streak)}</span>
-                        <span className="shrink-0 text-[13px] text-[var(--app-muted)]">
-                            <b className={`text-lg tabular-nums ${isBest ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>{count}</b> maç
+                        <span className="text-sm font-semibold text-[var(--app-text)]">{titleOf(streak)}</span>
+                        <span className="shrink-0 text-xs text-[var(--app-muted)]">
+                            <b className={`text-sm tabular-nums ${isBest ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>{count}</b> maç
                         </span>
                     </span>
                     <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--app-wash-strong)]" aria-hidden="true">
                         <span className={`block h-full rounded-full ${isBest ? 'bg-yellow-400' : 'bg-slate-400'}`} style={{ width: `${Math.min(1, count / streak.best.length) * 100}%` }} />
                     </span>
-                    <span className="mt-1.5 flex justify-between gap-2 text-[13px] text-[var(--app-muted)]">
+                    <span className="mt-1.5 flex justify-between gap-2 text-xs text-[var(--app-muted)]">
                         <span>{describeBest(streak)}</span>
                         {split && <span className="shrink-0">{split}</span>}
                     </span>
@@ -75,7 +75,7 @@ const StreakList = () => {
     return (
         <section className="page-section" aria-label="Seriler">
             <h3 className="text-base font-bold text-white">Seriler</h3>
-            <p className="mt-0.5 text-[13px] text-slate-500">Lig ve Avrupa, {data.sinceYear}’dan beri</p>
+            <p className="mt-0.5 text-xs text-slate-500">Lig ve Avrupa, {data.sinceYear}’dan beri</p>
             <ul className="mt-1">
                 {data.streaks.map((streak) => <StreakRow key={`${streak.kind}-${streak.scope}`} streak={streak} onOpen={() => setOpen(streak)} />)}
             </ul>

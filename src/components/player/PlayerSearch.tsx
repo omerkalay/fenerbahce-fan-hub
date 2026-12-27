@@ -77,7 +77,7 @@ const PlayerSearch = ({ statuses }: { statuses: PlayerStatusEntry[] }) => {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpen(true)}
-                className="mb-5 flex h-11 w-full items-center gap-3 rounded-full bg-white/10 px-4 text-left text-[15px] text-slate-300 transition-colors hover:bg-white/15"
+                className="mb-5 flex h-11 w-full items-center gap-3 rounded-full bg-white/10 px-4 text-left text-sm text-slate-300 transition-colors hover:bg-white/15"
             >
                 <Search className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
                 Oyuncu ara

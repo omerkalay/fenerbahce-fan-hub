@@ -123,8 +123,8 @@ const Statistics: React.FC = () => {
 
             <div className="flex items-center justify-between gap-3 pb-3">
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">Gol ve Asist Krallığı sezonu</p>
-                    <p className="text-[11px] text-slate-500">İki sıralama da birlikte güncellenir.</p>
+                    <p className="text-sm font-semibold text-white">Gol ve Asist Krallığı sezonu</p>
+                    <p className="text-xs text-slate-500">İki sıralama da birlikte güncellenir.</p>
                 </div>
                 <SeasonSelector
                     value={selectedSeasonStartYear}
