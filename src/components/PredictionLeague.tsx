@@ -100,7 +100,7 @@ const toScoreHistory = (value: unknown): HistoryItem[] => toList<PredictionHisto
         kickoffAt: Number(entry?.kickoffAt) || null,
         points: Number(entry?.points) || 0,
         title: <>{homeName} <span className="font-black">{formatPair(Number(entry?.actualFenerbahce) || 0, Number(entry?.actualOpponent) || 0, home)}</span> {awayName}</>,
-        detail: `Skor tahminin ${formatPair(Number(entry?.fenerbahce) || 0, Number(entry?.opponent) || 0, home)}`
+        detail: `Skor tahminin ${formatPair(Number(entry?.fenerbahce) || 0, Number(entry?.opponent) || 0, home)}${entry?.extraTimeScore ? ' · 90 dakika sonucu' : ''}`
     };
 });
 

@@ -47,7 +47,11 @@ const buildResultPush = ({ prediction, result, meta, place }) => {
         : points > 0 ? `Sonucu bildin, +${points} puan` : 'Bu sefer olmadı';
     const detail = !exact ? `Sen ${scoreText(prediction)} demiştin.`
         : place ? `Tahmin Ligi'nde ${place}. sıradasın.` : '';
-    return { title, body: `${teams[0]} ${scoreText(result)} ${teams[1]}. ${detail}`.trim() };
+    // This push replaces the full-time one, so it also says how extra time ended.
+    const length = result.extraTimeScore
+        ? ` 90 dakika sonucu, uzatma sonunda ${scoreText(result.extraTimeScore)}.`
+        : '';
+    return { title, body: `${teams[0]} ${scoreText(result)} ${teams[1]}.${length} ${detail}`.trim() };
 };
 
 module.exports = { buildResultPush, rankOverallTable };

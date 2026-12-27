@@ -100,8 +100,8 @@ describe('scoreMatchPredictions', () => {
     it('scores every entry once and adds the points to the season table', async () => {
         const database = seeded();
         const now = KICKOFF + 2 * 60 * 60 * 1000;
-        const result = await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: '2', opponent: '1' }, database, now });
-        await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: '2', opponent: '1' }, database, now: now + 60_000 });
+        const result = await scoreMatchPredictions({ matchId: 14000001, regulationScore: { fenerbahce: '2', opponent: '1' }, database, now });
+        await scoreMatchPredictions({ matchId: 14000001, regulationScore: { fenerbahce: '2', opponent: '1' }, database, now: now + 60_000 });
 
         expect(result).toMatchObject({ predictions: 3, exact: 1, outcome: 2 });
         const board = database.data.predictions.leaderboard[2026];
@@ -110,6 +110,28 @@ describe('scoreMatchPredictions', () => {
         expect(board.wrong).toMatchObject({ points: 0, played: 1 });
         expect(database.data.predictions.matches['14000001'].entries.exact.points).toBe(3);
         expect(database.data.predictions.latest).toBe('14000001');
+    });
+
+    it('scores the 90 minutes and keeps how extra time ended', async () => {
+        const database = seeded();
+        const result = await scoreMatchPredictions({
+            matchId: 14000001,
+            regulationScore: { fenerbahce: 1, opponent: 0 },
+            extraTimeScore: { fenerbahce: '1', opponent: '1' },
+            database,
+            now: KICKOFF + 3 * 60 * 60 * 1000
+        });
+        const extraTimeScore = { fenerbahce: 1, opponent: 1 };
+        expect(result).toMatchObject({ fenerbahce: 1, opponent: 0, extraTimeScore, exact: 1, outcome: 2 });
+        const { entries } = database.data.predictions.matches['14000001'];
+        expect([entries.outcome.points, entries.exact.points, entries.wrong.points]).toEqual([3, 1, 0]);
+        expect(database.data.predictions.history.outcome['14000001']).toMatchObject({ actualFenerbahce: 1, actualOpponent: 0, extraTimeScore });
+    });
+
+    it('waits while the 90-minute score is unknown', async () => {
+        const database = seeded();
+        expect(await scoreMatchPredictions({ matchId: 14000001, regulationScore: null, database, now: KICKOFF })).toBeNull();
+        expect(database.data.predictions.matches['14000001'].scoring).toBeUndefined();
     });
 
     it('does not count a fan twice when a halfway scoring run starts over', async () => {
@@ -129,7 +151,7 @@ describe('scoreMatchPredictions', () => {
         database.data.predictions.matches['14000001'].meta.fenerbahceIsHome = true;
         database.data.predictions.leaderboard[2026].exact.streak = 2;
         database.data.predictions.leaderboard[2026].exact.bestStreak = 2;
-        await scoreMatchPredictions({ matchId: 14000001, finalScore: { fenerbahce: 2, opponent: 1 }, database, now: KICKOFF + 7_200_000 });
+        await scoreMatchPredictions({ matchId: 14000001, regulationScore: { fenerbahce: 2, opponent: 1 }, database, now: KICKOFF + 7_200_000 });
 
         const { history, monthly, leaderboard, matches } = database.data.predictions;
         expect(history.exact['14000001']).toMatchObject({

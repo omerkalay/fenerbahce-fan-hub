@@ -105,6 +105,20 @@ describe('ScorePrediction', () => {
         expect(screen.getByText(/Tahminler kilitlendi/)).toBeInTheDocument();
     });
 
+    it('says predictions are about 90 minutes and shows how extra time ended', async () => {
+        mockUser = { uid: 'fan-1' } as User;
+        const root = 'predictions/matches/77';
+        stored.set(`${root}/meta`, { kickoffAt: Date.now() - 3 * 60 * 60 * 1000, opponentName: 'Lille', fenerbahceIsHome: true });
+        stored.set(`${root}/result`, { fenerbahce: 1, opponent: 0, extraTimeScore: { fenerbahce: 1, opponent: 1 }, predictions: 2, exact: 1 });
+        stored.set(`${root}/entries/fan-1`, { fenerbahce: 1, opponent: 0, points: 3 });
+        render(<ScorePrediction matchData={match()} />);
+        expect(screen.getByText('90 dakika sonucu')).toBeInTheDocument();
+
+        publish('predictions/latest', '77');
+        expect(await screen.findByText('Uzatma sonunda 1-1')).toBeInTheDocument();
+        expect(screen.getByText('Tam bildin')).toBeInTheDocument();
+    });
+
     it('explains the game from the prediction card', async () => {
         render(<ScorePrediction matchData={match()} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Nasıl oynanır?' }));

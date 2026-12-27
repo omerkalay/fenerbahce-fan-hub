@@ -76,10 +76,12 @@ const acquireScoringLock = async (lockRef, now) => {
 
 /**
  * Scores every prediction of a finished match once and adds the points to
- * the season leaderboard.
+ * the season leaderboard. Points follow the score after 90 minutes plus
+ * stoppage time; `extraTimeScore` is only kept to show how the match ended.
  */
-const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now = Date.now() }) => {
-    if (matchId == null || toGoals(finalScore?.fenerbahce) == null || toGoals(finalScore?.opponent) == null) {
+const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore = null, database = db, now = Date.now() }) => {
+    // A missing score must stop here, because toGoals reads an empty value as 0.
+    if (matchId == null || !regulationScore || toGoals(regulationScore.fenerbahce) == null || toGoals(regulationScore.opponent) == null) {
         return null;
     }
     const matchRef = database.ref(`${PREDICTIONS_ROOT}/matches/${String(matchId)}`);
@@ -90,7 +92,10 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
     if (!(await acquireScoringLock(lockRef, now))) return null;
 
     try {
-        const actual = { fenerbahce: toGoals(finalScore.fenerbahce), opponent: toGoals(finalScore.opponent) };
+        const actual = { fenerbahce: toGoals(regulationScore.fenerbahce), opponent: toGoals(regulationScore.opponent) };
+        const extraTime = extraTimeScore
+            ? { extraTimeScore: { fenerbahce: toGoals(extraTimeScore.fenerbahce), opponent: toGoals(extraTimeScore.opponent) } }
+            : {};
         const meta = snapshot.meta;
         const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
@@ -110,6 +115,7 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
                 opponent: toGoals(entry?.opponent),
                 actualFenerbahce: actual.fenerbahce,
                 actualOpponent: actual.opponent,
+                ...extraTime,
                 points: scored.points,
                 exact: scored.exact,
                 opponentName: String(meta.opponentName || 'Rakip'),
@@ -137,6 +143,7 @@ const scoreMatchPredictions = async ({ matchId, finalScore, database = db, now =
         const result = {
             fenerbahce: actual.fenerbahce,
             opponent: actual.opponent,
+            ...extraTime,
             predictions: Object.keys(entries).length,
             exact,
             outcome,

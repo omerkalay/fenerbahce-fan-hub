@@ -40,13 +40,16 @@ export interface MatchCardData {
     prediction: MatchCardPrediction | null;
 }
 
+/** A prediction and, once the match is scored, the points it earned. */
+type GradedPrediction = ScorePredictionValue & { points?: number };
+
 export interface MatchCardSource {
     match: LiveMatchData;
     competition: string;
     kickoffAt: number;
     /** The recorded man of the match, once voting has closed. */
     winner: MotmResultSummary | null;
-    prediction: ScorePredictionValue | null;
+    prediction: GradedPrediction | null;
     findPhoto: (name: string) => string | null;
 }
 
@@ -86,7 +89,8 @@ const describePrediction = ({ match, prediction }: MatchCardSource): MatchCardPr
     const home = Number(match.homeTeam?.score);
     const away = Number(match.awayTeam?.score);
     if (!Number.isInteger(home) || !Number.isInteger(away)) return null;
-    const points = predictionPoints(prediction, { fenerbahce: isHome ? home : away, opponent: isHome ? away : home });
+    // The awarded points follow the 90-minute score, which this score may not be after extra time.
+    const points = prediction.points ?? predictionPoints(prediction, { fenerbahce: isHome ? home : away, opponent: isHome ? away : home });
     return {
         score: isHome ? `${prediction.fenerbahce}-${prediction.opponent}` : `${prediction.opponent}-${prediction.fenerbahce}`,
         result: points === EXACT_SCORE_POINTS ? 'Tam skor' : points === CORRECT_OUTCOME_POINTS ? 'Doğru sonuç' : 'Tutmadı'
@@ -122,16 +126,20 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
 export const findPredictionByKickoff = (
     history: Record<string, Partial<ScorePredictionValue> & { kickoffAt?: number | null }> | null,
     kickoffAt: number
-): ScorePredictionValue | null => {
+): GradedPrediction | null => {
     const entry = Object.values(history ?? {}).find((item) => (
         item?.kickoffAt != null && Math.abs(Number(item.kickoffAt) - kickoffAt) < SAME_MATCH_WINDOW_MS
     ));
     return toPrediction(entry);
 };
 
-export const toPrediction = (value: unknown): ScorePredictionValue | null => {
-    const entry = value as Partial<ScorePredictionValue> | null | undefined;
+export const toPrediction = (value: unknown): GradedPrediction | null => {
+    const entry = value as Partial<GradedPrediction> | null | undefined;
     return Number.isInteger(entry?.fenerbahce) && Number.isInteger(entry?.opponent)
-        ? { fenerbahce: entry!.fenerbahce!, opponent: entry!.opponent! }
+        ? {
+            fenerbahce: entry!.fenerbahce!,
+            opponent: entry!.opponent!,
+            ...(Number.isInteger(entry!.points) ? { points: entry!.points } : {})
+        }
         : null;
 };

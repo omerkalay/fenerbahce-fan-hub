@@ -324,7 +324,10 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                 <div className="flex items-center justify-between gap-3">
                     <div className="text-sm text-slate-300">
                         <p>Tahminin <span className="font-black text-white">{formatScore(latestEntry, home)}</span></p>
-                        <p>Sonuç <span className="font-black text-white">{formatScore(latestResult, home)}</span></p>
+                        <p>{latestResult.extraTimeScore ? '90 dakika sonucu' : 'Sonuç'} <span className="font-black text-white">{formatScore(latestResult, home)}</span></p>
+                        {latestResult.extraTimeScore && (
+                            <p className="text-xs text-slate-500">Uzatma sonunda {formatScore(latestResult.extraTimeScore, home)}</p>
+                        )}
                     </div>
                     <div className="shrink-0 text-right">
                         <p className={`text-base font-bold leading-5 ${points > 0 ? 'text-white' : 'text-slate-400'}`}>
@@ -370,11 +373,12 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                         <span className="pt-6 text-xl font-black text-slate-500">-</span>
                         <Counter label={awayLabel} value={awayValue} onChange={(value) => setSide('away', value)} disabled={submitting} />
                     </div>
+                    <p className="mt-3 text-center text-xs text-slate-400">90 dakika sonucu</p>
                     <button
                         type="button"
                         onClick={() => void handleSubmit()}
                         disabled={submitting || (Boolean(entry) && !dirty)}
-                        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
+                        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                     >
                         {entry && !dirty && <CheckCircle className="h-4 w-4" />}
                         {submitting ? 'Kaydediliyor...' : entry ? (dirty ? 'Tahmini güncelle' : 'Tahmin kaydedildi') : 'Tahmin et'}

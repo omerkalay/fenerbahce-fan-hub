@@ -85,7 +85,8 @@ const publishMatchPredictor = async ({ matchId, finalScore, force = false, datab
             opponentName: String(meta.opponentName || 'Rakip'),
             fenerbahceIsHome: meta.fenerbahceIsHome !== false,
             fenerbahce: toGoals(score?.result?.fenerbahce ?? finalScore?.fenerbahce),
-            opponent: toGoals(score?.result?.opponent ?? finalScore?.opponent)
+            opponent: toGoals(score?.result?.opponent ?? finalScore?.opponent),
+            ...(score?.result?.extraTimeScore ? { regulationOnly: true } : {})
         }
     };
     await database.ref().update({
