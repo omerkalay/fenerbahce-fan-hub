@@ -39,136 +39,33 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.44.0</summary>
+<summary>Previous: v2.5.0 – v2.44.0</summary>
 
-- **Our Chances** - A new tab in the Süper Lig window shows the title and top-four chances, what the next match changes and the likeliest final place
-- **National Team Matches** - During international breaks the home screen follows our players' matches, with an optional goal notification
-- **More Notifications** - Prediction results, rivals dropping points, suspensions and injuries, and red cards, each with its own switch
-- **Points Race** - The comparison follows the current league leader
-- **Fixes** - Live matches survive a gap in the ESPN data, and a match postponed on the day sends no reminder
-
-</details>
-
-<details>
-<summary>Previous: v2.41.0 – v2.43.0</summary>
-
-- **Simpler League Tables** - Fewer columns on phones, live scores beside the team names, and tapping a team shows its last and next matches and its record
-- **Squad Appearances** - İstatistikler shows who played how much, match by match
-- **Lineup Changes** - The announced İlk 11 shows who came in and went out since the last match
-- **Score Prediction Result** - The finished card says how the prediction went next to the points
-- **Link Preview** - Links to the site show a preview card in chat apps
-- **Fixes** - Friendlies stay out of the official record against an opponent, saved notification groups can be edited again, and a match summary is only stored after the final whistle
-- **Half-Season Report** - A round button on the home screen sums up the first half of the season until 10 January
-- **Player Comparison** - Two players side by side, opened from a player's page
-- **Points Race** - This season's points against an earlier season or the league leader, match by match
-- **Country Points and Shared Players** - Türkiye's UEFA points in the European window, and players of both clubs in the opponent analysis
-- **Shares and Polls** - The share row is pulled by hand, and a share or poll is listed in notifications only when its notification is sent
-- **One Look** - Sign-in, voting, polls, player picking and short messages match the rest of the site, and red card bans show a red card
-- **Friendlies and Minutes** - Friendlies have their own filter in Fikstür, and player pages split minutes by competition
-- **Past Meetings** - The opponent analysis shows the record since 2016 and the latest meetings with their scorers. It shows both crests and sits above the predictions on the home screen
-- **European Path** - Green and red mark match results only, and matches not played yet show a dash
-
-</details>
-
-<details>
-<summary>Previous: v2.26.0 – v2.40.0</summary>
-
-- **Swipe Between Pages** - Pages follow the finger and the next one comes in with it, also between the Fikstür tabs
-- **Story-Style Shares** - Full-screen shares for signed-in fans, with any emoji as a reaction, YouTube played in place and a swipe down to close
-- **Real Player Positions** - Positions come from ESPN lineups, and Kadro Kur suggests the players who fit the tapped place
-- **Match Centre** - A shot map where ESPN has the data, clearer substitutions, and ratings that stay on past matches
-- **Simpler Admin Panel** - Plain words in the site's own design, and a button on the home screen for sending notifications
-- **Notification List** - A bell in the header keeps the last two weeks of notifications, tapping one opens its poll or share, and the installed app's icon shows the unread count. Sign-in and the account menu moved to the logo
-- **Live Rivals and Tables** - Running scores of the rivals on the home screen, and Süper Lig and European tables that follow the live matches
-- **Match Card to Share** - After full time a picture card shows the score, the best rated player and the fan's own prediction
-- **Fan Profiles** - Tapping a name in Tahmin Ligi opens that fan's points, badges and form
-- **Faster and Offline** - The site opens faster, and the last fixtures, standings and Kadro Kur stay available without a connection
-- **Small Touches** - Calmer Fikstür rows, a phone QR code on computers, and an upcoming list that starts after the match on the card
-- **Fan Polls** - Admins start a poll of 1 day, 1 week or 1 month from the home screen, fans vote once below the match card, and it closes and cleans up by itself
-- **Season-End Prediction** - Twice a season fans guess Fenerbahçe's final place in Tahmin Ligi, and the points are added when the league ends
-- **Add to Home Screen** - Phone browser visitors get one line that installs the site or shows the iPhone steps
-- **Swipes and Colours** - A swipe moves the inner tabs before the page, Kadro Kur swipes back, and every screen shares the same navy with plain icon circles
-- **Clearer Match Centre** - Every goal shows under the score, the match card and Maç Merkezi use the site's own colours for live and past matches, and all fan windows close with the same icon
-- **Matching Windows** - Every window opens in the home screen's own colour, and the season picker opens in place like the formation picker
-- **European Journey** - The newest round comes first, and on phones the knockout tree shows one round at a time
-- **Flatter Design** - Pages use hairlines instead of boxes, every window has the same shade, a sideways swipe changes tabs, and the home screen shows the standings around Fenerbahçe
-- **Match Reactions** - During a match, signed-in fans send ready-made phrases and emojis that everyone sees live. There is no free text, and old streams are deleted daily
-- **League Race** - The Süper Lig table has two new tabs: the remaining fixtures of any two teams side by side, and a what-if table that recalculates from the scores a fan enters
-- **Notifications and Poll** - Pushes reach every device a fan turned them on with, signing out stops them there, and the match poll closes at kickoff
-- **Plain by Default** - The dark theme starts with the plain night navy backdrop, and Champions League nights keep the moving one. A backdrop picked in settings still wins
-- **Haftanın Tahmincisi** - After every match, the fan with the most prediction points appears automatically as a 24-hour home screen card
-- **Player Pages** - Tapping a Fenerbahçe player in statistics, lineups, match events or Kadro Kur opens a bottom sheet with goals, assists, matches, average rating, Maçın Oyuncusu wins, league cards, injury status, İlk 11 prediction share and recent matches
-- **Site-Wide Fixes** - Safer notification sending and settings, postponed and late matches handled correctly, points never counted twice, stricter API input checks and saved data that survives an empty answer from a source
-- **Faster Start and Small Screens** - The font ships with the site, the admin panel loads only when opened, and narrow phones no longer show squeezed buttons or split team names
-- **Easier Player Changes in Kadro Kur** - Tapping a player on the pitch opens a bottom panel to replace or remove them, instead of a tiny X
-- **Simpler Kadro Kur** - Formation, clear, download and share sit in one plain row, the pitch comes first and the İlk 11 prediction moved below it. Touch screens no longer show the drag-only player list
-- **Automatic Card Tracking** - Yellow and red cards are counted from ESPN after every league match, and the suspended and one-card-away lists update themselves. The admin's own entries and count corrections always win
-- **Availability Marks in Kadro Kur** - Injured and suspended players carry a mark in the squad builder, and the İlk 11 prediction warns when one is on the pitch
-- **New Settings Screen** - Settings open full screen with plain rows, and notifications and appearance each have their own page
-- **24-Hour Shares** - Admins post a photo, tweet or link that shows as a round story above the match card, takes reactions and disappears after a day, with an optional push. Removing a share asks first
-- **Theme Choices** - Three backdrops for the dark theme (moving, still or plain night navy), and an admin switch for the `Beyaz Forma` theme, off by default
-- **Admin Health and Usage** - Admins get a push when the 06:00 refresh, SofaScore or the RapidAPI quota has a problem, and a "Kullanım" tab shows accounts, opt-ins and votes
-- **Google Analytics** - One screen view per tab through Firebase Analytics, loaded lazily and off without a measurement ID
-
-</details>
-
-<details>
-<summary>Previous: v2.22.0 – v2.25.1</summary>
-
-- **Score and İlk 11 Predictions** - Fans predict the score until kickoff and the starting XI from the Kadro Kur pitch, with points after the match and the crowd's split shown at kickoff
-- **Tahmin Ligi** - Season and month tables for Genel, Skor and İlk 11, plus streaks, season badges, career medals and a private "Tahminlerim" history
-- **Live Match Alerts** - Pushes for goals, VAR cancellations, kickoff, half time and full time, and a prediction reminder 90 minutes before kickoff. Goal alerts and the reminder are on by default for fans with notifications enabled
-- **Opponent Analysis** - The opponent's last five results, recent head-to-head meetings and both league positions before a match
-- **Ratings and Player Archive** - SofaScore ratings after full time, and a permanent archive that keeps photos of players who left
-
-</details>
-
-<details>
-<summary>Previous: v2.18.0 – v2.21.1</summary>
-
-- **Maçın Oyuncusu Vote** - After full time fans vote for the Fenerbahçe player of the match, with SofaScore's best rated shown first, one push when voting opens, a season tally in Statistics and one name, "Maçın Oyuncusu", everywhere
-- **Moving Backdrops** - Champions League nights get a royal-blue skin and ordinary nights a gold-on-navy clip, each with a per-device switch, still-frame fallbacks and viewport-aware scaling
-- **Dialogs and iPhone Layout** - Safe-area dialogs, full-screen backdrops, fixed headers and save bars, and a rebuilt notification settings dialog that follows the design system in both themes
-- **Europe-First Backend** - The API and schedulers moved to `europe-west1` beside the database, with a guarded rollback window and the US schedulers retired after first-match acceptance
-- **Match Data Reliability** - Persistent formation drafts, bounded live requests, PWA resume recovery, honest notices for missing ESPN statistics and better card attribution
-- **Lineups and Administration** - Observable ESPN lineup automation, stable manual Starting XI editing, a working player picker and a rate limit that a forged `X-Forwarded-For` can no longer bypass
-
-</details>
-
-<details>
-<summary>Previous: v2.14.0 – v2.17.0</summary>
-
-- **Protected Recipient Targeting** - Administrators can select eligible users from a masked, on-demand directory or save revision-protected recipient groups without exposing device tokens
-- **Verified Delivery Workflow** - Self-testing is required for the exact content and audience before one-time topic, user, or group delivery, with aggregate results and invalid-token cleanup
-- **Trusted Social Destinations** - Notifications can safely open the Fan Hub, official Fenerbahçe X posts, or supported Instagram profiles and posts
-- **Cross-Platform Builder Reliability** - Continuous page scrolling restored Android, narrow-web, and iPhone access to every player while synchronized release metadata fixed the administration-panel version display
-- **Operational Data Resilience** - Independent ESPN/cache controls, 06:00 last-known-good snapshots, bounded browser requests, transient retries, partial competition success, and explicit administrator fallback improved fixture, standings, and statistics reliability
-- **Lineup and European Coverage** - Statistics now combine every European competition, verified lineups remain bound to the selected fixture, and administrators can remove a public Starting XI without losing its draft, ESPN detection, or paused automation state
-- **Protected Player Status Publishing** - Claim-protected drafts, revision-safe publishing, audit records, manual-player fallback, status presets, and local-only review mode replaced the legacy Starting XI administration path without exposing private operations
-- **Unified Matchday Interface** - The responsive Match Center, completed-match details, compact season controls, dual themes, shared lineup pitches, and isolated development simulator standardized mobile and desktop behavior
-
-</details>
-
-<details>
-<summary>Previous: v2.10.0 – v2.13.1</summary>
-
-- **Season and Historical Reliability** - Season-aware fixtures, standings, statistics, offseason recovery, historical-data safeguards, mobile filters, and last-known-good fallbacks made provider failures safer from v2.10 onward
-- **White Kit and Anniversary Identity** - Public device-local theme selection introduced `Klasik Gece` and the ivory, navy, and gold `Beyaz Forma` visual system with flash-free startup and 120th anniversary branding
-- **Cup and European Journey** - Türkiye Kupası coverage, chronological multi-competition match flow, dynamic UEFA competition resolution, Fenerbahçe's route, and the connected knockout bracket expanded the season experience
-- **Operational and Release Hardening** - Notification authorization, due-window scheduling, durable final-match continuity, indexed recovery, versioned RTDB rules, CI release gates, dependency maintenance, and preserved runtime behavior improved reliability
-- **Verified Lineups and Protected Administration** - Two-observation ESPN verification, shared dual-team pitches, live substitutions, claim-protected administration, and safe manual publishing created a controlled Starting XI workflow
-- **Controlled Notification Operations** - Administrator self-tests, transaction-protected topic sends, private scheduler and cache health, ESPN lineup status, backend version visibility, and honest FCM acceptance results completed the operational tooling
-
-</details>
-
-<details>
-<summary>Previous: v2.3.0 – v2.9.11</summary>
-
-- **Accounts and Protected Actions** (v2.9.x) - Firebase/Google sign-in, auth-gated polls and notifications, server-side poll voting, published Starting XI and cached images
-- **Statistics and Standings** (v2.8.x) - The "İstatistikler" tab, redesigned standings with position zones, centralized Turkish localization, error boundaries and a modular backend
-- **TypeScript Migration** (v2.7.x) - The whole frontend moved to strict TypeScript, with large components split up and goals and red cards shown under each team
-- **Leaner Data and Notifications** (v2.6.x) - Standings straight from ESPN, smaller cache reads, a hardened notification scheduler and stale token cleanup
-- **Fixtures and Live Match** (v2.3.0 – v2.5.3) - The fixture tab, live match mode with events and stats, and a redesigned formation builder
+- **v2.44.0** - Title and top-four chances, national team matches
+- **v2.43.0** - Simpler league tables with team profiles, squad appearances
+- **v2.42.0** - Half-season report, player comparison, points race
+- **v2.41.0** - Friendlies, past meetings with the opponent
+- **v2.40.0** - Page swipes, full-screen shares, shot map, real player positions
+- **v2.39.0** - Notification list, live rival scores and tables, fan profiles, offline opening
+- **v2.38.0** - Fan polls, season-end prediction, home screen install
+- **v2.36.0** - Flat design, match reactions, remaining fixtures and what-if table
+- **v2.34.0** - Player pages
+- **v2.32.0** - Simpler Kadro Kur
+- **v2.31.0** - Automatic card and suspension tracking
+- **v2.27.0** - 24-hour photo and link shares
+- **v2.25.0** - İlk 11 predictions
+- **v2.23.0** - Live match alerts
+- **v2.22.0** - Score predictions, Tahmin Ligi and opponent analysis
+- **v2.21.0** - Player of the match vote
+- **v2.19.0** - Champions League night look
+- **v2.17.0** - Targeted notifications
+- **v2.14.0** - Match centre
+- **v2.13.0** - Verified lineups and admin panel
+- **v2.12.0** - Türkiye Kupası and the European journey
+- **v2.9.0** - Google sign-in
+- **v2.8.0** - İstatistikler tab
+- **v2.7.0** - TypeScript migration
+- **v2.5.0** - Fikstür tab
 
 </details>
 
