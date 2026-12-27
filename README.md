@@ -6,19 +6,26 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.45.1-blue)
+![Version](https://img.shields.io/badge/version-2.46.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.45.1
+## What's New in v2.46.0
+
+- **Opponent Photos** - The next opponent's players appear with their photos in the last eleven, the match leaders and the lineups
+
+<details>
+<summary>Previous: v2.45.1</summary>
 
 - **Match Times** - Match times in lists say TSİ; the big match card shows the hour alone. Devices abroad see their own time everywhere, with the place's name beside it
 - **Match Leaders** - After full time the match centre shows who led each side in shots, assists, fouls won and saves
 - **Opponent's Last Eleven** - The opponent analysis shows how the opponent lined up last time and its top scorers
 - **90-Minute Predictions** - Score predictions count the result after 90 minutes, without extra time and penalties
 - **Any Link** - Admin notifications can open any https page
+
+</details>
 
 <details>
 <summary>Previous: v2.44.0</summary>
@@ -718,4 +725,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.45.1** | December 2026
+**v2.46.0** | December 2026
