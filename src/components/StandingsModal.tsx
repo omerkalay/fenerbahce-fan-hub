@@ -14,12 +14,13 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seas
 import OfflineNotice from './OfflineNotice';
 import CountryPointsView from './uefa/CountryPointsView';
 import EmptyState from './uefa/EmptyState';
+import EuropeChances from './uefa/EuropeChances';
 import UefaPathView from './uefa/UefaPathView';
 import { UefaBracketView } from './UefaJourneyContent';
 import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
-type UefaTab = 'path' | 'standings' | 'bracket' | 'country';
+type UefaTab = 'path' | 'standings' | 'chances' | 'bracket' | 'country';
 type LeagueTab = 'standings' | 'fixtures' | 'whatIf' | 'chances';
 
 const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
@@ -100,15 +101,18 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             .filter(Boolean)
             .join(' · ')
         : liveNote && 'Şu anki skorlarla';
+    // Only the league phase has places to count; the knockout rounds are drawn.
+    const hasEuropeChances = isCurrentSeason && uefaSlug !== '' && uefaData?.participation.state === 'league_phase' && Boolean(uefaData.standings);
     const uefaTabs = useMemo(() => {
         const tabs: Array<{ key: UefaTab; label: string }> = [
             { key: 'path', label: "Fener’in Yolu" },
         ];
         if (uefaData?.standings) tabs.push({ key: 'standings', label: 'Puan Durumu' });
+        if (hasEuropeChances) tabs.push({ key: 'chances', label: 'Şansımız' });
         if (uefaData?.participation.competition) tabs.push({ key: 'bracket', label: 'Turnuva Ağacı' });
         if (countryPoints) tabs.push({ key: 'country', label: 'Ülke Puanı' });
         return tabs;
-    }, [uefaData, countryPoints]);
+    }, [uefaData, countryPoints, hasEuropeChances]);
     // Finished seasons have nothing left to play, so they keep the plain table.
     const hasLeagueRace = !isUefa && isCurrentSeason;
     const leagueTab: LeagueTab = hasLeagueRace ? activeLeagueTab : 'standings';
@@ -219,6 +223,9 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                             standingsData={uefaData.standings && liveUefa ? { ...uefaData.standings, rows: liveUefa.rows } : uefaData.standings}
                             liveScores={liveUefa?.scores}
                         />
+                    )}
+                    {isUefa && !uefaLoading && hasEuropeChances && activeUefaTab === 'chances' && (
+                        <EuropeChances slug={uefaSlug} rows={uefaData?.standings?.rows ?? NO_ROWS} seasonStartYear={selectedSeasonStartYear} />
                     )}
                     {isUefa && !uefaLoading && uefaData && activeUefaTab === 'bracket' && (
                         <UefaBracketView bracket={uefaData.bracket} />

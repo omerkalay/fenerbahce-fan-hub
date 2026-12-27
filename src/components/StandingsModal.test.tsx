@@ -24,6 +24,7 @@ vi.mock('./CustomStandings', () => ({
 }));
 
 vi.mock('./LeagueRace', () => ({ default: () => null }));
+vi.mock('./uefa/EuropeChances', () => ({ default: ({ slug }: { slug: string }) => <div>Şans {slug}</div> }));
 
 const champions = {
     key: 'champions' as const,
@@ -111,6 +112,24 @@ describe('StandingsModal UEFA journey', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Puan Durumu' })).toBeInTheDocument());
         expect(screen.getByRole('button', { name: 'Turnuva Ağacı' })).toBeInTheDocument();
         expect(screen.getByText('UEFA tablosu')).toBeInTheDocument();
+    });
+
+    it('offers the chances only while the league phase of this season is played', async () => {
+        vi.useFakeTimers({ now: new Date('2026-12-27T12:00:00Z'), toFake: ['Date'] });
+        try {
+            vi.mocked(fetchUefaJourney).mockResolvedValue(payload(true));
+            const { rerender } = render(<StandingsModal visible league="uefa" initialSeasonStartYear={2026} onClose={vi.fn()} />);
+            await userEvent.click(await screen.findByRole('button', { name: 'Şansımız' }));
+            expect(screen.getByText('Şans uefa.champions')).toBeInTheDocument();
+
+            const knockout = payload(true);
+            knockout.participation.state = 'knockout';
+            vi.mocked(fetchUefaJourney).mockResolvedValue(knockout);
+            rerender(<StandingsModal visible league="uefa" initialSeasonStartYear={2025} onClose={vi.fn()} />);
+            await waitFor(() => expect(screen.queryByRole('button', { name: 'Şansımız' })).not.toBeInTheDocument());
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('shows the country ranking for its own season only', async () => {
