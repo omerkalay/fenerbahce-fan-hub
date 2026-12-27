@@ -12,6 +12,7 @@ import { readCachedStatistics } from '../services/api/data-source';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
+import StreakList from './statistics/StreakList';
 
 const Statistics: React.FC = () => {
     const { modes } = useDataSource();
@@ -158,11 +159,13 @@ const Statistics: React.FC = () => {
 
             <PointsRace />
 
+            <StreakList />
+
             {formLoading ? (
                 <SkeletonCard lines={2} />
             ) : (
                 <section className="page-section">
-                    <h3 className="text-sm font-bold text-white mb-3">Son Form</h3>
+                    <h3 className="text-base font-bold text-white mb-3">Son Form</h3>
                     {formError ? (
                         <p className="text-xs text-rose-300">{formError}</p>
                     ) : form.length === 0 ? (
@@ -177,7 +180,7 @@ const Statistics: React.FC = () => {
                 <SkeletonCard lines={3} />
             ) : statusError ? (
                 <section className="page-section">
-                    <h3 className="text-[15px] font-bold text-white mb-3">Sakatlık ve Ceza Durumu</h3>
+                    <h3 className="text-base font-bold text-white mb-3">Sakatlık ve Ceza Durumu</h3>
                     <p className="text-xs text-rose-300">{statusError}</p>
                 </section>
             ) : <PlayerStatusSection entries={playerStatus} />}

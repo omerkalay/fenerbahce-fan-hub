@@ -23,12 +23,12 @@ export interface TitleChances {
     remaining: number;
 }
 
-interface Strength {
+export interface Strength {
     attack: number;
     defence: number;
 }
 
-interface Model {
+export interface Model {
     strengths: Map<string, Strength>;
     goals: number;
     homeEdge: number;
@@ -55,7 +55,7 @@ const createRandom = (seed: number) => () => {
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
 };
 
-const collectGoals = (played: LeagueMatch[]) => {
+export const collectGoals = (played: LeagueMatch[]) => {
     const teams = new Map<string, { matches: number; scored: number; conceded: number }>();
     let home = 0;
     let away = 0;
@@ -98,34 +98,39 @@ const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 interface Simulation {
     played: LeagueMatch[];
     pending: LeagueMatch[];
-    previous: LeagueMatch[];
+    model: Model;
     teamIds: string[];
     ownId: string;
     /** Points taken away or given by the league, by team. */
     corrections: Map<string, number>;
     runs: number;
     nextId?: string;
+    /** UEFA looks at the goals scored when points and goal difference are level. */
+    scoredBreaksTies?: boolean;
     isCancelled: () => boolean;
 }
 
 /** Plays the pending matches many times and counts Fenerbahçe's final places, also for each result of the next match. */
-const simulate = async ({ played, pending, previous, teamIds, ownId, corrections, runs, nextId, isCancelled }: Simulation) => {
-    const model = buildModel(played, previous, teamIds);
+export const simulate = async ({ played, pending, model, teamIds, ownId, corrections, runs, nextId, scoredBreaksTies = false, isCancelled }: Simulation) => {
     const index = new Map(teamIds.map((id, position) => [id, position]));
     const size = teamIds.length;
     const own = index.get(ownId)!;
     const points = Float64Array.from(teamIds, (id) => corrections.get(id) ?? 0);
     const goalDiff = new Float64Array(size);
-    const addResult = (p: Float64Array, d: Float64Array, home: number, away: number, difference: number) => {
+    const scored = new Float64Array(size);
+    const addResult = (p: Float64Array, d: Float64Array, s: Float64Array, home: number, away: number, homeGoals: number, awayGoals: number) => {
+        const difference = homeGoals - awayGoals;
         d[home] += difference;
         d[away] -= difference;
+        s[home] += homeGoals;
+        s[away] += awayGoals;
         if (difference === 0) {
             p[home] += 1;
             p[away] += 1;
         } else p[difference > 0 ? home : away] += 3;
     };
     for (const match of played) {
-        addResult(points, goalDiff, index.get(match.home.id)!, index.get(match.away.id)!, match.homeGoals! - match.awayGoals!);
+        addResult(points, goalDiff, scored, index.get(match.home.id)!, index.get(match.away.id)!, match.homeGoals!, match.awayGoals!);
     }
     const games = pending.map((match) => {
         const home = model.strengths.get(match.home.id)!;
@@ -158,8 +163,11 @@ const simulate = async ({ played, pending, previous, teamIds, ownId, corrections
     const places = new Array<number>(size).fill(0);
     // Rows: next match lost, drawn, won.
     const byResult = [0, 1, 2].map(() => new Array<number>(size).fill(0));
+    // Fenerbahçe's final points, and the places they led to.
+    const byPoints = new Map<number, number[]>();
     const p = new Float64Array(size);
     const d = new Float64Array(size);
+    const s = new Float64Array(size);
     const attack = new Float64Array(size);
     const defence = new Float64Array(size);
     for (let run = 0; run < runs; run += 1) {
@@ -169,6 +177,7 @@ const simulate = async ({ played, pending, previous, teamIds, ownId, corrections
         }
         p.set(points);
         d.set(goalDiff);
+        s.set(scored);
         for (let team = 0; team < size; team += 1) {
             attack[team] = drawForm();
             defence[team] = drawForm();
@@ -177,41 +186,46 @@ const simulate = async ({ played, pending, previous, teamIds, ownId, corrections
             let place = 0;
             for (let team = 0; team < size; team += 1) {
                 if (team === own) continue;
-                const lead = p[team] - p[own] || d[team] - d[own];
+                const lead = p[team] - p[own] || d[team] - d[own] || (scoredBreaksTies ? s[team] - s[own] : 0);
                 if (lead > 0 || (lead === 0 && random() < 0.5)) place += 1;
             }
             return place;
         };
-        let nextDifference = 0;
+        const count = (place: number) => {
+            places[place] += 1;
+            const reached = byPoints.get(p[own]) ?? new Array<number>(size).fill(0);
+            reached[place] += 1;
+            byPoints.set(p[own], reached);
+        };
+        let nextScored = 0;
+        let nextConceded = 0;
         for (const game of games) {
-            const difference = drawGoals(game.homeGoals * attack[game.home] * defence[game.away])
-                - drawGoals(game.awayGoals * attack[game.away] * defence[game.home]);
-            if (game === next) nextDifference = game.home === own ? difference : -difference;
-            else addResult(p, d, game.home, game.away, difference);
+            const homeGoals = drawGoals(game.homeGoals * attack[game.home] * defence[game.away]);
+            const awayGoals = drawGoals(game.awayGoals * attack[game.away] * defence[game.home]);
+            if (game === next) [nextScored, nextConceded] = game.home === own ? [homeGoals, awayGoals] : [awayGoals, homeGoals];
+            else addResult(p, d, s, game.home, game.away, homeGoals, awayGoals);
         }
         if (!next) {
-            places[getPlace()] += 1;
+            count(getPlace());
             continue;
         }
         // The rest of the season stays the same while the next match ends in each of the three ways.
         const rival = next.home === own ? next.away : next.home;
-        const [ownPoints, rivalPoints, ownDiff, rivalDiff] = [p[own], p[rival], d[own], d[rival]];
+        const before = [p, d, s].map((values) => [values[own], values[rival]]);
         for (let result = 0; result < 3; result += 1) {
-            const happened = Math.sign(nextDifference) === result - 1;
-            p[own] = ownPoints;
-            p[rival] = rivalPoints;
-            d[own] = ownDiff;
-            d[rival] = rivalDiff;
-            addResult(p, d, own, rival, happened ? nextDifference : result - 1);
+            const happened = Math.sign(nextScored - nextConceded) === result - 1;
+            [p, d, s].forEach((values, index) => { [values[own], values[rival]] = before[index]; });
+            if (happened) addResult(p, d, s, own, rival, nextScored, nextConceded);
+            else addResult(p, d, s, own, rival, result === 2 ? 1 : 0, result === 0 ? 1 : 0);
             const place = getPlace();
             byResult[result][place] += 1;
-            if (happened) places[place] += 1;
+            if (happened) count(place);
         }
     }
-    return { places, byResult };
+    return { places, byResult, byPoints };
 };
 
-const toShares = (counts: number[]): number[] => {
+export const toShares = (counts: number[]): number[] => {
     const total = counts.reduce((sum, count) => sum + count, 0);
     return counts.map((count) => (total ? count / total : 0));
 };
@@ -222,7 +236,7 @@ const toPair = (places: number[]): ChancePair => ({
 });
 
 /** The league's own table minus the points from results, once both know the same matches. */
-const getCorrections = (rows: StandingsRow[], played: LeagueMatch[]): Map<string, number> => {
+export const getCorrections = (rows: StandingsRow[], played: LeagueMatch[]): Map<string, number> => {
     const corrections = new Map<string, number>();
     for (const row of rows) {
         const own = played.filter((match) => match.home.id === row.team.id || match.away.id === row.team.id);
@@ -244,7 +258,8 @@ const prepare = (rows: StandingsRow[], matches: LeagueMatch[], previous: LeagueM
     return {
         played,
         isOwn: (match: LeagueMatch) => match.home.id === ownId || match.away.id === ownId,
-        shared: { previous, teamIds, ownId, corrections: getCorrections(rows, played) }
+        previous,
+        shared: { teamIds, ownId, corrections: getCorrections(rows, played) }
     };
 };
 
@@ -261,7 +276,7 @@ export const calculateTitleChances = async (
     const { played, isOwn, shared } = setup;
     const pending = getPendingMatches(matches);
     const nextMatch = pending.find((match) => isOwn(match) && !match.postponed) ?? null;
-    const counts = await simulate({ ...shared, played, pending, runs, nextId: nextMatch?.id, isCancelled });
+    const counts = await simulate({ ...shared, model: buildModel(played, previous, shared.teamIds), played, pending, runs, nextId: nextMatch?.id, isCancelled });
     if (!counts) return null;
 
     const places = toShares(counts.places);
@@ -294,9 +309,11 @@ export const calculateTitleHistory = async (
     }
     const history: number[] = [];
     for (const stop of stops.slice(0, -1)) {
+        const playedThen = played.filter((match) => stop.has(match.id));
         const past = await simulate({
             ...shared,
-            played: played.filter((match) => stop.has(match.id)),
+            model: buildModel(playedThen, previous, shared.teamIds),
+            played: playedThen,
             pending: matches.filter((match) => !stop.has(match.id)),
             runs,
             isCancelled
