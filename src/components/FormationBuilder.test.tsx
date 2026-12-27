@@ -27,6 +27,9 @@ vi.mock('../services/api', () => ({
         return () => undefined;
     }
 }));
+const { loadPreviousLineupMock } = vi.hoisted(() => ({ loadPreviousLineupMock: vi.fn() }));
+vi.mock('../hooks/useLineupChanges', () => ({ loadPreviousLineup: loadPreviousLineupMock }));
+vi.mock('../contexts/dataSourceContextDef', () => ({ useDataSource: () => ({ modes: { fixtures: 'live' } }) }));
 vi.mock('./XiPredictionPanel', () => ({ default: () => null }));
 
 describe('FormationBuilder touch editing', () => {
@@ -174,5 +177,35 @@ describe('FormationBuilder touch editing', () => {
         fireEvent.click(screen.getAllByText('+')[0]);
         expect(await screen.findAllByRole('img', { name: 'Sakat' })).toHaveLength(1);
         expect(screen.getAllByRole('img', { name: 'Cezalı' })).toHaveLength(1);
+    });
+
+    it('fills an empty pitch with the last lineup and then offers Temizle in its place', async () => {
+        loadPreviousLineupMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
+            opponentName: 'Eyüpspor',
+            date: '2026-09-20T14:00Z',
+            lineup: {
+                formation: '4-2-3-1',
+                starters: squad.map(({ name, slot }) => ({ name, formationSlot: slot })),
+                bench: [],
+                substitutions: []
+            }
+        });
+        render(<FormationBuilder />);
+        await waitFor(() => expect(screen.getByRole('button', { name: "Son maçın ilk 11'ini göster" })).toBeEnabled());
+        expect(screen.queryByRole('button', { name: 'Temizle' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: "Son maçın ilk 11'ini göster" }));
+        expect(await screen.findByLabelText('11/11 oyuncu')).toBeInTheDocument();
+        // The first answer was empty, so the season before was asked too.
+        expect(loadPreviousLineupMock).toHaveBeenCalledTimes(2);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Temizle' }));
+        expect(screen.getByLabelText('0/11 oyuncu')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: "Son maçın ilk 11'ini göster" })).toBeInTheDocument();
+    });
+
+    it('keeps the administrator editor without the last lineup button', () => {
+        render(<FormationBuilder adminMode />);
+        expect(screen.getByRole('button', { name: 'Temizle' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: "Son maçın ilk 11'ini göster" })).not.toBeInTheDocument();
     });
 });

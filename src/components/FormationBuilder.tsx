@@ -15,6 +15,11 @@ import { readFormationDraft, saveFormationDraft } from '../utils/formationStorag
 import useRetryCount from '../hooks/useRetryCount';
 import { readSaved } from '../utils/savedData';
 import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailability';
+import { localizeTeamName } from '../utils/localize';
+import { placeLineup } from '../utils/placeLineup';
+import { getCurrentSeasonStartYear } from '../utils/seasons';
+import { loadPreviousLineup } from '../hooks/useLineupChanges';
+import { useDataSource } from '../contexts/dataSourceContextDef';
 import { showSiteNotice } from '../utils/siteNotice';
 
 interface FormationBuilderProps {
@@ -23,7 +28,7 @@ interface FormationBuilderProps {
     onDraftChange?: (draft: FormationDraft) => void;
 }
 
-const CONTROL_BUTTON = 'flex h-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:text-slate-500 disabled:hover:bg-white/10';
+const CONTROL_BUTTON = 'flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:text-slate-500 disabled:hover:bg-white/10';
 
 const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChange }: FormationBuilderProps) => {
     const retryCount = useRetryCount();
@@ -41,6 +46,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
     const [playerStatuses, setPlayerStatuses] = useState<PlayerStatusEntry[]>([]);
     const availability = useMemo(() => buildAvailabilityMap(playerStatuses), [playerStatuses]);
+    const [lastLineupLoading, setLastLineupLoading] = useState<boolean>(false);
+    const { modes } = useDataSource();
     const pitchRef = useRef<HTMLDivElement>(null);
     const appliedDraftRef = useRef<string>('');
 
@@ -121,6 +128,37 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
 
     const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
+    };
+
+    const isPitchEmptyRef = useRef(true);
+
+    const showLastLineup = async () => {
+        setLastLineupLoading(true);
+        try {
+            const season = getCurrentSeasonStartYear();
+            const useSnapshot = modes.fixtures === 'cache';
+            // Before a season's first match the last one is in the season before.
+            const last = await loadPreviousLineup(Date.now(), season, useSnapshot)
+                ?? await loadPreviousLineup(Date.now(), season - 1, useSnapshot);
+            // A player placed meanwhile must not be lost.
+            if (!isPitchEmptyRef.current) return;
+            const placed = last && placeLineup(last.lineup, squad);
+            if (!placed) {
+                showSiteNotice('Son maçın ilk 11\'i bulunamadı. Biraz sonra tekrar dene.');
+                return;
+            }
+            setFormation(placed.formation);
+            setPitchPlayers(placed.players);
+            showSiteNotice([
+                `${localizeTeamName(last.opponentName)} maçının ilk 11'i.`,
+                placed.missing.length > 0 && `Artık kadroda olmayanların yeri boş: ${placed.missing.join(', ')}.`
+            ].filter(Boolean).join(' '));
+        } catch (error) {
+            console.error('Last lineup could not be loaded:', error);
+            showSiteNotice('Son maçın ilk 11\'i yüklenemedi. Tekrar dene.');
+        } finally {
+            setLastLineupLoading(false);
+        }
     };
 
     const removePlayer = (positionKey: string) => {
@@ -207,6 +245,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         return acc;
     }, {});
     const filledSpots = Object.keys(activePitchPlayers).length;
+    useEffect(() => { isPitchEmptyRef.current = filledSpots === 0; }, [filledSpots]);
     const totalSpots = Object.keys(currentPositions).length;
 
     useEffect(() => {
@@ -321,16 +360,29 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         <option key={f} value={f}>{f}</option>
                     ))}
                 </PillSelect>
-                <span className="text-sm text-slate-400" aria-label={`${filledSpots}/${totalSpots} oyuncu`}>{filledSpots}/{totalSpots}</span>
+                <span className="text-sm text-slate-400 max-[359px]:sr-only" aria-label={`${filledSpots}/${totalSpots} oyuncu`}>{filledSpots}/{totalSpots}</span>
                 <div className="ml-auto flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setPitchPlayers({})}
-                        disabled={!filledSpots}
-                        className={`${CONTROL_BUTTON} px-4`}
-                    >
-                        Temizle
-                    </button>
+                    {/* An empty pitch has nothing to clear, so the same place offers the last lineup. */}
+                    {!adminMode && !filledSpots ? (
+                        <button
+                            type="button"
+                            aria-label="Son maçın ilk 11'ini göster"
+                            onClick={showLastLineup}
+                            disabled={lastLineupLoading || squad.length === 0}
+                            className={`${CONTROL_BUTTON} px-4`}
+                        >
+                            Son 11
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => setPitchPlayers({})}
+                            disabled={!filledSpots}
+                            className={`${CONTROL_BUTTON} px-4`}
+                        >
+                            Temizle
+                        </button>
+                    )}
                     {!adminMode && (
                         <>
                             <button
