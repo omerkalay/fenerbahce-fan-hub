@@ -3,13 +3,17 @@ const { ensureStoredImage } = require('./imageCache');
 const { fetchEspnJson, toTeamKey } = require('./opponentAnalysis');
 const { LEAGUE_KEEPERS_PATH } = require('./leagueKeepers');
 const { hasSpareQuota } = require('./opponentPlayers');
-const { fetchSquad, getLatestQuota } = require('./sofascore');
+const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { findUniquePlayer } = require('../utils/playerNameMatch');
 
 /** What the site reads: ESPN player id to the id of a stored photo. */
 const RANKING_PHOTOS_PATH = 'cache/rankingPhotos';
-/** Known SofaScore ids and squads, so nothing is asked for twice. */
+/**
+ * Known SofaScore ids, squads and stored photos, so nothing is asked for twice.
+ * Until `fillUntil`, a time set by hand, spare quota also goes to players the
+ * rankings do not list yet.
+ */
 const STATE_PATH = 'rankingPhotos';
 const WIKIDATA_URL = 'https://query.wikidata.org/sparql';
 const FENERBAHCE_ESPN_ID = '436';
@@ -18,28 +22,33 @@ const LEAGUE = 'tur.1';
 const RANKING_SIZE = 10;
 const RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
 const PHOTO_DELAY_MS = 250;
+/** What does not fit in one run goes on the next day. */
+const TIME_LIMIT_MS = 200_000;
+/** Left untouched for the site's own calls: a fixed rest, and this many for each day until the quota renews. */
+const QUOTA_RESERVE = { fixed: 20, perDay: 12 };
 
 const readLeaders = (statistics) => (Array.isArray(statistics?.stats) ? statistics.stats : [])
-    .flatMap((stat) => (stat?.leaders || []).slice(0, RANKING_SIZE))
-    .map(({ athlete } = {}) => ({
+    .map((stat) => (stat?.leaders || []).map(({ athlete } = {}) => ({
         id: String(athlete?.id || ''),
         name: String(athlete?.displayName || ''),
         teamId: String(athlete?.team?.id || ''),
         teamName: String(athlete?.team?.displayName || '')
-    }));
+    })));
 
-/** Other clubs' players in the scorer, assist and keeper rankings. */
-const collectPlayers = async ({ seasonStartYear, europeSlug, database, fetchJson }) => {
-    const lists = await Promise.all([LEAGUE, europeSlug].filter(Boolean).map((slug) => (
+/** Other clubs' players the site lists in the scorer, assist and keeper rankings; `all` adds the ones after them. */
+const collectPlayers = async ({ seasonStartYear, europeSlug, all, database, fetchJson }) => {
+    const rankings = (await Promise.all([LEAGUE, europeSlug].filter(Boolean).map((slug) => (
         fetchJson(`${slug}/statistics?season=${seasonStartYear}`).then(readLeaders, (error) => {
             console.warn(`Ranking of ${slug} could not be read:`, error?.message || error);
             return [];
         })
-    )));
-    const stored = (await database.ref(LEAGUE_KEEPERS_PATH).once('value')).val();
-    const keepers = stored?.seasonStartYear === seasonStartYear ? (stored.keepers || []).slice(0, RANKING_SIZE) : [];
-    const players = [...lists.flat(), ...keepers]
-        .filter((player) => /^\d+$/.test(player.id) && player.name && player.teamId && player.teamId !== FENERBAHCE_ESPN_ID);
+    )))).flat();
+    const keepers = (await database.ref(LEAGUE_KEEPERS_PATH).once('value')).val();
+    if (keepers?.seasonStartYear === seasonStartYear) rankings.push(keepers.keepers || []);
+    const players = [
+        ...rankings.flatMap((ranking) => ranking.slice(0, RANKING_SIZE)),
+        ...(all ? rankings.flatMap((ranking) => ranking.slice(RANKING_SIZE)) : [])
+    ].filter((player) => /^\d+$/.test(player.id) && player.name && player.teamId && player.teamId !== FENERBAHCE_ESPN_ID);
     return [...new Map(players.map((player) => [player.id, player])).values()];
 };
 
@@ -80,8 +89,8 @@ const findTeamId = (teamName, events) => {
 
 /**
  * Stores the photos of other clubs' players in the rankings. Each photo is
- * fetched once, a club's squad at most once a month, and only from quota that
- * nothing else needs. Without a photo the site shows the club's crest.
+ * fetched once and only from quota that nothing else needs, so later runs only
+ * ask for new names. Without a photo the site shows the club's crest.
  */
 const refreshRankingPhotos = async ({
     seasonStartYear,
@@ -91,19 +100,28 @@ const refreshRankingPhotos = async ({
     fetchJson = fetchEspnJson,
     fetchImpl = fetchWithTimeout,
     loadSquad = fetchSquad,
+    searchTeam = findTeamByName,
     storePhoto = ensureStoredImage,
     readQuota = getLatestQuota,
     delayMs = PHOTO_DELAY_MS,
     now = Date.now()
 }) => {
-    const wanted = await collectPlayers({ seasonStartYear, europeSlug, database, fetchJson });
-    if (wanted.length === 0) return null;
-    const canFetch = () => hasSpareQuota(readQuota(), now);
     const stateRef = database.ref(STATE_PATH);
+    const photosRef = database.ref(RANKING_PHOTOS_PATH);
     const state = (await stateRef.once('value')).val() || {};
+    const filling = now < Number(state.fillUntil);
+    const wanted = await collectPlayers({ seasonStartYear, europeSlug, all: filling, database, fetchJson });
+    if (wanted.length === 0) return null;
     const players = { ...state.players };
     const teams = { ...state.teams };
+    const stored = { ...state.stored };
+    const photos = { ...(await photosRef.once('value')).val() };
+    const save = () => Promise.all([stateRef.update({ players, teams, stored }), photosRef.set(photos)]);
+
+    const deadline = Date.now() + TIME_LIMIT_MS;
+    const canFetch = () => Date.now() < deadline && hasSpareQuota(readQuota(), now, QUOTA_RESERVE);
     const isDue = (checkedAt) => now - (Number(checkedAt) || 0) >= RECHECK_MS;
+    const pause = () => (delayMs > 0 ? sleep(delayMs) : null);
 
     const unknown = wanted.filter(({ id }) => !players[id]?.imageId && isDue(players[id]?.checkedAt));
     if (unknown.length > 0) {
@@ -115,41 +133,68 @@ const refreshRankingPhotos = async ({
         }
     }
 
-    for (const player of wanted) {
-        if (players[player.id]?.imageId) continue;
-        const team = teams[player.teamId] || {};
-        const teamId = team.id || findTeamId(player.teamName, events);
-        if (!teamId) continue;
-        if (isDue(team.checkedAt) && canFetch()) {
-            try {
-                const squad = await loadSquad(teamId);
-                teams[player.teamId] = { id: teamId, checkedAt: now, squad: squad.map(({ id, name }) => ({ id: String(id), name })) };
-            } catch (error) {
-                console.warn(`Squad of ${player.teamName} failed:`, error?.message || error);
-                // Not asked again before next month either, so a broken club cannot use up the quota.
-                teams[player.teamId] = { ...team, id: teamId, checkedAt: now };
-            }
-            if (delayMs > 0) await sleep(delayMs);
-        }
-        const match = findUniquePlayer(player.name, teams[player.teamId]?.squad || []);
-        if (match) players[player.id] = { imageId: match.id, checkedAt: now };
-    }
-    // Saved before the photos, so a run that is cut short does not ask for the squads again.
-    await stateRef.set({ players, teams });
-
-    const photos = { ...(await database.ref(RANKING_PHOTOS_PATH).once('value')).val() };
-    for (const { id } of wanted) {
-        const imageId = players[id]?.imageId;
-        if (!imageId || photos[id] === imageId) continue;
+    /** Reads a club's squad unless that was done or tried less than a month ago. */
+    const refreshSquad = async ({ teamId, teamName }) => {
+        const team = teams[teamId] || {};
+        if (!isDue(team.checkedAt) || !canFetch()) return;
+        // Saved for failures too, so a broken club cannot use up the quota.
+        teams[teamId] = { ...team, checkedAt: now };
         try {
-            if (await storePhoto('player', imageId, { canFetch, now })) photos[id] = imageId;
+            const id = team.id || findTeamId(teamName, events) || await searchTeam(teamName);
+            if (!id) return;
+            teams[teamId].id = id;
+            teams[teamId].squad = (await loadSquad(id)).map((player) => ({ id: String(player.id), name: player.name }));
+        } catch (error) {
+            console.warn(`Squad of ${teamName} failed:`, error?.message || error);
+        }
+        await pause();
+    };
+
+    const store = async (imageId) => {
+        if (stored[imageId]) return true;
+        try {
+            if (await storePhoto('player', imageId, { canFetch, now })) stored[imageId] = true;
         } catch (error) {
             console.warn(`Ranking photo failed for ${imageId}:`, error?.message || error);
         }
-        if (delayMs > 0) await sleep(delayMs);
+        await pause();
+        return stored[imageId] === true;
+    };
+
+    for (const player of wanted) {
+        if (!players[player.id]?.imageId) {
+            const find = () => findUniquePlayer(player.name, teams[player.teamId]?.squad || []);
+            let match = find();
+            if (!match) {
+                await refreshSquad(player);
+                match = find();
+            }
+            if (match) players[player.id] = { imageId: match.id, checkedAt: now };
+        }
+        const imageId = players[player.id]?.imageId;
+        if (imageId && await store(imageId)) photos[player.id] = imageId;
+        else if (!canFetch()) break;
     }
-    await database.ref(RANKING_PHOTOS_PATH).set(photos);
-    return { players: wanted.length, stored: wanted.filter(({ id }) => photos[id]).length };
+    await save();
+
+    // With quota to use up, the rest of these clubs' squads follow.
+    const clubs = [...new Map(wanted.map((player) => [player.teamId, player])).values()];
+    for (const club of filling ? clubs : []) {
+        if (!canFetch()) break;
+        if (!teams[club.teamId]?.squad) await refreshSquad(club);
+        for (const { id } of teams[club.teamId]?.squad || []) {
+            if (!canFetch()) break;
+            await store(id);
+        }
+    }
+    await save();
+
+    return {
+        players: wanted.length,
+        listed: wanted.filter(({ id }) => photos[id]).length,
+        stored: Object.keys(stored).length,
+        quotaLeft: readQuota()?.remaining ?? null
+    };
 };
 
 module.exports = { RANKING_PHOTOS_PATH, refreshRankingPhotos };

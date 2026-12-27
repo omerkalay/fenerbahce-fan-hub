@@ -104,6 +104,25 @@ const fetchSquad = async (teamId = FENERBAHCE_ID) => {
     }));
 };
 
+/** The id of the men's football club a name most likely means; null when the search finds none. */
+const findTeamByName = async (name) => {
+    const response = await sofascoreFetch(
+        `https://${getApiHost()}/teams/search?name=${encodeURIComponent(name)}`,
+        { headers: getSofascoreHeaders() },
+        { endpoint: 'team-search', trackOutcome: false }
+    );
+    if (!response.ok) throw new Error(`Team search failed: ${response.status}`);
+    const data = await response.json();
+    // The best known club comes first; reserve and youth sides carry a mark after the name.
+    const club = (data.teams || []).find((team) => (
+        team?.id
+        && (!team.sport?.slug || team.sport.slug === 'football')
+        && team.gender !== 'F'
+        && !/\b(U\d{2}|II|B|Women)$/i.test(team.name || '')
+    ));
+    return club ? String(club.id) : null;
+};
+
 const IMAGE_ACCEPT = 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8';
 const RAPIDAPI_IMAGE_ENDPOINTS = {
     player: { route: '/players/get-image', param: 'playerId' },
@@ -216,6 +235,7 @@ module.exports = {
     fetchNextMatches,
     fetchLastMatches,
     fetchSquad,
+    findTeamByName,
     fetchImage,
     getLatestQuota,
     flushSofascoreHealth

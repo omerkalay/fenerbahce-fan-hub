@@ -46,6 +46,16 @@ describe('evaluateHealth', () => {
         expect(result.body).toContain('HTTP 404');
     });
 
+    it('accepts a small rest when the quota renews soon', () => {
+        const check = (remaining, days) => byKey(evaluateHealth({
+            sofascore: { quota: { limit: 500, remaining, resetSeconds: days * 86400, updatedAt: NOW } }
+        }, NOW)).rapidApiQuota.active;
+        expect(check(32, 2)).toBe(false);
+        expect(check(31, 2)).toBe(true);
+        expect(check(50, 20)).toBe(true);
+        expect(check(20, 0)).toBe(false);
+    });
+
     it('flags a nearly used up RapidAPI quota', () => {
         const check = (remaining) => byKey(evaluateHealth({ sofascore: { quota: { limit: 500, remaining } } }, NOW)).rapidApiQuota.active;
         expect(check(51)).toBe(false);

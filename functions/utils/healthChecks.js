@@ -6,8 +6,10 @@
 const HOUR_MS = 60 * 60 * 1000;
 // The daily refresh runs at 06:00 Istanbul time; allow two hours of slack.
 const DAILY_REFRESH_MAX_AGE_MS = 26 * HOUR_MS;
+const DAY_MS = 24 * HOUR_MS;
 const QUOTA_WARNING_RATIO = 0.1;
 const QUOTA_WARNING_MIN_REMAINING = 20;
+const QUOTA_NEEDED_PER_DAY = 6;
 // An alert that stays active is repeated once a day, not on every check.
 const ALERT_REPEAT_MS = 24 * HOUR_MS;
 
@@ -58,12 +60,20 @@ const checkSofascore = (record) => {
     };
 };
 
-const checkRapidApiQuota = (record) => {
+/** What the daily jobs still need: little is enough when the quota renews soon. */
+const getQuotaThreshold = (quota, limit, now) => {
+    const usual = Math.max(QUOTA_WARNING_MIN_REMAINING, Math.ceil(limit * QUOTA_WARNING_RATIO));
+    const resetSeconds = toNumber(quota.resetSeconds);
+    if (resetSeconds === null) return usual;
+    const daysLeft = Math.max(0, Math.ceil(((toNumber(quota.updatedAt) ?? now) + resetSeconds * 1000 - now) / DAY_MS));
+    return Math.min(usual, QUOTA_WARNING_MIN_REMAINING - 1 + daysLeft * QUOTA_NEEDED_PER_DAY);
+};
+
+const checkRapidApiQuota = (record, now) => {
     const limit = toNumber(record?.quota?.limit);
     const remaining = toNumber(record?.quota?.remaining);
     if (!limit || remaining === null) return { active: false };
-    const threshold = Math.max(QUOTA_WARNING_MIN_REMAINING, Math.ceil(limit * QUOTA_WARNING_RATIO));
-    if (remaining > threshold) return { active: false };
+    if (remaining > getQuotaThreshold(record.quota, limit, now)) return { active: false };
     return {
         active: true,
         title: 'SofaScore sorgu hakkı bitiyor',
@@ -85,7 +95,7 @@ const HEALTH_CHECKS = Object.freeze({
     rapidApiQuota: {
         label: 'SofaScore sorgu hakkı',
         recovered: 'SofaScore sorgu hakkı yenilendi.',
-        run: (health) => checkRapidApiQuota(health?.sofascore)
+        run: (health, now) => checkRapidApiQuota(health?.sofascore, now)
     }
 });
 

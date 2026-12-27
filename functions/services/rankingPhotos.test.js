@@ -20,15 +20,16 @@ const wikidata = (rows) => async () => new Response(JSON.stringify({ results: { 
 
 const createDatabase = () => {
     const store = {};
-    return { store, ref: (path) => ({ once: async () => ({ val: () => structuredClone(store[path] ?? null) }), set: async (value) => { store[path] = structuredClone(value); } }) };
+    return { store, ref: (path) => ({ once: async () => ({ val: () => structuredClone(store[path] ?? null) }), set: async (value) => { store[path] = structuredClone(value); }, update: async (value) => { store[path] = { ...store[path], ...structuredClone(value) }; } }) };
 };
 
 describe('refreshRankingPhotos', () => {
     let database;
     let loadSquad;
     let storePhoto;
+    let searchTeam;
     const run = (options = {}) => refreshRankingPhotos({
-        seasonStartYear: 2026, events, database, loadSquad, storePhoto, delayMs: 0, now: NOW,
+        seasonStartYear: 2026, events, database, loadSquad, searchTeam, storePhoto, delayMs: 0, now: NOW,
         fetchJson: async () => statistics, fetchImpl: wikidata([['10', '159665']]), readQuota: () => quota(400), ...options
     });
     const photos = () => database.store['cache/rankingPhotos'];
@@ -37,10 +38,11 @@ describe('refreshRankingPhotos', () => {
         database = createDatabase();
         loadSquad = vi.fn(async () => [{ id: 1, name: 'Dušan Vlahović' }, { id: 2, name: 'Orkun Kökçü' }]);
         storePhoto = vi.fn(async (type, id, { canFetch }) => canFetch());
+        searchTeam = vi.fn(async () => null);
     });
 
     it('uses Wikidata first and one squad request for the rest of a club', async () => {
-        expect(await run()).toEqual({ players: 3, stored: 3 });
+        expect(await run()).toEqual({ players: 3, listed: 3, stored: 3, quotaLeft: 400 });
         expect(loadSquad.mock.calls).toEqual([['3050']]);
         expect(photos()).toEqual({ 10: '159665', 11: '1', 13: '2' });
     });
@@ -55,9 +57,9 @@ describe('refreshRankingPhotos', () => {
     });
 
     it('waits for spare quota and goes on the next day', async () => {
-        expect(await run({ readQuota: () => quota(60) })).toEqual({ players: 3, stored: 0 });
+        expect(await run({ readQuota: () => quota(20) })).toEqual({ players: 3, listed: 0, stored: 0, quotaLeft: 20 });
         expect(loadSquad).not.toHaveBeenCalled();
-        expect(await run({ now: NOW + DAY })).toEqual({ players: 3, stored: 3 });
+        expect(await run({ now: NOW + DAY })).toEqual({ players: 3, listed: 3, stored: 3, quotaLeft: 400 });
     });
 
     it('leaves unclear players without a photo', async () => {
@@ -70,11 +72,39 @@ describe('refreshRankingPhotos', () => {
         await run();
         expect(await run({ fetchJson: async () => { throw new Error('down'); } })).toBeNull();
         expect(Object.keys(photos())).toHaveLength(3);
+        expect(searchTeam).not.toHaveBeenCalled();
 
         database = createDatabase();
         loadSquad.mockReset().mockRejectedValue(new Error('gone'));
-        expect(await run()).toEqual({ players: 3, stored: 1 });
+        expect(await run()).toEqual({ players: 3, listed: 1, stored: 1, quotaLeft: 400 });
         await run({ now: NOW + DAY });
         expect(loadSquad).toHaveBeenCalledTimes(1);
+    });
+
+    it('searches for a club we do not play, and only once', async () => {
+        searchTeam.mockResolvedValue('3050');
+        await run({ events: [] });
+        await run({ events: [], now: NOW + DAY });
+        expect(searchTeam.mock.calls).toEqual([['Besiktas']]);
+        expect(photos()).toEqual({ 10: '159665', 11: '1', 13: '2' });
+    });
+
+    it('takes players after the listed ones and whole squads only while filling', async () => {
+        const leaders = Array.from({ length: 11 }, (_, index) => leader(String(20 + index), `Player ${index}`, '997', 'Trabzonspor'));
+        const options = {
+            fetchJson: async () => ({ stats: [{ leaders }] }),
+            fetchImpl: wikidata(leaders.map(({ athlete }) => [athlete.id, `9${athlete.id}`])),
+            events: [{ homeTeam: { id: 3051, name: 'Trabzonspor' } }]
+        };
+        await run(options);
+        expect(Object.keys(photos())).toHaveLength(10);
+        expect(loadSquad).not.toHaveBeenCalled();
+
+        database.store.rankingPhotos.fillUntil = NOW + DAY;
+        expect(await run(options)).toEqual({ players: 11, listed: 11, stored: 13, quotaLeft: 400 });
+        expect(loadSquad.mock.calls).toEqual([['3051']]);
+        expect(database.store.rankingPhotos.fillUntil).toBe(NOW + DAY);
+        await run({ ...options, now: NOW + 2 * DAY });
+        expect(storePhoto).toHaveBeenCalledTimes(13);
     });
 });
