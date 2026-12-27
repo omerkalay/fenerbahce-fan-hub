@@ -2,11 +2,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveMatchData, MatchLeaderRow } from '../types';
-import { fetchSquadWithFormer } from '../services/api';
+import { fetchOpponentPlayers, fetchSquadWithFormer } from '../services/api';
 import LiveMatchScore from './LiveMatchScore';
 import MatchLeaders from './MatchLeaders';
 
 vi.mock('../services/api', () => ({
+    fetchOpponentPlayers: vi.fn().mockResolvedValue([]),
     fetchSquadWithFormer: vi.fn().mockResolvedValue([{ id: 1, name: 'Mason Greenwood', photo: 'https://example.com/greenwood.png' }])
 }));
 
@@ -34,6 +35,13 @@ describe('MatchLeaders', () => {
         expect(assists).toHaveTextContent('Brown');
         expect(within(assists).getByText('Yok')).toBeInTheDocument();
         await vi.waitFor(() => expect(container.querySelectorAll('img')).toHaveLength(1));
+    });
+
+    it('shows the stored photo of an opponent', async () => {
+        vi.mocked(fetchOpponentPlayers).mockResolvedValueOnce([{ id: 9, name: 'Ernest Muci', photo: 'https://example.com/muci.png' }]);
+        const { container } = render(<MatchLeaders leaders={leaders} squadSide="home" opponentId="997" />);
+        await vi.waitFor(() => expect(container.querySelector('img[src="https://example.com/muci.png"]')).not.toBeNull());
+        expect(fetchOpponentPlayers).toHaveBeenCalledWith('997');
     });
 
     it('renders nothing without player numbers and leaves the squad alone for past seasons', () => {

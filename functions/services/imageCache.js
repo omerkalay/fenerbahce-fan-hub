@@ -2,7 +2,9 @@ const { db, sleep } = require('../config');
 const { fetchImage } = require('./sofascore');
 
 const IMAGE_CACHE_ROOT = 'imageCache';
-const IMAGE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// Pictures rarely change, and each one costs a request from the monthly RapidAPI quota.
+const IMAGE_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const MISSING_IMAGE_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
 const IMAGE_REFRESH_DELAY_MS = 250;
 
 const toCacheRecord = (image) => ({
@@ -35,7 +37,7 @@ const readCachedImage = async (type, id) => {
 const isFresh = (record, now = Date.now()) => (
     (record?.missing || (record?.body && record?.contentType))
     && record?.updatedAt
-    && now - record.updatedAt < IMAGE_CACHE_TTL_MS
+    && now - record.updatedAt < (record.missing ? MISSING_IMAGE_RETRY_MS : IMAGE_CACHE_TTL_MS)
 );
 
 const refreshCachedImage = async (type, id, options = {}) => {
@@ -58,6 +60,17 @@ const refreshCachedImage = async (type, id, options = {}) => {
 
     await ref.set(toCacheRecord(image));
     return true;
+};
+
+/**
+ * Makes sure a picture is stored and says whether it is. A stored picture is
+ * never fetched again; `canFetch` can refuse the request for a new one.
+ */
+const ensureStoredImage = async (type, id, { canFetch = () => true, now = Date.now() } = {}) => {
+    const existing = (await db.ref(`${IMAGE_CACHE_ROOT}/${type}/${id}`).once('value')).val();
+    if (fromCacheRecord(existing)) return true;
+    if (isFresh(existing, now) || !canFetch()) return false;
+    return refreshCachedImage(type, id, { force: true });
 };
 
 const refreshImageSet = async (type, ids, options = {}) => {
@@ -119,6 +132,7 @@ const refreshCachedImagesForCache = async (cache, options = {}) => {
 };
 
 module.exports = {
+    ensureStoredImage,
     readCachedImage,
     refreshCachedImage,
     refreshCachedImagesForCache

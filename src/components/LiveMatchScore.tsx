@@ -123,7 +123,13 @@ export default function LiveMatchScore({
                 {activeSection === 'stats' && (
                     <div role="tabpanel">
                         <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
-                        {liveData.matchState === 'post' && <MatchLeaders leaders={liveData.leaders} squadSide={playerPageSide} />}
+                        {liveData.matchState === 'post' && (
+                            <MatchLeaders
+                                leaders={liveData.leaders}
+                                squadSide={playerPageSide}
+                                opponentId={playerPageSide === 'home' ? liveData.awayTeam?.id : liveData.homeTeam?.id}
+                            />
+                        )}
                         <ShotMap
                             shots={liveData.shots}
                             homeTeam={{ id: liveData.homeTeam?.id, name: homeName }}

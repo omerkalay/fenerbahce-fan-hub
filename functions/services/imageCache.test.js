@@ -7,7 +7,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const config = await import('../config.js');
-const { refreshCachedImage } = await import('./imageCache.js');
+const { ensureStoredImage, refreshCachedImage } = await import('./imageCache.js');
 
 describe('refreshCachedImage', () => {
     const set = vi.fn();
@@ -31,5 +31,19 @@ describe('refreshCachedImage', () => {
         useRecord(null);
         await refreshCachedImage('player', 7);
         expect(set).toHaveBeenCalledWith(expect.objectContaining({ missing: true }));
+    });
+
+    it('never fetches a stored picture again when it is kept for good', async () => {
+        useRecord({ contentType: 'image/png', body: 'AAAA', updatedAt: 1 });
+        expect(await ensureStoredImage('player', 7)).toBe(true);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('leaves a new or recently missing picture alone when it may not fetch', async () => {
+        useRecord(null);
+        expect(await ensureStoredImage('player', 7, { canFetch: () => false })).toBe(false);
+        useRecord({ missing: true, updatedAt: Date.now() });
+        expect(await ensureStoredImage('player', 7)).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

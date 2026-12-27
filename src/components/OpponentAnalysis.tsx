@@ -139,7 +139,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 ))}
                             </div>
                         )}
-                        <OpponentSquad lineup={analysis.lastLineup} scorers={analysis.topScorers} />
+                        <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />
                         {form.length > 0 && (
                             <div>
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
