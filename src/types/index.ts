@@ -1019,6 +1019,21 @@ export interface Streaks {
   streaks: Streak[];
 }
 
+/** A player in the scorer or assist list of a whole competition. */
+export interface LeagueLeader {
+  id: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  value: number;
+  place: number;
+}
+
+export interface LeagueLeaders {
+  goals: LeagueLeader[];
+  assists: LeagueLeader[];
+}
+
 export interface LeagueKeeper {
   id: string;
   name: string;

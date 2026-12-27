@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchFormResults, fetchPlayerStats, subscribePlayerStatus } from '../services/api';
-import type { FormResult, PlayerStat, PlayerStatusEntry } from '../types';
+import { fetchFormResults, fetchPlayerStats, fetchUefaJourney, subscribePlayerStatus } from '../services/api';
+import type { FormResult, PlayerStat, PlayerStatusEntry, UefaCompetition } from '../types';
 import FormChart from './statistics/FormChart';
 import PlayerRankingSection from './statistics/PlayerRankingSection';
 import SkeletonCard from './statistics/SkeletonCard';
@@ -36,6 +36,22 @@ const Statistics: React.FC = () => {
     const [playerStatus, setPlayerStatus] = useState<PlayerStatusEntry[]>([]);
     const [statusLoading, setStatusLoading] = useState(true);
     const [statusError, setStatusError] = useState<string | null>(null);
+
+    // The European cup Fenerbahçe played in that season, once past its qualifiers.
+    const [europe, setEurope] = useState<UefaCompetition | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        setEurope(null);
+        void fetchUefaJourney(selectedSeasonStartYear).then((journey) => {
+            if (cancelled || !journey) return;
+            const { state, competition } = journey.participation;
+            if (['league_phase', 'knockout', 'eliminated'].includes(state)) setEurope(competition);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedSeasonStartYear]);
 
     // Rankings already on screen stay there while the tab, coming back into view, refreshes them.
     const shownRankingRef = useRef<string | null>(null);
@@ -141,9 +157,9 @@ const Statistics: React.FC = () => {
                 loading={scorersLoading}
                 error={scorersError}
                 metric="goals"
+                europe={europe}
                 emptyMessage="Gol istatistiği henüz mevcut değil."
                 seasonStartYear={selectedSeasonStartYear}
-                emptyTabMessage="Bu kategoride gol verisi bulunmuyor."
             />
 
             <PlayerRankingSection
@@ -152,9 +168,9 @@ const Statistics: React.FC = () => {
                 loading={assistersLoading}
                 error={assistersError}
                 metric="assists"
+                europe={europe}
                 emptyMessage="Asist istatistiği henüz mevcut değil."
                 seasonStartYear={selectedSeasonStartYear}
-                emptyTabMessage="Bu kategoride asist verisi bulunmuyor."
             />
 
             <KeeperRanking />

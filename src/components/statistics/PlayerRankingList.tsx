@@ -14,16 +14,24 @@ export interface PlayerRankingRow {
     key: string;
     name: string;
     value: number;
+    /** Small text under the name. */
+    note?: string;
+    /** Set when level players share a place. */
+    place?: number;
+    /** Another club's player: no page to open, and the crest until there is a photo. */
+    other?: { teamId: string; teamName: string; photo: string | null };
 }
 
 interface PlayerRankingListProps {
     /** Already sorted, best first. */
     rows: PlayerRankingRow[];
     seasonStartYear?: number;
+    /** Rows of a whole competition: ours are yellow, and our first one is always listed. */
+    mixed?: boolean;
 }
 
 /** The first three players of a ranking, with up to ten behind "Daha Fazla". */
-const PlayerRankingList = ({ rows, seasonStartYear }: PlayerRankingListProps) => {
+const PlayerRankingList = ({ rows, seasonStartYear, mixed = false }: PlayerRankingListProps) => {
     const [expanded, setExpanded] = useState(false);
     const [directory, setDirectory] = useState<Player[]>([]);
 
@@ -36,18 +44,25 @@ const PlayerRankingList = ({ rows, seasonStartYear }: PlayerRankingListProps) =>
         };
     }, []);
 
+    const count = expanded ? EXPANDED_COUNT : COLLAPSED_COUNT;
+    const firstOwn = mixed ? rows.findIndex((row) => !row.other) : -1;
+
     return (
         <>
             <div>
-                {rows.slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT).map((row, index) => {
-                    const known = findByPlayerName(directory, row.name);
+                {rows.map((row, index) => {
+                    if (index >= count && index !== firstOwn) return null;
+                    const known = row.other ? null : findByPlayerName(directory, row.name);
                     const name = known?.name ?? localizePlayerName(row.name);
                     return (
-                        <PlayerButton key={row.key} name={row.name} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{index + 1}</span>
-                            <PlayerAvatar name={name} photo={known?.photo} />
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{name}</span>
-                            <span className="shrink-0 text-base font-bold tabular-nums text-yellow-400">{row.value}</span>
+                        <PlayerButton key={row.key} name={row.name} enabled={!row.other} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
+                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place ?? index + 1}</span>
+                            <PlayerAvatar name={name} photo={row.other ? row.other.photo : known?.photo} team={row.other && { id: row.other.teamId, name: row.other.teamName }} />
+                            <span className="min-w-0 flex-1">
+                                <span className={`block truncate text-sm font-semibold ${mixed && !row.other ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
+                                {row.note && <span className="block truncate text-xs text-slate-400">{row.note}</span>}
+                            </span>
+                            <span className={`shrink-0 text-base font-bold tabular-nums ${row.other ? 'text-white' : 'text-yellow-400'}`}>{row.value}</span>
                         </PlayerButton>
                     );
                 })}
