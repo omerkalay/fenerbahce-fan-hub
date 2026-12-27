@@ -1,7 +1,10 @@
 import { normalizeLookupKey } from './squadPhotoLookup';
+import type { Player } from '../types';
 
 // Turkish lowercasing turns ESPN's plain "I" into a dotless one.
-const tokensOf = (name: string) => normalizeLookupKey(name).replace(/ı/g, 'i').split(' ').filter(Boolean);
+const foldName = (name: string) => normalizeLookupKey(name).replace(/ı/g, 'i');
+
+const tokensOf = (name: string) => foldName(name).split(' ').filter(Boolean);
 
 const isSubset = (tokens: string[], others: string[]) => tokens.every((token) => others.includes(token));
 
@@ -33,4 +36,12 @@ export const findByPlayerName = <T extends { name: string }>(entries: T[], name:
         return other[other.length - 1] === surname && other[0][0] === tokens[0][0];
     });
     return sameSurname.length === 1 ? sameSurname[0].entry : null;
+};
+
+/** Whether a typed name or shirt number finds this player; "skriniar" and "ismail" work without their accents. */
+export const matchesPlayerSearch = ({ name, number }: Pick<Player, 'name' | 'number'>, search: string): boolean => {
+    const wanted = search.trim();
+    if (!wanted) return true;
+    const folded = foldName(wanted);
+    return (folded !== '' && foldName(name).includes(folded)) || String(number ?? '').includes(wanted);
 };

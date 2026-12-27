@@ -59,3 +59,20 @@ export const playsSimilarPosition = (left: Pick<Player, 'role' | 'position'>, ri
     if (!left.role || !right.role) return left.position === right.position;
     return ROLE_GROUPS.some((group) => group.includes(left.role!) && group.includes(right.role!));
 };
+
+const LIST_GROUPS: readonly { title: string; roles: readonly string[]; position: string }[] = [
+    { title: 'Kaleci', roles: ['GK'], position: 'G' },
+    { title: 'Defans', roles: ['CB', 'RB', 'LB', 'FB'], position: 'D' },
+    { title: 'Orta saha', roles: ['DM', 'CM', 'AM'], position: 'M' },
+    { title: 'Forvet', roles: ['RW', 'LW', 'W', 'ST'], position: 'F' }
+];
+
+/** The players from goal to attack. The squad list's general position decides while a real role is missing. */
+export const groupByPosition = <T extends Pick<Player, 'role' | 'position'>>(players: T[]): Array<{ title: string; players: T[] }> => (
+    LIST_GROUPS
+        .map(({ title, roles, position }) => ({
+            title,
+            players: players.filter((player) => (player.role ? roles.includes(player.role) : player.position === position))
+        }))
+        .filter((group) => group.players.length > 0)
+);

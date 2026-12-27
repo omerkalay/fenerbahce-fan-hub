@@ -9,6 +9,7 @@ import SeasonSelector from './SeasonSelector';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
+import PlayerSearch from './player/PlayerSearch';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
@@ -118,6 +119,8 @@ const Statistics: React.FC = () => {
 
     return (
         <div className="min-h-screen pb-24">
+            <PlayerSearch statuses={playerStatus} />
+
             <div className="flex items-center justify-between gap-3 pb-3">
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-white">Gol ve Asist Krallığı sezonu</p>
