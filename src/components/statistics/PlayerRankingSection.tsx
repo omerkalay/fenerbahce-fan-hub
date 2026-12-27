@@ -70,7 +70,7 @@ const PlayerRankingSection: React.FC<PlayerRankingSectionProps> = ({
                             <button
                                 key={key}
                                 onClick={() => setActiveTab(key)}
-                                className={`tap-area relative text-sm font-medium pb-2 transition-all duration-200 tracking-wide ${activeTab === key
+                                className={`tap-area relative text-xs font-medium pb-2 transition-all duration-200 tracking-wide ${activeTab === key
                                     ? 'text-yellow-300'
                                     : 'text-slate-500 hover:text-slate-400'}`}
                             >
