@@ -35,7 +35,7 @@ const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
                 >
                     <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="truncate text-sm font-semibold text-white">{entry.name}</span>
+                            <span className="truncate text-base font-semibold text-white">{entry.name}</span>
                             {entry.detail && <span className="text-[13px] text-slate-400">{entry.detail}</span>}
                         </span>
                         {entry.returnDate && (entry.status === 'injured' || entry.status === 'doubtful') && (
@@ -71,7 +71,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
         <div>
             {visibleGroups.length > 0 && (
                 <section className="page-section">
-                    <h3 className="mb-3 text-[15px] font-bold text-white">Sakatlık ve Ceza Durumu</h3>
+                    <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
                             <h4 className="mb-1 text-[13px] font-medium text-slate-400">{group.title}</h4>
@@ -86,7 +86,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
 
             {cardRiskEntries.length > 0 && (
                 <section className="page-section">
-                    <h3 className="mb-3 text-[15px] font-bold text-white">Kart Sınırındakiler</h3>
+                    <h3 className="mb-3 text-base font-bold text-white">Kart Sınırındakiler</h3>
                     <StatusRows entries={cardRiskEntries} />
                     {latestUpdatedAt > 0 && (
                         <p className="mt-3 text-right text-[13px] text-slate-500">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>

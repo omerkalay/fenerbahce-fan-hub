@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { fetchPlayerDirectory } from '../../services/api';
+import type { Player } from '../../types';
+import { localizePlayerName } from '../../utils/playerDisplay';
+import { findByPlayerName } from '../../utils/playerIdentity';
+import PlayerButton from '../player/PlayerButton';
+import PlayerAvatar from './PlayerAvatar';
+
+const COLLAPSED_COUNT = 3;
+const EXPANDED_COUNT = 10;
+
+export interface PlayerRankingRow {
+    key: string;
+    name: string;
+    value: number;
+}
+
+interface PlayerRankingListProps {
+    /** Already sorted, best first. */
+    rows: PlayerRankingRow[];
+    seasonStartYear?: number;
+}
+
+/** The first three players of a ranking, with up to ten behind "Daha Fazla". */
+const PlayerRankingList = ({ rows, seasonStartYear }: PlayerRankingListProps) => {
+    const [expanded, setExpanded] = useState(false);
+    const [directory, setDirectory] = useState<Player[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        // Without the squad the rows keep initials in place of photos.
+        fetchPlayerDirectory().then((entries) => active && setDirectory(entries), () => undefined);
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    return (
+        <>
+            <div>
+                {rows.slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT).map((row, index) => {
+                    const known = findByPlayerName(directory, row.name);
+                    const name = known?.name ?? localizePlayerName(row.name);
+                    return (
+                        <PlayerButton key={row.key} name={row.name} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
+                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{index + 1}</span>
+                            <PlayerAvatar name={name} photo={known?.photo} />
+                            <span className="min-w-0 flex-1 truncate text-base font-semibold text-white">{name}</span>
+                            <span className="shrink-0 text-xl font-bold tabular-nums text-yellow-400">{row.value}</span>
+                        </PlayerButton>
+                    );
+                })}
+            </div>
+
+            {rows.length > COLLAPSED_COUNT && (
+                <button
+                    onClick={() => setExpanded((value) => !value)}
+                    className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-[13px] text-slate-400 transition-colors hover:text-slate-300"
+                >
+                    <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
+                    <ChevronDown size={15} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                </button>
+            )}
+        </>
+    );
+};
+
+export default PlayerRankingList;
