@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { fetchLeagueFixtures } from '../services/api';
 import type { LeagueMatch, StandingsRow } from '../types';
-import { calculateTitleChances, calculateTitleHistory, formatChance, type NextMatchChances, type TitleChances as Chances } from '../utils/titleChances';
+import { calculateTitleChances, calculateTitleHistory, formatChance, type ChancePair, type TitleChances as Chances } from '../utils/titleChances';
+import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, NextMatchTable, Places } from './ChanceParts';
 
-const SHOWN_PLACES = 8;
 const W = 350;
 const H = 132;
 const LEFT = 32;
@@ -11,70 +11,8 @@ const RIGHT = 10;
 const TOP = 14;
 const BOTTOM = 24;
 
-const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
-
 // Opening the tab again does not count everything again.
 const finished = new WeakMap<LeagueMatch[], { chances: Chances; history: number[] }>();
-
-const Section = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-    <section className="mt-5 border-t border-white/10 pt-5" aria-label={title}>
-        <h4 className="text-sm font-bold text-white">{title}</h4>
-        {note && <p className="mt-0.5 text-xs text-slate-400">{note}</p>}
-        {children}
-    </section>
-);
-
-const NextMatch = ({ next }: { next: NextMatchChances }) => {
-    const day = dayFormat.format(new Date(next.match.date));
-    return (
-        <Section
-            title="Sıradaki maç ne değiştirir?"
-            note={`${next.match.timeValid ? day : `${day} haftası`}, ${next.isHome ? 'iç saha' : 'deplasman'}`}
-        >
-            <table className="mt-1 w-full text-sm tabular-nums">
-                <thead>
-                    <tr className="text-right text-xs text-slate-400">
-                        <th><span className="sr-only">Sonuç</span></th>
-                        <th className="w-24 pb-1.5 font-normal">Şampiyonluk</th>
-                        <th className="w-16 pb-1.5 font-normal">İlk 4</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {([['Kazanırsak', next.win], ['Berabere kalırsak', next.draw], ['Kaybedersek', next.loss]] as const).map(([label, pair]) => (
-                        <tr key={label} className="border-t border-white/5 text-right font-bold text-white">
-                            <th scope="row" className="py-2.5 text-left font-normal text-slate-300">{label}</th>
-                            <td>{formatChance(pair.title)}</td>
-                            <td>{formatChance(pair.topFour)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </Section>
-    );
-};
-
-const Places = ({ places }: { places: number[] }) => {
-    const highest = Math.max(...places);
-    const likeliest = places.indexOf(highest);
-    const first = Math.max(0, Math.min(likeliest - SHOWN_PLACES / 2, places.length - SHOWN_PLACES));
-    return (
-        <Section title="Kaçıncı bitiririz?">
-            <ul className="mt-3 space-y-2">
-                {places.slice(first, first + SHOWN_PLACES).map((share, offset) => {
-                    const place = first + offset;
-                    const top = place === likeliest;
-                    return (
-                        <li key={place} className={`grid grid-cols-[3.5rem_1fr_2.75rem] items-center gap-2 text-sm tabular-nums ${top ? 'font-bold text-yellow-400' : 'text-slate-300'}`}>
-                            <span>{place + 1}. sıra</span>
-                            <span aria-hidden="true" className={`block h-1.5 rounded-full ${top ? 'bg-yellow-400' : 'bg-slate-500'}`} style={{ width: `${share / highest * 100}%` }} />
-                            <span className="text-right">{formatChance(share)}</span>
-                        </li>
-                    );
-                })}
-            </ul>
-        </Section>
-    );
-};
 
 const HistoryChart = ({ history }: { history: number[] }) => {
     const last = history.length - 1;
@@ -142,30 +80,25 @@ const TitleChances = ({ rows, matches, seasonStartYear }: { rows: StandingsRow[]
         return () => { cancelled = true; };
     }, [rows, matches, seasonStartYear]);
 
-    if (failed) return <p className="px-5 py-12 text-center text-sm text-slate-400">Şansımız şu anda hesaplanamadı. Biraz sonra tekrar deneyebilirsin.</p>;
-    if (!chances) {
-        return (
-            <div className="flex h-64 flex-col items-center justify-center gap-4 text-sm text-slate-400" role="status">
-                <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-yellow-400" />
-                Kalan maçlar oynatılıyor
-            </div>
-        );
-    }
+    if (failed) return <ChancesFailed />;
+    if (!chances) return <ChancesLoading />;
 
+    const { next } = chances;
+    const toRow = (pair: ChancePair) => [pair.title, pair.topFour];
     return (
         <div className="px-4 pb-6 pt-5">
-            <dl className="grid grid-cols-2 gap-4">
-                {[['Şampiyonluk', chances.now.title], ['İlk 4, Avrupa kupaları', chances.now.topFour]].map(([label, chance]) => (
-                    <div key={label} className="flex flex-col-reverse gap-1">
-                        <dt className="text-xs text-slate-400">{label}</dt>
-                        <dd className="text-4xl font-bold tabular-nums text-white">{formatChance(Number(chance))}</dd>
-                    </div>
-                ))}
-            </dl>
-            {chances.next && <NextMatch next={chances.next} />}
+            <ChanceHeadline items={[['Şampiyonluk ihtimali', chances.now.title], ['İlk 4 ihtimali', chances.now.topFour]]} />
+            {next && (
+                <NextMatchTable
+                    match={next.match}
+                    isHome={next.isHome}
+                    columns={['Şampiyonluk', 'İlk 4']}
+                    results={[toRow(next.win), toRow(next.draw), toRow(next.loss)]}
+                />
+            )}
             <Places places={chances.places} />
             {history.length > 1 && (
-                <Section title="Şampiyonluk şansı, hafta hafta"><HistoryChart history={history} /></Section>
+                <ChanceSection title="Şampiyonluk şansı, hafta hafta"><HistoryChart history={history} /></ChanceSection>
             )}
             <p className="mt-5 text-xs leading-5 text-slate-500">
                 Kalan {chances.remaining} maç binlerce kez oynatılıp sayılıyor. Hesap, takımların bu sezon ve geçen sezon attığı ve yediği gollere bakar.
