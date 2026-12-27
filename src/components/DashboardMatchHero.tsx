@@ -29,6 +29,19 @@ const getTeamId = (liveId: string | number | undefined, fallbackId: number): num
     return Number.isFinite(value) ? value : fallbackId;
 };
 
+const HeroTeam = ({ teamId, name, logoUrl }: { teamId: number; name: string; logoUrl?: string }) => (
+    <div className="min-w-0 text-center">
+        <TeamLogo
+            teamId={teamId}
+            name={name}
+            logoUrl={logoUrl}
+            wrapperClassName="mx-auto mb-2.5 h-16 w-16 sm:h-[72px] sm:w-[72px]"
+            imageClassName="object-contain"
+        />
+        <p className="mx-auto line-clamp-2 max-w-32 break-words text-sm font-bold leading-tight text-white max-[374px]:text-xs max-[359px]:text-[10px]">{name}</p>
+    </div>
+);
+
 export default function DashboardMatchHero({
     matchData,
     liveMatchState,
@@ -72,6 +85,16 @@ export default function DashboardMatchHero({
     const latestEvents = (liveMatchData?.events ?? [])
         .filter((event) => !event.isGoal && !event.isRedCard)
         .slice(-LATEST_EVENTS);
+
+    // Lies over the card: all of it during the match, and above the ratings once it is over.
+    const openDetailsButton = (area: string) => hasLiveScore && (
+        <button
+            type="button"
+            onClick={onOpenDetails}
+            aria-label="Maç merkezini aç"
+            className={`absolute ${area} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}
+        />
+    );
 
     if (!hasLiveScore && !useModernUpcomingLayout) {
         return (
@@ -164,7 +187,7 @@ export default function DashboardMatchHero({
                     <div className="mb-5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                             <p className="font-['Inter',Outfit,sans-serif] truncate text-xs font-semibold leading-[15px] tracking-[-0.01em] text-slate-300">{competitionName}</p>
-                            {competitionStage && <p className="font-['Inter',Outfit,sans-serif] mt-1 truncate text-[11px] font-medium leading-[15px] text-slate-500">{competitionStage}</p>}
+                            {competitionStage && <p className="font-['Inter',Outfit,sans-serif] mt-1 truncate text-[11px] font-medium leading-[15px] text-slate-400">{competitionStage}</p>}
                         </div>
                         {statusLabel ? (
                             <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-emerald-300'}`}>
@@ -173,30 +196,19 @@ export default function DashboardMatchHero({
                                 <Maximize2 className="ml-1.5 h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
                             </div>
                         ) : (
-                            <span className="font-['Inter',Outfit,sans-serif] shrink-0 text-right text-[11px] font-medium leading-[15px] text-slate-500">
+                            <span className="font-['Inter',Outfit,sans-serif] shrink-0 text-right text-[11px] font-medium leading-[15px] text-slate-400">
                                 {matchDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}
                             </span>
                         )}
                     </div>
 
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4" aria-live="polite">
-                        <div className="min-w-0 text-center">
-                            <div className="mx-auto mb-2 h-16 w-16 rounded-full border border-white/10 bg-white/[0.04] p-2 sm:h-[72px] sm:w-[72px]">
-                                <TeamLogo
-                                    teamId={homeId}
-                                    name={homeName}
-                                    logoUrl={liveMatchData?.homeTeam?.logo}
-                                    wrapperClassName="h-full w-full"
-                                    imageClassName="object-contain"
-                                />
-                            </div>
-                            <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs max-[359px]:text-[10px] font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{homeName}</p>
-                        </div>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 sm:gap-4" aria-live="polite">
+                        <HeroTeam teamId={homeId} name={homeName} logoUrl={liveMatchData?.homeTeam?.logo} />
 
-                        <div className="min-w-[104px] px-1 pt-2 text-center sm:min-w-[132px]">
+                        <div className="min-w-[104px] px-1 text-center sm:min-w-[132px]">
                             {hasLiveScore ? (
                                 <>
-                                    <p className="whitespace-nowrap text-[42px] font-black leading-none tracking-[-0.08em] text-white sm:text-5xl">
+                                    <p className="whitespace-nowrap text-[42px] font-black leading-[64px] tracking-[-0.08em] text-white sm:text-5xl sm:leading-[72px]">
                                         <span className="tabular-nums">{liveMatchData?.homeTeam?.score ?? '0'}</span>
                                         <span className="px-2 text-2xl text-slate-600">–</span>
                                         <span className="tabular-nums">{liveMatchData?.awayTeam?.score ?? '0'}</span>
@@ -204,27 +216,13 @@ export default function DashboardMatchHero({
                                     <p className={`mt-2 min-h-5 text-sm font-black tabular-nums ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-slate-400'}`}>{clockLabel}</p>
                                 </>
                             ) : (
-                                <>
-                                    <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-600">VS</p>
-                                    <p className="mt-2 text-3xl font-black tracking-tight text-white">
-                                        {matchDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
-                                    </p>
-                                </>
+                                <p className="whitespace-nowrap text-[40px] font-extrabold leading-[64px] tracking-[-0.05em] text-white max-[359px]:text-4xl max-[359px]:leading-[64px] sm:leading-[72px]">
+                                    {matchDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                                </p>
                             )}
                         </div>
 
-                        <div className="min-w-0 text-center">
-                            <div className="mx-auto mb-2 h-16 w-16 rounded-full border border-white/10 bg-white/[0.04] p-2 sm:h-[72px] sm:w-[72px]">
-                                <TeamLogo
-                                    teamId={awayId}
-                                    name={awayName}
-                                    logoUrl={liveMatchData?.awayTeam?.logo}
-                                    wrapperClassName="h-full w-full"
-                                    imageClassName="object-contain"
-                                />
-                            </div>
-                            <p className="mx-auto line-clamp-2 max-w-28 break-words text-xs max-[359px]:text-[10px] font-extrabold leading-tight text-white sm:max-w-36 sm:text-sm">{awayName}</p>
-                        </div>
+                        <HeroTeam teamId={awayId} name={awayName} logoUrl={liveMatchData?.awayTeam?.logo} />
                     </div>
 
                     {hasLiveScore && liveMatchData && (
@@ -236,14 +234,7 @@ export default function DashboardMatchHero({
                             awayTeamName={awayName}
                         />
                     )}
-                    {hasLiveScore && (
-                        <button
-                            type="button"
-                            onClick={onOpenDetails}
-                            aria-label="Maç merkezini aç"
-                            className="absolute -inset-2 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
-                        />
-                    )}
+                    {liveMatchState === 'post' && openDetailsButton('-inset-5 rounded-3xl sm:-inset-6')}
                 </div>
 
                 <div className="mt-5 border-t border-white/[0.07] pt-4 empty:hidden">
@@ -300,6 +291,7 @@ export default function DashboardMatchHero({
                     )}
                 </div>
             </div>
+            {liveMatchState === 'in' && openDetailsButton('inset-0 rounded-3xl')}
         </section>
     );
 }

@@ -48,24 +48,21 @@ const MatchCountdown: React.FC<MatchCountdownProps> = ({ matchData, liveMatchSta
 
     if (liveMatchState !== 'countdown') return null;
 
+    const parts = [
+        { label: 'Gün', value: timeLeft.days },
+        { label: 'Saat', value: timeLeft.hours },
+        { label: 'Dk', value: timeLeft.minutes },
+        { label: 'Sn', value: timeLeft.seconds },
+    ];
+
     return (
-        <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="glass-panel rounded-lg p-2">
-                <span className="block text-xl font-bold text-yellow-400">{timeLeft.days}</span>
-                <span className="text-[10px] text-slate-400 uppercase">Gün</span>
-            </div>
-            <div className="glass-panel rounded-lg p-2">
-                <span className="block text-xl font-bold text-yellow-400">{timeLeft.hours}</span>
-                <span className="text-[10px] text-slate-400 uppercase">Saat</span>
-            </div>
-            <div className="glass-panel rounded-lg p-2">
-                <span className="block text-xl font-bold text-yellow-400">{timeLeft.minutes}</span>
-                <span className="text-[10px] text-slate-400 uppercase">Dk</span>
-            </div>
-            <div className="glass-panel rounded-lg p-2">
-                <span className="block text-xl font-bold text-yellow-400">{timeLeft.seconds}</span>
-                <span className="text-[10px] text-slate-400 uppercase">Sn</span>
-            </div>
+        <div className="grid grid-cols-4 pt-1 text-center">
+            {parts.map(({ label, value }) => (
+                <div key={label}>
+                    <span className="block text-[22px] font-bold leading-7 tabular-nums text-yellow-400">{value}</span>
+                    <span className="mt-0.5 block text-[11px] font-medium uppercase leading-4 text-slate-400">{label}</span>
+                </div>
+            ))}
         </div>
     );
 };

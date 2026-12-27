@@ -35,6 +35,7 @@ describe('DashboardMatchHero upcoming layout', () => {
         expect(screen.getByRole('region')).toHaveClass('live-match-hero');
         expect(screen.getByRole('region')).toHaveClass('glass-panel');
         expect(screen.getByText('Countdown')).toBeInTheDocument();
+        expect(screen.queryByText('VS')).not.toBeInTheDocument();
         expect(screen.queryByText(/TSİ/)).not.toBeInTheDocument();
     });
 

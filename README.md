@@ -6,20 +6,22 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.48.0-blue)
+![Version](https://img.shields.io/badge/version-2.49.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.48.0
+## What's New in v2.49.0
+
+- **Match Card** - Bigger crests and kickoff time on the home screen, a countdown without boxes, and the whole live card opens the match centre
+- **Champions League Nights** - Small print is easier to read on the blue home screen, and settings and notifications keep the dark window colour
+
+<details>
+<summary>Previous: v2.46.0 – v2.48.0</summary>
 
 - **European Chances** - A new tab in the European window shows the top 24 and top 8 chances, what the next match changes and how many points are enough
 - **Streaks** - İstatistikler lists the running streaks next to the longest ones since 2016, and tapping one opens its matches
-
-<details>
-<summary>Previous: v2.46.0 – v2.47.0</summary>
-
 - **Statistics Page** - The goal, assist and player of the match rankings show player photos, and all sections share the same larger text
 - **Opponent Photos** - The next opponent's players appear with their photos in the last eleven, the match leaders and the lineups
 
@@ -722,4 +724,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.48.0** | December 2026
+**v2.49.0** | December 2026

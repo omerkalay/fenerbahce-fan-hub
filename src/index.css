@@ -1906,7 +1906,7 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
 
 /* The kickoff date and the stage sit in the top corners, which is where the
    artwork is brightest — at the default muted grey they disappear into it. */
-[data-match-skin='ucl-night'] .live-match-hero .text-slate-500 {
+[data-match-skin='ucl-night'] .live-match-hero :is(.text-slate-400, .text-slate-500) {
     color: #c3d4f5;
     text-shadow: 0 1px 6px rgba(4, 10, 44, 0.9);
 }
@@ -1918,12 +1918,6 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
 [data-match-skin='ucl-night'] .live-match-hero .rounded-full {
     border-color: rgba(150, 185, 255, 0.26);
     box-shadow: 0 0 20px rgba(70, 120, 255, 0.18);
-}
-
-[data-match-skin='ucl-night'] .live-match-hero .glass-panel {
-    border-color: rgba(140, 175, 255, 0.24);
-    background: linear-gradient(180deg, rgba(20, 44, 130, 0.6), rgba(5, 13, 56, 0.7));
-    box-shadow: none;
 }
 
 [data-match-skin='ucl-night'] .live-match-hero .text-yellow-400 {
@@ -1945,30 +1939,14 @@ html[data-theme='classic'] .app-shell[data-match-skin='ucl-night'] {
     box-shadow: none;
 }
 
-/* The same corner in the fixtures panel, mirrored into the opposite corner and
-   at a third of the strength: enough for the two cards to belong together. */
-[data-match-skin='ucl-night'] .next-matches-panel {
-    position: relative;
-    overflow: hidden;
+/* Small print written for the near-black page fades out on royal blue. */
+[data-match-skin='ucl-night'] .page-section :is(.text-slate-500, .text-slate-600) {
+    color: var(--app-muted);
 }
 
-[data-match-skin='ucl-night'] .next-matches-panel::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 48%;
-    aspect-ratio: 820 / 470;
-    pointer-events: none;
-    background-image: url('./assets/ucl-corner.webp');
-    background-size: cover;
-    background-position: top right;
-    background-repeat: no-repeat;
-    transform: scale(-1, -1);
-    opacity: 0.26;
-    mix-blend-mode: screen;
-    -webkit-mask-image: radial-gradient(115% 125% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
-    mask-image: radial-gradient(115% 125% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
+/* These screens cover the whole page, so they keep the navy of every other window. */
+html[data-match-skin='ucl-night'] .settings-screen {
+    --app-bg: var(--app-surface);
 }
 
 /* ── The floating nav: quiet navy glass, no borrowed colour ─────────────── */
