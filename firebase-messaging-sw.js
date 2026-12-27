@@ -1,7 +1,6 @@
 const DEFAULT_NOTIFICATION_URL = '/fenerbahce-fan-hub/';
-const TRUSTED_X_HOSTS = new Set(['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com']);
-const TRUSTED_INSTAGRAM_HOSTS = new Set(['instagram.com', 'www.instagram.com']);
 
+/** Pages of this site open in the app, any other https page in the browser or its own app. */
 const resolveNotificationTarget = (rawUrl) => {
     const fallback = new URL(DEFAULT_NOTIFICATION_URL, self.location.origin);
     let url;
@@ -14,27 +13,9 @@ const resolveNotificationTarget = (rawUrl) => {
         return { url: fallback.href, external: false };
     }
 
-    const hostname = url.hostname.toLowerCase();
-    const segments = url.pathname.split('/').filter(Boolean);
-    if ((url.origin === self.location.origin || hostname === 'omerkalay.com') && url.pathname.startsWith(DEFAULT_NOTIFICATION_URL)) {
-        return { url: url.href, external: false };
-    }
-    if (TRUSTED_X_HOSTS.has(hostname)) {
-        const officialProfile = segments[0]?.toLowerCase() === 'fenerbahce';
-        const officialStatus = segments.length === 3
-            && segments[1]?.toLowerCase() === 'status'
-            && /^\d+$/.test(segments[2] || '');
-        if (officialProfile && (segments.length === 1 || officialStatus)) {
-            return { url: url.href, external: true };
-        }
-    }
-    if (TRUSTED_INSTAGRAM_HOSTS.has(hostname)) {
-        const first = segments[0]?.toLowerCase();
-        const trustedPath = (first === 'fenerbahce' && segments.length === 1)
-            || (segments.length === 2 && new Set(['p', 'reel', 'tv']).has(first) && /^[A-Za-z0-9_-]+$/.test(segments[1] || ''));
-        if (trustedPath) return { url: url.href, external: true };
-    }
-    return { url: fallback.href, external: false };
+    const isAppLink = (url.origin === self.location.origin || url.hostname === 'omerkalay.com')
+        && url.pathname.startsWith(DEFAULT_NOTIFICATION_URL);
+    return { url: url.href, external: !isAppLink };
 };
 
 // The number on the installed app's icon. The page (src/utils/appBadge.ts) stores the ids of
