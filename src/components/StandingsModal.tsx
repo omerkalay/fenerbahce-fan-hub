@@ -101,8 +101,9 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             .filter(Boolean)
             .join(' · ')
         : liveNote && 'Şu anki skorlarla';
-    // Only the league phase has places to count; the knockout rounds are drawn.
-    const hasEuropeChances = isCurrentSeason && uefaSlug !== '' && uefaData?.participation.state === 'league_phase' && Boolean(uefaData.standings);
+    // Only a running league phase has places to count. The state stays 'league_phase' after our last match there, until ESPN lists our first knockout tie.
+    const leaguePhaseOver = uefaData?.fenerPath.some((stage) => stage.key === 'league-phase' && stage.status === 'completed');
+    const hasEuropeChances = isCurrentSeason && uefaSlug !== '' && uefaData?.participation.state === 'league_phase' && !leaguePhaseOver && Boolean(uefaData.standings);
     const uefaTabs = useMemo(() => {
         const tabs: Array<{ key: UefaTab; label: string }> = [
             { key: 'path', label: "Fener’in Yolu" },
@@ -225,7 +226,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                         />
                     )}
                     {isUefa && !uefaLoading && hasEuropeChances && activeUefaTab === 'chances' && (
-                        <EuropeChances slug={uefaSlug} rows={uefaData?.standings?.rows ?? NO_ROWS} seasonStartYear={selectedSeasonStartYear} />
+                        <EuropeChances slug={uefaSlug} rows={uefaData?.standings?.rows ?? NO_ROWS} tableRows={liveUefa?.rows} seasonStartYear={selectedSeasonStartYear} />
                     )}
                     {isUefa && !uefaLoading && uefaData && activeUefaTab === 'bracket' && (
                         <UefaBracketView bracket={uefaData.bracket} />
