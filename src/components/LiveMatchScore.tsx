@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
+import MatchLeaders from './MatchLeaders';
 import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
 import ShotMap from './ShotMap';
@@ -122,6 +123,7 @@ export default function LiveMatchScore({
                 {activeSection === 'stats' && (
                     <div role="tabpanel">
                         <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
+                        {liveData.matchState === 'post' && <MatchLeaders leaders={liveData.leaders} squadSide={playerPageSide} />}
                         <ShotMap
                             shots={liveData.shots}
                             homeTeam={{ id: liveData.homeTeam?.id, name: homeName }}

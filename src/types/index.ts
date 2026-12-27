@@ -147,6 +147,22 @@ export interface MatchShot {
   isPenalty?: boolean;
 }
 
+export type MatchLeaderStat = 'totalShots' | 'shotsOnTarget' | 'goalAssists' | 'foulsSuffered' | 'saves';
+
+export interface MatchLeader {
+  name: string;
+  value: number;
+  /** How many more players share the lead. */
+  others?: number;
+}
+
+export interface MatchLeaderRow {
+  stat: MatchLeaderStat;
+  /** Missing when nobody on that side has one. */
+  home?: MatchLeader | null;
+  away?: MatchLeader | null;
+}
+
 export interface LiveMatchData {
   matchId?: string;
   startTimestamp?: number;
@@ -162,6 +178,7 @@ export interface LiveMatchData {
   stats?: MatchStat[];
   lineups?: MatchLineups | null;
   shots?: MatchShot[] | null;
+  leaders?: MatchLeaderRow[] | null;
 }
 
 export type LiveMatchState = 'countdown' | 'checking' | 'pre' | 'in' | 'post' | 'unsupported' | 'idle';
@@ -515,6 +532,7 @@ export interface MatchSummaryData {
   stats?: MatchStat[];
   lineups?: MatchLineups | null;
   shots?: MatchShot[] | null;
+  leaders?: MatchLeaderRow[] | null;
 }
 
 // ─── National team matches of our players ────────────────

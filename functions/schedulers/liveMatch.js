@@ -7,6 +7,7 @@ const {
     parseSummaryKeyEvent,
     extractLineupsFromSummary,
     extractShotsFromSummary,
+    extractLeadersFromSummary,
     buildSummaryPayloadFromLiveData,
     getEspnEventClockValue,
     mergeEspnCardEvents,
@@ -330,6 +331,7 @@ const runUpdateLiveMatch = async (_event) => {
         let summaryLineups = null;
         let summaryCompetitors = null;
         let shots;
+        let leaders = null;
         try {
             const summaryResponse = await fetchWithTimeout(summaryUrl);
             if (summaryResponse.ok) {
@@ -347,6 +349,8 @@ const runUpdateLiveMatch = async (_event) => {
                 summaryCompetitors = summaryJson?.header?.competitions?.[0]?.competitors;
                 summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
                 shots = extractShotsFromSummary(summaryJson);
+                // Only shown after the whistle; nobody has seen these numbers move during a match.
+                if (matchState === 'post') leaders = extractLeadersFromSummary(summaryJson, homeTeamId, awayTeamId);
             }
         } catch (summaryError) {
             console.warn(`⚠️ ESPN summary keyEvents unavailable for ${fenerbahceMatch.id}:`, summaryError.message);
@@ -391,9 +395,11 @@ const runUpdateLiveMatch = async (_event) => {
         }
 
         if (shots === undefined) {
-            // The summary didn't load this minute; the map keeps what it already shows.
+            // The summary didn't load this minute; the match keeps what it already shows.
             const previousLive = (await db.ref('cache/liveMatch').once('value')).val();
-            shots = String(previousLive?.matchId || '') === String(fenerbahceMatch.id) ? previousLive.shots || null : null;
+            const isSameMatch = String(previousLive?.matchId || '') === String(fenerbahceMatch.id);
+            shots = isSameMatch ? previousLive.shots || null : null;
+            leaders = isSameMatch ? previousLive.leaders || null : null;
         }
 
         const publishedLineupSnapshot = await db.ref(`cache/matchLineups/${String(nextMatch.id)}`).once('value');
@@ -515,6 +521,7 @@ const runUpdateLiveMatch = async (_event) => {
             stats,
             lineups: effectiveLineups,
             shots,
+            leaders,
             lastUpdated: now
         };
 
@@ -628,8 +635,9 @@ const runUpdateLiveMatch = async (_event) => {
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);
             } else {
                 if (ratings.size > 0 && ratedLineups) await summaryRef.child('lineups').set(ratedLineups);
-                // ESPN still corrects shots in the first minutes after the whistle.
+                // ESPN still corrects its numbers in the first minutes after the whistle.
                 if (shots) await summaryRef.child('shots').set(shots);
+                if (leaders) await summaryRef.child('leaders').set(leaders);
             }
 
             try {
