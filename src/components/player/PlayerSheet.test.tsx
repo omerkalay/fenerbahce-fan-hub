@@ -80,6 +80,17 @@ describe('PlayerSheet', () => {
         expect(screen.getByText(/Hazırlık · İlk 11 · süresi bilinmiyor/)).toBeInTheDocument();
     });
 
+    it('shows a goalkeeper saves instead of goals', async () => {
+        const detail = { matches: 7, shots: 0, shotsOnTarget: 0, foulsCommitted: 0, foulsSuffered: 0, offsides: 0, saves: 58, conceded: 13 };
+        api.fetchPlayerDirectory.mockResolvedValue([{ id: 7, name: 'Kerem Aktürkoğlu', position: 'G' }]);
+        api.fetchSeasonStats.mockResolvedValue([{
+            playerId: '1', name: 'Kerem Aktürkoğlu', goals: 0, assists: 0, appearances: 7, leagueGoals: 0, leagueAssists: 0, europaGoals: 0, europaAssists: 0, leagueDetail: detail
+        }]);
+        openSheet();
+        expect(await screen.findByRole('row', { name: 'Kurtarış yüzdesi %82' })).toBeInTheDocument();
+        expect(screen.queryByText('Asist')).toBeNull();
+    });
+
     it('still opens when only the statistics are available', async () => {
         api.fetchSeasonPlayerData.mockRejectedValue(new Error('offline'));
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});

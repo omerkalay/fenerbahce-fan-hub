@@ -1,7 +1,7 @@
 import { database } from '../../firebase';
 import { ref, get, onValue } from 'firebase/database';
 import { localizePlayerName } from '../../utils/playerDisplay';
-import type { FixtureMatch, FormMatch, PlayerStat, PlayerStatusEntry } from '../../types';
+import type { FixtureMatch, FormMatch, PlayerStat, PlayerStatDetail, PlayerStatusEntry } from '../../types';
 import { readCachedFixtures } from './data-source';
 import { ESPN_OFFICIAL_COMPETITIONS, fetchEspnFenerbahceFixtures } from './espn-fixtures';
 import { getCurrentSeasonStartYear } from '../../utils/seasons';
@@ -27,7 +27,30 @@ interface EspnRosterAthlete {
     };
 }
 
-type RosterStatsMap = Map<string, { name: string; goals: number; assists: number; appearances: number }>;
+interface RosterPlayer {
+    name: string;
+    goals: number;
+    assists: number;
+    detail: PlayerStatDetail;
+}
+
+const DETAIL_STATS: Record<keyof PlayerStatDetail, string> = {
+    matches: 'appearances',
+    shots: 'totalShots',
+    shotsOnTarget: 'shotsOnTarget',
+    foulsCommitted: 'foulsCommitted',
+    foulsSuffered: 'foulsSuffered',
+    offsides: 'offsides',
+    saves: 'saves',
+    conceded: 'goalsConceded'
+};
+const DETAIL_KEYS = Object.keys(DETAIL_STATS) as Array<keyof PlayerStatDetail>;
+
+const buildDetail = (valueOf: (key: keyof PlayerStatDetail) => number) => (
+    Object.fromEntries(DETAIL_KEYS.map((key) => [key, valueOf(key)])) as unknown as PlayerStatDetail
+);
+
+type RosterStatsMap = Map<string, RosterPlayer>;
 
 interface RosterFetchResult {
     players: RosterStatsMap;
@@ -44,7 +67,7 @@ const getAthleteStat = (athlete: EspnRosterAthlete, statName: string): number =>
 };
 
 const fetchRosterFromLeague = async (leagueSlug: string, seasonStartYear: number): Promise<RosterFetchResult> => {
-    const map: RosterStatsMap = new Map<string, { name: string; goals: number; assists: number; appearances: number }>();
+    const map: RosterStatsMap = new Map<string, RosterPlayer>();
     try {
         const url = `${ESPN_SITE_API_ROOT}/${leagueSlug}/teams/${ESPN_FENERBAHCE_TEAM_ID}/roster?season=${seasonStartYear}`;
         const response = await fetchWithSingleRetry(url);
@@ -60,7 +83,7 @@ const fetchRosterFromLeague = async (leagueSlug: string, seasonStartYear: number
                 name: localizePlayerName(String(a.displayName ?? '')),
                 goals: getAthleteStat(a, 'totalGoals'),
                 assists: getAthleteStat(a, 'goalAssists'),
-                appearances: getAthleteStat(a, 'appearances'),
+                detail: buildDetail((key) => getAthleteStat(a, DETAIL_STATS[key])),
             });
         }
         return { players: map, ok: true };
@@ -89,14 +112,16 @@ const loadPlayerStats = async (
             throw new Error('All ESPN player stats sources failed.');
         }
 
-        const europeanPlayers = new Map<string, { name: string; goals: number; assists: number; appearances: number }>();
+        const europeanPlayers = new Map<string, RosterPlayer>();
         european.forEach((result) => {
             result.players.forEach((player, id) => {
-                const current = europeanPlayers.get(id) || { name: player.name, goals: 0, assists: 0, appearances: 0 };
-                current.goals += player.goals;
-                current.assists += player.assists;
-                current.appearances += player.appearances;
-                europeanPlayers.set(id, current);
+                const current = europeanPlayers.get(id) || { name: player.name, goals: 0, assists: 0, detail: buildDetail(() => 0) };
+                europeanPlayers.set(id, {
+                    name: current.name,
+                    goals: current.goals + player.goals,
+                    assists: current.assists + player.assists,
+                    detail: buildDetail((key) => current.detail[key] + player.detail[key])
+                });
             });
         });
 
@@ -117,11 +142,13 @@ const loadPlayerStats = async (
                 name,
                 goals: leagueGoals + europaGoals,
                 assists: leagueAssists + europaAssists,
-                appearances: (lg?.appearances ?? 0) + (eu?.appearances ?? 0),
+                appearances: (lg?.detail.matches ?? 0) + (eu?.detail.matches ?? 0),
                 leagueGoals,
                 leagueAssists,
                 europaGoals,
                 europaAssists,
+                ...(lg?.detail.matches ? { leagueDetail: lg.detail } : {}),
+                ...(eu?.detail.matches ? { europaDetail: eu.detail } : {}),
             });
         }
 

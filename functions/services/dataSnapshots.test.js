@@ -56,7 +56,8 @@ const athlete = {
                 stats: [
                     { name: 'totalGoals', value: 3 },
                     { name: 'goalAssists', value: 2 },
-                    { name: 'appearances', value: 5 }
+                    { name: 'appearances', value: 5 },
+                    { name: 'totalShots', value: 7 }
                 ]
             }]
         }
@@ -142,7 +143,7 @@ describe('daily data snapshots', () => {
         expect(database.state.cache.dataSnapshots[2025].fixtures.data.matches).toHaveLength(1);
         expect(database.state.cache.dataSnapshots[2025].standings.data.rows[0].points).toBe(9);
         expect(database.state.cache.dataSnapshots[2025].statistics.data).toMatchObject({
-            players: [expect.objectContaining({ playerId: '10', goals: 3 })],
+            players: [expect.objectContaining({ playerId: '10', goals: 3, leagueDetail: expect.objectContaining({ matches: 5, shots: 7, saves: 0 }) })],
             form: [expect.objectContaining({ matchId: '750125', result: 'W' })]
         });
     });
