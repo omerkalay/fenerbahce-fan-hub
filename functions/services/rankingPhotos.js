@@ -1,6 +1,7 @@
 const { db, FENERBAHCE_ID, sleep } = require('../config');
 const { ensureStoredImage } = require('./imageCache');
 const { fetchEspnJson, toTeamKey } = require('./opponentAnalysis');
+const { FORMER_PLAYERS_PATH } = require('./formerPlayers');
 const { LEAGUE_KEEPERS_PATH } = require('./leagueKeepers');
 const { hasSpareQuota } = require('./opponentPlayers');
 const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
@@ -35,6 +36,14 @@ const readLeaders = (statistics) => (Array.isArray(statistics?.stats) ? statisti
         teamName: String(athlete?.team?.displayName || '')
     })));
 
+/** Our former players. Their clubs are spread over many leagues, so no squad is asked for. */
+const readFormerPlayers = async ({ seasonStartYear, database }) => {
+    const former = (await database.ref(FORMER_PLAYERS_PATH).once('value')).val();
+    return former?.seasonStartYear === seasonStartYear
+        ? (former.players || []).map(({ id, name, teamId, teamName }) => ({ id, name, teamId, teamName, skipSquad: true }))
+        : [];
+};
+
 /** Other clubs' players the site lists in the scorer, assist and keeper rankings; `all` adds the ones after them. */
 const collectPlayers = async ({ seasonStartYear, europeSlug, all, database, fetchJson }) => {
     const rankings = (await Promise.all([LEAGUE, europeSlug].filter(Boolean).map((slug) => (
@@ -47,9 +56,11 @@ const collectPlayers = async ({ seasonStartYear, europeSlug, all, database, fetc
     if (keepers?.seasonStartYear === seasonStartYear) rankings.push(keepers.keepers || []);
     const players = [
         ...rankings.flatMap((ranking) => ranking.slice(0, RANKING_SIZE)),
+        ...await readFormerPlayers({ seasonStartYear, database }),
         ...(all ? rankings.flatMap((ranking) => ranking.slice(RANKING_SIZE)) : [])
     ].filter((player) => /^\d+$/.test(player.id) && player.name && player.teamId && player.teamId !== FENERBAHCE_ESPN_ID);
-    return [...new Map(players.map((player) => [player.id, player])).values()];
+    // Of a player listed twice the first entry stays.
+    return [...new Map([...players].reverse().map((player) => [player.id, player])).values()].reverse();
 };
 
 /** SofaScore ids by ESPN id. Wikidata knows both for many players and costs no RapidAPI request. */
@@ -165,7 +176,7 @@ const refreshRankingPhotos = async ({
         if (!players[player.id]?.imageId) {
             const find = () => findUniquePlayer(player.name, teams[player.teamId]?.squad || []);
             let match = find();
-            if (!match) {
+            if (!match && !player.skipSquad) {
                 await refreshSquad(player);
                 match = find();
             }
@@ -178,7 +189,7 @@ const refreshRankingPhotos = async ({
     await save();
 
     // With quota to use up, the rest of these clubs' squads follow.
-    const clubs = [...new Map(wanted.map((player) => [player.teamId, player])).values()];
+    const clubs = [...new Map(wanted.filter((player) => !player.skipSquad).map((player) => [player.teamId, player])).values()];
     for (const club of filling ? clubs : []) {
         if (!canFetch()) break;
         if (!teams[club.teamId]?.squad) await refreshSquad(club);

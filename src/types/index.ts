@@ -1053,9 +1053,43 @@ export interface LeagueKeepers {
 
 export interface SharedPlayer {
   name: string;
-  /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. */
+  /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. Empty when unknown. */
   fenerbahceYears: string;
   opponentYears: string;
+  /** Set for players who are at one of the two clubs right now. */
+  playsFor?: 'fenerbahce' | 'opponent';
+}
+
+export interface FormerPlayerMatch {
+  id: string;
+  date: string;
+  opponentId: string;
+  opponentName: string;
+  score: number;
+  opponentScore: number;
+  goals: number;
+  assists: number;
+}
+
+/** A player who left Fenerbahçe, with this season's league numbers. */
+export interface FormerPlayer {
+  id: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  league: string;
+  isKeeper: boolean;
+  goals: number;
+  assists: number;
+  matches: number;
+  /** Latest first; missing when ESPN has no match list. */
+  lastMatches?: FormerPlayerMatch[];
+}
+
+export interface FormerPlayers {
+  seasonStartYear: number;
+  updatedAt: number;
+  players?: FormerPlayer[];
 }
 
 /** The opponent's starting eleven in its last official match. */
