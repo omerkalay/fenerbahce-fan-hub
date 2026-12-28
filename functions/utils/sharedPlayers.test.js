@@ -37,4 +37,30 @@ describe('shared players', () => {
         expect(findSharedPlayers({ players: players.slice(1), opponentName: 'Genclerbirligi' })).toEqual([]);
         expect(findSharedPlayers({ players, opponentName: 'Konyaspor' })).toEqual([]);
     });
+
+    describe('players at one of the clubs today', () => {
+        const NOW = Date.UTC(2026, 11, 28);
+        const past = (name, known, start = 2015) => ({ name, known, fenerbahce: [[start, start + 2]], clubs: [{ names: ['Konyaspor'], spells: [[start + 3, 0]] }] });
+        const find = (options) => findSharedPlayers({ opponentName: 'Konyaspor', now: NOW, ...options });
+
+        it('come first, whichever club it is', () => {
+            const list = find({
+                players: [past('Famous Legend', 90), past('Our Player', 5), past('Their Player', 9)],
+                squad: [{ name: 'Our Player' }], opponentSquad: [{ name: 'Their Player' }]
+            });
+            expect(list.map(({ name, playsFor }) => [name, playsFor])).toEqual([['Their Player', 'opponent'], ['Our Player', 'fenerbahce'], ['Famous Legend', undefined]]);
+            expect(list.map(({ opponentYears }) => opponentYears)).toEqual(['2018-', '2018-?', '2018-?']);
+        });
+
+        it('are enough for a short list, and a recent transfer is added', () => {
+            expect(find({ players: [], formerPlayers: [{ name: 'Deniz Turuc' }] })).toEqual([
+                { name: 'Deniz Turuc', fenerbahceYears: '', opponentYears: '', playsFor: 'opponent' }
+            ]);
+            expect(find({ players: [past('Deniz Türüç', 3)], formerPlayers: [{ name: 'Deniz Turuc' }] })).toHaveLength(1);
+        });
+
+        it('are not mixed up with a namesake from decades ago', () => {
+            expect(find({ players: [past('Ali Demir', 3, 1975)], opponentSquad: [{ name: 'Ali Demir' }] })).toEqual([]);
+        });
+    });
 });

@@ -1,5 +1,7 @@
 const { db } = require('../config');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
+const { fetchEspnJson } = require('./opponentAnalysis');
+const { FORMER_PLAYERS_PATH } = require('./formerPlayers');
 const { parseClubPlayers, findSharedPlayers } = require('../utils/sharedPlayers');
 
 const CLUB_PLAYERS_PATH = 'clubPlayers';
@@ -50,14 +52,35 @@ const loadClubPlayers = async ({ database, fetchImpl, now }) => {
     }
 };
 
+/** The opponent's squad of today. Without it the list only marks our own players. */
+const loadOpponentSquad = async ({ opponent, league }, fetchJson) => {
+    if (!league || !opponent.id) return [];
+    try {
+        const roster = await fetchJson(`${league}/teams/${opponent.id}/roster`);
+        return (roster?.athletes || []).map((athlete) => ({ name: athlete?.displayName }));
+    } catch (error) {
+        console.warn('Opponent squad could not be read:', error?.message || error);
+        return [];
+    }
+};
+
+/** Our former players at this club, who can be missing in Wikidata after a recent transfer. */
+const loadFormerPlayersAt = async (teamId, database) => (
+    Object.values((await database.ref(FORMER_PLAYERS_PATH).once('value')).val()?.players || {})
+        .filter((player) => player.teamId === String(teamId))
+);
+
 /** Adds the players who wore both shirts to the cached opponent analysis. */
-const refreshSharedPlayers = async ({ analysis, squad, database = db, fetchImpl = fetchWithTimeout, now = Date.now() }) => {
+const refreshSharedPlayers = async ({ analysis, squad, database = db, fetchImpl = fetchWithTimeout, fetchJson = fetchEspnJson, now = Date.now() }) => {
     if (!analysis?.opponent?.name) return 0;
     const players = await loadClubPlayers({ database, fetchImpl, now });
     const shared = findSharedPlayers({
         players,
         opponentName: analysis.opponent.name,
-        squad: Array.isArray(squad) ? squad : []
+        squad: Array.isArray(squad) ? squad : [],
+        opponentSquad: await loadOpponentSquad(analysis, fetchJson),
+        formerPlayers: await loadFormerPlayersAt(analysis.opponent.id, database),
+        now
     });
     await database.ref('cache/opponentAnalysis/sharedPlayers').set(shared.length > 0 ? shared : null);
     return shared.length;

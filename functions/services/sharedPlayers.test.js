@@ -39,4 +39,16 @@ describe('refreshSharedPlayers', () => {
     it('does nothing without an opponent', async () => {
         expect(await refreshSharedPlayers({ analysis: null, database: makeDatabase() })).toBe(0);
     });
+
+    it('marks who plays for the opponent today and works without its squad', async () => {
+        const base = { clubPlayers: { nextRefreshAt: 100, players: stored.map((player) => ({ ...player, name: `Player ${player.name}`, fenerbahce: [[2020, 2022]], clubs: [{ names: ['Konyaspor'], spells: [[2023, 0]] }] })) } };
+        const withLeague = { opponent: { id: '7', name: 'Konyaspor' }, league: 'tur.1' };
+        const list = async (fetchJson) => {
+            const database = makeDatabase({ ...base, 'cache/formerPlayers': { players: [{ name: 'New Transfer', teamId: '7' }, { name: 'Elsewhere', teamId: '8' }] } });
+            await refreshSharedPlayers({ analysis: withLeague, database, fetchJson, now: 50 });
+            return database.store['cache/opponentAnalysis/sharedPlayers'].filter((player) => player.playsFor).map((player) => player.name);
+        };
+        expect(await list(async (path) => (path === 'tur.1/teams/7/roster' ? { athletes: [{ displayName: 'Player C' }] } : null))).toEqual(['Player C', 'New Transfer']);
+        expect(await list(async () => { throw new Error('down'); })).toEqual(['New Transfer']);
+    });
 });
