@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchFormResults, fetchPlayerStats, fetchUefaJourney, subscribePlayerStatus } from '../services/api';
-import type { FormResult, PlayerStat, PlayerStatusEntry, UefaCompetition } from '../types';
-import FormChart from './statistics/FormChart';
+import { fetchPlayerStats, fetchUefaJourney, subscribePlayerStatus } from '../services/api';
+import type { PlayerStat, PlayerStatusEntry, UefaCompetition } from '../types';
 import PlayerRankingSection from './statistics/PlayerRankingSection';
 import SkeletonCard from './statistics/SkeletonCard';
 import PlayerStatusSection from './statistics/PlayerStatusSection';
@@ -15,6 +14,7 @@ import EuropeanGoalMap from './statistics/EuropeanGoalMap';
 import FormerPlayerList from './statistics/FormerPlayerList';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
+import RecentForm from './statistics/RecentForm';
 import PointsRace from './statistics/PointsRace';
 import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
@@ -31,10 +31,6 @@ const Statistics: React.FC = () => {
     const [assisters, setAssisters] = useState<PlayerStat[]>([]);
     const [assistersLoading, setAssistersLoading] = useState(true);
     const [assistersError, setAssistersError] = useState<string | null>(null);
-
-    const [form, setForm] = useState<FormResult[]>([]);
-    const [formLoading, setFormLoading] = useState(true);
-    const [formError, setFormError] = useState<string | null>(null);
 
     const [playerStatus, setPlayerStatus] = useState<PlayerStatusEntry[]>([]);
     const [statusLoading, setStatusLoading] = useState(true);
@@ -91,29 +87,6 @@ const Statistics: React.FC = () => {
                     setScorersLoading(false);
                     setAssistersLoading(false);
                 }
-            }
-        };
-        load();
-        return () => {
-            cancelled = true;
-        };
-    }, [modes.statistics, selectedSeasonStartYear]);
-
-    useEffect(() => {
-        let cancelled = false;
-        const load = async () => {
-            try {
-                const results = modes.statistics === 'cache'
-                    ? (await readCachedStatistics(selectedSeasonStartYear))?.form ?? null
-                    : await fetchFormResults();
-                if (cancelled) return;
-                if (!results) throw new Error('Cached form is unavailable.');
-                setFormError(null);
-                setForm(results);
-            } catch {
-                if (!cancelled) setFormError('Form verileri yüklenemedi.');
-            } finally {
-                if (!cancelled) setFormLoading(false);
             }
         };
         load();
@@ -192,20 +165,7 @@ const Statistics: React.FC = () => {
 
             <FormerPlayerList />
 
-            {formLoading ? (
-                <SkeletonCard lines={2} />
-            ) : (
-                <section className="page-section">
-                    <h3 className="text-base font-bold text-white mb-3">Son Form</h3>
-                    {formError ? (
-                        <p className="text-xs text-rose-300">{formError}</p>
-                    ) : form.length === 0 ? (
-                        <p className="text-xs text-slate-400">Form verisi henüz mevcut değil.</p>
-                    ) : (
-                        <FormChart matches={form} />
-                    )}
-                </section>
-            )}
+            <RecentForm />
 
             {statusLoading ? (
                 <SkeletonCard lines={3} />

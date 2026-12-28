@@ -5,7 +5,6 @@ import type {
     DataSourceModes,
     DataSourceResource,
     FixtureData,
-    FormResult,
     PlayerStat,
     StandingsData,
 } from '../../types';
@@ -18,7 +17,6 @@ export const DEFAULT_DATA_SOURCE_MODES: DataSourceModes = {
 
 export interface CachedStatisticsData {
     players: PlayerStat[];
-    form: FormResult[];
 }
 
 const snapshotRequests = new Map<string, Promise<unknown>>();

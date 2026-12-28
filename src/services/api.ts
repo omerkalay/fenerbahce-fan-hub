@@ -23,5 +23,5 @@ export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';
 export { fetchCupFixtures, normalizeCupFixtureMatch } from './api/cup-fixtures';
 export { fetchUefaJourney, fetchUefaJourneySummary } from './api/uefa-journey';
 export { fetchFenerbahceFixtures } from './api/combined-fixtures';
-export { fetchPlayerStats, fetchFormResults, fetchPlayerStatus, parsePlayerStatus, subscribePlayerStatus } from './api/statistics';
+export { fetchPlayerStats, fetchRecentForm, fetchPlayerStatus, parsePlayerStatus, subscribePlayerStatus } from './api/statistics';
 export { FENERBAHCE_ESPN_ID, fetchPointsRun } from './api/points-race';

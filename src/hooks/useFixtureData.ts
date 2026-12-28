@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchFenerbahceFixtures, fetchMatchSummary } from '../services/api';
+import { fetchFenerbahceFixtures } from '../services/api';
 import { useCooldown } from './useCooldown';
-import useBodyScrollLock from './useBodyScrollLock';
-import type { FixtureMatch, FixtureData, MatchSummaryData } from '../types';
+import { useMatchSummary } from './useMatchSummary';
+import type { FixtureMatch, FixtureData } from '../types';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions, isHistoricalSeason } from '../utils/seasons';
 
 import { localizeTeamName } from '../utils/localize';
@@ -40,13 +40,7 @@ export function useFixtureData() {
     const [error, setError] = useState<string | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
     const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-    const [activeSummaryMatch, setActiveSummaryMatch] = useState<FixtureMatch | null>(null);
-    const [activeSummaryData, setActiveSummaryData] = useState<MatchSummaryData | null>(null);
-    const [summaryLoading, setSummaryLoading] = useState<boolean>(false);
-    const [summaryError, setSummaryError] = useState<string | null>(null);
-    const summaryRequestRef = useRef(0);
-
-    useEffect(() => () => { summaryRequestRef.current += 1; }, []);
+    const summary = useMatchSummary();
 
     const [statusFilter, setStatusFilter] = useState<string>('upcoming');
     const [showFilters, setShowFilters] = useState<boolean>(false);
@@ -57,8 +51,6 @@ export function useFixtureData() {
     const [selectedSeasonStartYear, setSelectedSeasonStartYearState] = useState<number>(() => getCurrentSeasonStartYear());
     const seasonOptions = useMemo(() => getRecentSeasonOptions(), []);
     const historicalSeasonSelected = isHistoricalSeason(selectedSeasonStartYear);
-
-    useBodyScrollLock(activeSummaryMatch !== null);
 
     const setSelectedSeasonStartYear = (seasonStartYear: number) => {
         setSelectedSeasonStartYearState(seasonStartYear);
@@ -190,38 +182,6 @@ export function useFixtureData() {
         setCompetitionFilter('all');
     };
 
-    // ─── Summary modal ──────────────────────────────────
-
-    const closeSummaryModal = () => {
-        summaryRequestRef.current += 1;
-        setActiveSummaryMatch(null);
-        setActiveSummaryData(null);
-        setSummaryLoading(false);
-        setSummaryError(null);
-    };
-
-    const openSummaryModal = async (match: FixtureMatch) => {
-        if (!match.summaryAvailable) return;
-        const requestId = ++summaryRequestRef.current;
-        setActiveSummaryMatch(match);
-        setActiveSummaryData(null);
-        setSummaryError(null);
-        setSummaryLoading(true);
-
-        const summary = await fetchMatchSummary(match.id).catch(() => null);
-        if (requestId !== summaryRequestRef.current) return;
-        if (summary) {
-            setActiveSummaryData(summary);
-        } else {
-            setSummaryError('Bu maç için istatistik özeti henüz hazır değil.');
-        }
-
-        setSummaryLoading(false);
-    };
-
-    const summaryHomeLogo = activeSummaryData?.homeTeam?.logo || activeSummaryMatch?.homeTeam?.logo || null;
-    const summaryAwayLogo = activeSummaryData?.awayTeam?.logo || activeSummaryMatch?.awayTeam?.logo || null;
-
     return {
         // Core data / loading
         loading,
@@ -256,13 +216,6 @@ export function useFixtureData() {
         nextMatchFocusRef,
 
         // Summary modal
-        activeSummaryMatch,
-        activeSummaryData,
-        summaryLoading,
-        summaryError,
-        summaryHomeLogo,
-        summaryAwayLogo,
-        openSummaryModal,
-        closeSummaryModal,
+        ...summary,
     };
 }
