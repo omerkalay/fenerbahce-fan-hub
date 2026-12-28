@@ -251,6 +251,19 @@ const athleteStat = (athlete, name) => {
     return 0;
 };
 
+const DETAIL_STATS = {
+    matches: 'appearances',
+    shots: 'totalShots',
+    shotsOnTarget: 'shotsOnTarget',
+    foulsCommitted: 'foulsCommitted',
+    foulsSuffered: 'foulsSuffered',
+    offsides: 'offsides',
+    saves: 'saves',
+    conceded: 'goalsConceded'
+};
+
+const buildDetail = (valueOf) => Object.fromEntries(Object.keys(DETAIL_STATS).map((key) => [key, valueOf(key)]));
+
 const fetchRoster = async (slug, seasonStartYear, fetchImpl) => {
     const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams/${ESPN_TEAM_ID}/roster?season=${seasonStartYear}`;
     const data = await fetchJson(url, fetchImpl);
@@ -259,7 +272,8 @@ const fetchRoster = async (slug, seasonStartYear, fetchImpl) => {
         name: athlete.displayName || '',
         goals: athleteStat(athlete, 'totalGoals'),
         assists: athleteStat(athlete, 'goalAssists'),
-        appearances: athleteStat(athlete, 'appearances')
+        appearances: athleteStat(athlete, 'appearances'),
+        detail: buildDetail((key) => athleteStat(athlete, DETAIL_STATS[key]))
     })).filter((player) => player.playerId);
 };
 
@@ -274,8 +288,9 @@ const fetchStatisticsData = async ({ seasonStartYear, database, fetchImpl }) => 
     if (leaguePlayers.length === 0 && europeanPlayers.length === 0) throw new Error('espn/statistics-unavailable');
 
     const playerMap = new Map();
-    leaguePlayers.forEach((player) => playerMap.set(player.playerId, {
+    leaguePlayers.forEach(({ detail, ...player }) => playerMap.set(player.playerId, {
         ...player,
+        ...(detail.matches > 0 ? { leagueDetail: detail } : {}),
         leagueGoals: player.goals,
         leagueAssists: player.assists,
         europaGoals: 0,
@@ -299,6 +314,9 @@ const fetchStatisticsData = async ({ seasonStartYear, database, fetchImpl }) => 
         current.appearances += player.appearances;
         current.europaGoals += player.goals;
         current.europaAssists += player.assists;
+        if (player.detail.matches > 0) {
+            current.europaDetail = buildDetail((key) => (current.europaDetail?.[key] || 0) + player.detail[key]);
+        }
         playerMap.set(player.playerId, current);
     });
 

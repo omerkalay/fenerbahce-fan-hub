@@ -67,6 +67,13 @@ export const listPlayerMatches = (records: Record<string, PlayerMatchRecord>, na
         .sort((left, right) => right.date - left.date)
 );
 
+/** Matches started, finished and won or drawn to nil; null while a counted match has no row yet. */
+export const countCleanSheets = (matches: PlayerProfileMatch[], appearances: number): number | null => (
+    matches.length > 0 && matches.length >= appearances
+        ? matches.filter((match) => match.started && match.out == null && Number(match.score.opponent) === 0).length
+        : null
+);
+
 export const averageRating = (matches: PlayerProfileMatch[]): { value: number; count: number } | null => {
     const ratings = matches.map((match) => match.rating).filter((rating): rating is number => rating != null);
     if (ratings.length === 0) return null;
@@ -90,7 +97,7 @@ const sumMatches = (played: PlayerProfileMatch[]): PlayingTime => ({
     assists: played.reduce((sum, match) => sum + match.assists, 0)
 });
 
-const isEuropean = (name: PlayerCompetition) => ['Şampiyonlar Ligi', 'Avrupa Ligi', 'Konferans Ligi'].includes(name);
+export const isEuropean = (name: PlayerCompetition) => ['Şampiyonlar Ligi', 'Avrupa Ligi', 'Konferans Ligi'].includes(name);
 
 const listCompetitions = (matches: PlayerProfileMatch[]) => COMPETITIONS.flatMap((name) => {
     const played = matches.filter((match) => match.competition === name);

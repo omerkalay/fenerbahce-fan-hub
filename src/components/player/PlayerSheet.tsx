@@ -16,6 +16,7 @@ import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
 import type { PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
 import { summarizePlayingTime, type PlayerProfileMatch, type PlayingTime } from '../../utils/playerProfile';
+import { buildPlayerStatTable, sumDetails, type PlayerStatTable } from '../../utils/playerStatTable';
 import type { PlayerStat, PlayerStatusEntry } from '../../types';
 
 const STATUS: Record<Exclude<PlayerStatusEntry['status'], 'fit'>, string> = {
@@ -70,6 +71,25 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
     </div>
 );
 
+const StatTable = ({ columns, rows }: PlayerStatTable) => (
+    <table className="mt-4 w-full border-t border-[var(--app-border)] text-[15px]">
+        <thead>
+            <tr className="text-xs text-[var(--app-muted)]">
+                <td />
+                {columns.map((column) => <th key={column} scope="col" className="w-[4.5rem] pb-1 pt-3 text-right font-medium">{column}</th>)}
+            </tr>
+        </thead>
+        <tbody>
+            {rows.map(({ label, values }) => (
+                <tr key={label} className="border-b border-[var(--app-border)] last:border-0">
+                    <th scope="row" className="py-2.5 text-left font-normal text-[var(--app-text-soft)]">{label}</th>
+                    {values.map((value, index) => <td key={columns[index]} className="py-2.5 text-right font-bold tabular-nums text-[var(--app-text)]">{value}</td>)}
+                </tr>
+            ))}
+        </tbody>
+    </table>
+);
+
 const MatchRow = ({ match }: { match: PlayerProfileMatch }) => {
     const rating = formatRating(match.rating ?? undefined);
     const { fenerbahce, opponent } = match.score;
@@ -119,6 +139,12 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
         formatSeasonLabel(season)
     ].filter(Boolean).join(' · ');
     const statusLabel = status && status.status !== 'fit' ? STATUS[status.status] : null;
+    const detail = sumDetails(stat);
+    const goalkeeper = player ? player.position === 'G' : (detail?.saves ?? 0) > 0;
+    const statTable = buildPlayerStatTable(stat, matches, goalkeeper);
+    const figures: Array<[string, number]> = goalkeeper && detail
+        ? [['Kurtarış', detail.saves], ['Yediği gol', detail.conceded]]
+        : [['Gol', stat?.goals ?? 0], ['Asist', stat?.assists ?? 0]];
     const playingTime = summarizePlayingTime(matches, stat);
     const [showMinutes, setShowMinutes] = useState(false);
     const visibleMatches = showAll ? matches : matches.slice(0, VISIBLE_MATCHES);
@@ -216,12 +242,12 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 <>
                                     <dl className="flex py-1">
                                         <Figure label="Maç" value={stat?.appearances ?? 0} loading={statsState === 'loading'} />
-                                        <Figure label="Gol" value={stat?.goals ?? 0} loading={statsState === 'loading'} />
-                                        <Figure label="Asist" value={stat?.assists ?? 0} loading={statsState === 'loading'} />
+                                        {figures.map(([label, value]) => <Figure key={label} label={label} value={value} loading={statsState === 'loading'} />)}
                                     </dl>
                                     {stat && stat.goals + stat.assists > 0 && matches.length === 0 && (
                                         <p className="mt-2 text-center text-xs text-[var(--app-muted)]">{competitionLine(stat)}</p>
                                     )}
+                                    {statTable && <StatTable {...statTable} />}
                                 </>
                             )}
 
@@ -292,6 +318,9 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 </section>
                             )}
 
+                            {goalkeeper && statTable && (
+                                <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">Kurtarış yüzdesi, kaleyi bulan şutların kaçını kurtardığıdır.</p>
+                            )}
                             <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">
                                 Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}{marketValue != null && marketValue > 0 && ' Piyasa değeri SofaScore tahminidir.'}
                             </p>

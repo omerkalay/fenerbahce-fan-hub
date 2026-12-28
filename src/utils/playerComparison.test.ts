@@ -17,6 +17,18 @@ const input = (count: number, goals: number, extra: Partial<PlayerProfileMatch> 
 const row = (result: ReturnType<typeof comparePlayers>, label: string, part: 'totals' | 'rates' = 'totals') => result[part].find((entry) => entry.label === label);
 
 describe('comparePlayers', () => {
+    it('compares two goalkeepers by saves', () => {
+        const keeper = (saves: number, conceded: number) => {
+            const entry = input(5, 0, {}, 'G');
+            const leagueDetail = { matches: 5, shots: 0, shotsOnTarget: 0, foulsCommitted: 0, foulsSuffered: 0, offsides: 0, saves, conceded };
+            return { ...entry, stat: { ...entry.stat!, leagueDetail } };
+        };
+        const result = comparePlayers(keeper(8, 2), keeper(9, 6));
+        expect(row(result, 'Kurtarış yüzdesi')).toEqual({ label: 'Kurtarış yüzdesi', values: ['%80', '%60'], leader: 0 });
+        expect(row(result, 'Kurtarış')?.leader).toBe(1);
+        expect(row(result, 'Şut')).toBeUndefined();
+    });
+
     it('marks the higher value and leaves equal ones plain', () => {
         const result = comparePlayers(input(10, 5), input(5, 4));
         expect(row(result, 'Dakika')).toEqual({ label: 'Dakika', values: ['900', '450'], leader: 0 });

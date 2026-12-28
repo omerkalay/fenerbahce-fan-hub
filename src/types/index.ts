@@ -718,6 +718,18 @@ export type EventVisualType = 'goal' | 'substitution' | 'red-card' | 'yellow-car
 
 // ─── Statistics ─────────────────────────────────────────
 
+/** What ESPN counts for a player besides goals and assists. */
+export interface PlayerStatDetail {
+  matches: number;
+  shots: number;
+  shotsOnTarget: number;
+  foulsCommitted: number;
+  foulsSuffered: number;
+  offsides: number;
+  saves: number;
+  conceded: number;
+}
+
 export interface PlayerStat {
   playerId: string;
   name: string;
@@ -728,6 +740,9 @@ export interface PlayerStat {
   leagueAssists: number;
   europaGoals: number;
   europaAssists: number;
+  /** Missing for a competition without a match and in older snapshots. */
+  leagueDetail?: PlayerStatDetail;
+  europaDetail?: PlayerStatDetail;
   photoUrl?: string;
 }
 

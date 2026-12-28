@@ -1,4 +1,5 @@
-import { averageRating, summarizePlayingTime, type PlayerProfileMatch } from './playerProfile';
+import { averageRating, countCleanSheets, summarizePlayingTime, type PlayerProfileMatch } from './playerProfile';
+import { saveRate, sumDetails } from './playerStatTable';
 import type { Player, PlayerStat } from '../types';
 
 /** Five full matches: below this a rate per 90 minutes says little about a player. */
@@ -28,7 +29,7 @@ export interface PlayerComparison {
     tooFewMinutes: [boolean, boolean];
 }
 
-interface Cell { value: number | null; digits?: number; suffix?: string; ranked?: boolean }
+interface Cell { value: number | null; digits?: number; prefix?: string; suffix?: string; ranked?: boolean }
 
 const NONE = '-';
 
@@ -44,6 +45,7 @@ const summarize = ({ player, stat, matches, awards }: ComparisonInput) => {
     const enough = countedMinutes >= RATE_MIN_MINUTES;
     const rate = (count: number): Cell => ({ value: enough ? count * 90 / countedMinutes : null, digits: 2 });
     const rating = averageRating(matches);
+    const detail = sumDetails(stat);
     return {
         goalkeeper: player?.position === 'G',
         enough,
@@ -52,11 +54,11 @@ const summarize = ({ player, stat, matches, awards }: ComparisonInput) => {
         minutes: { value: known ? minutes : null, suffix: complete ? '' : '+' },
         goals: { value: stat?.goals ?? 0 },
         assists: { value: stat?.assists ?? 0 },
-        cleanSheets: {
-            value: known && allCounted
-                ? counted.filter((match) => match.started && match.out == null && Number(match.score.opponent) === 0).length
-                : null
-        },
+        cleanSheets: { value: countCleanSheets(counted, stat?.appearances ?? 0) },
+        saveRate: { value: detail && saveRate(detail), prefix: '%' },
+        saves: { value: detail?.saves ?? null },
+        shots: { value: detail?.shots ?? null },
+        shotsOnTarget: { value: detail?.shotsOnTarget ?? null },
         rating: { value: rating?.value ?? null, digits: 1, ranked: (rating?.count ?? 0) >= RATING_MIN_MATCHES },
         awards: { value: awards },
         goalRate: rate(stat?.goals ?? 0),
@@ -64,9 +66,9 @@ const summarize = ({ player, stat, matches, awards }: ComparisonInput) => {
     };
 };
 
-const format = ({ value, digits = 0, suffix = '' }: Cell) => (value == null
+const format = ({ value, digits = 0, prefix = '', suffix = '' }: Cell) => (value == null
     ? NONE
-    : `${value.toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${suffix}`);
+    : `${prefix}${value.toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}${suffix}`);
 
 const buildRow = (label: string, left: Cell, right: Cell): ComparisonRow => {
     const values: [string, string] = [format(left), format(right)];
@@ -85,8 +87,17 @@ export const comparePlayers = (left: ComparisonInput, right: ComparisonInput): P
         buildRow('İlk 11', a.starts, b.starts),
         buildRow('Dakika', a.minutes, b.minutes),
         ...(goalkeepers
-            ? [buildRow('Gol yemediği maç', a.cleanSheets, b.cleanSheets)]
-            : [buildRow('Gol', a.goals, b.goals), buildRow('Asist', a.assists, b.assists)]),
+            ? [
+                buildRow('Kurtarış yüzdesi', a.saveRate, b.saveRate),
+                buildRow('Kurtarış', a.saves, b.saves),
+                buildRow('Gol yemediği maç', a.cleanSheets, b.cleanSheets)
+            ]
+            : [
+                buildRow('Gol', a.goals, b.goals),
+                buildRow('Asist', a.assists, b.assists),
+                buildRow('Şut', a.shots, b.shots),
+                buildRow('İsabetli şut', a.shotsOnTarget, b.shotsOnTarget)
+            ]),
         buildRow('Puan ortalaması', a.rating, b.rating),
         buildRow('Maçın Oyuncusu', a.awards, b.awards)
     ].filter(({ values }) => values.some((value) => value !== NONE));
