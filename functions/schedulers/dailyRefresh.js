@@ -22,6 +22,7 @@ const { refreshSharedPlayers } = require('../services/sharedPlayers');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
+const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
@@ -136,6 +137,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(points ? '✅ UEFA country points updated' : 'ℹ️ No UEFA country points for this season yet');
         } catch (error) {
             console.error(`❌ UEFA country points refresh failed: ${error.message}`);
+        }
+        try {
+            const former = await refreshFormerPlayers({ seasonStartYear: cache.season.startYear, now });
+            console.log(`👋 Former players: ${former.length} listed`);
+        } catch (error) {
+            console.error(`❌ Former player refresh failed: ${error.message}`);
         }
         let opponentEspnId = null;
         try {

@@ -62,6 +62,17 @@ describe('refreshRankingPhotos', () => {
         expect(await run({ now: NOW + DAY })).toEqual({ players: 3, listed: 3, stored: 3, quotaLeft: 400 });
     });
 
+    it('adds our former players through Wikidata only', async () => {
+        database.store['cache/formerPlayers'] = { seasonStartYear: 2026, players: [
+            { id: '20', name: 'Arda Güler', teamId: '86', teamName: 'Real Madrid' },
+            { id: '21', name: 'Diego Rossi', teamId: '220', teamName: 'Monterrey' }
+        ] };
+        await run({ fetchImpl: wikidata([['10', '159665'], ['20', '1091116']]) });
+        expect(photos()).toEqual({ 10: '159665', 11: '1', 13: '2', 20: '1091116' });
+        expect(loadSquad.mock.calls).toEqual([['3050']]);
+        expect(searchTeam.mock.calls.flat()).not.toContain('Monterrey');
+    });
+
     it('leaves unclear players without a photo', async () => {
         loadSquad.mockResolvedValue([{ id: 1, name: 'Dušan Vlahović' }, { id: 5, name: 'Dusan Vlahovic' }]);
         await run({ fetchImpl: wikidata([['10', '1'], ['10', '2']]) });

@@ -11,6 +11,7 @@ import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import PlayerSearch from './player/PlayerSearch';
 import KeeperRanking from './statistics/KeeperRanking';
+import FormerPlayerList from './statistics/FormerPlayerList';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
@@ -182,6 +183,8 @@ const Statistics: React.FC = () => {
             <PointsRace />
 
             <StreakList />
+
+            <FormerPlayerList />
 
             {formLoading ? (
                 <SkeletonCard lines={2} />

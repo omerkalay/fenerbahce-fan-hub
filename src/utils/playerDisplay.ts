@@ -13,6 +13,16 @@ const PLAYER_NAME_OVERRIDES: Record<string, string> = {
     'nene dorgeles': 'Dorgeles Nene',
     'tarik cetin': 'Tar\u0131k \u00c7etin',
     'cherif': 'Sidiki Cherif',
+    // Former players, spelled as fans know them
+    'deniz turuc': 'Deniz Türüç',
+    'dusan tadic': 'Dušan Tadić',
+    'edin dzeko': 'Edin Džeko',
+    'ferdi kadioglu': 'Ferdi Kadıoğlu',
+    'filip kostic': 'Filip Kostić',
+    'sebastian szymanski': 'Sebastian Szymański',
+    'dominik livakovic': 'Dominik Livaković',
+    'yusuf akcicek': 'Yusuf Akçiçek',
+    'altay bayindir': 'Altay Bayındır',
     // Süper Lig keepers, listed in İstatistikler
     'arda ozcimen': 'Arda Özçimen',
     'bahadir han gungordu': 'Bahadır Han Güngördü',
