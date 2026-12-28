@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import ModalViewport from './ModalViewport';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
 
@@ -15,21 +16,19 @@ interface BottomSheetProps {
 /** A panel that opens from the bottom over any screen. */
 const BottomSheet = ({ title, subtitle, icon, onClose, children }: BottomSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
+    useBodyScrollLock(true);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement as HTMLElement | null;
-        // A dialog underneath may already hold the lock, so its value is put back.
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
         sheetRef.current?.focus({ preventScroll: true });
         return () => {
-            document.body.style.overflow = previousOverflow;
             previouslyFocused?.focus({ preventScroll: true });
         };
     }, []);
 
     return (
         <ModalViewport
+            onClose={onClose}
             className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
             onClick={onClose}
         >

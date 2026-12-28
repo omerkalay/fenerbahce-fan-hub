@@ -10,6 +10,9 @@ import './index.css';
 
 reloadOnMissingChunk();
 
+// iPhones show a pressed button (:active) only on a page that listens to touches.
+document.addEventListener('touchstart', () => undefined, { passive: true });
+
 const renderApplication = async () => {
   let application = <App />;
   let devLiveMockActive = false;

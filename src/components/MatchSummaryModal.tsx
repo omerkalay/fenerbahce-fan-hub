@@ -117,6 +117,7 @@ function MatchSummaryModal({
 
     return (
         <ModalViewport
+            onClose={onClose}
             className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/80 sm:items-center sm:p-5"
             onMouseDown={onClose}
         >
@@ -136,7 +137,7 @@ function MatchSummaryModal({
                     </div>
                 </header>
 
-                <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+                <div data-scroll-area className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
                     {summaryLoading && (
                         <div className="space-y-4 p-4 animate-pulse" aria-label="Maç özeti yükleniyor">
                             <div className="h-56 rounded-2xl bg-white/5" />

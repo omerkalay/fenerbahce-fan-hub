@@ -1,18 +1,17 @@
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import CustomStandings from './CustomStandings';
 import LeagueRace from './LeagueRace';
 import LeagueSquadValues from './LeagueSquadValues';
 import SeasonSelector from './SeasonSelector';
-import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
+import SwipePager from './SwipePager';
 import { useSquadValues } from '../hooks/useSquadValues';
 import { useCountryPoints } from '../hooks/useCountryPoints';
 import { useLiveTable, useTodaysMatches } from '../hooks/useLiveTable';
 import { fetchUefaJourney } from '../services/api';
 import type { LiveStandings, StandingsRow, UefaJourneyPayload } from '../types';
 import { rankLeagueClubs } from '../utils/marketValue';
-import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import OfflineNotice from './OfflineNotice';
 import CountryPointsView from './uefa/CountryPointsView';
@@ -124,25 +123,73 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const valuedClubs = useMemo(() => rankLeagueClubs(squadValues), [squadValues]);
     const leagueTabs = LEAGUE_TABS.filter((tab) => tab.key !== 'values' || valuedClubs.length > 0);
     const leagueTab: LeagueTab = hasLeagueRace && leagueTabs.some((tab) => tab.key === activeLeagueTab) ? activeLeagueTab : 'standings';
-    const tabs = isUefa
-        ? uefaTabs.map((tab) => ({ ...tab, active: activeUefaTab === tab.key, open: () => setActiveUefaTab(tab.key) }))
-        : leagueTabs.map((tab) => ({ ...tab, active: leagueTab === tab.key, open: () => setActiveLeagueTab(tab.key) }));
     const hasTabs = isUefa ? !uefaLoading && uefaData !== null : hasLeagueRace;
-    const contentRef = useRef<HTMLDivElement>(null);
+    const tabs: Array<{ key: UefaTab | LeagueTab; label: string }> = isUefa ? uefaTabs : hasLeagueRace ? leagueTabs : LEAGUE_TABS.slice(0, 1);
+    const activeTab = isUefa ? activeUefaTab : leagueTab;
+    // While a swiped tab is still arriving, the tab row already shows where it goes.
+    const [arrivingTab, setArrivingTab] = useState<string | null>(null);
+    const shownTab = arrivingTab ?? activeTab;
+    const openTab = (key: string) => {
+        if (isUefa) setActiveUefaTab(key as UefaTab);
+        else setActiveLeagueTab(key as LeagueTab);
+        setArrivingTab(null);
+    };
 
-    useSwipeNavigation(contentRef, (step) => {
-        const next = tabs[tabs.findIndex((tab) => tab.active) + step];
-        if (!next) return false;
-        next.open();
-        contentRef.current?.scrollTo?.({ top: 0 });
-        slideIn(contentRef.current, step);
-        return true;
-    }, visible && hasTabs);
+    const tabRowRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const row = tabRowRef.current;
+        const button = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (row && button) row.scrollTo?.({ left: button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' });
+    }, [shownTab, hasTabs]);
 
     if (!visible) return null;
 
+    const renderTab = (key: UefaTab | LeagueTab): ReactNode => {
+        if (!isUefa) {
+            if (key === 'values') return <LeagueSquadValues clubs={valuedClubs} seasonStartYear={selectedSeasonStartYear} liveRows={shownLive?.rows} />;
+            return key === 'standings' ? (
+                <CustomStandings
+                    league="superlig"
+                    leagueSlug="tur.1"
+                    leagueName="Süper Lig"
+                    seasonStartYear={selectedSeasonStartYear}
+                    standingsData={shownLive ? { id: 'super-lig', name: 'Trendyol Süper Lig', rows: shownLive.rows } : undefined}
+                    liveScores={shownLive?.scores}
+                />
+            ) : (
+                <LeagueRace
+                    view={key as Exclude<LeagueTab, 'standings' | 'values'>}
+                    seasonStartYear={selectedSeasonStartYear}
+                    entries={raceEntries}
+                    onEntriesChange={setRaceEntries}
+                />
+            );
+        }
+        if (!uefaData) return null;
+        if (key === 'country') return countryPoints && <CountryPointsView points={countryPoints} />;
+        if (uefaData.participation.state === 'not_participating') {
+            return <EmptyState text="Bu sezonda Fenerbahçe’nin Avrupa maçı bulunamadı." />;
+        }
+        if (key === 'path') return <UefaPathView stages={uefaData.fenerPath} />;
+        if (key === 'chances') {
+            return <EuropeChances slug={uefaSlug} rows={uefaData.standings?.rows ?? NO_ROWS} tableRows={liveUefa?.rows} seasonStartYear={selectedSeasonStartYear} />;
+        }
+        if (key === 'bracket') return <UefaBracketView bracket={uefaData.bracket} />;
+        return (
+            <CustomStandings
+                league="uefa"
+                leagueSlug={uefaSlug}
+                leagueName={modalTitle}
+                seasonStartYear={selectedSeasonStartYear}
+                standingsData={uefaData.standings && liveUefa ? { ...uefaData.standings, rows: liveUefa.rows } : uefaData.standings}
+                liveScores={liveUefa?.scores}
+            />
+        );
+    };
+
     return (
         <ModalViewport
+            onClose={onClose}
             className="fixed inset-0 z-[100] flex items-center justify-center animate-fadeIn bg-[var(--app-surface)] p-0 sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm"
             onClick={onClose}
         >
@@ -168,15 +215,15 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                 </div>
 
                 {hasTabs && (
-                    <nav className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/10 px-4" aria-label={isUefa ? 'Avrupa yolculuğu bölümleri' : 'Süper Lig bölümleri'}>
+                    <nav ref={tabRowRef} className="no-scrollbar relative flex shrink-0 gap-5 overflow-x-auto border-b border-white/10 px-4" aria-label={isUefa ? 'Avrupa yolculuğu bölümleri' : 'Süper Lig bölümleri'}>
                         {tabs.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"
-                                onClick={tab.open}
-                                aria-pressed={tab.active}
+                                onClick={() => openTab(tab.key)}
+                                aria-pressed={shownTab === tab.key}
                                 className={`shrink-0 border-b-2 pb-3 pt-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${
-                                    tab.active
+                                    shownTab === tab.key
                                         ? 'border-yellow-400 text-white'
                                         : 'border-transparent text-slate-500 hover:text-slate-300'
                                 }`}
@@ -189,60 +236,23 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
 
                 <OfflineNotice resources={isUefa ? [] : ['standings']} className="shrink-0 pt-3.5" />
 
-                <div ref={contentRef} className={`relative min-h-0 w-full flex-1 [touch-action:pan-y_pinch-zoom] ${isUefa && activeUefaTab === 'bracket' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-                    {!isUefa && leagueTab === 'standings' && (
-                        <CustomStandings
-                            league="superlig"
-                            leagueSlug="tur.1"
-                            leagueName="Süper Lig"
-                            seasonStartYear={selectedSeasonStartYear}
-                            standingsData={shownLive ? { id: 'super-lig', name: 'Trendyol Süper Lig', rows: shownLive.rows } : undefined}
-                            liveScores={shownLive?.scores}
-                        />
-                    )}
-                    {!isUefa && leagueTab === 'values' && (
-                        <LeagueSquadValues clubs={valuedClubs} seasonStartYear={selectedSeasonStartYear} liveRows={shownLive?.rows} />
-                    )}
-                    {!isUefa && leagueTab !== 'standings' && leagueTab !== 'values' && (
-                        <LeagueRace
-                            view={leagueTab}
-                            seasonStartYear={selectedSeasonStartYear}
-                            entries={raceEntries}
-                            onEntriesChange={setRaceEntries}
-                        />
-                    )}
-                    {isUefa && uefaLoading && (
+                <div className="relative min-h-0 w-full flex-1 overflow-hidden">
+                    {isUefa && uefaLoading ? (
                         <div className="flex h-64 items-center justify-center">
                             <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-yellow-400" />
                         </div>
-                    )}
-                    {isUefa && !uefaLoading && uefaError && (
+                    ) : isUefa && uefaError ? (
                         <EmptyState text="Avrupa verileri şu anda yüklenemedi. Biraz sonra tekrar deneyebilirsin." />
-                    )}
-                    {isUefa && !uefaLoading && uefaData?.participation.state === 'not_participating' && activeUefaTab !== 'country' && (
-                        <EmptyState text="Bu sezonda Fenerbahçe’nin Avrupa maçı bulunamadı." />
-                    )}
-                    {isUefa && !uefaLoading && uefaData && uefaData.participation.state !== 'not_participating' && activeUefaTab === 'path' && (
-                        <UefaPathView stages={uefaData.fenerPath} />
-                    )}
-                    {isUefa && !uefaLoading && uefaData && activeUefaTab === 'standings' && (
-                        <CustomStandings
-                            league="uefa"
-                            leagueSlug={uefaSlug}
-                            leagueName={modalTitle}
-                            seasonStartYear={selectedSeasonStartYear}
-                            standingsData={uefaData.standings && liveUefa ? { ...uefaData.standings, rows: liveUefa.rows } : uefaData.standings}
-                            liveScores={liveUefa?.scores}
+                    ) : (!isUefa || uefaData) && (
+                        <SwipePager
+                            key={league}
+                            pages={tabs.map(({ key }) => ({ id: key as string, content: renderTab(key) }))}
+                            active={activeTab as string}
+                            onChange={openTab}
+                            onSettle={setArrivingTab}
+                            prepare={false}
+                            ownScroll
                         />
-                    )}
-                    {isUefa && !uefaLoading && hasEuropeChances && activeUefaTab === 'chances' && (
-                        <EuropeChances slug={uefaSlug} rows={uefaData?.standings?.rows ?? NO_ROWS} tableRows={liveUefa?.rows} seasonStartYear={selectedSeasonStartYear} />
-                    )}
-                    {isUefa && !uefaLoading && uefaData && activeUefaTab === 'bracket' && (
-                        <UefaBracketView bracket={uefaData.bracket} />
-                    )}
-                    {isUefa && !uefaLoading && uefaData && activeUefaTab === 'country' && countryPoints && (
-                        <CountryPointsView points={countryPoints} />
                     )}
                 </div>
             </div>

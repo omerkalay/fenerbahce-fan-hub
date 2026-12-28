@@ -120,6 +120,7 @@ const NotificationCenter = ({ onGoHome }: NotificationCenterProps) => {
 
             {open && (
                 <ModalViewport
+                    onClose={close}
                     className="settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center z-[100] animate-fadeIn"
                     onMouseDown={close}
                 >

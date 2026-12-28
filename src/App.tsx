@@ -7,6 +7,7 @@ import { BarChart2, Trophy } from 'lucide-react';
 import { AuthProvider } from './contexts/AuthContext';
 import { useMatchBootstrap } from './hooks/useMatchBootstrap';
 import { useLiveMatchState } from './hooks/useLiveMatchState';
+import { useBackStep } from './hooks/useBackStep';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { useNotificationLink } from './hooks/useNotificationLink';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -95,6 +96,12 @@ function AppContent({ runtimeOverrides }: AppProps) {
     setActiveTab(tab);
     setArrivingTab(null);
   }, []);
+  /** The menu button of the open page goes back to its top. */
+  const tapTab = (tab: TabId) => {
+    if (tab !== menuTab) openTab(tab);
+    else window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
+  useBackStep(activeTab !== 'dashboard', () => openTab('dashboard'));
   // A link can arrive over an open window, and only a fresh page closes the windows of the one it leaves.
   const [pageVisits, setPageVisits] = useState<Partial<Record<TabId, number>>>({});
   const openLinkedTab = useCallback((tab: TabId) => {
@@ -335,7 +342,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
   return (
     <div
-      className="app-shell min-h-dvh w-full pb-24 relative overflow-hidden"
+      className="app-shell min-h-dvh w-full pb-24 relative overflow-x-clip"
       data-match-skin={isCupNight ? matchSkin : undefined}
     >
       {/* Background Effects; the plain choice leaves only the shell's own colour */}
@@ -377,7 +384,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         </header>
 
         {/* Main Content */}
-        <main className="flex flex-1 flex-col overflow-hidden [touch-action:pan-y_pinch-zoom]">
+        <main className="flex flex-1 flex-col overflow-x-clip [touch-action:pan-y_pinch-zoom]">
           <SwipePager
             pages={pages}
             active={activeTab}
@@ -391,7 +398,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         {/* Bottom Navigation */}
         <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-md glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
           <button
-            onClick={() => openTab('dashboard')}
+            onClick={() => tapTab('dashboard')}
             className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'dashboard' ? 'is-active' : ''}`}
             aria-current={menuTab === 'dashboard' ? 'page' : undefined}
           >
@@ -402,7 +409,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => openTab('fixtures')}
+            onClick={() => tapTab('fixtures')}
             className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'fixtures' ? 'is-active' : ''}`}
             aria-current={menuTab === 'fixtures' ? 'page' : undefined}
           >
@@ -413,7 +420,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => openTab('statistics')}
+            onClick={() => tapTab('statistics')}
             className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'statistics' ? 'is-active' : ''}`}
             aria-current={menuTab === 'statistics' ? 'page' : undefined}
           >
@@ -422,7 +429,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => openTab('predictions')}
+            onClick={() => tapTab('predictions')}
             className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'predictions' ? 'is-active' : ''}`}
             aria-current={menuTab === 'predictions' ? 'page' : undefined}
           >
@@ -431,7 +438,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
           </button>
 
           <button
-            onClick={() => openTab('builder')}
+            onClick={() => tapTab('builder')}
             className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
             aria-current={menuTab === 'builder' ? 'page' : undefined}
           >

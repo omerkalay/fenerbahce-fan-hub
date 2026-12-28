@@ -61,7 +61,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
     if (!visible) return null;
 
     return (
-        <ModalViewport className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/80 sm:items-center sm:p-5" onMouseDown={onClose}>
+        <ModalViewport onClose={onClose} className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/80 sm:items-center sm:p-5" onMouseDown={onClose}>
             <div
                 ref={dialogRef}
                 role="dialog"
@@ -78,7 +78,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
                     </div>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
+                <div data-scroll-area className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
                     {errorMessage && (
                         <p role="status" className="mx-4 mt-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-amber-200">{errorMessage}</p>
                     )}

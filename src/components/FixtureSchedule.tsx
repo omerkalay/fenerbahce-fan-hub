@@ -292,6 +292,7 @@ function FixtureSchedule() {
     const motmResults = useMotmResults();
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
     const pageRef = useRef<HTMLDivElement>(null);
+    const toolbarRef = useRef<HTMLElement>(null);
     const [nextMatch, ...laterMatches] = lists.upcoming;
     // The whole season opens at the next match, not at last summer's first one.
     useLayoutEffect(() => {
@@ -345,7 +346,7 @@ function FixtureSchedule() {
     };
     return (
         <div ref={pageRef} className="min-h-screen pb-24">
-            <section className="fixture-toolbar sticky top-0 z-30">
+            <section ref={toolbarRef} className="fixture-toolbar sticky top-0 z-30">
                 <div className="flex h-11 items-center gap-1">
                     {searchOpen ? (
                         <label className="fixture-search-control flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/[0.07] px-4">
@@ -520,6 +521,7 @@ function FixtureSchedule() {
                             onChange={openFilter}
                             onSettle={setArrivingFilter}
                             areaRef={pageRef}
+                            headRef={toolbarRef}
                             gap={32}
                         />
                     )}

@@ -96,6 +96,8 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
 
     return (
         <ModalViewport
+            onClose={onClose}
+            pullToClose={false}
             className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
             onMouseDown={onClose}
         >

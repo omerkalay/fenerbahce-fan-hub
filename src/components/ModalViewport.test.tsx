@@ -45,4 +45,34 @@ describe('ModalViewport', () => {
         expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
         expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
     });
+
+    it('closes when it is pulled down, not after a short pull, in a scrolled list or in a form', () => {
+        vi.useFakeTimers();
+        const close = vi.fn();
+        const pull = (target: HTMLElement, distance: number) => {
+            const at = (y: number) => [{ clientX: 100, clientY: y }];
+            fireEvent.touchStart(target, { touches: at(100) });
+            act(() => { vi.advanceTimersByTime(200); });
+            fireEvent.touchMove(target, { touches: at(100 + distance), cancelable: true });
+            fireEvent.touchEnd(target, { touches: [], changedTouches: at(100 + distance) });
+            act(() => { vi.advanceTimersByTime(400); });
+        };
+        const view = (pullToClose: boolean) => (
+            <ModalViewport role="dialog" onClose={close} pullToClose={pullToClose}><div><div><p>Liste</p></div></div></ModalViewport>
+        );
+        const { rerender } = render(view(true));
+        const row = screen.getByText('Liste');
+        pull(row, 60);
+        row.parentElement!.scrollTop = 40;
+        pull(row, 200);
+        row.parentElement!.scrollTop = 0;
+        rerender(view(false));
+        pull(row, 200);
+        expect(close).not.toHaveBeenCalled();
+
+        rerender(view(true));
+        pull(row, 200);
+        expect(close).toHaveBeenCalledOnce();
+        vi.useRealTimers();
+    });
 });
