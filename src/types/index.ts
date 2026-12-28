@@ -966,6 +966,8 @@ export interface OpponentFormGame {
   result: FormResultCode;
   date: string | null;
   isHome: boolean;
+  /** Missing in answers stored before v2.53. */
+  opponentId?: string;
   opponentName: string;
   teamScore: number | null;
   opponentScore: number | null;

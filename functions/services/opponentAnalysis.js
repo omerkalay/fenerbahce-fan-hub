@@ -74,6 +74,7 @@ const buildOpponentAnalysis = (summary, { matchId, league = null, now = Date.now
             result: toResult(event?.gameResult),
             date: event?.gameDate || null,
             isHome: String(event?.homeTeamId) === opponentId,
+            opponentId: String(event?.opponent?.id || ''),
             opponentName: String(event?.opponent?.displayName || ''),
             teamScore: toScore(String(event?.homeTeamId) === opponentId ? event?.homeTeamScore : event?.awayTeamScore),
             opponentScore: toScore(String(event?.homeTeamId) === opponentId ? event?.awayTeamScore : event?.homeTeamScore),
