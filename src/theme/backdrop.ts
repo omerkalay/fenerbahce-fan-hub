@@ -6,8 +6,9 @@
  * The key and its `on` / `off` values predate `plain`, so a choice saved by an
  * older version keeps working.
  *
- * Until the viewer picks one, ordinary nights are plain and Champions League
- * nights move. A saved choice covers both.
+ * Until the viewer picks one, ordinary nights are plain and European nights
+ * have their artwork: the Champions League clip, or the drawn lines of the other
+ * two cups, which look the same in `motion` and `still`. A saved choice covers all.
  */
 
 export type BackdropId = 'motion' | 'still' | 'plain';
@@ -18,7 +19,7 @@ export const BACKDROP_STORAGE_KEY = 'fenerbahce-fan-hub.motion-backdrop.v1';
 export const BACKDROP_EVENT = 'fb-hub:backdrop';
 
 export const DEFAULT_BACKDROP: BackdropId = 'plain';
-export const DEFAULT_UCL_BACKDROP: BackdropId = 'motion';
+export const DEFAULT_CUP_BACKDROP: BackdropId = 'motion';
 
 const SAVED_VALUES: Record<BackdropId, string> = {
   motion: 'on',
@@ -41,8 +42,8 @@ export const loadBackdrop = (storage?: Pick<Storage, 'getItem'>): BackdropId | n
   }
 };
 
-export const resolveBackdrop = (choice: BackdropId | null, isUclNight: boolean): BackdropId =>
-  choice ?? (isUclNight ? DEFAULT_UCL_BACKDROP : DEFAULT_BACKDROP);
+export const resolveBackdrop = (choice: BackdropId | null, isCupNight: boolean): BackdropId =>
+  choice ?? (isCupNight ? DEFAULT_CUP_BACKDROP : DEFAULT_BACKDROP);
 
 export const persistBackdrop = (
   backdrop: BackdropId,
