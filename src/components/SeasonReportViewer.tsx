@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
-import { useFanProfile } from '../hooks/useFanProfile';
-import { useHalfSeasonReport } from '../hooks/useHalfSeasonReport';
+import { useFanProfile, type FanProfileState } from '../hooks/useFanProfile';
+import { useRankGuesses } from '../hooks/useRankGuesses';
+import { useSeasonReport, type SeasonReportState } from '../hooks/useSeasonReport';
 import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
 import { localizeTeamName } from '../utils/localize';
 import { findByPlayerName } from '../utils/playerIdentity';
-import { formatGoals, joinNames, type HalfSeasonReport, type NamedCount } from '../utils/seasonReport';
-import type { FanProfile } from '../utils/fanProfile';
+import { formatMonthKey } from '../utils/predictions';
+import { SEASON_REPORT_TITLES, formatGoals, joinNames, type NamedCount, type SeasonReportKind } from '../utils/seasonReport';
+import { formatPoints } from '../utils/xiPredictions';
+import type { RankRoundId } from '../utils/rankPredictions';
 import type { Player } from '../types';
 import ModalViewport from './ModalViewport';
 import PlayerImage from './PlayerImage';
@@ -25,8 +28,9 @@ const Row = ({ label, value }: { label: string; value: ReactNode }) => (
         <dd className="shrink-0 font-bold tabular-nums text-white">{value}</dd>
     </div>
 );
-const GoalRows = ({ groups }: { groups: NamedCount[] }) => groups.map((group) => (
-    <Row key={group.count} label={joinNames(group.names, 3)} value={formatGoals(group)} />
+const Note = ({ children }: { children: ReactNode }) => <p className="mt-3 text-xs text-slate-400">{children}</p>;
+const CountRows = ({ groups, unit }: { groups: NamedCount[]; unit?: string }) => groups.map((group) => (
+    <Row key={group.count} label={joinNames(group.names, 3)} value={formatGoals(group, unit)} />
 ));
 
 /** One round photo; players who share the count are only named. */
@@ -40,36 +44,89 @@ const Face = ({ names, squad }: { names: string[]; squad: Player[] }) => {
     );
 };
 
+/** One player with a big count beneath, or everyone who shares it. */
+const PlayerCount = ({ group, squad, lead, unit, note, children }: {
+    group: NamedCount;
+    squad: Player[];
+    lead: string;
+    unit: string;
+    note?: string;
+    children?: ReactNode;
+}) => (
+    <>
+        <Face names={group.names} squad={squad} />
+        <Lead>{lead}</Lead>
+        <Names names={group.names} />
+        <div className="mt-4 flex items-end gap-3">
+            <Big>{group.count}</Big>
+            <span className="pb-2 text-2xl font-bold text-white">{unit}</span>
+        </div>
+        <Rows>{children}</Rows>
+        {note && <Note>{note}</Note>}
+    </>
+);
+
+interface Fan extends Pick<FanProfileState, 'profile' | 'bestMonth'> {
+    rankGuesses: Array<{ round: RankRoundId; rank: number }>;
+}
+
+/** Players are counted in these matches everywhere on the site. */
+const PLAYER_SCOPE = 'Süper Lig ve Avrupa maçları';
+
 const formatDay = (date: string) => new Date(date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
 
-const listPages = (report: HalfSeasonReport, squad: Player[], fan: FanProfile | null): ReactNode[] => {
-    const { biggestWin, mostStarts, played, scorers: [top, ...others] } = report;
-    const pages: ReactNode[] = [(
+const listPages = ({ report, squad, summary, awards }: Extract<SeasonReportState, { state: 'ready' }>, fan: Fan | null): ReactNode[] => {
+    const { biggestWin, mostStarts, played, scorers: [top, ...others], assists: [topAssists, ...otherAssists] } = report;
+    const pages: ReactNode[] = [];
+    const league = summary?.league;
+    // The season's own total also holds the cups, so the player pages say what they count.
+    const note = summary ? PLAYER_SCOPE : undefined;
+    const neverBenched = !summary && mostStarts?.count === played;
+    if (league) pages.push(
         <>
-            <Lead>Devre arasına kadar</Lead>
-            <Big>{played}</Big>
+            <Lead>Süper Lig’de</Lead>
+            <Big>{league.rank}.</Big>
+            <h2 className="mt-1 text-2xl font-bold text-white">{league.rank === 1 ? 'olduk, şampiyonuz' : 'olduk'}</h2>
+            <Rows>
+                <Row label="Puan" value={league.points} />
+                <Row label="Galibiyet" value={league.wins} />
+                <Row label="Beraberlik" value={league.draws} />
+                <Row label="Mağlubiyet" value={league.losses} />
+                <Row label="Attığımız gol" value={league.goalsFor} />
+                <Row label="Yediğimiz gol" value={league.goalsAgainst} />
+            </Rows>
+        </>
+    );
+    pages.push(
+        <>
+            <Lead>{summary ? 'Sezon boyunca' : 'Devre arasına kadar'}</Lead>
+            <Big>{summary?.played ?? played}</Big>
             <h2 className="mt-1 text-2xl font-bold text-white">maç oynadık</h2>
             <Rows>
-                <Row label="Galibiyet" value={report.wins} />
-                <Row label="Beraberlik" value={report.draws} />
-                <Row label="Mağlubiyet" value={report.losses} />
-                <Row label="Attığımız gol" value={report.goalsFor} />
-                <Row label="Yediğimiz gol" value={report.goalsAgainst} />
+                <Row label="Galibiyet" value={summary?.wins ?? report.wins} />
+                <Row label="Beraberlik" value={summary?.draws ?? report.draws} />
+                <Row label="Mağlubiyet" value={summary?.losses ?? report.losses} />
+                {summary
+                    ? summary.cups.map((cup) => <Row key={cup.name} label={cup.name} value={cup.stage} />)
+                    : (
+                        <>
+                            <Row label="Attığımız gol" value={report.goalsFor} />
+                            <Row label="Yediğimiz gol" value={report.goalsAgainst} />
+                        </>
+                    )}
             </Rows>
-            <p className="mt-3 text-xs text-slate-400">Süper Lig ve Avrupa maçları</p>
+            <Note>{summary?.competitions ?? PLAYER_SCOPE}</Note>
         </>
-    )];
+    );
     if (top) pages.push(
-        <>
-            <Face names={top.names} squad={squad} />
-            <Lead>{top.names.length > 1 ? 'En golcülerimiz' : 'En golcümüz'}</Lead>
-            <Names names={top.names} />
-            <div className="mt-4 flex items-end gap-3">
-                <Big>{top.count}</Big>
-                <span className="pb-2 text-2xl font-bold text-white">gol</span>
-            </div>
-            <Rows><GoalRows groups={others.slice(0, 2)} /></Rows>
-        </>
+        <PlayerCount group={top} squad={squad} lead={top.names.length > 1 ? 'En golcülerimiz' : 'En golcümüz'} unit="gol" note={note}>
+            <CountRows groups={others.slice(0, 2)} />
+        </PlayerCount>
+    );
+    if (summary && topAssists) pages.push(
+        <PlayerCount group={topAssists} squad={squad} lead="En çok asist yapan" unit="asist" note={note}>
+            <CountRows groups={otherAssists.slice(0, 2)} unit="asist" />
+        </PlayerCount>
     );
     if (biggestWin) pages.push(
         <>
@@ -87,30 +144,54 @@ const listPages = (report: HalfSeasonReport, squad: Player[], fan: FanProfile | 
     if (mostStarts) pages.push(
         <>
             <Face names={mostStarts.names} squad={squad} />
-            <Lead>{mostStarts.count === played ? 'Hiç yedek kalmadı' : 'En çok ilk 11’de oynayan'}</Lead>
+            <Lead>{neverBenched ? 'Hiç yedek kalmadı' : 'En çok ilk 11’de oynayan'}</Lead>
             <Names names={mostStarts.names} />
             <div className="mt-4 flex items-end gap-3">
                 <Big>{mostStarts.count}</Big>
                 <span className="pb-2 text-left text-xl font-bold leading-tight text-white">
-                    {mostStarts.count === played ? 'maçın hepsinde' : 'maçta'}<br />ilk 11
+                    {neverBenched ? 'maçın hepsinde' : 'maçta'}<br />ilk 11
                 </span>
             </div>
             <Rows>
                 {mostStarts.goals > 0 && <Row label="Attığı gol" value={mostStarts.goals} />}
                 <Row label="Gol yemediğimiz maç" value={report.cleanSheets} />
             </Rows>
+            {note && <Note>{note}</Note>}
         </>
     );
-    if (fan && fan.played > 0) pages.push(
+    if (awards[0]) pages.push(
+        <PlayerCount group={awards[0]} squad={squad} lead="En çok Maçın Oyuncusu seçilen" unit="kez">
+            <CountRows groups={awards.slice(1, 3)} unit="kez" />
+        </PlayerCount>
+    );
+    const profile = fan?.profile;
+    if (profile && profile.played > 0) pages.push(
         <>
             <Lead>Bir de sen</Lead>
-            <Big>{fan.known}</Big>
+            <Big>{profile.known}</Big>
             <h2 className="mt-1 text-2xl font-bold text-white">maçın sonucunu bildin</h2>
             <Rows>
-                <Row label="Yaptığın tahmin" value={fan.played} />
-                <Row label="Tam bildiğin skor" value={fan.exact} />
-                {fan.bestStreak >= 2 && <Row label="En uzun serin" value={`${fan.bestStreak} maç`} />}
-                {fan.rank !== null && <Row label="Tahmin Ligi sıran" value={`${fan.rank}.`} />}
+                <Row label="Yaptığın tahmin" value={profile.played} />
+                <Row label="Tam bildiğin skor" value={profile.exact} />
+                {profile.bestStreak >= 2 && <Row label="En uzun serin" value={`${profile.bestStreak} maç`} />}
+                {!summary && profile.rank !== null && <Row label="Tahmin Ligi sıran" value={`${profile.rank}.`} />}
+            </Rows>
+        </>
+    );
+    if (summary && fan && profile && profile.rank !== null) pages.push(
+        <>
+            <Lead>Tahmin Ligi’nde</Lead>
+            <Big>{profile.rank}.</Big>
+            <h2 className="mt-1 text-2xl font-bold text-white">sıradasın</h2>
+            <Rows>
+                <Row label="Puanın" value={formatPoints(profile.points)} />
+                {fan.bestMonth && <Row label="En iyi ayın" value={`${formatMonthKey(fan.bestMonth.key)}, ${formatPoints(fan.bestMonth.points)} puan`} />}
+                {profile.xiAverage !== null && (
+                    <Row label="İlk 11 tahminin" value={`Ortalama ${profile.xiAverage.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} doğru`} />
+                )}
+                {fan.rankGuesses.map(({ round, rank }) => (
+                    <Row key={round} label={round === 'summer' ? 'Eylül’deki lig tahminin' : 'Şubat’taki lig tahminin'} value={`${rank}. oluruz`} />
+                ))}
             </Rows>
         </>
     );
@@ -118,16 +199,17 @@ const listPages = (report: HalfSeasonReport, squad: Player[], fan: FanProfile | 
 };
 
 interface SeasonReportViewerProps {
+    kind: SeasonReportKind;
     seasonStartYear: number;
     onClose: () => void;
 }
 
-const Viewer = ({ seasonStartYear, fan, onClose }: SeasonReportViewerProps & { fan: FanProfile | null }) => {
-    const result = useHalfSeasonReport(seasonStartYear);
+const Viewer = ({ kind, seasonStartYear, fan, onClose }: SeasonReportViewerProps & { fan: Fan | null }) => {
+    const result = useSeasonReport(seasonStartYear, kind);
     const [index, setIndex] = useState(0);
     const viewerRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
-    const pages = result.state === 'ready' ? listPages(result.report, result.squad, fan) : [];
+    const pages = result.state === 'ready' ? listPages(result, fan) : [];
 
     useBodyScrollLock(true);
     useSwipeDownToClose(viewerRef, onClose);
@@ -151,7 +233,7 @@ const Viewer = ({ seasonStartYear, fan, onClose }: SeasonReportViewerProps & { f
 
     return (
         <ModalViewport className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
-            <div ref={viewerRef} className="share-viewer is-report" role="dialog" aria-modal="true" aria-label="Devre Arası Karnesi">
+            <div ref={viewerRef} className="share-viewer is-report" role="dialog" aria-modal="true" aria-label={SEASON_REPORT_TITLES[kind]}>
                 <div className="share-viewer-stage">
                     <div className="share-viewer-top">
                         {pages.length > 0 && (
@@ -161,7 +243,7 @@ const Viewer = ({ seasonStartYear, fan, onClose }: SeasonReportViewerProps & { f
                         )}
                         <div className="share-viewer-bar">
                             <SeasonReportIcon className="h-9 w-9 shrink-0" />
-                            <span className="share-viewer-meta"><strong>Devre Arası Karnesi</strong></span>
+                            <span className="share-viewer-meta"><strong>{SEASON_REPORT_TITLES[kind]}</strong></span>
                             <button ref={closeRef} type="button" className="share-viewer-icon" onClick={onClose} aria-label="Karneyi kapat">
                                 <X className="h-[26px] w-[26px]" strokeWidth={2.2} aria-hidden="true" />
                             </button>
@@ -184,11 +266,13 @@ const Viewer = ({ seasonStartYear, fan, onClose }: SeasonReportViewerProps & { f
     );
 };
 
-const ViewerWithFan = ({ uid, ...props }: SeasonReportViewerProps & { uid: string }) => (
-    <Viewer {...props} fan={useFanProfile(uid, props.seasonStartYear).profile} />
-);
+const ViewerWithFan = ({ uid, ...props }: SeasonReportViewerProps & { uid: string }) => {
+    const { profile, bestMonth } = useFanProfile(uid, props.seasonStartYear);
+    const rankGuesses = useRankGuesses(uid, props.seasonStartYear, props.kind === 'full');
+    return <Viewer {...props} fan={{ profile, bestMonth, rankGuesses }} />;
+};
 
-/** The half-season report, read like a story. Signed-in fans get a last page about their own predictions. */
+/** The season so far or the finished one, read like a story. Signed-in fans get their own predictions at the end. */
 const SeasonReportViewer = ({ uid, ...props }: SeasonReportViewerProps & { uid?: string }) => (
     uid ? <ViewerWithFan {...props} uid={uid} /> : <Viewer {...props} fan={null} />
 );
