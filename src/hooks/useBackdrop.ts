@@ -16,7 +16,7 @@ const storage = (): Storage | undefined => {
  * Ayarlar and the backdrop itself both use this, and a change in one reaches
  * the other through `BACKDROP_EVENT`. The night only matters until one is picked.
  */
-export const useBackdrop = (isUclNight: boolean): [BackdropId, (backdrop: BackdropId) => void] => {
+export const useBackdrop = (isCupNight: boolean): [BackdropId, (backdrop: BackdropId) => void] => {
     const [choice, setChoice] = useState(() => loadBackdrop(storage()));
 
     useEffect(() => {
@@ -37,7 +37,7 @@ export const useBackdrop = (isUclNight: boolean): [BackdropId, (backdrop: Backdr
         window.dispatchEvent(new CustomEvent(BACKDROP_EVENT, { detail: next }));
     }, []);
 
-    return [resolveBackdrop(choice, isUclNight), update];
+    return [resolveBackdrop(choice, isCupNight), update];
 };
 
 export default useBackdrop;
