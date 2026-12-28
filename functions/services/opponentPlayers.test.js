@@ -79,6 +79,13 @@ describe('refreshOpponentPlayers', () => {
         expect(await listPlayersWithPhoto('997', database)).toEqual([{ id: 1, name: 'A', hasPhoto: true }]);
     });
 
+    it('hands on a squad it asked for', async () => {
+        const onSquad = vi.fn();
+        await run({ onSquad });
+        await run({ onSquad });
+        expect(onSquad.mock.calls).toEqual([[{ teamId: '997', teamName: 'Trabzonspor', squad: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }] }]]);
+    });
+
     it('keeps the photos of players who left the club', async () => {
         await run();
         loadSquad.mockResolvedValue([{ id: 3, name: 'C' }]);

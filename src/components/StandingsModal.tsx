@@ -3,12 +3,15 @@ import ModalViewport from './ModalViewport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CustomStandings from './CustomStandings';
 import LeagueRace from './LeagueRace';
+import LeagueSquadValues from './LeagueSquadValues';
 import SeasonSelector from './SeasonSelector';
 import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
+import { useSquadValues } from '../hooks/useSquadValues';
 import { useCountryPoints } from '../hooks/useCountryPoints';
 import { useLiveTable, useTodaysMatches } from '../hooks/useLiveTable';
 import { fetchUefaJourney } from '../services/api';
 import type { LiveStandings, StandingsRow, UefaJourneyPayload } from '../types';
+import { rankLeagueClubs } from '../utils/marketValue';
 import { slideIn } from '../utils/slideIn';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import OfflineNotice from './OfflineNotice';
@@ -21,13 +24,14 @@ import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
 type UefaTab = 'path' | 'standings' | 'chances' | 'bracket' | 'country';
-type LeagueTab = 'standings' | 'fixtures' | 'whatIf' | 'chances';
+type LeagueTab = 'standings' | 'fixtures' | 'whatIf' | 'chances' | 'values';
 
 const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
     { key: 'standings', label: 'Puan Durumu' },
     { key: 'fixtures', label: 'Kalan Maçlar' },
     { key: 'whatIf', label: 'Ne Olursa' },
     { key: 'chances', label: 'Şansımız' },
+    { key: 'values', label: 'Kadro Değeri' },
 ];
 
 const NO_ROWS: StandingsRow[] = [];
@@ -116,10 +120,13 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     }, [uefaData, countryPoints, hasEuropeChances]);
     // Finished seasons have nothing left to play, so they keep the plain table.
     const hasLeagueRace = !isUefa && isCurrentSeason;
-    const leagueTab: LeagueTab = hasLeagueRace ? activeLeagueTab : 'standings';
+    const squadValues = useSquadValues(visible && hasLeagueRace);
+    const valuedClubs = useMemo(() => rankLeagueClubs(squadValues), [squadValues]);
+    const leagueTabs = LEAGUE_TABS.filter((tab) => tab.key !== 'values' || valuedClubs.length > 0);
+    const leagueTab: LeagueTab = hasLeagueRace && leagueTabs.some((tab) => tab.key === activeLeagueTab) ? activeLeagueTab : 'standings';
     const tabs = isUefa
         ? uefaTabs.map((tab) => ({ ...tab, active: activeUefaTab === tab.key, open: () => setActiveUefaTab(tab.key) }))
-        : LEAGUE_TABS.map((tab) => ({ ...tab, active: leagueTab === tab.key, open: () => setActiveLeagueTab(tab.key) }));
+        : leagueTabs.map((tab) => ({ ...tab, active: leagueTab === tab.key, open: () => setActiveLeagueTab(tab.key) }));
     const hasTabs = isUefa ? !uefaLoading && uefaData !== null : hasLeagueRace;
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -193,7 +200,10 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                             liveScores={shownLive?.scores}
                         />
                     )}
-                    {!isUefa && leagueTab !== 'standings' && (
+                    {!isUefa && leagueTab === 'values' && (
+                        <LeagueSquadValues clubs={valuedClubs} seasonStartYear={selectedSeasonStartYear} liveRows={shownLive?.rows} />
+                    )}
+                    {!isUefa && leagueTab !== 'standings' && leagueTab !== 'values' && (
                         <LeagueRace
                             view={leagueTab}
                             seasonStartYear={selectedSeasonStartYear}

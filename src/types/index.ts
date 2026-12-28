@@ -1068,6 +1068,31 @@ export interface LeagueKeepers {
   keepers: LeagueKeeper[];
 }
 
+export interface ValuedPlayer {
+  /** SofaScore id. */
+  id: string;
+  name: string;
+  /** Euros. */
+  value: number;
+}
+
+export interface ClubSquadValue {
+  name: string;
+  updatedAt: number;
+  total: number;
+  /** The most valuable first, ten at most. */
+  players?: ValuedPlayer[];
+}
+
+export interface SquadValues {
+  /** ESPN ids of this season's Süper Lig clubs. */
+  leagueTeamIds?: string[];
+  /** By ESPN team id; opponents from other leagues are in here too. */
+  clubs?: Record<string, ClubSquadValue>;
+  /** SofaScore ids of players whose photo is stored. */
+  photos?: Record<string, boolean>;
+}
+
 export interface SharedPlayer {
   name: string;
   /** Ready to show, such as "2019-2020, 2026-"; "?" marks an unknown end. Empty when unknown. */
