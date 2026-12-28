@@ -399,9 +399,12 @@ const resolveParticipation = ({ events = [], standingsByKey = {}, fetchSucceeded
     }
 
     if (qualifierEvent) {
+        // Every other lost qualifier leads to a lower cup; below the Conference League there is none.
+        const isOutOfEurope = buildTies(qualifierEvents.filter((event) => event.competitionKey === 'conference'))
+            .some((tie) => tie.legs.length > 1 && tie.winnerTeamId && String(tie.winnerTeamId) !== FENERBAHCE_ESPN_ID);
         const hasUpcomingQualifier = qualifierEvents.some((event) => !event?.status?.completed);
         return {
-            state: hasUpcomingQualifier ? 'qualifying' : 'awaiting_transition',
+            state: isOutOfEurope ? 'eliminated' : hasUpcomingQualifier ? 'qualifying' : 'awaiting_transition',
             competition: null,
             qualifier: qualifierCompetition,
             phaseLabel: qualifierEvent.stageLabel
@@ -462,14 +465,8 @@ const buildFenerPath = ({ events = [], standings = null, participation } = {}) =
             && candidate.legs[0]?.competitionKey === competitionKey
         )) || null;
         let status = getPathStageStatus({ stageKey, events: stageEvents, tie, standingsRow, participation });
-        const activeCompetitionKey = participation?.competition?.key || participation?.qualifier?.key || null;
-        if (
-            status === 'eliminated'
-            && activeCompetitionKey
-            && competitionKey !== activeCompetitionKey
-        ) {
-            status = 'transferred';
-        }
+        // The next cup is certain before ESPN lists its first match.
+        if (status === 'eliminated' && competitionKey !== 'conference') status = 'transferred';
         path.push({
             key: stageKey,
             label: getStageDefinition(stageKey).label,

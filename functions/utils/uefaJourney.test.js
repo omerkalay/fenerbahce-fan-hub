@@ -357,4 +357,33 @@ describe('UEFA participation and Fener path', () => {
         expect(path.find((stage) => stage.key === 'knockout-playoff').status).toBe('eliminated');
         expect(path.find((stage) => stage.key === 'round-of-16').status).toBe('locked');
     });
+
+    describe('after a lost qualifying tie', () => {
+        const conference = UEFA_COMPETITIONS.find((competition) => competition.key === 'conference');
+        const lostTie = (competition, stage) => ['2027-08-19', '2027-08-26'].map((day, index) => normalize(rawEvent({
+            id: `${competition.key}-${index}`,
+            date: `${day}T18:00:00Z`,
+            stage,
+            completed: true,
+            homeScore: 0,
+            awayScore: 1
+        }), competition, true));
+        const read = (events) => {
+            const participation = resolveParticipation({ events, now: Date.UTC(2027, 8, 10) });
+            const path = buildFenerPath({ events, participation });
+            return { state: participation.state, statuses: path.slice(0, 2).map((stage) => stage.status) };
+        };
+
+        it('ends the journey below the Conference League', () => {
+            expect(read(lostTie(conference, 'Playoff Round'))).toEqual({ state: 'eliminated', statuses: ['eliminated', 'locked'] });
+        });
+
+        it.each([champions, europa])('waits for the next cup before ESPN lists it', (competition) => {
+            expect(read(lostTie(competition, 'Playoff Round'))).toEqual({ state: 'awaiting_transition', statuses: ['transferred', 'awaiting'] });
+        });
+
+        it('goes on after losing only the first leg', () => {
+            expect(read(lostTie(conference, 'Playoff Round').slice(0, 1)).state).not.toBe('eliminated');
+        });
+    });
 });
