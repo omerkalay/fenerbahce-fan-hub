@@ -5,6 +5,7 @@ import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
 import OpponentSquad from './OpponentSquad';
 import PastMeetingList from './PastMeetingList';
+import SquadValueComparison from './SquadValueComparison';
 import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
 import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
@@ -147,6 +148,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 ))}
                             </div>
                         )}
+                        <SquadValueComparison opponentId={analysis.opponent?.id} />
                         <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />
                         {form.length > 0 && (
                             <div>

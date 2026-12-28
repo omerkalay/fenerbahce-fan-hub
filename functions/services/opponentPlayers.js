@@ -37,6 +37,8 @@ const refreshOpponentPlayers = async ({
     storePhoto = ensureStoredImage,
     readQuota = getLatestQuota,
     delayMs = PHOTO_DELAY_MS,
+    /** Gets the squad when one was asked for. */
+    onSquad = async () => {},
     now = Date.now()
 }) => {
     const untilKickoff = Number(nextMatch?.startTimestamp) * 1000 - now;
@@ -62,6 +64,7 @@ const refreshOpponentPlayers = async ({
         matchId = String(nextMatch.id);
         // Saved before the photos, so a run that is cut short does not ask for the squad again.
         await ref.set({ name: String(opponent.name || ''), matchId, updatedAt: now, players });
+        await onSquad({ teamId: espnTeamId, teamName: opponent.name, squad });
     }
 
     for (const player of Object.values(players)) {

@@ -25,6 +25,7 @@ const { refreshLeagueKeepers } = require('../services/leagueKeepers');
 const { refreshEuropeanGoals } = require('../services/europeanGoals');
 const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
+const { refreshSquadValues, saveSquadValue } = require('../services/squadValues');
 const { cleanupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
@@ -215,10 +216,22 @@ const runDailyDataRefresh = async (_event) => {
         }
         // Last, so the fixture, the squad and our own pictures come before opponent photos.
         try {
-            const photos = await refreshOpponentPlayers({ nextMatch: cache.nextMatch, espnTeamId: opponentEspnId, now });
+            const photos = await refreshOpponentPlayers({
+                nextMatch: cache.nextMatch,
+                espnTeamId: opponentEspnId,
+                onSquad: (club) => saveSquadValue({ ...club, now }),
+                now
+            });
             if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
         } catch (error) {
             console.error(`❌ Opponent photo refresh failed: ${error.message}`);
+        }
+        // Before the ranking photos, which use the squads read here.
+        try {
+            const values = await refreshSquadValues({ squad: cache.squad, events, now });
+            console.log(`💶 Squad values: ${values.known} of ${values.clubs} league clubs`);
+        } catch (error) {
+            console.error(`❌ Squad value refresh failed: ${error.message}`);
         }
         try {
             const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, now });

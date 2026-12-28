@@ -208,4 +208,10 @@ const refreshRankingPhotos = async ({
     };
 };
 
-module.exports = { RANKING_PHOTOS_PATH, refreshRankingPhotos };
+module.exports = {
+    RANKING_PHOTOS_PATH,
+    RANKING_PHOTOS_STATE_PATH: STATE_PATH,
+    RANKING_QUOTA_RESERVE: QUOTA_RESERVE,
+    findTeamId,
+    refreshRankingPhotos
+};
