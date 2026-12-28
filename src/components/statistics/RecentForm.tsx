@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../contexts/dataSourceContextDef';
 import { useMatchSummary } from '../../hooks/useMatchSummary';
 import { useMotmResults } from '../../hooks/useMotmResults';
@@ -6,14 +6,15 @@ import { fetchRecentForm } from '../../services/api';
 import type { FormMatch } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
 import MatchSummaryModal from '../MatchSummaryModal';
+import SectionTabs from '../SectionTabs';
 import TeamLogo from '../TeamLogo';
 import SkeletonCard from './SkeletonCard';
 
 const TABS = [
-    { key: 'goals', label: 'Goller' },
-    { key: 'possession', label: 'Topla oynama' }
-] as const;
-type Tab = typeof TABS[number]['key'];
+    { id: 'goals' as const, label: 'Goller' },
+    { id: 'possession' as const, label: 'Topla oynama' }
+];
+type Tab = typeof TABS[number]['id'];
 
 /** Both charts are equally tall, so changing tabs moves nothing below them. */
 const CHART_HEIGHT = 132;
@@ -90,6 +91,7 @@ const RecentForm = () => {
     const [selectedTab, setSelectedTab] = useState<Tab>('goals');
     const { openSummaryModal, closeSummaryModal, ...summary } = useMatchSummary();
     const motmResults = useMotmResults();
+    const sectionRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
         let active = true;
@@ -113,8 +115,51 @@ const RecentForm = () => {
     const total = (key: 'scored' | 'conceded') => (form ?? []).reduce((sum, entry) => sum + entry[key], 0);
     const average = known.length > 0 ? Math.round(known.reduce((sum, value) => sum + value, 0) / known.length) : 0;
 
+    const renderChart = (id: Tab, matches: FormMatch[]) => (
+        <>
+            <div className="relative mt-3">
+                <div className="relative flex" style={{ height: CHART_HEIGHT }} aria-hidden="true">
+                    {id === 'goals' ? <GoalColumns form={matches} /> : <PossessionLine form={matches} />}
+                </div>
+                <ul className="mt-2 flex">
+                    {matches.map(({ match, scored, conceded, possession }) => {
+                        const name = localizeTeamName(match.opponentTeam.shortName || match.opponentTeam.name);
+                        const value = id === 'goals' ? `${scored}-${conceded}` : possession === null ? 'topla oynama verisi yok' : `topla oynama %${Math.round(possession)}`;
+                        return (
+                            <li key={match.id} className="min-w-0 flex-1">
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    aria-label={`${name}, ${formatDay(match.date)}, ${value}, maç detayı`}
+                                    onClick={() => void openSummaryModal(match)}
+                                    className="flex w-full flex-col items-center rounded-lg py-1 before:absolute before:bottom-0 before:top-0 before:w-[16%] before:content-['']"
+                                >
+                                    <TeamLogo teamId={null} name={name} logoUrl={match.opponentTeam.logo} wrapperClassName="h-7 w-7 shrink-0" />
+                                    <span className="mt-1 text-[11px] text-slate-400">{formatDay(match.date)}</span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+            <div className="mt-2 flex justify-center gap-4 text-xs text-slate-400">
+                {id === 'goals' ? (
+                    <>
+                        <LegendMark className="h-2 w-2 rounded-sm bg-emerald-400">Attığımız</LegendMark>
+                        <LegendMark className="h-2 w-2 rounded-sm bg-rose-400">Yediğimiz</LegendMark>
+                    </>
+                ) : (
+                    <LegendMark className="w-4 border-t border-dashed border-white/40">%50 çizgisi</LegendMark>
+                )}
+            </div>
+            {id === 'possession' && known.length < matches.length && (
+                <p className="mt-2 text-center text-xs text-slate-500">Bazı maçlarda topla oynama verisi yok.</p>
+            )}
+        </>
+    );
+
     return (
-        <section className="page-section" aria-label="Son Form">
+        <section ref={sectionRef} className="page-section" aria-label="Son Form">
             <h3 className="text-base font-bold text-white">Son Form</h3>
             {!form ? (
                 <p className="mt-3 text-xs text-rose-300">Form verileri yüklenemedi.</p>
@@ -127,60 +172,9 @@ const RecentForm = () => {
                             ? `Son ${form.length} maçta ${total('scored')} gol attık, ${total('conceded')} yedik`
                             : `Son ${known.length} maçın ortalaması %${average}`}
                     </p>
-                    {known.length > 0 && (
-                        <div className="mt-3 flex gap-5 border-b border-white/5">
-                            {TABS.map(({ key, label }) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    aria-pressed={tab === key}
-                                    onClick={() => setSelectedTab(key)}
-                                    className={`tap-area relative whitespace-nowrap pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${tab === key ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
-                                >
-                                    {label}
-                                    {tab === key && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                    <div className="relative mt-3">
-                        <div className="relative flex" style={{ height: CHART_HEIGHT }} aria-hidden="true">
-                            {tab === 'goals' ? <GoalColumns form={form} /> : <PossessionLine form={form} />}
-                        </div>
-                        <ul className="mt-2 flex">
-                            {form.map(({ match, scored, conceded, possession }) => {
-                                const name = localizeTeamName(match.opponentTeam.shortName || match.opponentTeam.name);
-                                const value = tab === 'goals' ? `${scored}-${conceded}` : possession === null ? 'topla oynama verisi yok' : `topla oynama %${Math.round(possession)}`;
-                                return (
-                                    <li key={match.id} className="min-w-0 flex-1">
-                                        <button
-                                            type="button"
-                                            aria-haspopup="dialog"
-                                            aria-label={`${name}, ${formatDay(match.date)}, ${value}, maç detayı`}
-                                            onClick={() => void openSummaryModal(match)}
-                                            className="flex w-full flex-col items-center rounded-lg py-1 before:absolute before:bottom-0 before:top-0 before:w-[16%] before:content-['']"
-                                        >
-                                            <TeamLogo teamId={null} name={name} logoUrl={match.opponentTeam.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                                            <span className="mt-1 text-[11px] text-slate-400">{formatDay(match.date)}</span>
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                    <div className="mt-2 flex justify-center gap-4 text-xs text-slate-400">
-                        {tab === 'goals' ? (
-                            <>
-                                <LegendMark className="h-2 w-2 rounded-sm bg-emerald-400">Attığımız</LegendMark>
-                                <LegendMark className="h-2 w-2 rounded-sm bg-rose-400">Yediğimiz</LegendMark>
-                            </>
-                        ) : (
-                            <LegendMark className="w-4 border-t border-dashed border-white/40">%50 çizgisi</LegendMark>
-                        )}
-                    </div>
-                    {tab === 'possession' && known.length < form.length && (
-                        <p className="mt-2 text-center text-xs text-slate-500">Bazı maçlarda topla oynama verisi yok.</p>
-                    )}
+                    {known.length > 0 ? (
+                        <SectionTabs label="Son Form grafiği" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={(id) => renderChart(id, form)} areaRef={sectionRef} className="mt-3" />
+                    ) : renderChart('goals', form)}
                 </>
             )}
             <MatchSummaryModal

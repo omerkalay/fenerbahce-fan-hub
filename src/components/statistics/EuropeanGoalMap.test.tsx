@@ -44,5 +44,5 @@ it('opens on our last goal, steps back and switches to the goals we let in', asy
 
     await userEvent.click(screen.getByRole('button', { name: 'Yediğimiz 1' }));
     expect(screen.getByText('Liverpool evde 3-1, penaltı')).toBeInTheDocument();
-    expect(screen.queryByText(/bilinmiyor/)).toBeNull();
+    expect(screen.getByText(/bilinmiyor/)).not.toBeVisible();
 });

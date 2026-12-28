@@ -33,6 +33,9 @@ const StartingXIModal = ({
             onClick={onClose}
         >
             <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="İlk 11"
                 className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--app-surface)] animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
             >

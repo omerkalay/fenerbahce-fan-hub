@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRankingPhotos } from '../../hooks/useRankingPhotos';
 import { fetchLeagueLeaders } from '../../services/api';
 import type { LeagueLeaders, PlayerStat, UefaCompetition } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
 import { isFenerbahce } from '../../utils/uefaTies';
+import SectionTabs from '../SectionTabs';
 import PlayerRankingList, { type PlayerRankingRow } from './PlayerRankingList';
 import SkeletonCard from './SkeletonCard';
 
@@ -68,53 +69,43 @@ const LeagueRanking = ({ slug, seasonStartYear, metric }: { slug: string; season
 
 const PlayerRankingSection = ({ title, players, loading, error, metric, europe, emptyMessage, seasonStartYear }: PlayerRankingSectionProps) => {
     const [selectedTab, setSelectedTab] = useState(OWN_TAB);
+    const sectionRef = useRef<HTMLElement>(null);
 
     if (loading) {
         return <SkeletonCard lines={3} />;
     }
 
     const tabs = [
-        { key: OWN_TAB, label: 'Fenerbahçe' },
-        { key: LEAGUE_TAB, label: 'Süper Lig' },
-        ...(europe ? [{ key: europe.mainSlug, label: europe.shortName }] : [])
+        { id: OWN_TAB, label: 'Fenerbahçe' },
+        { id: LEAGUE_TAB, label: 'Süper Lig' },
+        ...(europe ? [{ id: europe.mainSlug, label: europe.shortName }] : [])
     ];
     // Another season can have another European cup, or none.
-    const activeTab = tabs.some((tab) => tab.key === selectedTab) ? selectedTab : OWN_TAB;
+    const activeTab = tabs.some((tab) => tab.id === selectedTab) ? selectedTab : OWN_TAB;
     const ownRows = players
         .filter((player) => player[metric] > 0)
         .sort((left, right) => right[metric] - left[metric])
         .map((player) => toOwnRow(player, metric));
 
+    const renderList = (key: string) => {
+        if (key !== OWN_TAB) return <LeagueRanking key={`${key}-${seasonStartYear}`} slug={key} seasonStartYear={seasonStartYear} metric={metric} />;
+        if (error) return <p className="text-xs text-rose-300">{error}</p>;
+        if (ownRows.length === 0) return <p className="text-xs text-slate-400">{emptyMessage}</p>;
+        return <PlayerRankingList rows={ownRows} seasonStartYear={seasonStartYear} />;
+    };
+
     return (
-        <section className="page-section">
+        <section ref={sectionRef} className="page-section">
             <h3 className="mb-3 text-base font-bold text-white">{title}</h3>
-            <div className="mb-1 flex gap-5 border-b border-white/5">
-                {tabs.map(({ key, label }) => (
-                    <button
-                        key={key}
-                        type="button"
-                        aria-pressed={activeTab === key}
-                        onClick={() => setSelectedTab(key)}
-                        className={`tap-area relative whitespace-nowrap pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${activeTab === key
-                            ? 'text-yellow-300'
-                            : 'text-slate-500 hover:text-slate-400'}`}
-                    >
-                        {label}
-                        {activeTab === key && (
-                            <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />
-                        )}
-                    </button>
-                ))}
-            </div>
-            {activeTab !== OWN_TAB ? (
-                <LeagueRanking key={`${activeTab}-${seasonStartYear}`} slug={activeTab} seasonStartYear={seasonStartYear} metric={metric} />
-            ) : error ? (
-                <p className="text-xs text-rose-300">{error}</p>
-            ) : ownRows.length === 0 ? (
-                <p className="text-xs text-slate-400">{emptyMessage}</p>
-            ) : (
-                <PlayerRankingList rows={ownRows} seasonStartYear={seasonStartYear} />
-            )}
+            <SectionTabs
+                label={title}
+                tabs={tabs}
+                value={activeTab}
+                onChange={setSelectedTab}
+                renderTab={renderList}
+                areaRef={sectionRef}
+                className="mb-1"
+            />
         </section>
     );
 };

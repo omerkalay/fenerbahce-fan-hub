@@ -2516,6 +2516,8 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     line-height: 1.2;
 }
 
+.settings-screen-header h2:first-child { padding-left: 0.4rem; }
+
 .settings-nav {
     display: grid;
     width: 44px;
@@ -2821,6 +2823,11 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     inset-inline: 0;
     top: 0;
 }
+
+/* Tabs in the middle of a page: they may use the section's side padding, but cover nothing below. */
+/* Margins stay inside each tab, so that both start at the same height while they move. */
+.section-pager > .swipe-page { display: flow-root; }
+html[data-swiping] .section-pager { clip-path: inset(0 -1rem); }
 
 html[data-swiping] .swipe-page { will-change: transform; }
 

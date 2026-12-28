@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { Award, ChevronDown, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import SectionTabs from './SectionTabs';
 import SeasonSelector from './SeasonSelector';
 import SkeletonCard from './statistics/SkeletonCard';
 import PredictionHowTo from './PredictionHowTo';
@@ -347,6 +348,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const [tab, setTab] = useState<string>(SEASON_TAB);
     const [expanded, setExpanded] = useState(false);
     const [profile, setProfile] = useState<TableRow | null>(null);
+    const tableRef = useRef<HTMLElement>(null);
     const isSeason = tab === SEASON_TAB;
 
     const seasonScore = useTable(`predictions/leaderboard/${seasonStartYear}`, rankScore);
@@ -362,36 +364,75 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     // Season-end points belong to the whole season, never to a single month.
     const finalRankTable = isSeason && finalRank?.season === seasonStartYear ? finalRank.table : undefined;
 
-    const rows: TableRow[] | null = useMemo(() => {
-        if (game === 'score') return periodScore.entries ? toScoreRows(periodScore.entries, isSeason) : null;
-        if (game === 'xi') return periodXi.entries ? toXiRows(periodXi.entries) : null;
-        if (!periodScore.entries || !periodXi.entries) return null;
+    const tables: Record<GameTab, TableRow[] | null> = useMemo(() => {
+        const score = periodScore.entries ? toScoreRows(periodScore.entries, isSeason) : null;
+        const xi = periodXi.entries ? toXiRows(periodXi.entries) : null;
+        if (!periodScore.entries || !periodXi.entries) return { overall: null, score, xi };
         const badgeEntries = new Map(periodScore.entries.map((entry) => [entry.uid, entry]));
-        return buildOverallTable(periodScore.entries, periodXi.entries, finalRankTable).map((entry) => ({
+        const overall = buildOverallTable(periodScore.entries, periodXi.entries, finalRankTable).map((entry) => ({
             uid: entry.uid,
             rank: entry.rank,
             name: entry.name,
             points: entry.points,
             badgeEntry: isSeason ? badgeEntries.get(entry.uid) : undefined
         }));
-    }, [game, isSeason, periodScore.entries, periodXi.entries, finalRankTable]);
-    const error = game === 'score' ? periodScore.error : game === 'xi' ? periodXi.error : periodScore.error || periodXi.error;
-
-    const top = (rows || []).slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT);
+        return { overall, score, xi };
+    }, [isSeason, periodScore.entries, periodXi.entries, finalRankTable]);
+    const errors: Record<GameTab, boolean> = { score: periodScore.error, xi: periodXi.error, overall: periodScore.error || periodXi.error };
+    const rows = tables[game];
+    const error = errors[game];
     const own = user ? (rows || []).find((row) => row.uid === user.uid) : undefined;
-    const ownOutsideTop = own && !top.some((row) => row.uid === own.uid);
     const ownSeason = user ? (seasonScore.entries || []).find((entry) => entry.uid === user.uid) : undefined;
     const career = useCareerStats(user?.uid);
     const periodTabs = [
         { id: SEASON_TAB, label: 'Sezon' },
         ...monthKeys.map((key) => ({ id: key, label: formatMonthKey(key) }))
     ];
-    const gameHint = game === 'overall'
+    const hintOf = (id: GameTab) => id === 'overall'
         ? `Skor puanı + İlk 11 puanının yarısı${isSeason ? ' + sezon sonu tahmini' : ''}`
-        : game === 'score' ? 'Tam skor 3 puan, doğru sonuç 1 puan' : 'Doğru oyuncu başına 1 puan, 9+ ve 11/11 bonuslu';
+        : id === 'score' ? 'Tam skor 3 puan, doğru sonuç 1 puan' : 'Doğru oyuncu başına 1 puan, 9+ ve 11/11 bonuslu';
     const emptyText = isSeason
         ? 'Bu sezon henüz puanlanan tahmin yok. Sıradaki maç için ilk tahmini sen yap.'
         : `${formatMonthKey(tab)} ayında henüz puanlanan tahmin yok.`;
+
+    const renderTable = (id: GameTab) => {
+        const list = tables[id];
+        if (!list && !errors[id]) return <SkeletonCard lines={4} />;
+        const top = (list ?? []).slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT);
+        const ownRow = user ? list?.find((row) => row.uid === user.uid) : undefined;
+        const ownOutsideTop = ownRow && !top.includes(ownRow);
+        return (
+            <>
+                <p className="mb-2 mt-2 px-1 text-xs text-slate-400">{hintOf(id)}</p>
+                {errors[id] ? (
+                    <p className="text-xs text-rose-300">Tahmin Ligi yüklenemedi.</p>
+                ) : top.length === 0 ? (
+                    <p className="text-xs text-slate-400">{emptyText}</p>
+                ) : (
+                    <ol>
+                        {top.map((row) => <Row key={row.uid} row={row} highlight={row.uid === user?.uid} onOpen={setProfile} />)}
+                        {ownOutsideTop && (
+                            <>
+                                <li className="py-1 text-center text-xs text-slate-600" aria-hidden="true">⋯</li>
+                                <Row row={ownRow} highlight onOpen={setProfile} />
+                            </>
+                        )}
+                    </ol>
+                )}
+                {!errors[id] && (list ?? []).length > COLLAPSED_COUNT && (
+                    <button
+                        type="button"
+                        onClick={() => setExpanded((value) => !value)}
+                        aria-expanded={expanded}
+                        className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
+                    >
+                        <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
+                        <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                    </button>
+                )}
+            </>
+        );
+    };
 
     return (
         <div className="min-h-screen pb-24">
@@ -416,7 +457,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
             {rows === null && !error ? (
                 <SkeletonCard lines={8} />
             ) : (
-                <section className="page-section" aria-label="Tahmin Ligi sıralaması">
+                <section ref={tableRef} className="page-section" aria-label="Tahmin Ligi sıralaması">
                     <div className="mb-3 flex items-center gap-3">
                         <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                             <Trophy className="h-5 w-5" />
@@ -436,36 +477,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                             />
                         )}
                     </div>
-                    <div className="mb-2">
-                        <TabBar label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} />
-                        <p className="mt-2 px-1 text-xs text-slate-400">{gameHint}</p>
-                    </div>
-                    {error ? (
-                        <p className="text-xs text-rose-300">Tahmin Ligi yüklenemedi.</p>
-                    ) : top.length === 0 ? (
-                        <p className="text-xs text-slate-400">{emptyText}</p>
-                    ) : (
-                        <ol>
-                            {top.map((row) => <Row key={row.uid} row={row} highlight={row.uid === user?.uid} onOpen={setProfile} />)}
-                            {ownOutsideTop && own && (
-                                <>
-                                    <li className="py-1 text-center text-xs text-slate-600" aria-hidden="true">⋯</li>
-                                    <Row row={own} highlight onOpen={setProfile} />
-                                </>
-                            )}
-                        </ol>
-                    )}
-                    {!error && (rows || []).length > COLLAPSED_COUNT && (
-                        <button
-                            type="button"
-                            onClick={() => setExpanded((value) => !value)}
-                            aria-expanded={expanded}
-                            className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                        >
-                            <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                            <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                        </button>
-                    )}
+                    <SectionTabs label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} renderTab={renderTable} areaRef={tableRef} className="px-1" />
                 </section>
             )}
 

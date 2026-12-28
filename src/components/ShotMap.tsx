@@ -1,6 +1,7 @@
-import { useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import PitchLines from './PitchLines';
+import SectionTabs from './SectionTabs';
 import { localizePlayerName } from '../utils/playerDisplay';
 import { findNearestSpot, PITCH, toPitch } from '../utils/shotPitch';
 import type { MatchShot, ShotResult } from '../types';
@@ -30,20 +31,14 @@ const ShotMark = ({ cx, cy, result, own }: { cx: number; cy: number; result: Sho
 
 const shotKey = (shot: MatchShot) => `${shot.clock}-${shot.player}-${shot.x}-${shot.y}`;
 
-interface ShotMapProps {
-    shots?: MatchShot[] | null;
-    homeTeam: { id?: string | number; name: string };
-    awayTeam: { id?: string | number; name: string };
+interface Team {
+    id?: string | number;
+    name: string;
 }
 
-/** Where each shot was taken from. Renders nothing when the provider has no positions. */
-export default function ShotMap({ shots, homeTeam, awayTeam }: ShotMapProps) {
-    const teams = awayTeam.name === 'Fenerbahçe' ? [awayTeam, homeTeam] : [homeTeam, awayTeam];
-    const [teamIndex, setTeamIndex] = useState(0);
+/** One team's shots on the pitch, with the picked one described below. */
+const TeamShots = ({ team, shots }: { team: Team; shots: MatchShot[] }) => {
     const [picked, setPicked] = useState<string | null>(null);
-    if (!shots?.length) return null;
-
-    const team = teams[teamIndex];
     const own = team.name === 'Fenerbahçe';
     const teamShots = shots.filter((shot) => shot.team === String(team.id));
     const lastGoal = teamShots.map((shot) => shot.result).lastIndexOf('goal');
@@ -60,25 +55,7 @@ export default function ShotMap({ shots, homeTeam, awayTeam }: ShotMapProps) {
     };
 
     return (
-        <section aria-label="Şut haritası" className="mt-7 border-t border-white/[0.07] pt-5">
-            <h3 className="text-base font-bold text-white">Şut haritası</h3>
-
-            <div className="mt-3 flex rounded-xl bg-white/5 p-1">
-                {teams.map((item, index) => (
-                    <button
-                        key={item.name}
-                        type="button"
-                        aria-pressed={teamIndex === index}
-                        onClick={() => { setTeamIndex(index); setPicked(null); }}
-                        className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-semibold transition-all ${
-                            teamIndex === index ? 'bg-[var(--app-wash-strong)] text-[var(--app-text)]' : 'text-slate-400 hover:text-white'
-                        }`}
-                    >
-                        {item.name}
-                    </button>
-                ))}
-            </div>
-
+        <>
             <svg
                 viewBox={`0 ${-NET} ${WIDTH} ${DEPTH + NET}`}
                 className="mx-auto mt-4 block w-full max-w-[560px] cursor-pointer"
@@ -122,6 +99,36 @@ export default function ShotMap({ shots, homeTeam, awayTeam }: ShotMapProps) {
                     </li>
                 ))}
             </ul>
+        </>
+    );
+};
+
+interface ShotMapProps {
+    shots?: MatchShot[] | null;
+    homeTeam: Team;
+    awayTeam: Team;
+}
+
+/** Where each shot was taken from. Renders nothing when the provider has no positions. */
+export default function ShotMap({ shots, homeTeam, awayTeam }: ShotMapProps) {
+    const teams = awayTeam.name === 'Fenerbahçe' ? [awayTeam, homeTeam] : [homeTeam, awayTeam];
+    const [side, setSide] = useState('0');
+    const sectionRef = useRef<HTMLElement>(null);
+    if (!shots?.length) return null;
+
+    return (
+        <section ref={sectionRef} aria-label="Şut haritası" className="mt-7 border-t border-white/[0.07] pt-5">
+            <h3 className="text-base font-bold text-white">Şut haritası</h3>
+            <SectionTabs
+                look="pills"
+                label="Şutları gösterilen takım"
+                tabs={teams.map(({ name }, index) => ({ id: String(index), label: name }))}
+                value={side}
+                onChange={setSide}
+                renderTab={(id) => <TeamShots team={teams[Number(id)]} shots={shots} />}
+                areaRef={sectionRef}
+                className="mt-3"
+            />
         </section>
     );
 }
