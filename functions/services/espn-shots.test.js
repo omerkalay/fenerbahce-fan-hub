@@ -57,4 +57,18 @@ describe('extractShotsFromSummary', () => {
         expect(extractShotsFromSummary({})).toBeNull();
         expect(extractShotsFromSummary(null)).toBeNull();
     });
+
+    it('tells how a goal was scored only when asked', () => {
+        const goal = (id, type, text) => ({ ...play(id, type), text });
+        const match = summary(
+            goal('1', 'goal', 'Goal! Archie Brown left footed shot.'),
+            goal('2', 'goal---header', 'Goal! Vedat Muriqi header from very close range.'),
+            goal('3', 'goal---free-kick', 'Goal! Mason Greenwood from a free kick with a right footed shot.'),
+            goal('4', 'shot-on-target', 'right footed shot saved')
+        );
+        expect(extractShotsFromSummary(match, { withGoalDetails: true }).map(({ body, isFreeKick }) => [body, isFreeKick])).toEqual([
+            ['left', undefined], ['head', undefined], ['right', true], [undefined, undefined]
+        ]);
+        expect(extractShotsFromSummary(match).some((shot) => 'body' in shot)).toBe(false);
+    });
 });

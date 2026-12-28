@@ -1,0 +1,135 @@
+import { useState, type MouseEvent } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEuropeanGoals } from '../../hooks/useEuropeanGoals';
+import type { EuropeanGoal, EuropeanGoalMatch } from '../../types';
+import { localizeTeamName } from '../../utils/localize';
+import { localizePlayerName } from '../../utils/playerDisplay';
+import { findNearestSpot, PITCH, toPitch } from '../../utils/shotPitch';
+import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
+import PitchLines from '../PitchLines';
+import TeamLogo from '../TeamLogo';
+
+const BODY = { left: 'sol ayakla', right: 'sağ ayakla', head: 'kafayla' };
+const BOX = { depth: 16.5, left: 13.84, right: 54.16 };
+
+interface Goal extends EuropeanGoal {
+    match: EuropeanGoalMatch;
+}
+
+const describeGoal = ({ isPenalty, isFreeKick, body }: EuropeanGoal) => {
+    if (isPenalty) return 'penaltı';
+    if (isFreeKick) return 'serbest vuruş';
+    return body ? BODY[body] : null;
+};
+
+const isFromOutsideBox = ({ x, y }: EuropeanGoal) => {
+    const { cx, cy } = toPitch(x, y);
+    return cy > BOX.depth || cx < BOX.left || cx > BOX.right;
+};
+
+/** Where this season's European goals were scored from, ours and the ones we let in. */
+const EuropeanGoalMap = () => {
+    const matches = useEuropeanGoals();
+    const [isOwn, setIsOwn] = useState(true);
+    const [picked, setPicked] = useState<number | null>(null);
+
+    const all: Goal[] = matches.flatMap((match) => (match.goals ?? []).map((goal) => ({ ...goal, match })));
+    if (all.length === 0) return null;
+
+    const goals = all.filter((goal) => goal.isOwn === isOwn);
+    const index = Math.min(picked ?? goals.length - 1, goals.length - 1);
+    const active = goals[index];
+    const spot = active && toPitch(active.x, active.y);
+    const end = active?.endX != null && active.endY != null ? toPitch(active.endX, active.endY) : null;
+    const color = isOwn ? 'var(--app-accent)' : 'var(--app-text-soft)';
+    const scored = matches.reduce((sum, match) => sum + (isOwn ? match.fenerbahceScore : match.opponentScore), 0);
+    const missing = scored - goals.length;
+    const facts: Array<[string, number]> = [
+        ['Sol ayak', goals.filter((goal) => goal.body === 'left').length],
+        ['Sağ ayak', goals.filter((goal) => goal.body === 'right').length],
+        ['Kafa', goals.filter((goal) => goal.body === 'head').length],
+        ['Ceza sahası dışı', goals.filter(isFromOutsideBox).length]
+    ];
+
+    const pickNearest = (event: MouseEvent<SVGSVGElement>) => {
+        const nearest = findNearestSpot(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, goals);
+        if (nearest >= 0) setPicked(nearest);
+    };
+
+    return (
+        <section className="page-section" aria-label="Avrupa’daki Goller">
+            <h3 className="text-base font-bold text-white">Avrupa’daki Goller</h3>
+            <p className="mt-0.5 text-xs text-slate-500">Bu sezon {matches.length} maç, ön elemeler dahil</p>
+
+            <div className="mt-3 flex rounded-xl bg-white/5 p-1">
+                {[true, false].map((own) => (
+                    <button
+                        key={String(own)}
+                        type="button"
+                        aria-pressed={isOwn === own}
+                        onClick={() => { setIsOwn(own); setPicked(null); }}
+                        className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-semibold transition-all ${
+                            isOwn === own ? 'bg-[var(--app-wash-strong)] text-[var(--app-text)]' : 'text-slate-400 hover:text-white'
+                        }`}
+                    >
+                        {own ? 'Attığımız' : 'Yediğimiz'} <span className="tabular-nums">{all.filter((goal) => goal.isOwn === own).length}</span>
+                    </button>
+                ))}
+            </div>
+
+            <svg
+                viewBox={`0 ${-PITCH.net} ${PITCH.width} ${PITCH.depth + PITCH.net}`}
+                className="mx-auto mt-4 block w-full max-w-[560px] cursor-pointer"
+                onClick={pickNearest}
+                role="img"
+                aria-label={`${isOwn ? 'Attığımız' : 'Yediğimiz'} ${goals.length} gol`}
+            >
+                <PitchLines />
+                {spot && end && <line x1={spot.cx} y1={spot.cy} x2={end.cx} y2={end.cy} stroke={color} strokeOpacity={0.6} strokeWidth={0.3} />}
+                {goals.map((goal, order) => (
+                    <circle key={`${goal.match.id}-${order}`} {...toPitch(goal.x, goal.y)} r={1.35} fill={color} stroke="var(--app-surface)" strokeWidth={0.4} />
+                ))}
+                {spot && <circle cx={spot.cx} cy={spot.cy} r={2.1} fill="none" stroke="var(--app-text)" strokeWidth={0.3} />}
+            </svg>
+
+            {active ? (
+                <div className="mx-auto flex max-w-[560px] items-center border-y border-white/[0.07] py-1">
+                    <button type="button" className="icon-button" aria-label="Önceki gol" disabled={index === 0} onClick={() => setPicked(index - 1)}>
+                        <ChevronLeft className={`h-5 w-5 ${index === 0 ? 'opacity-30' : ''}`} aria-hidden="true" />
+                    </button>
+                    <div className="flex min-w-0 flex-1 items-center justify-center gap-3 py-1.5" aria-live="polite">
+                        <TeamLogo teamId={null} name={localizeTeamName(active.match.opponentName)} logoUrl={buildEspnTeamLogoUrl(active.match.opponentId)} wrapperClassName="h-8 w-8 shrink-0" />
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-white">
+                                {localizePlayerName(active.player)} <span className="font-medium tabular-nums text-slate-400">{active.clock}</span>
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate-400">
+                                {localizeTeamName(active.match.opponentName)} {active.match.isHome ? 'evde' : 'deplasmanda'} {active.match.fenerbahceScore}-{active.match.opponentScore}
+                                {describeGoal(active) && `, ${describeGoal(active)}`}
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" className="icon-button" aria-label="Sonraki gol" disabled={index === goals.length - 1} onClick={() => setPicked(index + 1)}>
+                        <ChevronRight className={`h-5 w-5 ${index === goals.length - 1 ? 'opacity-30' : ''}`} aria-hidden="true" />
+                    </button>
+                </div>
+            ) : (
+                <p className="py-4 text-center text-sm text-slate-400">Henüz gol yok</p>
+            )}
+
+            {active && (
+                <dl className="mt-4 grid grid-cols-4 gap-1 text-center">
+                    {facts.map(([label, count]) => (
+                        <div key={label} className="flex flex-col-reverse justify-end">
+                            <dt className="text-xs leading-tight text-slate-400">{label}</dt>
+                            <dd className="text-lg font-bold tabular-nums text-white">{count}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+            {missing > 0 && <p className="mt-3 text-center text-xs text-slate-500">{missing} golün yeri bilinmiyor</p>}
+        </section>
+    );
+};
+
+export default EuropeanGoalMap;

@@ -11,6 +11,7 @@ import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import PlayerSearch from './player/PlayerSearch';
 import KeeperRanking from './statistics/KeeperRanking';
+import EuropeanGoalMap from './statistics/EuropeanGoalMap';
 import FormerPlayerList from './statistics/FormerPlayerList';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
@@ -179,6 +180,8 @@ const Statistics: React.FC = () => {
             <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
 
             <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
+
+            <EuropeanGoalMap />
 
             <PointsRace />
 

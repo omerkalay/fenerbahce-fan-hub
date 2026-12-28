@@ -1092,6 +1092,29 @@ export interface FormerPlayers {
   players?: FormerPlayer[];
 }
 
+export interface EuropeanGoal extends Omit<MatchShot, 'team' | 'result'> {
+  isOwn: boolean;
+  body?: 'left' | 'right' | 'head';
+  isFreeKick?: boolean;
+}
+
+export interface EuropeanGoalMatch {
+  id: string;
+  date: string;
+  opponentId: string;
+  opponentName: string;
+  isHome: boolean;
+  fenerbahceScore: number;
+  opponentScore: number;
+  goals?: EuropeanGoal[];
+}
+
+export interface EuropeanGoals {
+  seasonStartYear: number;
+  updatedAt: number;
+  matches?: EuropeanGoalMatch[];
+}
+
 /** The opponent's starting eleven in its last official match. */
 export interface OpponentLineup extends Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'> {
   date: string | null;

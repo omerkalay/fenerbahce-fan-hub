@@ -1,12 +1,11 @@
 import { useState, type MouseEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import PitchLines from './PitchLines';
 import { localizePlayerName } from '../utils/playerDisplay';
+import { findNearestSpot, PITCH, toPitch } from '../utils/shotPitch';
 import type { MatchShot, ShotResult } from '../types';
 
-// The pitch is drawn in metres, goal at the top, down to just short of halfway.
-const WIDTH = 68;
-const DEPTH = 43;
-const NET = 3;
+const { width: WIDTH, depth: DEPTH, net: NET } = PITCH;
 
 const RESULT_LABELS: Record<ShotResult, string> = {
     goal: 'Gol',
@@ -22,28 +21,12 @@ const LEGEND: Array<{ label: string; results: ShotResult[] }> = [
     { label: 'İsabetsiz', results: ['off', 'blocked', 'post'] },
 ];
 
-const toPitch = (x: number, y: number) => ({
-    cx: ((100 - y) / 100) * WIDTH,
-    // Long shots from the shooter's own half sit on the lower edge.
-    cy: Math.min(((100 - x) / 100) * 105, DEPTH - 1.5),
-});
-
 const ShotMark = ({ cx, cy, result, own }: { cx: number; cy: number; result: ShotResult; own: boolean }) => {
     const color = own ? 'var(--app-accent)' : 'var(--app-text-soft)';
     if (result === 'goal') return <circle cx={cx} cy={cy} r={1.35} fill={color} stroke="var(--app-surface)" strokeWidth={0.4} />;
     if (result === 'saved') return <circle cx={cx} cy={cy} r={1.05} fill="var(--app-surface)" stroke={color} strokeWidth={0.45} />;
     return <circle cx={cx} cy={cy} r={0.8} fill="var(--app-subtle)" stroke="var(--app-surface)" strokeWidth={0.3} />;
 };
-
-const PitchLines = () => (
-    <g fill="none" stroke="var(--app-text)" strokeOpacity={0.2} strokeWidth={0.25}>
-        <path d={`M0.15 ${DEPTH}V0H${WIDTH - 0.15}V${DEPTH}`} />
-        <path d="M13.84 0V16.5H54.16V0M24.84 0V5.5H43.16V0" />
-        <path d="M26.7 16.5A9.15 9.15 0 0 0 41.3 16.5" />
-        <path d={`M30.34 0V${-NET + 0.6}H37.66V0`} strokeOpacity={0.6} strokeWidth={0.4} />
-        <circle cx={34} cy={11} r={0.25} fill="var(--app-text)" fillOpacity={0.3} stroke="none" />
-    </g>
-);
 
 const shotKey = (shot: MatchShot) => `${shot.clock}-${shot.player}-${shot.x}-${shot.y}`;
 
@@ -71,18 +54,8 @@ export default function ShotMap({ shots, homeTeam, awayTeam }: ShotMapProps) {
     const activeSpot = active && toPitch(active.x, active.y);
     const activeEnd = active?.endX != null && active.endY != null ? toPitch(active.endX, active.endY) : null;
 
-    // Dots are small and close together, so a tap picks the nearest one.
     const pickNearest = (event: MouseEvent<SVGSVGElement>) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        const px = ((event.clientX - box.left) / box.width) * WIDTH;
-        const py = ((event.clientY - box.top) / box.height) * (DEPTH + NET) - NET;
-        let nearest = -1;
-        let shortest = Infinity;
-        teamShots.forEach((shot, index) => {
-            const { cx, cy } = toPitch(shot.x, shot.y);
-            const distance = Math.hypot(cx - px, cy - py);
-            if (distance < shortest) [nearest, shortest] = [index, distance];
-        });
+        const nearest = findNearestSpot(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, teamShots);
         if (nearest >= 0) setPicked(shotKey(teamShots[nearest]));
     };
 

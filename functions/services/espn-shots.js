@@ -22,8 +22,19 @@ const toCoordinate = (value) => {
     return Number.isFinite(number) ? Math.min(100, Math.max(0, number)) : null;
 };
 
+/** How a goal was scored, which ESPN only tells in its sentence. */
+const describeGoal = (type, text) => {
+    const sentence = String(text || '');
+    const goal = {};
+    if (type === 'goal---header' || /\bheader\b/.test(sentence)) goal.body = 'head';
+    else if (/left footed/.test(sentence)) goal.body = 'left';
+    else if (/right footed/.test(sentence)) goal.body = 'right';
+    if (type === 'goal---free-kick') goal.isFreeKick = true;
+    return goal;
+};
+
 /** Returns null when ESPN has no positions for the match, which is normal in the league. */
-const extractShotsFromSummary = (summaryJson) => {
+const extractShotsFromSummary = (summaryJson, { withGoalDetails = false } = {}) => {
     const commentary = Array.isArray(summaryJson?.commentary) ? summaryJson.commentary : [];
     const competitors = summaryJson?.header?.competitions?.[0]?.competitors || [];
     // Commentary plays name the team but leave out its id.
@@ -57,6 +68,7 @@ const extractShotsFromSummary = (summaryJson) => {
         const endY = toCoordinate(play?.fieldPosition2Y);
         if (endX && endY !== null) Object.assign(shot, { endX, endY });
         if (play.type.type.startsWith('penalty')) shot.isPenalty = true;
+        if (withGoalDetails && result === 'goal') Object.assign(shot, describeGoal(play.type.type, item.text));
         return [shot];
     });
 

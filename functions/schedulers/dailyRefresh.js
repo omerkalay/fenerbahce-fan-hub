@@ -22,6 +22,7 @@ const { refreshSharedPlayers } = require('../services/sharedPlayers');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
+const { refreshEuropeanGoals } = require('../services/europeanGoals');
 const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { cleanupPredictions } = require('../services/predictions');
@@ -165,6 +166,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🧤 League keepers: ${keepers.length} listed`);
         } catch (error) {
             console.error(`❌ League keeper refresh failed: ${error.message}`);
+        }
+        try {
+            const matches = await refreshEuropeanGoals({ seasonStartYear: cache.season.startYear, now });
+            console.log(`🥅 European goals: ${matches.length} matches`);
+        } catch (error) {
+            console.error(`❌ European goal refresh failed: ${error.message}`);
         }
         try {
             const cards = await refreshCardTracking({ seasonStartYear: cache.season.startYear, now });
