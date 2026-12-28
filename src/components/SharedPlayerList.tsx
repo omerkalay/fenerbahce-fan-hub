@@ -26,10 +26,10 @@ const SharedPlayerList = ({ players, opponentName }: { players: SharedPlayer[]; 
                             {player.playsFor && <span className="block text-xs text-[var(--app-muted)]">{player.playsFor === 'fenerbahce' ? 'Şu an bizde' : 'Şu an rakipte'}</span>}
                         </span>
                         <span className="w-[5.5rem] shrink-0 text-right text-[13px] tabular-nums text-yellow-400">
-                            <span className="sr-only">Fenerbahçe </span>{player.fenerbahceYears || 'eskiden'}
+                            <span className="sr-only">Fenerbahçe </span>{player.fenerbahceYears || (player.playsFor === 'fenerbahce' ? 'şu an' : 'eskiden')}
                         </span>
                         <span className="w-[5.5rem] shrink-0 text-right text-[13px] tabular-nums text-[var(--app-text-soft)]">
-                            <span className="sr-only">{opponentName} </span>{player.opponentYears || 'şu an'}
+                            <span className="sr-only">{opponentName} </span>{player.opponentYears || (player.playsFor === 'opponent' ? 'şu an' : 'eskiden')}
                         </span>
                     </li>
                 ))}

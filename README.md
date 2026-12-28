@@ -6,13 +6,13 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.54.0-blue)
+![Version](https://img.shields.io/badge/version-2.54.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.54.0
+## What's New in v2.54.1
 
 - **Season Report** - A story-style report of the whole season on the home screen after the last match, with each fan's own predictions
 - **Opponent Analysis** - A shorter card on the home screen; the crests of the last opponents are in the opened window
@@ -625,4 +625,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.54.0** | December 2026
+**v2.54.1** | December 2026

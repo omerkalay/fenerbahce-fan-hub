@@ -34,7 +34,7 @@ const mapInBatches = async (items, task) => {
     for (let index = 0; index < items.length; index += FETCH_CONCURRENCY) {
         results.push(...await Promise.all(items.slice(index, index + FETCH_CONCURRENCY).map((item) => (
             task(item).catch((error) => {
-                console.warn(`Former player ${item.id} failed:`, error?.message || error);
+                console.warn(`ESPN player ${item.id} failed:`, error?.message || error);
                 return null;
             })
         ))));
@@ -189,4 +189,4 @@ const refreshFormerPlayers = async ({
     return players;
 };
 
-module.exports = { FORMER_PLAYERS_PATH, refreshFormerPlayers };
+module.exports = { FORMER_PLAYERS_PATH, fetchAthleteJson, mapInBatches, refreshFormerPlayers };
