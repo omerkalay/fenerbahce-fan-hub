@@ -97,6 +97,8 @@ export interface Player {
   role?: string | null;
   number?: number;
   photo?: string;
+  /** SofaScore's estimate in euros, missing for some players. */
+  marketValue?: number | null;
   former?: boolean;
 }
 

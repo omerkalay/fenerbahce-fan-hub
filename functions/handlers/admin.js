@@ -74,9 +74,7 @@ async function handleRefresh(req, res) {
 
         // Fetch squad
         try {
-            const squad = await fetchSquad();
-            // handleRefresh doesn't include marketValue in its mapping
-            cache.squad = squad.map(({ marketValue: _mv, ...rest }) => rest);
+            cache.squad = await fetchSquad();
             await archiveSquadPlayers({ squad: cache.squad }).catch((archiveError) => {
                 console.error('Player archive update failed:', archiveError.message);
             });

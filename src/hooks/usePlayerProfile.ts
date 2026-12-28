@@ -54,6 +54,8 @@ export const usePlayerProfile = ({ name, playerId, seasonStartYear }: PlayerShee
             season,
             player,
             squad,
+            // Only today's value is known, so past seasons go without one.
+            marketValue: isCurrentSeason && !player?.former ? player?.marketValue ?? null : null,
             statsState: stats.state,
             seasonStats: statRows ?? [],
             stat: statRows ? findPlayerStat(statRows, name) : null,

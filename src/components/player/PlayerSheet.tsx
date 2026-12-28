@@ -10,6 +10,7 @@ import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
 import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
 import { isUnavailable } from '../../utils/playerAvailability';
+import { formatMarketValue } from '../../utils/marketValue';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
@@ -106,7 +107,7 @@ interface PlayerSheetProps {
 /** A player's season at a glance, opened from the bottom over any screen. */
 const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const profile = usePlayerProfile(target);
-    const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status } = profile;
+    const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status, marketValue } = profile;
     const [showAll, setShowAll] = useState(false);
     const [comparing, setComparing] = useState(false);
     const sheetRef = useRef<HTMLDivElement>(null);
@@ -259,6 +260,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
 
                             {seasonState === 'ready' && (
                                 <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
+                                    {marketValue != null && marketValue > 0 && <Row label="Piyasa değeri">{formatMarketValue(marketValue)}</Row>}
                                     {rating && <Row label="Puan ortalaması">{rating.value.toFixed(1)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
                                     <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
                                     {cards && (
@@ -291,7 +293,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                             )}
 
                             <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">
-                                Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}
+                                Maç, gol ve asist sayıları Süper Lig ve Avrupa maçlarındandır. Toplam dakikaya Türkiye Kupası dahil, hazırlık maçları değildir.{rating && ' Puanlar SofaScore.'}{marketValue != null && marketValue > 0 && ' Piyasa değeri SofaScore tahminidir.'}
                             </p>
                         </div>
                     </>

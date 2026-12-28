@@ -16,6 +16,7 @@ import FormerPlayerList from './statistics/FormerPlayerList';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import PointsRace from './statistics/PointsRace';
+import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
 
 const Statistics: React.FC = () => {
@@ -180,6 +181,8 @@ const Statistics: React.FC = () => {
             <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
 
             <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
+
+            <SquadValue />
 
             <EuropeanGoalMap />
 
