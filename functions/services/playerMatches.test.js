@@ -87,4 +87,17 @@ describe('syncPlayerMatches', () => {
         expect(Object.keys(data.cache.playerMatches[2026])).toEqual(['1', '3']);
         expect(fetchImpl.mock.calls.every(([url]) => url.includes('event=2'))).toBe(true);
     });
+
+    it('takes the competition from the fixture list, not from the saved summary', async () => {
+        const data = {
+            cache: {
+                dataSnapshots: { 2026: { fixtures: { data: { matches: [
+                    { id: '1', source: 'espn', competitionKey: 'uefa.champions', date: new Date(DATE).toISOString(), status: { completed: true } }
+                ] } } } },
+                matchSummaries: { 1: match }
+            }
+        };
+        await syncPlayerMatches({ seasonStartYear: 2026, database: createDatabase(data), now: DATE });
+        expect(data.cache.playerMatches[2026][1].league).toBe('uefa.champions');
+    });
 });

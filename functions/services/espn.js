@@ -336,6 +336,8 @@ const fetchEspnSummaryForMatch = async (matchId) => {
             const response = await fetch(summaryUrl);
             if (!response.ok) continue;
             const summaryJson = await response.json();
+            // ESPN answers for any match under any league, so the match itself says which one it belongs to.
+            const matchLeague = summaryJson?.header?.league?.slug || league;
             const competition = summaryJson?.header?.competitions?.[0];
             const eventDate = new Date(competition?.date || summaryJson?.header?.date || '');
             let scoreboardEvent = null;
@@ -343,7 +345,7 @@ const fetchEspnSummaryForMatch = async (matchId) => {
             if (Number.isFinite(eventDate.getTime())) {
                 try {
                     const dateParam = eventDate.toISOString().slice(0, 10).replace(/-/g, '');
-                    const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${dateParam}`;
+                    const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${matchLeague}/scoreboard?dates=${dateParam}`;
                     const scoreboardResponse = await fetch(scoreboardUrl);
                     if (scoreboardResponse.ok) {
                         const scoreboardJson = await scoreboardResponse.json();
@@ -351,13 +353,13 @@ const fetchEspnSummaryForMatch = async (matchId) => {
                             .find((event) => String(event?.id || '') === String(matchId)) || null;
                     }
                 } catch (scoreboardError) {
-                    console.warn(`⚠️ ESPN scoreboard enrichment failed for ${matchId} (${league}):`, scoreboardError.message);
+                    console.warn(`⚠️ ESPN scoreboard enrichment failed for ${matchId} (${matchLeague}):`, scoreboardError.message);
                 }
             }
 
             const payload = buildSummaryPayloadFromEspnSummary(
                 summaryJson,
-                league,
+                matchLeague,
                 Date.now(),
                 'espn-summary-on-demand',
                 scoreboardEvent
