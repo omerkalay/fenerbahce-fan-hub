@@ -6,17 +6,25 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.53.0-blue)
+![Version](https://img.shields.io/badge/version-2.54.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.53.0
+## What's New in v2.54.0
+
+- **Season Report** - A story-style report of the whole season on the home screen after the last match, with each fan's own predictions
+- **Opponent Analysis** - A shorter card on the home screen; the crests of the last opponents are in the opened window
+
+<details>
+<summary>Previous: v2.53.0</summary>
 
 - **Former Players** - İstatistikler follows the league goals, assists and last five matches of former Fenerbahçe players at their new clubs
 - **European Goals** - A pitch map of every goal scored and conceded in Europe this season
 - **Opponent Analysis** - Club crests and coloured dots for the last matches, and today's players first among those who wore both shirts
+
+</details>
 
 <details>
 <summary>Previous: v2.52.0</summary>
@@ -28,19 +36,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.51.2</summary>
+<summary>Previous: v2.5.0 – v2.51.2</summary>
 
-- **League Rankings** - Goal and assist rankings also cover the whole Süper Lig and the season's European cup, with Fenerbahçe's best player always listed
-- **Keepers** - İstatistikler ranks the league's keepers by the share of shots on target they saved
-- **Play-off Opponents** - The European window shows the clubs Fenerbahçe could meet in the knockout play-offs
-- **Share Reactions** - Admins can see who reacted to a share
-- **Tahmin Ligi** - Larger text, a shorter table, and each fan's points by game in their profile
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.50.2</summary>
-
+- **v2.51.0** - League rankings, keepers and play-off opponents
 - **v2.50.0** - Player search and the last eleven in Kadro Kur
 - **v2.49.0** - New match card
 - **v2.48.0** - European chances, streaks
@@ -627,4 +625,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.53.0** | December 2026
+**v2.54.0** | December 2026
