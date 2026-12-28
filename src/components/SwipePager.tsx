@@ -47,6 +47,13 @@ interface SwipePagerProps<Id extends string> {
     headRef?: RefObject<HTMLElement | null>;
     /** Every page fills the pager and scrolls by itself, instead of with what is around it. */
     ownScroll?: boolean;
+    /**
+     * A small set of tabs in the middle of a page. Changing them never scrolls that page, a swipe
+     * past the last one stays with them, and what is below moves along with their height.
+     */
+    inPlace?: boolean;
+    /** With inPlace: a swipe past the last tab goes on to the page around them. */
+    passOn?: boolean;
     /** Space between two pages while they move. */
     gap?: number;
     /** Draws the other pages in the background, so that a swipe finds them ready. */
@@ -60,7 +67,7 @@ interface SwipePagerProps<Id extends string> {
  * listeners rest until they come into view.
  */
 const SwipePager = <Id extends string>({
-    pages, active, onChange, onSettle, areaRef, headRef, ownScroll = false, gap = 0, prepare = true, pageClassName = '',
+    pages, active, onChange, onSettle, areaRef, headRef, ownScroll = false, inPlace = false, passOn = false, gap = 0, prepare = true, pageClassName = '',
 }: SwipePagerProps<Id>) => {
     const trackRef = useRef<HTMLDivElement>(null);
     const pageElements = useRef(new Map<Id, HTMLDivElement>());
@@ -106,7 +113,7 @@ const SwipePager = <Id extends string>({
         const trackTop = () => track.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0) + scrollNow();
 
         // A short page still fills the window, so that changing to it never moves the bar above.
-        if (scroller && !ownScroll) track.style.minHeight = `${scroller.clientHeight - (headRef?.current?.offsetHeight ?? 0)}px`;
+        if (scroller && !ownScroll && !inPlace) track.style.minHeight = `${scroller.clientHeight - (headRef?.current?.offsetHeight ?? 0)}px`;
 
         let drag: Drag | null = null;
         let besideId: Id | null = null;
@@ -126,7 +133,7 @@ const SwipePager = <Id extends string>({
          * A page with a data-opens-here element opens with that one in the middle.
          */
         const openingScroll = (id = besideId) => {
-            if (ownScroll) return scrollNow();
+            if (ownScroll || inPlace) return scrollNow();
             const page = elementOf(id);
             const mark = page?.querySelector('[data-opens-here]')?.getBoundingClientRect();
             if (page && mark?.height) {
@@ -148,7 +155,13 @@ const SwipePager = <Id extends string>({
             offset = x;
             move(elementOf(latest.current.active), x, ms);
             const width = track.clientWidth + latest.current.gap;
-            move(elementOf(besideId), x + besideStep * width, ms);
+            const next = elementOf(besideId);
+            move(next, x + besideStep * width, ms);
+            const page = elementOf(latest.current.active);
+            if (!inPlace || !next || !page) return;
+            const part = Math.min(1, Math.abs(x) / width);
+            track.style.transition = ms > 0 ? `height ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
+            track.style.height = `${page.offsetHeight + (next.offsetHeight - page.offsetHeight) * part}px`;
         };
         const clear = (id: Id | null) => {
             const element = elementOf(id);
@@ -166,7 +179,7 @@ const SwipePager = <Id extends string>({
         };
 
         openAtTop.current = () => {
-            if (ownScroll) return;
+            if (ownScroll || inPlace) return;
             const { active: id } = latest.current;
             // Under a bar only the pages change; a whole page shows its header again.
             const hasMark = Boolean(elementOf(id)?.querySelector('[data-opens-here]'));
@@ -175,6 +188,10 @@ const SwipePager = <Id extends string>({
 
         const rest = () => {
             pageElements.current.forEach((_, id) => clear(id));
+            if (inPlace) {
+                track.style.transition = '';
+                track.style.height = '';
+            }
             besideId = null;
             offset = 0;
             document.documentElement.removeAttribute('data-swiping');
@@ -211,7 +228,7 @@ const SwipePager = <Id extends string>({
                 });
                 rest();
                 // The scroll moves in the same frame, so the new page does not jump.
-                if (target !== null && !ownScroll) scrollTo(scroll);
+                if (target !== null && !ownScroll && !inPlace) scrollTo(scroll);
             };
             if (ms === 0) {
                 finishNow();
@@ -253,10 +270,11 @@ const SwipePager = <Id extends string>({
                 const dy = touch.clientY - drag.startY;
                 if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return;
                 const step = dx < 0 ? 1 : -1;
-                const inner = Boolean(track.parentElement?.closest('[data-swipe-pager]'));
+                const goesOn = (!inPlace || passOn || latest.current.pages.length < 2)
+                    && Boolean(track.parentElement?.closest('[data-swipe-pager]'));
                 // A move the browser already scrolls with cannot be cancelled any more.
                 if (Math.abs(dx) <= Math.abs(dy) * DIRECTION_RATIO || !event.cancelable
-                    || takenDrags.has(event) || (inner && neighbour(step) === null)) {
+                    || takenDrags.has(event) || (goesOn && neighbour(step) === null)) {
                     drag = null;
                     return;
                 }
@@ -317,10 +335,10 @@ const SwipePager = <Id extends string>({
             stop.current = () => undefined;
             openAtTop.current = () => undefined;
         };
-    }, [areaRef, headRef, ownScroll]);
+    }, [areaRef, headRef, inPlace, ownScroll, passOn]);
 
     return (
-        <div ref={trackRef} data-swipe-pager className={`relative ${ownScroll ? 'h-full' : 'flex-1'}`}>
+        <div ref={trackRef} data-swipe-pager className={`relative ${ownScroll ? 'h-full' : inPlace ? 'section-pager' : 'flex-1'}`}>
             {pages.map(({ id, content }) => {
                 const isActive = id === active;
                 const isBeside = !isActive && id === beside;

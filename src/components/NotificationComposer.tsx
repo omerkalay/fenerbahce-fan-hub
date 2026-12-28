@@ -219,12 +219,15 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
         ? 'Telefonuna geldi mi?'
         : view.name === 'write' ? 'Bildirim gönder' : !view.group ? 'Kişi seç' : view.group === 'new' ? 'Yeni grup' : 'Grubu düzenle';
 
+    // A stray tap or pull must not throw away what is already written; the X still closes.
+    const hasDraft = view.name !== 'write' || Boolean(title.trim() || body.trim() || url.trim()) || userUids.length > 0;
+
     return (
         <ModalViewport
             onClose={onClose}
-            pullToClose={false}
+            pullToClose={!hasDraft}
             className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
-            onMouseDown={onClose}
+            onMouseDown={hasDraft ? undefined : onClose}
         >
             <div
                 className="settings-dialog share-composer w-full max-w-md animate-slideUp"

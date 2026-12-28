@@ -71,11 +71,11 @@ describe('PredictionLeague', () => {
         expect(screen.getByText(/İlk 11 tahminin 7\/11 doğru/)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /2025\/26/ })).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('tab', { name: 'Skor' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Skor' }));
         expect(await screen.findByText('Sıran: 1. · 12 puan')).toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Lider' })).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('tab', { name: 'İlk 11' }));
+        fireEvent.click(screen.getByRole('button', { name: 'İlk 11' }));
         expect(await screen.findByText('Sıran: 2. · 7 puan')).toBeInTheDocument();
         expect(screen.getByText('en iyi 10/11')).toBeInTheDocument();
     });

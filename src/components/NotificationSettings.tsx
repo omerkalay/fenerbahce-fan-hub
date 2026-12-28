@@ -1,4 +1,5 @@
-import { ArrowLeft, Bell, ChevronRight, Palette, X } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronRight, Palette } from 'lucide-react';
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useState } from 'react';
 import type { NotificationOptions } from '../types';
@@ -228,9 +229,9 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
       {page && (
         <ModalViewport
           onClose={handleClose}
-          pullToClose={!canGoBack}
+          pullToClose={!hasDraftChanges}
           className="settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center z-[100] animate-fadeIn"
-          onMouseDown={handleClose}
+          onMouseDown={hasDraftChanges ? undefined : handleClose}
         >
           <div
             ref={dialogRef}
@@ -242,18 +243,13 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="settings-screen-header">
-              <button
-                ref={headerButtonRef}
-                type="button"
-                onClick={canGoBack ? handleBack : handleClose}
-                className="settings-nav"
-                aria-label={canGoBack ? 'Ayarlara dön' : 'Ayarları kapat'}
-              >
-                {canGoBack
-                  ? <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-                  : <X className="h-5 w-5" aria-hidden="true" />}
-              </button>
+              {canGoBack && (
+                <button ref={headerButtonRef} type="button" onClick={handleBack} className="settings-nav" aria-label="Ayarlara dön">
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
               <h2 id="settings-title">{pageTitle}</h2>
+              <CloseButton ref={canGoBack ? undefined : headerButtonRef} onClick={handleClose} label="Ayarları kapat" className="ml-auto" />
             </div>
 
             {page === 'home' && (

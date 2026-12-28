@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-    BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, TrendingDown, Trophy, UserX, Users, X, type LucideIcon,
+    BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, TrendingDown, Trophy, UserX, Users, type LucideIcon,
 } from 'lucide-react';
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import MatchEventIcon from './MatchEventIcon';
 import TeamLogo from './TeamLogo';
@@ -141,10 +142,8 @@ const NotificationCenter = ({ onGoHome }: NotificationCenterProps) => {
                         }}
                     >
                         <div className="settings-screen-header">
-                            <button ref={closeRef} type="button" onClick={close} className="settings-nav" aria-label="Bildirimleri kapat">
-                                <X className="h-5 w-5" aria-hidden="true" />
-                            </button>
                             <h2 id="feed-title">Bildirimler</h2>
+                            <CloseButton ref={closeRef} onClick={close} label="Bildirimleri kapat" className="ml-auto" />
                         </div>
                         <div className="settings-page">
                             {items.length === 0 ? (

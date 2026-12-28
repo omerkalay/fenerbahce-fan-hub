@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchSquadWithFormer } from '../services/api';
 import { localizeTeamName } from '../utils/localize';
 import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
@@ -8,6 +8,7 @@ import type { MatchEvent, MatchLineups as MatchLineupsType } from '../types';
 import { buildContributionMap } from '../utils/lineupContributions';
 import { formatSoccerMinute } from './match-lineups/formation-engine';
 import LineupChangeList from './LineupChangeList';
+import SectionTabs from './SectionTabs';
 import MiniPitch from './match-lineups/MiniPitch';
 import BenchList from './match-lineups/BenchList';
 import SubstitutionList from './match-lineups/SubstitutionList';
@@ -50,6 +51,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
     const awayIsFb = isFenerbahce(awayName);
     const defaultTab: 'home' | 'away' = homeIsFb ? 'home' : awayIsFb ? 'away' : 'home';
     const [activeTab, setActiveTab] = useState<'home' | 'away'>(defaultTab);
+    const areaRef = useRef<HTMLDivElement>(null);
     const [photoMaps, setPhotoMaps] = useState<SquadPhotoMaps>(EMPTY_PHOTO_MAPS);
     const hasPhotoMaps = Object.keys(photoMaps.byName).length > 0 || Object.keys(photoMaps.byAlias).length > 0;
 
@@ -78,80 +80,81 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
     const opponentLineup = homeIsFb ? normalizedLineups.away : awayIsFb ? normalizedLineups.home : null;
     const findOpponentPhoto = useOpponentPhotos(useSquadPhotos ? opponentLineup?.teamId : null);
 
-    const orderedTabs: { key: 'home' | 'away'; label: string }[] = homeIsFb
+    const orderedTabs: { id: 'home' | 'away'; label: string }[] = homeIsFb
         ? [
-            { key: 'home', label: localizedHomeName },
-            { key: 'away', label: localizedAwayName }
+            { id: 'home', label: localizedHomeName },
+            { id: 'away', label: localizedAwayName }
         ]
         : awayIsFb
             ? [
-                { key: 'away', label: localizedAwayName },
-                { key: 'home', label: localizedHomeName }
+                { id: 'away', label: localizedAwayName },
+                { id: 'home', label: localizedHomeName }
             ]
             : [
-                { key: 'home', label: localizedHomeName },
-                { key: 'away', label: localizedAwayName }
+                { id: 'home', label: localizedHomeName },
+                { id: 'away', label: localizedAwayName }
             ];
-    const tabs = orderedTabs.filter((tab) => tab.key === 'home' ? Boolean(normalizedLineups.home) : Boolean(normalizedLineups.away));
+    const tabs = orderedTabs.filter((tab) => tab.id === 'home' ? Boolean(normalizedLineups.home) : Boolean(normalizedLineups.away));
 
     const activeLineup = activeTab === 'home' ? normalizedLineups.home : normalizedLineups.away;
-    const resolvedTab = activeLineup ? activeTab : tabs[0]?.key;
-    const resolvedLineup = resolvedTab === 'home' ? normalizedLineups.home : normalizedLineups.away;
-    if (!resolvedTab || !resolvedLineup) return null;
+    const resolvedTab = activeLineup ? activeTab : tabs[0]?.id;
+    if (!resolvedTab) return null;
 
-    const activeTeamName = resolvedTab === 'home' ? homeName : awayName;
-    const activeTeamIsFb = isFenerbahce(activeTeamName);
-    // Player pages cover the current season, like the squad photos.
-    const opensPlayerPages = activeTeamIsFb && useSquadPhotos;
-    const contributions = events ? buildContributionMap(events, resolvedLineup.teamId) : undefined;
-    const subOutByPlayer = new Map<string, string>();
-    const cameOn = new Set<string>();
+    const renderTeam = (side: 'home' | 'away') => {
+        const lineup = side === 'home' ? normalizedLineups.home : normalizedLineups.away;
+        if (!lineup) return null;
+        const activeTeamName = side === 'home' ? homeName : awayName;
+        const activeTeamIsFb = isFenerbahce(activeTeamName);
+        // Player pages cover the current season, like the squad photos.
+        const opensPlayerPages = activeTeamIsFb && useSquadPhotos;
+        const contributions = events ? buildContributionMap(events, lineup.teamId) : undefined;
+        const subOutByPlayer = new Map<string, string>();
+        const cameOn = new Set<string>();
 
-    resolvedLineup.substitutions.forEach((sub) => {
-        if (sub.playerOut) subOutByPlayer.set(normalizeLookupKey(sub.playerOut), formatSoccerMinute(sub.minute));
-        if (sub.playerIn) cameOn.add(normalizeLookupKey(sub.playerIn));
-    });
-    const unusedBench = resolvedLineup.bench.filter((player) => !cameOn.has(normalizeLookupKey(player.name)));
+        lineup.substitutions.forEach((sub) => {
+            if (sub.playerOut) subOutByPlayer.set(normalizeLookupKey(sub.playerOut), formatSoccerMinute(sub.minute));
+            if (sub.playerIn) cameOn.add(normalizeLookupKey(sub.playerIn));
+        });
+        const unusedBench = lineup.bench.filter((player) => !cameOn.has(normalizeLookupKey(player.name)));
+
+        return (
+            <>
+                <MiniPitch
+                    lineup={lineup}
+                    isFenerbahceTeam={opensPlayerPages}
+                    findPhoto={activeTeamIsFb ? (name) => findPlayerPhoto(name, photoMaps) : findOpponentPhoto}
+                    subOutByPlayer={subOutByPlayer}
+                    contributions={contributions}
+                    newcomers={activeTeamIsFb ? changes?.cameIn : undefined}
+                />
+
+                {activeTeamIsFb && changes && <LineupChangeList changes={changes} className="mt-5" />}
+                <SubstitutionList
+                    substitutions={lineup.substitutions}
+                    players={[...lineup.starters, ...lineup.bench]}
+                    contributions={contributions}
+                    isFenerbahceTeam={opensPlayerPages}
+                />
+                <BenchList bench={unusedBench} isFenerbahceTeam={opensPlayerPages} />
+            </>
+        );
+    };
 
     return (
-        <div className={embedded ? 'w-full' : 'glass-panel rounded-xl p-4'}>
+        <div ref={areaRef} className={embedded ? 'w-full' : 'glass-panel rounded-xl p-4'}>
             {!embedded && <h4 className="mb-3 text-sm font-bold text-white">Kadro</h4>}
 
-            <div className="mb-4 flex rounded-xl bg-white/5 p-1">
-                {tabs.map((tab) => (
-                    <button
-                        key={tab.key}
-                        type="button"
-                        aria-pressed={resolvedTab === tab.key}
-                        onClick={() => setActiveTab(tab.key)}
-                        className={`flex-1 min-h-10 rounded-lg px-2 text-sm font-semibold transition-all ${
-                            resolvedTab === tab.key
-                                ? 'bg-[var(--app-wash-strong)] text-[var(--app-text)]'
-                                : 'text-slate-400 hover:text-white'
-                        }`}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
-
-            <MiniPitch
-                lineup={resolvedLineup}
-                isFenerbahceTeam={opensPlayerPages}
-                findPhoto={activeTeamIsFb ? (name) => findPlayerPhoto(name, photoMaps) : findOpponentPhoto}
-                subOutByPlayer={subOutByPlayer}
-                contributions={contributions}
-                newcomers={activeTeamIsFb ? changes?.cameIn : undefined}
+            <SectionTabs
+                look="pills"
+                label="Kadrosu gösterilen takım"
+                tabs={tabs}
+                value={resolvedTab}
+                onChange={setActiveTab}
+                renderTab={renderTeam}
+                areaRef={areaRef}
+                passOn
+                className="mb-4"
             />
-
-            {activeTeamIsFb && changes && <LineupChangeList changes={changes} className="mt-5" />}
-            <SubstitutionList
-                substitutions={resolvedLineup.substitutions}
-                players={[...resolvedLineup.starters, ...resolvedLineup.bench]}
-                contributions={contributions}
-                isFenerbahceTeam={opensPlayerPages}
-            />
-            <BenchList bench={unusedBench} isFenerbahceTeam={opensPlayerPages} />
         </div>
     );
 }

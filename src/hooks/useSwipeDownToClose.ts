@@ -11,7 +11,8 @@ const UNDECIDED = 12;
 
 /** Content that is scrolled down first scrolls back to its top. */
 const isScrolledDown = (target: EventTarget | null, root: HTMLElement): boolean => {
-    let element = target instanceof Element ? target : null;
+    if (!(target instanceof Element) || !root.contains(target)) return false;
+    let element: Element | null = target;
     while (element && element !== root) {
         if (element.scrollTop > 0) return true;
         element = element.parentElement;
@@ -21,7 +22,7 @@ const isScrolledDown = (target: EventTarget | null, root: HTMLElement): boolean 
 
 /**
  * Lets a window follow the finger down and close, like a story. The backdrop, when the
- * window has one of its own, fades with it. Taps and sideways moves are left alone.
+ * window has one of its own, fades with it, and a pull may also start on it. Taps and sideways moves are left alone.
  */
 export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose: () => void, enabled = true): void => {
     const callback = useRef(onClose);
@@ -32,6 +33,7 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
         if (!root || !enabled) return;
         const viewport = root.parentElement;
         const backdrop = viewport?.classList.contains('modal-viewport') ? viewport.parentElement : null;
+        const area = backdrop ?? root;
         let backdropColor: string | null = null;
         let start: { x: number; y: number; at: number } | null = null;
         let dragging = false;
@@ -87,16 +89,16 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             closeTimer = window.setTimeout(() => callback.current(), SETTLE_MS);
         };
 
-        root.addEventListener('touchstart', handleStart, { passive: true });
-        root.addEventListener('touchmove', handleMove, { passive: false });
-        root.addEventListener('touchend', handleEnd);
-        root.addEventListener('touchcancel', release);
+        area.addEventListener('touchstart', handleStart, { passive: true });
+        area.addEventListener('touchmove', handleMove, { passive: false });
+        area.addEventListener('touchend', handleEnd);
+        area.addEventListener('touchcancel', release);
         return () => {
             window.clearTimeout(closeTimer);
-            root.removeEventListener('touchstart', handleStart);
-            root.removeEventListener('touchmove', handleMove);
-            root.removeEventListener('touchend', handleEnd);
-            root.removeEventListener('touchcancel', release);
+            area.removeEventListener('touchstart', handleStart);
+            area.removeEventListener('touchmove', handleMove);
+            area.removeEventListener('touchend', handleEnd);
+            area.removeEventListener('touchcancel', release);
         };
     }, [enabled, ref]);
 };

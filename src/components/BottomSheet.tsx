@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
 
@@ -10,11 +10,13 @@ interface BottomSheetProps {
     /** Shown before the title. */
     icon?: ReactNode;
     onClose: () => void;
+    /** Something is typed in: a stray tap outside or a pull must not throw it away. */
+    hasDraft?: boolean;
     children: ReactNode;
 }
 
 /** A panel that opens from the bottom over any screen. */
-const BottomSheet = ({ title, subtitle, icon, onClose, children }: BottomSheetProps) => {
+const BottomSheet = ({ title, subtitle, icon, onClose, hasDraft = false, children }: BottomSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
     useBodyScrollLock(true);
 
@@ -29,8 +31,9 @@ const BottomSheet = ({ title, subtitle, icon, onClose, children }: BottomSheetPr
     return (
         <ModalViewport
             onClose={onClose}
+            pullToClose={!hasDraft}
             className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
-            onClick={onClose}
+            onClick={hasDraft ? undefined : onClose}
         >
             <div
                 ref={sheetRef}
@@ -58,9 +61,7 @@ const BottomSheet = ({ title, subtitle, icon, onClose, children }: BottomSheetPr
                         <h2 className="truncate text-lg font-bold text-[var(--app-text)]">{title}</h2>
                         {subtitle && <p className="truncate text-[13px] text-[var(--app-muted)]">{subtitle}</p>}
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Kapat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)]">
-                        <X className="h-5 w-5" aria-hidden="true" />
-                    </button>
+                    <CloseButton onClick={onClose} />
                 </header>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">{children}</div>
             </div>

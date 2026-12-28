@@ -167,6 +167,7 @@ const AdminPlayerStatusManager = ({
     const [search, setSearch] = useState('');
     const [pickerOpen, setPickerOpen] = useState(false);
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
+    const [editorChanged, setEditorChanged] = useState(false);
     const [editor, setEditor] = useState<AdminPlayerStatusEntry | null>(null);
 
     useEffect(() => {
@@ -194,6 +195,7 @@ const AdminPlayerStatusManager = ({
     const openEditor = (entry: AdminPlayerStatusEntry, index: number | null) => {
         setEditingIndex(index);
         setEditor({ ...entry });
+        setEditorChanged(false);
         setPickerOpen(false);
     };
 
@@ -220,9 +222,10 @@ const AdminPlayerStatusManager = ({
         setEditingIndex(null);
     };
 
-    const changeEditor = (changes: Partial<AdminPlayerStatusEntry>) => (
-        setEditor((current) => current ? { ...current, ...changes } : current)
-    );
+    const changeEditor = (changes: Partial<AdminPlayerStatusEntry>) => {
+        setEditor((current) => current ? { ...current, ...changes } : current);
+        setEditorChanged(true);
+    };
     const hint = dirty || state?.draft
         ? 'Değişikliklerin henüz sitede değil.'
         : stale ? 'Liste 14 günden eski, bir kontrol et.' : 'Sitede bu liste görünüyor.';
@@ -345,6 +348,7 @@ const AdminPlayerStatusManager = ({
                     title={editor.source === 'squad' ? editor.name : 'Oyuncu durumu'}
                     subtitle={editor.auto ? 'Kart sayımından geldi, değiştirirsen seninki geçerli olur' : undefined}
                     onClose={() => setEditor(null)}
+                    hasDraft={editorChanged}
                 >
                     <div className="space-y-5 px-5">
                         {editor.source !== 'squad' && (

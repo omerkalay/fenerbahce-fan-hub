@@ -194,6 +194,9 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             onClick={onClose}
         >
             <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={modalTitle}
                 className={`standings-dialog-surface relative flex h-[100dvh] w-full flex-col overflow-hidden animate-slideUp sm:rounded-2xl sm:border ${isUefa ? 'sm:h-[90vh] sm:max-w-7xl' : 'sm:h-auto sm:max-h-[88vh] sm:max-w-2xl'}`}
                 data-testid="standings-modal-surface"
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}
