@@ -9,7 +9,8 @@ import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
 import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
 import { localizeTeamName } from '../utils/localize';
-import type { FormResultCode, OpponentAnalysisData, OpponentStanding } from '../types';
+import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
+import type { FormResultCode, OpponentAnalysisData, OpponentFormGame, OpponentStanding } from '../types';
 
 interface OpponentAnalysisProps {
     matchId: string | number | null;
@@ -18,12 +19,11 @@ interface OpponentAnalysisProps {
     preview?: OpponentAnalysisData | null;
 }
 
-const RESULT_LABEL: Record<FormResultCode, string> = { W: 'G', D: 'B', L: 'M' };
 const RESULT_NAME: Record<FormResultCode, string> = { W: 'Galibiyet', D: 'Beraberlik', L: 'Mağlubiyet' };
 const RESULT_CLASS: Record<FormResultCode, string> = {
-    W: 'text-emerald-400',
-    D: 'text-slate-400',
-    L: 'text-rose-400'
+    W: 'bg-emerald-400',
+    D: 'bg-slate-400',
+    L: 'bg-rose-400'
 };
 
 const formatDate = (value: string | null) => {
@@ -38,13 +38,24 @@ const standingLine = (standing: OpponentStanding | null) => (
     standing?.rank ? `${standing.rank}. sıra${standing.points != null ? ` · ${standing.points} puan` : ''}` : null
 );
 
-const GameRow = ({ result, date, children }: { result: FormResultCode; date: string | null; children: ReactNode }) => (
+const ResultDot = ({ result }: { result: FormResultCode }) => (
+    <span className={`h-2 w-2 shrink-0 rounded-full ${RESULT_CLASS[result]}`}>
+        <span className="sr-only">{RESULT_NAME[result]}</span>
+    </span>
+);
+
+/** Older stored answers have no club id; an initial in place of the crest would read like a result letter. */
+const OpponentCrest = ({ game, className }: { game: OpponentFormGame; className: string }) => {
+    const logoUrl = buildEspnTeamLogoUrl(game.opponentId ?? '');
+    return logoUrl ? <TeamLogo teamId={null} name={localizeTeamName(game.opponentName)} logoUrl={logoUrl} wrapperClassName={`shrink-0 ${className}`} /> : null;
+};
+
+const GameRow = ({ result, date, crest, score, children }: { result: FormResultCode; date: string | null; crest?: ReactNode; score?: string; children: ReactNode }) => (
     <li className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm text-[var(--app-text-soft)] last:border-0">
-        <span className={`w-4 shrink-0 font-extrabold ${RESULT_CLASS[result]}`}>
-            <span aria-hidden="true">{RESULT_LABEL[result]}</span>
-            <span className="sr-only">{RESULT_NAME[result]}</span>
-        </span>
+        <ResultDot result={result} />
+        {crest}
         <span className="min-w-0 flex-1 truncate">{children}</span>
+        {score && <span className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{score}</span>}
         <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
     </li>
 );
@@ -111,9 +122,9 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                     <span className="mt-3 flex items-center gap-4">
                         <span className="text-[13px] text-slate-400">Son {form.length} maçı</span>
                         {form.map((game, index) => (
-                            <span key={`${game.date}-${index}`} className={`text-lg font-extrabold leading-none ${RESULT_CLASS[game.result]}`}>
-                                <span aria-hidden="true">{RESULT_LABEL[game.result]}</span>
-                                <span className="sr-only">{RESULT_NAME[game.result]}</span>
+                            <span key={`${game.date}-${index}`} className="flex flex-col items-center gap-1.5">
+                                <OpponentCrest game={game} className="h-7 w-7" />
+                                <ResultDot result={game.result} />
                             </span>
                         ))}
                     </span>
@@ -145,10 +156,9 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
                                 <ul className="mt-1">
                                     {[...form].reverse().map((game, index) => (
-                                        <GameRow key={`${game.date}-${index}`} result={game.result} date={game.date}>
+                                        <GameRow key={`${game.date}-${index}`} result={game.result} date={game.date} crest={<OpponentCrest game={game} className="h-6 w-6" />} score={`${game.teamScore ?? '-'}-${game.opponentScore ?? '-'}`}>
                                             {localizeTeamName(game.opponentName)}
                                             <span className="text-[13px] text-[var(--app-muted)]"> {game.isHome ? 'iç saha' : 'deplasman'}</span>
-                                            <span className="ml-2 font-bold text-[var(--app-text)]">{game.teamScore ?? '-'}-{game.opponentScore ?? '-'}</span>
                                         </GameRow>
                                     ))}
                                 </ul>
@@ -161,7 +171,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                             <div>
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">
                                     Aradaki son {headToHead.length} maç
-                                    <span className="ml-1.5 text-[13px] font-medium text-[var(--app-muted)]">Fenerbahçe {h2hTally.W}G {h2hTally.D}B {h2hTally.L}M</span>
+                                    <span className="ml-1.5 text-[13px] font-medium text-[var(--app-muted)]">{h2hTally.W} galibiyet, {h2hTally.D} beraberlik, {h2hTally.L} mağlubiyet</span>
                                 </h3>
                                 <ul className="mt-1">
                                     {headToHead.map((game, index) => (

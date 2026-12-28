@@ -80,7 +80,7 @@ const PastMeetingList = ({ pastMeetings, matches }: PastMeetingListProps) => {
             <h3 className="text-[15px] font-bold text-[var(--app-text)]">Aradaki maçlar</h3>
             {record.played > 0 && (
                 <p className="mt-0.5 text-[13px] text-[var(--app-muted)]">
-                    Lig ve Avrupa, {sinceYear}’dan beri {record.played} maç: {record.won}G {record.drawn}B {record.lost}M
+                    Lig ve Avrupa, {sinceYear}’dan beri {record.played} maç: {record.won} galibiyet, {record.drawn} beraberlik, {record.lost} mağlubiyet
                 </p>
             )}
             <ul className="mt-1">

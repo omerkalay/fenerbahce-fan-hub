@@ -35,7 +35,9 @@ describe('OpponentAnalysis', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
         const sheet = within(screen.getByRole('dialog', { name: 'Rakip Analizi' }));
         expect(sheet.getByText('5. sıra · 30 puan')).toBeInTheDocument();
-        expect(sheet.getByText(/Alanyaspor/)).toHaveTextContent('Alanyaspor deplasman2-1');
+        expect(sheet.getByText(/Alanyaspor/)).toHaveTextContent('Alanyaspor deplasman');
+        expect(sheet.getByText('2-1')).toBeInTheDocument();
+        expect(screen.queryByText(/^[GBM]$/)).not.toBeInTheDocument();
         expect(sheet.getByText(/Aradaki son 1 maç/)).toBeInTheDocument();
     });
 
@@ -52,7 +54,7 @@ describe('OpponentAnalysis', () => {
             ...analysis, pastMeetings: { sinceYear: 2016, record: { played: 21, won: 9, drawn: 5, lost: 7 }, matches }
         }} />);
         await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
-        expect(screen.getByText('Lig ve Avrupa, 2016’dan beri 21 maç: 9G 5B 7M')).toBeInTheDocument();
+        expect(screen.getByText('Lig ve Avrupa, 2016’dan beri 21 maç: 9 galibiyet, 5 beraberlik, 7 mağlubiyet')).toBeInTheDocument();
         expect(screen.getByText(/^Talisca/)).toBeInTheDocument();
         expect(screen.queryByText(/Aradaki son/)).not.toBeInTheDocument();
         expect(screen.getAllByText(/Süper Lig/)).toHaveLength(5);
