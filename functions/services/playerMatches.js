@@ -110,7 +110,7 @@ const syncPlayerMatches = async ({ seasonStartYear, database = db, fetchImpl, no
                 );
             }
             if (summary && await savePlayerMatch({
-                match: { ...summary, league: summary.league || league },
+                match: { ...summary, league },
                 matchId: id,
                 dateMs: date,
                 seasonStartYear,
