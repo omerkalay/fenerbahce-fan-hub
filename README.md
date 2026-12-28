@@ -6,17 +6,26 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.52.0-blue)
+![Version](https://img.shields.io/badge/version-2.53.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.52.0
+## What's New in v2.53.0
+
+- **Former Players** - İstatistikler follows the league goals, assists and last five matches of former Fenerbahçe players at their new clubs
+- **European Goals** - A pitch map of every goal scored and conceded in Europe this season
+- **Opponent Analysis** - Club crests and coloured dots for the last matches, and today's players first among those who wore both shirts
+
+<details>
+<summary>Previous: v2.52.0</summary>
 
 - **Next Match in Fikstür** - The full season list opens at the next match, set between two yellow lines
 - **Süper Kupa** - Süper Kupa matches appear in the fixture list
 - **Kadro Kur on Desktop** - Larger photos and names in the player list under the pitch
+
+</details>
 
 <details>
 <summary>Previous: v2.51.2</summary>
@@ -30,16 +39,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.50.2</summary>
+<summary>Previous: v2.5.0 – v2.50.2</summary>
 
-- **Player Search** - A search field at the top of İstatistikler opens the squad by position and finds any player by name or shirt number
-- **Last Eleven** - On an empty Kadro Kur pitch, "Son 11" places the starting eleven of the last league or European match
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.49.1</summary>
-
+- **v2.50.0** - Player search and the last eleven in Kadro Kur
 - **v2.49.0** - New match card
 - **v2.48.0** - European chances, streaks
 - **v2.47.0** - Player photos on the statistics page
@@ -625,4 +627,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.52.0** | December 2026
+**v2.53.0** | December 2026
