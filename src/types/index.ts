@@ -731,14 +731,12 @@ export interface PlayerStat {
   photoUrl?: string;
 }
 
-export interface FormResult {
-  matchId: string;
-  date: string;
-  opponent: string;
-  result: "W" | "D" | "L";
-  score: string;
-  isHome: boolean;
-  possession?: number;
+export interface FormMatch {
+  match: FixtureMatch;
+  scored: number;
+  conceded: number;
+  /** Fenerbahçe's share in percent, when the match details have it. */
+  possession: number | null;
 }
 
 export interface PlayerStatusEntry {

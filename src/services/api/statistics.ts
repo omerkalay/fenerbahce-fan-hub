@@ -1,7 +1,8 @@
 import { database } from '../../firebase';
 import { ref, get, onValue } from 'firebase/database';
 import { localizePlayerName } from '../../utils/playerDisplay';
-import type { PlayerStat, FormResult, PlayerStatusEntry } from '../../types';
+import type { FixtureMatch, FormMatch, PlayerStat, PlayerStatusEntry } from '../../types';
+import { readCachedFixtures } from './data-source';
 import { ESPN_OFFICIAL_COMPETITIONS, fetchEspnFenerbahceFixtures } from './espn-fixtures';
 import { getCurrentSeasonStartYear } from '../../utils/seasons';
 import { fetchWithSingleRetry, runSessionRequest, settleWithConcurrency } from './request-policy';
@@ -141,58 +142,37 @@ export const fetchPlayerStats = (
     options.force === true
 );
 
-const RESULT_CODE_MAP: Record<string, FormResult['result']> = { G: 'W', M: 'L', B: 'D' };
-
+const FORM_MATCH_COUNT = 6;
 const POSSESSION_KEYS = ['possessionPct', 'possession'];
 
-export const fetchFormResults = async (): Promise<FormResult[]> => {
+const readPossession = async (match: FixtureMatch): Promise<number | null> => {
     try {
-        const fixtureData = await fetchEspnFenerbahceFixtures();
-        if (fixtureData.error) {
-            throw new Error('ESPN fixture data unavailable.');
-        }
-        if (!fixtureData.matches || fixtureData.matches.length === 0) return [];
-
-        const completed = fixtureData.matches.filter(m => m.status.completed && m.resultCode && m.competitionGroup !== 'friendly');
-
-        const results: FormResult[] = completed.map(m => ({
-            matchId: m.id,
-            date: m.date,
-            opponent: m.opponentTeam.shortName || m.opponentTeam.name,
-            result: RESULT_CODE_MAP[m.resultCode!] || 'D',
-            score: `${m.homeTeam.score ?? '0'}-${m.awayTeam.score ?? '0'}`,
-            isHome: m.isFbHome,
-        }));
-
-        results.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        const recent = results.slice(0, 6);
-
-        // Enrich with possession data from match summaries
-        try {
-            const summaryPromises = recent.map(r =>
-                get(ref(database, `cache/matchSummaries/${r.matchId}`))
-            );
-            const snapshots = await Promise.all(summaryPromises);
-            snapshots.forEach((snap, i) => {
-                const summary = snap.val();
-                if (!summary?.stats) return;
-                const stats: Array<{ key?: string; label?: string; homeValue?: string; awayValue?: string }> = summary.stats;
-                const possessionStat = stats.find(s => s.key && POSSESSION_KEYS.includes(s.key));
-                if (!possessionStat) return;
-                const fbValue = recent[i].isHome ? possessionStat.homeValue : possessionStat.awayValue;
-                const parsed = parseFloat(String(fbValue).replace('%', ''));
-                if (!isNaN(parsed)) recent[i].possession = parsed;
-            });
-        } catch (e) {
-            console.warn('Could not enrich form results with possession data:', e);
-        }
-
-        return recent;
+        const stats = (await get(ref(database, `cache/matchSummaries/${match.id}/stats`))).val() as Array<{ key?: string; homeValue?: string; awayValue?: string }> | null;
+        const entry = Array.isArray(stats) ? stats.find(({ key }) => key && POSSESSION_KEYS.includes(key)) : null;
+        const value = parseFloat(String(match.isFbHome ? entry?.homeValue : entry?.awayValue).replace('%', ''));
+        return value > 0 ? value : null;
     } catch (error) {
-        console.error('Error fetching form results:', error);
-        if (error instanceof Error) throw error;
-        throw new Error('Form results fetch failed.');
+        console.warn('Possession of a recent match could not be loaded:', error);
+        return null;
     }
+};
+
+/** The last six official matches, oldest first. */
+export const fetchRecentForm = async (useSnapshot: boolean): Promise<FormMatch[]> => {
+    const fixtures = useSnapshot ? await readCachedFixtures(getCurrentSeasonStartYear()) : await fetchEspnFenerbahceFixtures();
+    if (!fixtures || fixtures.error) throw new Error('Fixtures for the recent form are unavailable.');
+
+    const recent = (fixtures.matches ?? [])
+        .filter((match) => match.status.completed && match.resultCode && match.competitionGroup !== 'friendly')
+        .sort((left, right) => new Date(left.date).getTime() - new Date(right.date).getTime())
+        .slice(-FORM_MATCH_COUNT);
+
+    return Promise.all(recent.map(async (match) => ({
+        match,
+        scored: Number(match.fbTeam.score) || 0,
+        conceded: Number(match.opponentTeam.score) || 0,
+        possession: await readPossession(match)
+    })));
 };
 
 export const parsePlayerStatus = (raw: unknown): PlayerStatusEntry[] => {
