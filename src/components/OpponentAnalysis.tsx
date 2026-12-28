@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Maximize2, Swords } from 'lucide-react';
+import { Maximize2, ScanSearch } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
 import OpponentSquad from './OpponentSquad';
@@ -108,27 +108,24 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
             >
                 <span className="flex items-center gap-3">
                     <span className="rounded-full bg-white/10 p-2 text-yellow-400">
-                        <Swords className="h-5 w-5" aria-hidden="true" />
+                        <ScanSearch className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                        <span role="heading" aria-level={3} className="block text-base font-bold text-white">Rakip Analizi</span>
+                        <span className="flex items-center justify-between gap-3">
+                            <span role="heading" aria-level={3} className="text-base font-bold text-white">Rakip Analizi</span>
+                            {form.length > 0 && (
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                    <span className="sr-only">Son {form.length} maçı</span>
+                                    {form.map((game, index) => <ResultDot key={`${game.date}-${index}`} result={game.result} />)}
+                                </span>
+                            )}
+                        </span>
                         <span className="block truncate text-xs text-slate-400">
                             {[opponentName, opponentStanding].filter(Boolean).join(' · ')}
                         </span>
                     </span>
                     {canExpand && <Maximize2 className="h-[18px] w-[18px] shrink-0 self-start text-slate-400" aria-hidden="true" />}
                 </span>
-                {form.length > 0 && (
-                    <span className="mt-3 flex items-center gap-4">
-                        <span className="text-[13px] text-slate-400">Son {form.length} maçı</span>
-                        {form.map((game, index) => (
-                            <span key={`${game.date}-${index}`} className="flex flex-col items-center gap-1.5">
-                                <OpponentCrest game={game} className="h-7 w-7" />
-                                <ResultDot result={game.result} />
-                            </span>
-                        ))}
-                    </span>
-                )}
             </button>
 
             {expanded && (
