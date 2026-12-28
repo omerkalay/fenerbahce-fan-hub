@@ -5,6 +5,8 @@ import PlayerComparison from './PlayerComparison';
 import PlayerImage from '../PlayerImage';
 import PlayerBadges from '../match-lineups/PlayerBadges';
 import { PLAYER_SHEET_LAYER } from '../modalLayers';
+import { useBackStep } from '../../hooks/useBackStep';
+import useBodyScrollLock from '../../hooks/useBodyScrollLock';
 import { usePlayerProfile } from '../../hooks/usePlayerProfile';
 import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
@@ -147,16 +149,13 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
         : [['Gol', stat?.goals ?? 0], ['Asist', stat?.assists ?? 0]];
     const playingTime = summarizePlayingTime(matches, stat);
     const [showMinutes, setShowMinutes] = useState(false);
+    useBodyScrollLock(true);
     const visibleMatches = showAll ? matches : matches.slice(0, VISIBLE_MATCHES);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement as HTMLElement | null;
-        // A match dialog underneath may already hold the lock, so its value is put back.
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
         sheetRef.current?.focus({ preventScroll: true });
         return () => {
-            document.body.style.overflow = previousOverflow;
             previouslyFocused?.focus({ preventScroll: true });
         };
     }, []);
@@ -167,8 +166,11 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
         sheetRef.current?.focus({ preventScroll: true });
     };
 
+    useBackStep(comparing, () => showComparison(false));
+
     return (
         <ModalViewport
+            onClose={onClose}
             className={`fixed inset-0 ${PLAYER_SHEET_LAYER} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
             onClick={onClose}
         >

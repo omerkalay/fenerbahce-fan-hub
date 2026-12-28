@@ -17,7 +17,7 @@ const ShareReactors = ({ shareId, version, onClose }: ShareReactorsProps) => {
     const [people, setPeople] = useState<AdminShareReactor[] | null>(null);
     const [failed, setFailed] = useState(false);
 
-    useSwipeDownToClose(sheetRef, onClose, false);
+    useSwipeDownToClose(sheetRef, onClose);
 
     useEffect(() => {
         sheetRef.current?.focus();

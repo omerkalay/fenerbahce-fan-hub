@@ -12,7 +12,7 @@ const ShareEmojiPicker = ({ onPick, onClose }: ShareEmojiPickerProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
     const [text, setText] = useState('');
 
-    useSwipeDownToClose(sheetRef, onClose, false);
+    useSwipeDownToClose(sheetRef, onClose);
 
     useEffect(() => {
         sheetRef.current?.focus();

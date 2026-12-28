@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSwipeNavigation } from '../../hooks/useSwipeNavigation';
 import type { UefaBracketTie, UefaJourneyTeam } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
 import { withClock } from '../../utils/kickoffClock';
-import { slideIn } from '../../utils/slideIn';
 import type { UefaBracketStageLayout } from '../../utils/uefaBracketLayout';
 import { hasFenerbahce, isFenerbahce, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
+import SwipePager from '../SwipePager';
 import UefaTeamCrest from '../UefaTeamCrest';
 
 const TAB_LABELS: Record<UefaBracketStageLayout['key'], string> = {
@@ -106,85 +105,103 @@ const getInitialStage = (layout: UefaBracketStageLayout[]): number => {
     return Math.max(0, layout.map((stage) => stage.ties.some(Boolean)).lastIndexOf(true));
 };
 
-/** Phone bracket: one round at a time, each pair of ties joined to the tie it feeds. */
-const UefaRoundsView = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
-    const [selected, setSelected] = useState<number | null>(null);
-    const stageIndex = selected ?? getInitialStage(layout);
-    const stage = layout[stageIndex];
-    const next = layout[stageIndex + 1];
-    const viewRef = useRef<HTMLDivElement>(null);
+const Round = ({ stage, next, onNext }: { stage: UefaBracketStageLayout; next?: UefaBracketStageLayout; onNext: () => void }) => {
     const panelRef = useRef<HTMLDivElement>(null);
-
-    // Rounds come first; before the first one the swipe goes back to the window's own tabs.
-    useSwipeNavigation(viewRef, (step) => {
-        if (!layout[stageIndex + step]) return false;
-        setSelected(stageIndex + step);
-        slideIn(viewRef.current, step);
-        return true;
-    });
 
     // Fenerbahçe's tie can sit far down the list, so each round opens on it.
     useEffect(() => {
         const panel = panelRef.current;
         const own = panel?.querySelector<HTMLElement>('[data-own-tie]');
-        if (panel && own) panel.scrollTop = own.offsetTop - panel.offsetTop - (panel.clientHeight - own.clientHeight) / 2;
-    }, [stageIndex, layout]);
+        if (panel && own) panel.scrollTop = own.offsetTop - (panel.clientHeight - own.clientHeight) / 2;
+    }, [stage]);
 
     const isDrawn = stage.ties.some(Boolean);
     const feeders = next ? stage.slotCount / next.slotCount : 1;
 
     return (
-        <div ref={viewRef} className="flex h-full min-h-0 flex-col" aria-label="UEFA turnuva ağacı" data-density="compact">
-            <div className="flex shrink-0 border-b border-[var(--app-border)]" role="tablist" aria-label="Turlar">
-                {layout.map((item, index) => (
-                    <button
-                        key={item.key}
-                        type="button"
-                        role="tab"
-                        aria-label={item.label}
-                        aria-selected={index === stageIndex}
-                        onClick={() => setSelected(index)}
-                        className={`h-12 flex-1 whitespace-nowrap text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 ${index === stageIndex
-                            ? 'font-bold text-white'
-                            : 'font-medium text-slate-400'
-                        }`}
+        <div ref={panelRef} className="relative h-full overflow-y-auto overscroll-contain" role="tabpanel" aria-label={stage.label}>
+            {!isDrawn && (
+                <p className="px-5 py-16 text-center text-sm text-slate-400">{stage.label} eşleşmeleri henüz belli değil.</p>
+            )}
+            {isDrawn && !next && stage.ties[0] && <FinalTie tie={stage.ties[0]} />}
+            {isDrawn && next && next.ties.map((target, targetIndex) => {
+                const ties = stage.ties.slice(targetIndex * feeders, (targetIndex + 1) * feeders);
+                return (
+                    <div
+                        key={target?.id ?? `${next.key}-${targetIndex}`}
+                        data-own-tie={ties.some(hasFenerbahce) || undefined}
+                        className="grid grid-cols-[minmax(0,1fr)_1.75rem_minmax(0,38%)] gap-x-2 border-b border-[var(--app-border)] px-4 py-2 last:border-b-0"
                     >
-                        {TAB_LABELS[item.key]}
-                    </button>
-                ))}
-            </div>
-
-            <div key={stage.key} ref={panelRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="tabpanel" aria-label={stage.label}>
-                {!isDrawn && (
-                    <p className="px-5 py-16 text-center text-sm text-slate-400">{stage.label} eşleşmeleri henüz belli değil.</p>
-                )}
-                {isDrawn && !next && stage.ties[0] && <FinalTie tie={stage.ties[0]} />}
-                {isDrawn && next && next.ties.map((target, targetIndex) => {
-                    const ties = stage.ties.slice(targetIndex * feeders, (targetIndex + 1) * feeders);
-                    return (
-                        <div
-                            key={target?.id ?? `${next.key}-${targetIndex}`}
-                            data-own-tie={ties.some(hasFenerbahce) || undefined}
-                            className="grid grid-cols-[minmax(0,1fr)_1.75rem_minmax(0,38%)] gap-x-2 border-b border-[var(--app-border)] px-4 py-2 last:border-b-0"
-                        >
-                            <div className="grid auto-rows-fr">
-                                {ties.map((tie, index) => <Tie key={tie?.id ?? index} tie={tie} />)}
-                            </div>
-                            <Connector ties={ties} />
-                            <button
-                                type="button"
-                                onClick={() => setSelected(stageIndex + 1)}
-                                aria-label={`${next.label} turunu aç`}
-                                className="flex min-w-0 flex-col justify-center text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
-                            >
-                                <span className="mb-0.5 text-xs text-slate-400">{next.label}</span>
-                                {target
-                                    ? <TieTeams tie={target} small />
-                                    : <span className="text-[13px] text-slate-500">Belli değil</span>}
-                            </button>
+                        <div className="grid auto-rows-fr">
+                            {ties.map((tie, index) => <Tie key={tie?.id ?? index} tie={tie} />)}
                         </div>
+                        <Connector ties={ties} />
+                        <button
+                            type="button"
+                            onClick={() => onNext()}
+                            aria-label={`${next.label} turunu aç`}
+                            className="flex min-w-0 flex-col justify-center text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
+                        >
+                            <span className="mb-0.5 text-xs text-slate-400">{next.label}</span>
+                            {target
+                                ? <TieTeams tie={target} small />
+                                : <span className="text-[13px] text-slate-500">Belli değil</span>}
+                        </button>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
+/** Phone bracket: one round at a time, each pair of ties joined to the tie it feeds. */
+const UefaRoundsView = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
+    const [selected, setSelected] = useState<string | null>(null);
+    // While a swiped round is still arriving, the tabs already show where it goes.
+    const [arriving, setArriving] = useState<string | null>(null);
+    const active = selected ?? layout[getInitialStage(layout)].key;
+    const open = (key: string) => {
+        setSelected(key);
+        setArriving(null);
+    };
+
+    return (
+        <div className="flex h-full min-h-0 flex-col" aria-label="UEFA turnuva ağacı" data-density="compact">
+            <div className="flex shrink-0 border-b border-[var(--app-border)]" role="tablist" aria-label="Turlar">
+                {layout.map((item) => {
+                    const isShown = item.key === (arriving ?? active);
+                    return (
+                        <button
+                            key={item.key}
+                            type="button"
+                            role="tab"
+                            aria-label={item.label}
+                            aria-selected={isShown}
+                            onClick={() => open(item.key)}
+                            className={`h-12 flex-1 whitespace-nowrap text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 ${isShown
+                                ? 'font-bold text-white'
+                                : 'font-medium text-slate-400'
+                            }`}
+                        >
+                            {TAB_LABELS[item.key]}
+                        </button>
                     );
                 })}
+            </div>
+
+            {/* Rounds come first; past either end the swipe goes on to the window's own tabs. */}
+            <div className="min-h-0 flex-1">
+                <SwipePager
+                    pages={layout.map((stage, index) => ({
+                        id: stage.key as string,
+                        content: <Round stage={stage} next={layout[index + 1]} onNext={() => open(layout[index + 1].key)} />,
+                    }))}
+                    active={active}
+                    onChange={open}
+                    onSettle={setArriving}
+                    prepare={false}
+                    ownScroll
+                />
             </div>
         </div>
     );

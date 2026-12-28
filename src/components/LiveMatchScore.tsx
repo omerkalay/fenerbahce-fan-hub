@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
 import MatchLeaders from './MatchLeaders';
 import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
 import ShotMap from './ShotMap';
+import SwipePager from './SwipePager';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -36,6 +37,14 @@ export default function LiveMatchScore({
 }: LiveMatchScoreProps) {
     const { theme } = useTheme();
     const [activeSection, setActiveSection] = useState<MatchCenterSection>(initialSection);
+    // While a swiped section is still arriving, the tabs already show where it goes.
+    const [arrivingSection, setArrivingSection] = useState<MatchCenterSection | null>(null);
+    const areaRef = useRef<HTMLDivElement>(null);
+    const tabsRef = useRef<HTMLDivElement>(null);
+    const openSection = (section: MatchCenterSection) => {
+        setActiveSection(section);
+        setArrivingSection(null);
+    };
     const isHalftime = isHalftimeDisplay(liveData.statusDetail, liveData.displayClock);
     const homeName = localizeTeamName(liveData.homeTeam?.name || 'Ev Sahibi');
     const awayName = localizeTeamName(liveData.awayTeam?.name || 'Deplasman');
@@ -52,8 +61,69 @@ export default function LiveMatchScore({
         { id: 'lineups', label: 'Kadrolar' },
     ], []);
 
+    const sections: Record<MatchCenterSection, ReactNode> = {
+        events: (
+            <div role="tabpanel">
+                <LiveMatchTimeline
+                    events={liveData.events}
+                    homeTeamId={liveData.homeTeam?.id}
+                    awayTeamId={liveData.awayTeam?.id}
+                    homeTeamName={homeName}
+                    awayTeamName={awayName}
+                    homeScore={liveData.homeTeam?.score}
+                    awayScore={liveData.awayTeam?.score}
+                    playerPageSide={playerPageSide}
+                />
+            </div>
+        ),
+        stats: (
+            <div role="tabpanel">
+                <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
+                {liveData.matchState === 'post' && (
+                    <MatchLeaders
+                        leaders={liveData.leaders}
+                        squadSide={playerPageSide}
+                        opponentId={playerPageSide === 'home' ? liveData.awayTeam?.id : liveData.homeTeam?.id}
+                    />
+                )}
+                <ShotMap
+                    shots={liveData.shots}
+                    homeTeam={{ id: liveData.homeTeam?.id, name: homeName }}
+                    awayTeam={{ id: liveData.awayTeam?.id, name: awayName }}
+                />
+            </div>
+        ),
+        lineups: (
+            <div role="tabpanel">
+                {liveData.lineups ? (
+                    <div className="space-y-3">
+                        {(!liveData.lineups.home || !liveData.lineups.away) && (
+                            <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[10px] leading-relaxed text-sky-200">
+                                {!liveData.lineups.home ? homeName : awayName} İlk 11 verisi henüz gelmedi. Mevcut takım kadrosu gösteriliyor.
+                            </p>
+                        )}
+                        <MatchLineups
+                            lineups={liveData.lineups}
+                            homeTeamName={homeName}
+                            awayTeamName={awayName}
+                            matchId={liveData.matchId}
+                            useSquadPhotos={useSquadPhotos}
+                            embedded
+                            events={liveData.events}
+                        />
+                    </div>
+                ) : (
+                    <div className="px-4 py-8 text-center">
+                        <p className="text-sm font-bold text-slate-300">İlk 11 bilgisi henüz paylaşılmadı</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
+                    </div>
+                )}
+            </div>
+        ),
+    };
+
     return (
-        <div className="w-full">
+        <div ref={areaRef} className="w-full [touch-action:pan-y_pinch-zoom]">
             <section className="px-4 pt-3 sm:px-5" aria-label="Maç skoru">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
                     <div className="flex min-w-0 flex-col items-center text-center">
@@ -87,85 +157,33 @@ export default function LiveMatchScore({
                     homeTeamName={homeName}
                     awayTeamName={awayName}
                 />
-
-                <div className="page-tabs mt-5" role="tablist" aria-label="Maç merkezi bölümleri">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={activeSection === tab.id}
-                            onClick={() => setActiveSection(tab.id)}
-                            className="page-tab"
-                        >
-                            <span>{tab.label}</span>
-                        </button>
-                    ))}
-                </div>
             </section>
 
-            <section className="px-4 pb-8 pt-4 sm:px-5">
-                {activeSection === 'events' && (
-                    <div role="tabpanel">
-                        <LiveMatchTimeline
-                            events={liveData.events}
-                            homeTeamId={liveData.homeTeam?.id}
-                            awayTeamId={liveData.awayTeam?.id}
-                            homeTeamName={homeName}
-                            awayTeamName={awayName}
-                            homeScore={liveData.homeTeam?.score}
-                            awayScore={liveData.awayTeam?.score}
-                            playerPageSide={playerPageSide}
-                        />
-                    </div>
-                )}
+            <div ref={tabsRef} className="page-tabs sticky top-0 z-10 !mx-0 mt-5 bg-[var(--app-surface)] !px-4 sm:!px-5" role="tablist" aria-label="Maç merkezi bölümleri">
+                {tabs.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={(arrivingSection ?? activeSection) === tab.id}
+                        onClick={() => openSection(tab.id)}
+                        className="page-tab"
+                    >
+                        <span>{tab.label}</span>
+                    </button>
+                ))}
+            </div>
 
-                {activeSection === 'stats' && (
-                    <div role="tabpanel">
-                        <LiveMatchStats stats={liveData.stats} fenerbahceSide={awayName === 'Fenerbahçe' ? 'away' : 'home'} />
-                        {liveData.matchState === 'post' && (
-                            <MatchLeaders
-                                leaders={liveData.leaders}
-                                squadSide={playerPageSide}
-                                opponentId={playerPageSide === 'home' ? liveData.awayTeam?.id : liveData.homeTeam?.id}
-                            />
-                        )}
-                        <ShotMap
-                            shots={liveData.shots}
-                            homeTeam={{ id: liveData.homeTeam?.id, name: homeName }}
-                            awayTeam={{ id: liveData.awayTeam?.id, name: awayName }}
-                        />
-                    </div>
-                )}
-
-                {activeSection === 'lineups' && (
-                    <div role="tabpanel">
-                        {liveData.lineups ? (
-                            <div className="space-y-3">
-                                {(!liveData.lineups.home || !liveData.lineups.away) && (
-                                    <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[10px] leading-relaxed text-sky-200">
-                                        {!liveData.lineups.home ? homeName : awayName} İlk 11 verisi henüz gelmedi. Mevcut takım kadrosu gösteriliyor.
-                                    </p>
-                                )}
-                                <MatchLineups
-                                    lineups={liveData.lineups}
-                                    homeTeamName={homeName}
-                                    awayTeamName={awayName}
-                                    matchId={liveData.matchId}
-                                    useSquadPhotos={useSquadPhotos}
-                                    embedded
-                                    events={liveData.events}
-                                />
-                            </div>
-                        ) : (
-                            <div className="px-4 py-8 text-center">
-                                <p className="text-sm font-bold text-slate-300">İlk 11 bilgisi henüz paylaşılmadı</p>
-                                <p className="mt-1 text-xs leading-relaxed text-slate-500">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </section>
+            <SwipePager
+                pages={tabs.map(({ id }) => ({ id, content: sections[id] }))}
+                active={activeSection}
+                onChange={openSection}
+                onSettle={setArrivingSection}
+                areaRef={areaRef}
+                headRef={tabsRef}
+                prepare={false}
+                pageClassName="px-4 pb-8 pt-4 sm:px-5"
+            />
         </div>
     );
 }

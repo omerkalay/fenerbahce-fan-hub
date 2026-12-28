@@ -5,6 +5,9 @@ const CLOSE_DISTANCE = 110;
 const FLICK_DISTANCE = 40;
 const FLICK_SPEED = 0.5;
 const SETTLE_MS = 200;
+/** Finger travel before the pull picks a direction, and until when it can still turn out to be a sideways move. */
+const SLOP = 3;
+const UNDECIDED = 12;
 
 /** Content that is scrolled down first scrolls back to its top. */
 const isScrolledDown = (target: EventTarget | null, root: HTMLElement): boolean => {
@@ -17,17 +20,19 @@ const isScrolledDown = (target: EventTarget | null, root: HTMLElement): boolean 
 };
 
 /**
- * Lets a full-screen window follow the finger down and close, like a story.
- * The backdrop fades with it, unless `fades` is off. Taps and sideways moves are left alone.
+ * Lets a window follow the finger down and close, like a story. The backdrop, when the
+ * window has one of its own, fades with it. Taps and sideways moves are left alone.
  */
-export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose: () => void, fades = true): void => {
+export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose: () => void, enabled = true): void => {
     const callback = useRef(onClose);
     useEffect(() => { callback.current = onClose; });
 
     useEffect(() => {
         const root = ref.current;
-        if (!root) return;
-        const backdrop = fades ? root.closest<HTMLElement>('.modal-backdrop') : null;
+        if (!root || !enabled) return;
+        const viewport = root.parentElement;
+        const backdrop = viewport?.classList.contains('modal-viewport') ? viewport.parentElement : null;
+        let backdropColor: string | null = null;
         let start: { x: number; y: number; at: number } | null = null;
         let dragging = false;
         let closeTimer: number | undefined;
@@ -35,7 +40,10 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
         const place = (distance: number, animated: boolean) => {
             root.style.transition = animated ? `transform ${SETTLE_MS}ms ease-out` : 'none';
             root.style.transform = distance > 0 ? `translateY(${distance}px)` : '';
-            backdrop?.style.setProperty('--drag-fade', `${Math.min(80, (distance / window.innerHeight) * 130)}%`);
+            if (!backdrop) return;
+            backdropColor ??= getComputedStyle(backdrop).backgroundColor;
+            const faded = Math.min(80, (distance / window.innerHeight) * 130);
+            backdrop.style.backgroundColor = distance > 0 ? `color-mix(in srgb, ${backdropColor}, transparent ${faded}%)` : '';
         };
         const release = () => {
             if (dragging) place(0, true);
@@ -53,12 +61,15 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             const dx = event.touches[0].clientX - start.x;
             const dy = event.touches[0].clientY - start.y;
             if (!dragging) {
-                if (dx === 0 && dy === 0) return;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return;
                 if (dy <= Math.abs(dx) || !event.cancelable) {
                     start = null;
                     return;
                 }
                 dragging = true;
+            } else if (Math.max(Math.abs(dx), dy) < UNDECIDED && Math.abs(dx) > dy) {
+                release();
+                return;
             }
             // Keeps the page from scrolling or refreshing, and the lifted finger from counting as a tap.
             if (event.cancelable) event.preventDefault();
@@ -71,6 +82,7 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             if (distance < CLOSE_DISTANCE && (distance < FLICK_DISTANCE || speed < FLICK_SPEED)) return release();
             start = null;
             dragging = false;
+            root.dataset.pulledAway = '';
             place(window.innerHeight, true);
             closeTimer = window.setTimeout(() => callback.current(), SETTLE_MS);
         };
@@ -86,5 +98,5 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             root.removeEventListener('touchend', handleEnd);
             root.removeEventListener('touchcancel', release);
         };
-    }, [fades, ref]);
+    }, [enabled, ref]);
 };

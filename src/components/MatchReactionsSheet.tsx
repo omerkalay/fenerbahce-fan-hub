@@ -28,7 +28,7 @@ const MatchReactionsSheet = ({ rows, hasOlder, isLoadingOlder, olderFailed, onLo
     }, []);
 
     return (
-        <ModalViewport className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 animate-fadeIn sm:items-center" onClick={onClose}>
+        <ModalViewport onClose={onClose} className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 animate-fadeIn sm:items-center" onClick={onClose}>
             <div
                 ref={sheetRef}
                 role="dialog"

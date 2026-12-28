@@ -28,6 +28,7 @@ const StartingXIModal = ({
 
     return (
         <ModalViewport
+            onClose={onClose}
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm animate-fadeIn"
             onClick={onClose}
         >

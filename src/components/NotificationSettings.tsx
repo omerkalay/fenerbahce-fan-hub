@@ -9,6 +9,7 @@ import type { BackdropId } from '../theme/backdrop';
 import type { ThemeId } from '../theme/theme';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
+import { useBackStep } from '../hooks/useBackStep';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { countEnabledOptions } from '../utils/notificationHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -183,6 +184,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
     : 'Beyaz Forma';
   const pageTitle = page === 'notifications' ? 'Bildirimler' : page === 'appearance' ? 'Görünüm' : 'Ayarlar';
   const canGoBack = page !== 'home' && !themeOnly;
+  useBackStep(page !== null && canGoBack, handleBack);
 
   const renderNotificationOption = (
     id: keyof NotificationOptions,
@@ -225,6 +227,8 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
 
       {page && (
         <ModalViewport
+          onClose={handleClose}
+          pullToClose={!canGoBack}
           className="settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center z-[100] animate-fadeIn"
           onMouseDown={handleClose}
         >

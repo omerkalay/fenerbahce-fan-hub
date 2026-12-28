@@ -4,6 +4,7 @@ import { ChevronRight, ExternalLink, MoreHorizontal, SmilePlus, Trash2, X } from
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { submitShareReaction } from '../services/api';
+import { useBackStep } from '../hooks/useBackStep';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import useShareImage from '../hooks/useShareImage';
 import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
@@ -99,6 +100,9 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
         reactorsButtonRef.current?.focus({ preventScroll: true });
     };
 
+    useBackStep(picking, closePicker);
+    useBackStep(showingReactors, closeReactors);
+
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (picking) {
@@ -152,7 +156,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
     };
 
     return (
-        <ModalViewport className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
+        <ModalViewport onClose={onClose} pullToClose={false} className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
             <div ref={viewerRef} className={`share-viewer ${isPhoto ? 'is-photo' : ''}`} role="dialog" aria-modal="true" aria-label="Paylaşım">
                 <div className="share-viewer-stage">
                     <div className="share-viewer-top">

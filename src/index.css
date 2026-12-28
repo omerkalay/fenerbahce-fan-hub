@@ -164,6 +164,25 @@ html[data-theme='white-kit'] {
     textarea {
         font: inherit;
     }
+
+    /* Controls answer like an app's: no grey flash, no selected label or link menu on a long press. */
+    :where(button, a, label, summary, select, [role='button'], nav, img) {
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    :where(button, a, label, summary, [role='button']) {
+        touch-action: manipulation;
+    }
+}
+
+/* A finger has no hover, so a pressed control dims while it is held. */
+@media (hover: none) {
+    :where(button, a, summary, [role='button']):active:not(:disabled, :has([role='button']:active)) {
+        opacity: 0.55;
+    }
 }
 
 @layer components {
@@ -257,7 +276,12 @@ html[data-theme='white-kit'] {
     color: var(--app-muted);
 }
 
-.app-nav-button:hover,
+@media (hover: hover) {
+    .app-nav-button:hover {
+        color: var(--app-accent-ink);
+    }
+}
+
 .app-nav-button.is-active {
     color: var(--app-accent-ink);
 }
@@ -375,9 +399,11 @@ html[data-theme='white-kit'] .app-nav-button {
     text-transform: uppercase;
 }
 
-html[data-theme='white-kit'] .app-nav-button:hover {
-    color: var(--app-navy);
-    background: rgba(199, 166, 75, 0.12);
+@media (hover: hover) {
+    html[data-theme='white-kit'] .app-nav-button:hover {
+        color: var(--app-navy);
+        background: rgba(199, 166, 75, 0.12);
+    }
 }
 
 html[data-theme='white-kit'] .app-nav-button.is-active {
@@ -772,10 +798,12 @@ html[data-theme='white-kit'] .text-orange-400 {
     transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
 }
 
-.settings-close:hover {
-    color: var(--app-text);
-    background: var(--app-wash-strong);
-    transform: rotate(6deg);
+@media (hover: hover) {
+    .settings-close:hover {
+        color: var(--app-text);
+        background: var(--app-wash-strong);
+        transform: rotate(6deg);
+    }
 }
 
 .settings-close:focus-visible,
@@ -819,9 +847,11 @@ html[data-theme='white-kit'] .text-orange-400 {
     transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
-.theme-option:hover {
-    border-color: var(--app-accent);
-    background: var(--app-wash-strong);
+@media (hover: hover) {
+    .theme-option:hover {
+        border-color: var(--app-accent);
+        background: var(--app-wash-strong);
+    }
 }
 
 .theme-option.is-selected {
@@ -1077,9 +1107,11 @@ html[data-theme='white-kit'] .theme-option-check {
     transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.notify-option:hover {
-    border-color: var(--notify-accent);
-    background: var(--app-wash-strong);
+@media (hover: hover) {
+    .notify-option:hover {
+        border-color: var(--notify-accent);
+        background: var(--app-wash-strong);
+    }
 }
 
 .notify-option.is-selected {
@@ -1177,9 +1209,11 @@ html[data-theme='white-kit'] .theme-option-check {
     transition: border-color 150ms ease, background-color 150ms ease, filter 150ms ease;
 }
 
-.notify-button:hover {
-    border-color: var(--app-accent);
-    background: var(--app-wash-strong);
+@media (hover: hover) {
+    .notify-button:hover {
+        border-color: var(--app-accent);
+        background: var(--app-wash-strong);
+    }
 }
 
 .notify-button:focus-visible {
@@ -1193,10 +1227,12 @@ html[data-theme='white-kit'] .theme-option-check {
     background: var(--app-accent);
 }
 
-.notify-button-primary:hover {
-    border-color: var(--app-accent);
-    background: var(--app-accent);
-    filter: brightness(1.06);
+@media (hover: hover) {
+    .notify-button-primary:hover {
+        border-color: var(--app-accent);
+        background: var(--app-accent);
+        filter: brightness(1.06);
+    }
 }
 
 .notify-button-primary:disabled {
@@ -1325,8 +1361,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-strip-notice { margin-top: 0.5rem; color: var(--app-text-soft); font-size: 0.78rem; }
 
 /* The viewer stays dark in both themes, so photos look the same everywhere. */
-/* It fades while a swipe pulls the share down. */
-.modal-backdrop.share-viewer-backdrop { background: color-mix(in srgb, #040919, transparent var(--drag-fade, 0%)); }
+.modal-backdrop.share-viewer-backdrop { background: #040919; }
 
 .modal-viewport.share-viewer-backdrop { padding: 0; }
 
@@ -1665,6 +1700,40 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 .animate-slideUp {
     animation: slideUp 0.3s ease-out;
+}
+
+/* On a phone a window comes all the way from the bottom edge and leaves the same way. */
+@keyframes windowIn {
+    from { transform: translateY(100%); }
+}
+
+@media (max-width: 639px) {
+    .modal-viewport:not(.settings-screen-viewport, .share-viewer-backdrop) > :first-child {
+        animation: windowIn 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-viewport > :first-child { animation: none !important; }
+}
+
+/* The still copy that slides away after a window has closed. */
+[data-leaving] { pointer-events: none; }
+[data-leaving],
+[data-leaving] * { animation: none !important; transition: none !important; }
+
+/* The short line that says a window can be pulled down. */
+@media (hover: none) {
+    .modal-viewport[data-pull]:not(.settings-screen-viewport) > :first-child::before {
+        display: block;
+        flex-shrink: 0;
+        width: 2.25rem;
+        height: 4px;
+        margin: 0.5rem auto 0;
+        content: '';
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--app-text) 28%, transparent);
+    }
 }
 
 /* Stepped on purpose: a smooth fade redraws the screen 60 times a second for the whole match. */
@@ -2186,7 +2255,9 @@ button.page-section { width: calc(100% + 2rem); }
     color: var(--app-text-soft);
 }
 
-.icon-button:hover { background: var(--app-wash-strong); }
+@media (hover: hover) {
+    .icon-button:hover { background: var(--app-wash-strong); }
+}
 .icon-button.is-on { color: var(--app-accent); }
 .icon-button:disabled { opacity: 0.45; }
 
@@ -2195,6 +2266,21 @@ button.page-section { width: calc(100% + 2rem); }
     outline: 2px solid var(--app-accent);
     outline-offset: -2px;
 }
+
+/* Stays under the status bar while the list scrolls, and covers the list behind that bar. */
+.fixture-toolbar { top: env(safe-area-inset-top, 0px); }
+.fixture-toolbar::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: env(safe-area-inset-top, 0px);
+    content: '';
+    background: inherit;
+}
+
+/* At the top of the page that cover lies behind the site's name. */
+.app-header { position: relative; z-index: 31; }
 
 html[data-theme='classic'] .fixture-toolbar {
     margin-inline: -1rem;
@@ -2441,8 +2527,10 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     transition: background-color 150ms ease;
 }
 
-.settings-nav:hover {
-    background: var(--app-wash-strong);
+@media (hover: hover) {
+    .settings-nav:hover {
+        background: var(--app-wash-strong);
+    }
 }
 
 .settings-nav:focus-visible,
@@ -2481,9 +2569,11 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     transition: background-color 150ms ease;
 }
 
-.settings-row:hover,
-.settings-screen .notify-option:hover {
-    background: var(--app-wash);
+@media (hover: hover) {
+    .settings-row:hover,
+    .settings-screen .notify-option:hover {
+        background: var(--app-wash);
+    }
 }
 
 .settings-row-icon {
@@ -2526,7 +2616,9 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     border-bottom: 1px solid var(--app-border);
 }
 
-.feed-row:hover { background: var(--app-wash); }
+@media (hover: hover) {
+    .feed-row:hover { background: var(--app-wash); }
+}
 
 .feed-row:focus-visible {
     outline: 3px solid var(--app-accent);
@@ -2626,9 +2718,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     box-shadow: none;
 }
 
-.settings-screen .notify-option:not(:hover) {
-    background: none;
-}
+.settings-screen .notify-option { background: none; }
 
 .notify-switch {
     position: relative;
@@ -2718,6 +2808,13 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 }
 
 /* ── Pages that follow the finger ───────────────────────────────────────── */
+
+.swipe-page.has-own-scroll {
+    height: 100%;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+}
 
 .swipe-page.is-beside {
     position: absolute;

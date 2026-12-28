@@ -25,6 +25,7 @@ const PlayerActionSheet = ({ player, onReplace, onRemove, onClose }: PlayerActio
 
     return (
         <ModalViewport
+            onClose={onClose}
             className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex touch-none items-end justify-center bg-black/30 animate-fadeIn sm:items-center`}
             onClick={onClose}
         >

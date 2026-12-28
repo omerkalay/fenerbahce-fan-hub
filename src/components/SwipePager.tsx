@@ -43,6 +43,10 @@ interface SwipePagerProps<Id extends string> {
     onSettle?: (id: Id) => void;
     /** The area that listens to the finger, when it is larger than the moving part. */
     areaRef?: RefObject<HTMLElement | null>;
+    /** A bar above the pages that stays on screen, so a page opens right under it. */
+    headRef?: RefObject<HTMLElement | null>;
+    /** Every page fills the pager and scrolls by itself, instead of with what is around it. */
+    ownScroll?: boolean;
     /** Space between two pages while they move. */
     gap?: number;
     /** Draws the other pages in the background, so that a swipe finds them ready. */
@@ -56,7 +60,7 @@ interface SwipePagerProps<Id extends string> {
  * listeners rest until they come into view.
  */
 const SwipePager = <Id extends string>({
-    pages, active, onChange, onSettle, areaRef, gap = 0, prepare = true, pageClassName = '',
+    pages, active, onChange, onSettle, areaRef, headRef, ownScroll = false, gap = 0, prepare = true, pageClassName = '',
 }: SwipePagerProps<Id>) => {
     const trackRef = useRef<HTMLDivElement>(null);
     const pageElements = useRef(new Map<Id, HTMLDivElement>());
@@ -71,7 +75,14 @@ const SwipePager = <Id extends string>({
 
     /** Another way to change the page, such as the menu, ends a move that is still running. */
     const stop = useRef<() => void>(() => undefined);
-    useLayoutEffect(() => { stop.current(); }, [active]);
+    /** Puts a page that opens without a swipe at its beginning. */
+    const openAtTop = useRef<() => void>(() => undefined);
+    const lastActive = useRef(active);
+    useLayoutEffect(() => {
+        stop.current();
+        if (lastActive.current !== active) openAtTop.current();
+        lastActive.current = active;
+    }, [active]);
 
     /** Puts both pages where the drag is; also run when the page beside has just appeared. */
     const place = useRef<() => void>(() => undefined);
@@ -87,6 +98,15 @@ const SwipePager = <Id extends string>({
         const track = trackRef.current;
         const area = areaRef?.current ?? track;
         if (!track || !area) return;
+
+        // Inside a window the content scrolls, not the page.
+        const scroller = track.closest<HTMLElement>('[data-scroll-area]');
+        const scrollNow = () => (scroller ? scroller.scrollTop : window.scrollY);
+        const scrollTo = (top: number) => (scroller ?? window).scrollTo({ top, behavior: 'instant' });
+        const trackTop = () => track.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0) + scrollNow();
+
+        // A short page still fills the window, so that changing to it never moves the bar above.
+        if (scroller && !ownScroll) track.style.minHeight = `${scroller.clientHeight - (headRef?.current?.offsetHeight ?? 0)}px`;
 
         let drag: Drag | null = null;
         let besideId: Id | null = null;
@@ -105,17 +125,18 @@ const SwipePager = <Id extends string>({
          * The scroll position the next page opens at: its top, or less while the header is in view.
          * A page with a data-opens-here element opens with that one in the middle.
          */
-        const openingScroll = () => {
-            const page = elementOf(besideId);
+        const openingScroll = (id = besideId) => {
+            if (ownScroll) return scrollNow();
+            const page = elementOf(id);
             const mark = page?.querySelector('[data-opens-here]')?.getBoundingClientRect();
             if (page && mark?.height) {
                 const middle = mark.top - page.getBoundingClientRect().top + mark.height / 2;
-                return Math.max(0, track.getBoundingClientRect().top + window.scrollY + middle - window.innerHeight / 2);
+                return Math.max(0, trackTop() + middle - (scroller?.clientHeight ?? window.innerHeight) / 2);
             }
-            const shell = track.closest('.app-shell');
+            const shell = scroller ? null : track.closest('.app-shell');
             const safeTop = shell ? parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0;
-            const top = track.getBoundingClientRect().top + window.scrollY - safeTop;
-            return Math.max(0, Math.min(window.scrollY, top));
+            const top = trackTop() - safeTop - (headRef?.current?.offsetHeight ?? 0);
+            return Math.max(0, Math.min(scrollNow(), top));
         };
 
         const move = (element: HTMLElement | undefined, x: number, ms: number) => {
@@ -140,8 +161,16 @@ const SwipePager = <Id extends string>({
         place.current = () => {
             const element = elementOf(besideId);
             if (!element) return;
-            element.style.top = `${window.scrollY - openingScroll()}px`;
+            element.style.top = `${scrollNow() - openingScroll()}px`;
             show(offset);
+        };
+
+        openAtTop.current = () => {
+            if (ownScroll) return;
+            const { active: id } = latest.current;
+            // Under a bar only the pages change; a whole page shows its header again.
+            const hasMark = Boolean(elementOf(id)?.querySelector('[data-opens-here]'));
+            scrollTo(headRef || hasMark ? openingScroll(id) : 0);
         };
 
         const rest = () => {
@@ -182,7 +211,7 @@ const SwipePager = <Id extends string>({
                 });
                 rest();
                 // The scroll moves in the same frame, so the new page does not jump.
-                if (target !== null) window.scrollTo({ top: scroll, behavior: 'instant' });
+                if (target !== null && !ownScroll) scrollTo(scroll);
             };
             if (ms === 0) {
                 finishNow();
@@ -286,11 +315,12 @@ const SwipePager = <Id extends string>({
             setBeside(null);
             place.current = () => undefined;
             stop.current = () => undefined;
+            openAtTop.current = () => undefined;
         };
-    }, [areaRef]);
+    }, [areaRef, headRef, ownScroll]);
 
     return (
-        <div ref={trackRef} data-swipe-pager className="relative flex-1">
+        <div ref={trackRef} data-swipe-pager className={`relative ${ownScroll ? 'h-full' : 'flex-1'}`}>
             {pages.map(({ id, content }) => {
                 const isActive = id === active;
                 const isBeside = !isActive && id === beside;
@@ -302,7 +332,7 @@ const SwipePager = <Id extends string>({
                                 if (element) pageElements.current.set(id, element);
                                 else pageElements.current.delete(id);
                             }}
-                            className={`swipe-page ${isBeside ? 'is-beside' : ''} ${pageClassName}`}
+                            className={`swipe-page ${isBeside ? 'is-beside' : ''} ${ownScroll ? 'has-own-scroll' : ''} ${pageClassName}`}
                             aria-hidden={isBeside || undefined}
                         >
                             {content}

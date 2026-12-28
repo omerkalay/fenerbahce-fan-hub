@@ -232,7 +232,7 @@ const Viewer = ({ kind, seasonStartYear, fan, onClose }: SeasonReportViewerProps
     });
 
     return (
-        <ModalViewport className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
+        <ModalViewport onClose={onClose} pullToClose={false} className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
             <div ref={viewerRef} className="share-viewer is-report" role="dialog" aria-modal="true" aria-label={SEASON_REPORT_TITLES[kind]}>
                 <div className="share-viewer-stage">
                     <div className="share-viewer-top">

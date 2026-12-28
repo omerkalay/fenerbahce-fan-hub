@@ -1,5 +1,6 @@
 import ModalViewport from './ModalViewport';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import SwipePager from './SwipePager';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import CloseButton from './CloseButton';
 import { ADMIN_PANEL_LAYER } from './modalLayers';
 import AdminLineupPanel from './admin/AdminLineupPanel';
@@ -59,6 +60,12 @@ const findLineupPreview = (detail: AdminLineupDetail | null): PublishedMatchLine
 
 const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
     const [tab, setTab] = useState<AdminTab>(() => ADMIN_STATUS_PREVIEW_MODE ? 'player-status' : 'overview');
+    // While a swiped tab is still arriving, the tab row already shows where it goes.
+    const [arrivingTab, setArrivingTab] = useState<AdminTab | null>(null);
+    const openTab = (next: AdminTab) => {
+        setTab(next);
+        setArrivingTab(null);
+    };
     const { whiteKitEnabled } = useTheme();
     const [overview, setOverview] = useState<AdminOverview | null>(null);
     const [selectedMatchId, setSelectedMatchId] = useState<string>('');
@@ -442,8 +449,67 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         autoPushLineups: false
     };
 
+    const pages: Record<AdminTab, ReactNode> = {
+        overview: (
+            <AdminSitePanel
+                overview={overview}
+                whiteKitEnabled={whiteKitEnabled}
+                seasonStartYear={dataSeasonStartYear}
+                seasonOptions={dataSeasonOptions}
+                busy={busy}
+                onSeasonChange={setDataSeasonStartYear}
+                onWhiteKitChange={(enabled) => void updateWhiteKit(enabled)}
+                onSourceChange={(resource, mode) => void updateDataSource(resource, mode)}
+                onRefresh={(resource) => void refreshDataCache(resource)}
+            />
+        ),
+        lineups: (
+            <AdminLineupPanel
+                matches={uniqueMatches}
+                selectedMatchId={selectedMatchId}
+                detail={lineupDetail}
+                settings={settings}
+                preview={preview}
+                isPublished={Boolean(publishedPreview)}
+                draft={draft}
+                editorOpen={lineupEditorOpen}
+                busy={busy}
+                refreshing={lineupRefreshing}
+                onSelectMatch={(matchId) => {
+                    setSelectedMatchId(matchId);
+                    setLineupEditorOpen(false);
+                }}
+                onSettingsChange={(next) => void updateSettings(next)}
+                onRefresh={() => void refreshLineupStatus(selectedMatchId, true)}
+                onEditorOpenChange={setLineupEditorOpen}
+                onDraftChange={setDraft}
+                onSaveDraft={() => void saveDraft()}
+                onPublish={(mode) => void publish(mode)}
+                onRelease={() => void release()}
+                onUnpublish={() => void unpublish()}
+            />
+        ),
+        'player-status': (
+            <>
+                {ADMIN_STATUS_PREVIEW_MODE && (
+                    <p className="pt-3 text-[13px] font-semibold text-[var(--app-accent-ink)]">Deneme modu, siteye bir şey gitmez</p>
+                )}
+                <AdminPlayerStatusManager
+                    state={playerStatusState}
+                    squad={squad}
+                    busy={busy}
+                    onSave={savePlayerStatuses}
+                    onPublish={publishPlayerStatuses}
+                    onRefreshCards={refreshCards}
+                    onAdjustCards={adjustCards}
+                />
+            </>
+        ),
+        usage: <AdminUsagePanel />,
+    };
+
     return (
-        <ModalViewport className={`settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center ${ADMIN_PANEL_LAYER} animate-fadeIn`} role="dialog" aria-modal="true" aria-label="Yönetim">
+        <ModalViewport onClose={onClose} pullToClose={false} className={`settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center ${ADMIN_PANEL_LAYER} animate-fadeIn`} role="dialog" aria-modal="true" aria-label="Yönetim">
             <div className="settings-screen w-full max-w-2xl !bg-[var(--app-surface)]">
                 <header className="flex shrink-0 items-center justify-between py-1 pl-4 pr-1">
                     <h2 className="text-xl font-extrabold">Yönetim</h2>
@@ -456,8 +522,8 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                             key={id}
                             type="button"
                             role="tab"
-                            aria-selected={tab === id}
-                            onClick={() => setTab(id)}
+                            aria-selected={(arrivingTab ?? tab) === id}
+                            onClick={() => openTab(id)}
                             disabled={ADMIN_STATUS_PREVIEW_MODE && id !== 'player-status'}
                             className="page-tab"
                         >
@@ -475,66 +541,18 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                     </p>
                 )}
 
-                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-6 [&_.page-section]:!bg-transparent">
-                    {tab === 'overview' && (
-                        <AdminSitePanel
-                            overview={overview}
-                            whiteKitEnabled={whiteKitEnabled}
-                            seasonStartYear={dataSeasonStartYear}
-                            seasonOptions={dataSeasonOptions}
-                            busy={busy}
-                            onSeasonChange={setDataSeasonStartYear}
-                            onWhiteKitChange={(enabled) => void updateWhiteKit(enabled)}
-                            onSourceChange={(resource, mode) => void updateDataSource(resource, mode)}
-                            onRefresh={(resource) => void refreshDataCache(resource)}
-                        />
-                    )}
-
-                    {tab === 'lineups' && (
-                        <AdminLineupPanel
-                            matches={uniqueMatches}
-                            selectedMatchId={selectedMatchId}
-                            detail={lineupDetail}
-                            settings={settings}
-                            preview={preview}
-                            isPublished={Boolean(publishedPreview)}
-                            draft={draft}
-                            editorOpen={lineupEditorOpen}
-                            busy={busy}
-                            refreshing={lineupRefreshing}
-                            onSelectMatch={(matchId) => {
-                                setSelectedMatchId(matchId);
-                                setLineupEditorOpen(false);
-                            }}
-                            onSettingsChange={(next) => void updateSettings(next)}
-                            onRefresh={() => void refreshLineupStatus(selectedMatchId, true)}
-                            onEditorOpenChange={setLineupEditorOpen}
-                            onDraftChange={setDraft}
-                            onSaveDraft={() => void saveDraft()}
-                            onPublish={(mode) => void publish(mode)}
-                            onRelease={() => void release()}
-                            onUnpublish={() => void unpublish()}
-                        />
-                    )}
-
-                    {tab === 'player-status' && (
-                        <>
-                            {ADMIN_STATUS_PREVIEW_MODE && (
-                                <p className="pt-3 text-[13px] font-semibold text-[var(--app-accent-ink)]">Deneme modu, siteye bir şey gitmez</p>
-                            )}
-                            <AdminPlayerStatusManager
-                                state={playerStatusState}
-                                squad={squad}
-                                busy={busy}
-                                onSave={savePlayerStatuses}
-                                onPublish={publishPlayerStatuses}
-                                onRefreshCards={refreshCards}
-                                onAdjustCards={adjustCards}
-                            />
-                        </>
-                    )}
-
-                    {tab === 'usage' && <AdminUsagePanel />}
+                <div className="min-h-0 flex-1 overflow-hidden [&_.page-section]:!bg-transparent">
+                    <SwipePager
+                        pages={ADMIN_TABS
+                            .filter(({ id }) => !ADMIN_STATUS_PREVIEW_MODE || id === 'player-status')
+                            .map(({ id }) => ({ id, content: pages[id] }))}
+                        active={tab}
+                        onChange={openTab}
+                        onSettle={setArrivingTab}
+                        prepare={false}
+                        ownScroll
+                        pageClassName="px-4 pb-6"
+                    />
                 </div>
             </div>
         </ModalViewport>
