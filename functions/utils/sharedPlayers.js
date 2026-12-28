@@ -1,6 +1,7 @@
 /** Players who wore both shirts, from Wikidata's list of everyone who played for Fenerbahçe. */
 
 const MIN_SHARED_PLAYERS = 3;
+const MAX_CAREER_YEARS = 22;
 
 // Club-type abbreviations differ between ESPN and Wikidata ("Gençlerbirliği SK", "Villarreal CF").
 const CLUB_TYPE_WORDS = new Set(['sk', 'fk', 'fc', 'sfk', 'cf', 'as', 'ac', 'cfp', 'sl', 'afc', 'ss', 'jk', 'kv', 'nk']);
@@ -82,27 +83,41 @@ const parseClubPlayers = (bindings, fenerbahceId) => {
     });
 };
 
-/** Best known first. Too few names would not be worth a section. */
-const findSharedPlayers = ({ players, opponentName, squad = [] }) => {
+/**
+ * Players at either club today come first, then the best known. Too few names
+ * would not be worth a section, unless one of them is playing right now.
+ */
+const findSharedPlayers = ({ players, opponentName, squad = [], opponentSquad = [], formerPlayers = [], now = Date.now() }) => {
     const target = clubKey(opponentName);
     if (!target) return [];
+    const theirs = [...opponentSquad, ...formerPlayers];
+    const isIn = (members, name) => members.some((member) => isSamePerson(member?.name, name));
+    // A namesake from decades ago must not pass for today's player.
+    const firstPossibleYear = new Date(now).getUTCFullYear() - MAX_CAREER_YEARS;
     const shared = (Array.isArray(players) ? players : []).flatMap((player) => {
         const spells = (player.clubs || [])
             .filter((club) => (club.names || []).some((name) => clubKey(name) === target))
             .flatMap((club) => club.spells);
         if (spells.length === 0) return [];
-        const isCurrent = squad.some((member) => isSamePerson(member?.name, player.name));
+        const isPlaying = [...spells, ...player.fenerbahce].every(([start]) => start >= firstPossibleYear);
+        const isOurs = isPlaying && isIn(squad, player.name);
+        const isTheirs = isPlaying && !isOurs && isIn(theirs, player.name);
         return [{
             name: player.name,
             known: player.known || 0,
-            fenerbahceYears: formatYears(player.fenerbahce, isCurrent),
-            opponentYears: formatYears(spells, false)
+            fenerbahceYears: formatYears(player.fenerbahce, isOurs),
+            opponentYears: formatYears(spells, isTheirs),
+            ...((isOurs || isTheirs) && { playsFor: isOurs ? 'fenerbahce' : 'opponent' })
         }];
     });
-    if (shared.length < MIN_SHARED_PLAYERS) return [];
+    for (const { name } of formerPlayers) {
+        if (shared.some((player) => isSamePerson(player.name, name))) continue;
+        shared.push({ name, known: 0, fenerbahceYears: '', opponentYears: '', playsFor: 'opponent' });
+    }
+    if (shared.length < MIN_SHARED_PLAYERS && !shared.some((player) => player.playsFor)) return [];
     return shared
-        .sort((left, right) => right.known - left.known)
-        .map(({ name, fenerbahceYears, opponentYears }) => ({ name, fenerbahceYears, opponentYears }));
+        .sort((left, right) => Number(Boolean(right.playsFor)) - Number(Boolean(left.playsFor)) || right.known - left.known)
+        .map(({ known: _known, ...player }) => player);
 };
 
 module.exports = { MIN_SHARED_PLAYERS, clubKey, formatYears, parseClubPlayers, findSharedPlayers };
