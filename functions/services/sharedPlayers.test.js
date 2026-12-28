@@ -43,12 +43,18 @@ describe('refreshSharedPlayers', () => {
     it('marks who plays for the opponent today and works without its squad', async () => {
         const base = { clubPlayers: { nextRefreshAt: 100, players: stored.map((player) => ({ ...player, name: `Player ${player.name}`, fenerbahce: [[2020, 2022]], clubs: [{ names: ['Konyaspor'], spells: [[2023, 0]] }] })) } };
         const withLeague = { opponent: { id: '7', name: 'Konyaspor' }, league: 'tur.1' };
+        const rosters = {
+            'tur.1/teams/7/roster': { athletes: [{ id: '1', displayName: 'Player C' }, { id: '2', displayName: 'New Transfer' }, { id: '3', displayName: 'Never Ours' }] },
+            'tur.1/teams/436/roster': { athletes: [{ id: '4', displayName: 'Once Theirs' }] }
+        };
+        const clubs = { 1: ['436', '7'], 2: ['7', '436'], 3: ['7'], 4: ['436', '7'] };
+        const fetchAthlete = async (path) => ({ filters: [{ name: 'league' }, { name: 'team', options: clubs[path.split('/')[1]].map((value) => ({ value })) }] });
         const list = async (fetchJson) => {
-            const database = makeDatabase({ ...base, 'cache/formerPlayers': { players: [{ name: 'New Transfer', teamId: '7' }, { name: 'Elsewhere', teamId: '8' }] } });
-            await refreshSharedPlayers({ analysis: withLeague, database, fetchJson, now: 50 });
+            const database = makeDatabase(base);
+            await refreshSharedPlayers({ analysis: withLeague, database, fetchJson, fetchAthlete, now: 50 });
             return database.store['cache/opponentAnalysis/sharedPlayers'].filter((player) => player.playsFor).map((player) => player.name);
         };
-        expect(await list(async (path) => (path === 'tur.1/teams/7/roster' ? { athletes: [{ displayName: 'Player C' }] } : null))).toEqual(['Player C', 'New Transfer']);
-        expect(await list(async () => { throw new Error('down'); })).toEqual(['New Transfer']);
+        expect(await list(async (path) => rosters[path])).toEqual(['Player C', 'Once Theirs', 'New Transfer']);
+        expect(await list(async () => { throw new Error('down'); })).toEqual([]);
     });
 });

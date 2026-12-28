@@ -87,10 +87,9 @@ const parseClubPlayers = (bindings, fenerbahceId) => {
  * Players at either club today come first, then the best known. Too few names
  * would not be worth a section, unless one of them is playing right now.
  */
-const findSharedPlayers = ({ players, opponentName, squad = [], opponentSquad = [], formerPlayers = [], now = Date.now() }) => {
+const findSharedPlayers = ({ players, opponentName, squad = [], opponentSquad = [], bothShirts = [], now = Date.now() }) => {
     const target = clubKey(opponentName);
     if (!target) return [];
-    const theirs = [...opponentSquad, ...formerPlayers];
     const isIn = (members, name) => members.some((member) => isSamePerson(member?.name, name));
     // A namesake from decades ago must not pass for today's player.
     const firstPossibleYear = new Date(now).getUTCFullYear() - MAX_CAREER_YEARS;
@@ -98,10 +97,11 @@ const findSharedPlayers = ({ players, opponentName, squad = [], opponentSquad = 
         const spells = (player.clubs || [])
             .filter((club) => (club.names || []).some((name) => clubKey(name) === target))
             .flatMap((club) => club.spells);
-        if (spells.length === 0) return [];
         const isPlaying = [...spells, ...player.fenerbahce].every(([start]) => start >= firstPossibleYear);
         const isOurs = isPlaying && isIn(squad, player.name);
-        const isTheirs = isPlaying && !isOurs && isIn(theirs, player.name);
+        const isTheirs = isPlaying && !isOurs && isIn(opponentSquad, player.name);
+        // Wikidata often learns of a transfer late, today's squads already know it.
+        if (spells.length === 0 && !isTheirs && !(isOurs && isIn(bothShirts, player.name))) return [];
         return [{
             name: player.name,
             known: player.known || 0,
@@ -110,9 +110,9 @@ const findSharedPlayers = ({ players, opponentName, squad = [], opponentSquad = 
             ...((isOurs || isTheirs) && { playsFor: isOurs ? 'fenerbahce' : 'opponent' })
         }];
     });
-    for (const { name } of formerPlayers) {
-        if (shared.some((player) => isSamePerson(player.name, name))) continue;
-        shared.push({ name, known: 0, fenerbahceYears: '', opponentYears: '', playsFor: 'opponent' });
+    for (const { name, playsFor } of bothShirts) {
+        if (shared.some((player) => player.playsFor && isSamePerson(player.name, name))) continue;
+        shared.push({ name, known: 0, fenerbahceYears: '', opponentYears: '', playsFor });
     }
     if (shared.length < MIN_SHARED_PLAYERS && !shared.some((player) => player.playsFor)) return [];
     return shared

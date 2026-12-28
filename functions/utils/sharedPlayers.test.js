@@ -53,10 +53,21 @@ describe('shared players', () => {
         });
 
         it('are enough for a short list, and a recent transfer is added', () => {
-            expect(find({ players: [], formerPlayers: [{ name: 'Deniz Turuc' }] })).toEqual([
+            const bothShirts = [{ name: 'Deniz Turuc', playsFor: 'opponent' }];
+            expect(find({ players: [], bothShirts })).toEqual([
                 { name: 'Deniz Turuc', fenerbahceYears: '', opponentYears: '', playsFor: 'opponent' }
             ]);
-            expect(find({ players: [past('Deniz Türüç', 3)], formerPlayers: [{ name: 'Deniz Turuc' }] })).toHaveLength(1);
+            expect(find({ players: [past('Deniz Türüç', 3)], opponentSquad: bothShirts, bothShirts })).toHaveLength(1);
+        });
+
+        it('keep the known years when Wikidata has not heard of the transfer', () => {
+            const players = [{ ...past('Salih Uçan', 3), clubs: [] }, { ...past('Our Player', 2), clubs: [] }];
+            const squad = [{ name: 'Our Player' }];
+            const opponentSquad = [{ name: 'Salih Ucan' }];
+            expect(find({ players, squad, opponentSquad })).toEqual([
+                { name: 'Salih Uçan', fenerbahceYears: '2015-2017', opponentYears: '', playsFor: 'opponent' }
+            ]);
+            expect(find({ players, squad, opponentSquad, bothShirts: [{ name: 'Our Player', playsFor: 'fenerbahce' }] })).toHaveLength(2);
         });
 
         it('are not mixed up with a namesake from decades ago', () => {

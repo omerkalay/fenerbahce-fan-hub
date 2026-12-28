@@ -23,6 +23,11 @@ const PLAYER_NAME_OVERRIDES: Record<string, string> = {
     'dominik livakovic': 'Dominik Livaković',
     'yusuf akcicek': 'Yusuf Akçiçek',
     'altay bayindir': 'Altay Bayındır',
+    'mehmet umut nayir': 'Umut Nayır',
+    'bartug elmaz': 'Bartuğ Elmaz',
+    'cagri balta': 'Çağrı Balta',
+    'haydar karatas': 'Haydar Karataş',
+    'ugur kaan yildiz': 'Uğur Kaan Yıldız',
     // Süper Lig keepers, listed in İstatistikler
     'arda ozcimen': 'Arda Özçimen',
     'bahadir han gungordu': 'Bahadır Han Güngördü',
