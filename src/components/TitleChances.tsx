@@ -5,10 +5,11 @@ import { calculateTitleChances, calculateTitleHistory, formatChance, type Chance
 import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, NextMatchTable, Places } from './ChanceParts';
 
 const W = 350;
-const H = 132;
+const H = 142;
 const LEFT = 32;
-const RIGHT = 10;
-const TOP = 14;
+// Today's number stands here, where no line can cross it.
+const RIGHT = 46;
+const TOP = 24;
 const BOTTOM = 24;
 
 // Opening the tab again does not count everything again.
@@ -22,7 +23,6 @@ const HistoryChart = ({ history }: { history: number[] }) => {
     const x = (index: number) => LEFT + index / last * (W - LEFT - RIGHT);
     const y = (chance: number) => H - BOTTOM - chance / top * (H - TOP - BOTTOM);
     const ticks = last > 6 ? [0, Math.round(last / 2), last] : [0, last];
-    const nearEnd = best > last * 0.75;
     return (
         <svg
             viewBox={`0 0 ${W} ${H}`}
@@ -32,7 +32,7 @@ const HistoryChart = ({ history }: { history: number[] }) => {
         >
             {Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step).map((chance) => (
                 <g key={chance}>
-                    <line x1={LEFT} x2={W} y1={y(chance)} y2={y(chance)} stroke="var(--app-border)" />
+                    <line x1={LEFT} x2={W - RIGHT} y1={y(chance)} y2={y(chance)} stroke="var(--app-border)" />
                     <text x={0} y={y(chance) + 4} fontSize="11" fill="var(--app-muted)">%{Math.round(chance * 100)}</text>
                 </g>
             ))}
@@ -44,9 +44,9 @@ const HistoryChart = ({ history }: { history: number[] }) => {
                 <circle key={index} cx={x(index)} cy={y(history[index])} r="4.5" fill="#facc15" stroke="var(--app-surface)" strokeWidth="2" />
             ))}
             {best < last && (
-                <text x={x(best) + (nearEnd ? -9 : 9)} y={y(history[best]) + 4} textAnchor={nearEnd ? 'end' : 'start'} fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[best])}</text>
+                <text x={x(best)} y={y(history[best]) - 10} textAnchor={best === 0 ? 'start' : 'middle'} fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[best])}</text>
             )}
-            <text x={x(last)} y={y(history[last]) + (history[last] > top * 0.85 ? 18 : -10)} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[last])}</text>
+            <text x={x(last) + 9} y={y(history[last]) + 4} fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[last])}</text>
             {ticks.map((index) => (
                 <text key={index} x={x(index)} y={H - 6} textAnchor={index === last ? 'end' : index === 0 ? 'start' : 'middle'} fontSize="11" fill="var(--app-muted)">{index + 1}. maç</text>
             ))}
