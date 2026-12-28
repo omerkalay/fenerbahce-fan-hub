@@ -6,19 +6,28 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.51.2-blue)
+![Version](https://img.shields.io/badge/version-2.52.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.51.2
+## What's New in v2.52.0
+
+- **Next Match in Fikstür** - The full season list opens at the next match, set between two yellow lines
+- **Süper Kupa** - Süper Kupa matches appear in the fixture list
+- **Kadro Kur on Desktop** - Larger photos and names in the player list under the pitch
+
+<details>
+<summary>Previous: v2.51.2</summary>
 
 - **League Rankings** - Goal and assist rankings also cover the whole Süper Lig and the season's European cup, with Fenerbahçe's best player always listed
 - **Keepers** - İstatistikler ranks the league's keepers by the share of shots on target they saved
 - **Play-off Opponents** - The European window shows the clubs Fenerbahçe could meet in the knockout play-offs
 - **Share Reactions** - Admins can see who reacted to a share
 - **Tahmin Ligi** - Larger text, a shorter table, and each fan's points by game in their profile
+
+</details>
 
 <details>
 <summary>Previous: v2.50.2</summary>
@@ -29,16 +38,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.49.1</summary>
+<summary>Previous: v2.5.0 – v2.49.1</summary>
 
-- **Match Card** - Bigger crests and kickoff time on the home screen, a countdown without boxes, and the whole live card opens the match centre
-- **Champions League Nights** - Small print is easier to read on the blue home screen, and settings and notifications keep the dark window colour
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.48.0</summary>
-
+- **v2.49.0** - New match card
 - **v2.48.0** - European chances, streaks
 - **v2.47.0** - Player photos on the statistics page
 - **v2.46.0** - Opponent player photos
@@ -623,4 +625,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.51.2** | December 2026
+**v2.52.0** | December 2026
