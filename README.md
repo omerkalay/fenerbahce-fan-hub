@@ -6,16 +6,27 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.54.1-blue)
+![Version](https://img.shields.io/badge/version-2.55.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.54.1
+## What's New in v2.55.0
+
+- **Market Values** - What the squad and every player are worth, a comparison with the next opponent, and the league's clubs and players by value
+- **App-like Feel on Phones** - Windows close with a pull down or the back button, and tabs follow the finger
+- **Player Page** - Saves, shots and fouls, in the league and in Europe
+- **Recent Form** - Goals for and against as columns, with possession in a second tab
+- **European Nights** - The Europa League and the Conference League get their own night look
+
+<details>
+<summary>Previous: v2.54.1</summary>
 
 - **Season Report** - A story-style report of the whole season on the home screen after the last match, with each fan's own predictions
 - **Opponent Analysis** - A shorter card on the home screen; the crests of the last opponents are in the opened window
+
+</details>
 
 <details>
 <summary>Previous: v2.53.0</summary>
@@ -27,17 +38,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.52.0</summary>
+<summary>Previous: v2.5.0 – v2.52.0</summary>
 
-- **Next Match in Fikstür** - The full season list opens at the next match, set between two yellow lines
-- **Süper Kupa** - Süper Kupa matches appear in the fixture list
-- **Kadro Kur on Desktop** - Larger photos and names in the player list under the pitch
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.51.2</summary>
-
+- **v2.52.0** - Next match and Süper Kupa in Fikstür
 - **v2.51.0** - League rankings, keepers and play-off opponents
 - **v2.50.0** - Player search and the last eleven in Kadro Kur
 - **v2.49.0** - New match card
@@ -625,4 +628,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.54.1** | December 2026
+**v2.55.0** | December 2026
