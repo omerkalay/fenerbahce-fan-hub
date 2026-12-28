@@ -39,6 +39,8 @@ const HISTORY_RUNS = 1_200;
 /** Short steps, so the page keeps answering touches while it counts. */
 const RUNS_PER_STEP = 200;
 const EUROPE_PLACES = 4;
+/** Stands for what never happened in the played seasons but still can. */
+const DOUBT = 1e-6;
 
 // Tuned on the 2023-2025 seasons, half way through each.
 const PRIOR_MATCHES = 12;
@@ -93,6 +95,22 @@ const buildModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: str
     return { strengths, goals, homeEdge: Math.sqrt(last.home / Math.max(1, last.away)) };
 };
 
+/** The best and the worst place the points still allow, both from 0. */
+type Reach = [best: number, worst: number];
+
+/** Null once no match is left: the places counted are then the final ones. */
+const getReach = (points: ArrayLike<number>, left: number[], own: number): Reach | null => {
+    if (left.every((matches) => matches === 0)) return null;
+    let best = 0;
+    let worst = 0;
+    for (let team = 0; team < left.length; team += 1) {
+        if (team === own) continue;
+        if (points[team] > points[own] + 3 * left[own]) best += 1;
+        if (points[team] + 3 * left[team] >= points[own]) worst += 1;
+    }
+    return [best, worst];
+};
+
 const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
 interface Simulation {
@@ -145,6 +163,16 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
     });
 
     const next = games.find((game) => game.isNext);
+    const left = teamIds.map((_, team) => games.filter(({ home, away }) => home === team || away === team).length);
+    const reach = getReach(points, left, own);
+    const reachByResult = [0, 1, 2].map((result) => {
+        if (!next) return reach;
+        const rival = next.home === own ? next.away : next.home;
+        const then = [...points];
+        then[own] += [0, 1, 3][result];
+        then[rival] += [3, 1, 0][result];
+        return getReach(then, left.map((matches, team) => (team === own || team === rival ? matches - 1 : matches)), own);
+    });
 
     const random = createRandom(1907);
     const drawGoals = (expected: number) => {
@@ -222,7 +250,7 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
             if (happened) count(place);
         }
     }
-    return { places, byResult, byPoints };
+    return { places, byResult, byPoints, reach, reachByResult };
 };
 
 export const toShares = (counts: number[]): number[] => {
@@ -230,9 +258,21 @@ export const toShares = (counts: number[]): number[] => {
     return counts.map((count) => (total ? count / total : 0));
 };
 
-const toPair = (places: number[]): ChancePair => ({
-    title: places[0],
-    topFour: Math.min(1, places.slice(0, EUROPE_PLACES).reduce((sum, share) => sum + share, 0))
+/** Thousands of played seasons can all end the same way long before the points settle it. */
+const keepDoubt = (share: number, reach: Reach | null, from: number, to: number): number => {
+    if (!reach) return Math.min(1, share);
+    const [best, worst] = reach;
+    if (worst < from || best > to) return 0;
+    if (best >= from && worst <= to) return 1;
+    return Math.min(1 - DOUBT, Math.max(DOUBT, share));
+};
+
+const toPlaces = (counts: number[], reach: Reach | null): number[] =>
+    toShares(counts).map((share, place) => keepDoubt(share, reach, place, place));
+
+const toPair = (counts: number[], reach: Reach | null): ChancePair => ({
+    title: toPlaces(counts, reach)[0],
+    topFour: keepDoubt(toShares(counts).slice(0, EUROPE_PLACES).reduce((sum, share) => sum + share, 0), reach, 0, EUROPE_PLACES - 1)
 });
 
 /** The league's own table minus the points from results, once both know the same matches. */
@@ -279,11 +319,10 @@ export const calculateTitleChances = async (
     const counts = await simulate({ ...shared, model: buildModel(played, previous, shared.teamIds), played, pending, runs, nextId: nextMatch?.id, isCancelled });
     if (!counts) return null;
 
-    const places = toShares(counts.places);
-    const [loss, draw, win] = counts.byResult.map((result) => toPair(toShares(result)));
+    const [loss, draw, win] = counts.byResult.map((result, index) => toPair(result, counts.reachByResult[index]));
     return {
-        now: toPair(places),
-        places,
+        now: toPair(counts.places, counts.reach),
+        places: toPlaces(counts.places, counts.reach),
         next: nextMatch && { match: nextMatch, isHome: nextMatch.home.id === shared.ownId, win, draw, loss },
         remaining: pending.length
     };
@@ -319,7 +358,7 @@ export const calculateTitleHistory = async (
             isCancelled
         });
         if (!past) return null;
-        history.push(toShares(past.places)[0]);
+        history.push(toPlaces(past.places, past.reach)[0]);
     }
     return stops.length > 0 ? [...history, today] : [];
 };

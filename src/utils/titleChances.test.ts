@@ -50,6 +50,18 @@ describe('calculateTitleChances', () => {
         expect(good.now.title).toBeGreaterThan((await run(season('2026-08-01', 5, 0)))!.now.title);
     });
 
+    it('keeps some doubt until the points settle it', async () => {
+        // Fenerbahçe win every match by six: safe before the last one, but not half way.
+        const early = (await run(season('2026-08-01', 14, 6)))!;
+        expect(formatChance(early.now.title)).toBe('>%99');
+        expect(Math.max(...early.places)).toBeLessThan(1);
+        expect(formatChance((await run(season('2026-08-01', 7, 0)))!.now.title)).toBe('<%1');
+
+        const safe = (await run(season('2026-08-01', 27, 6)))!;
+        expect(safe.remaining).toBe(3);
+        expect(safe.now).toEqual({ title: 1, topFour: 1 });
+    });
+
     it('settles once nothing can change', async () => {
         expect((await run(season('2026-08-01', 30, 4)))!.now).toEqual({ title: 1, topFour: 1 });
     });
