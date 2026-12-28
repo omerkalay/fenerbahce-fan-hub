@@ -3,22 +3,30 @@ import type { ThemeId } from './theme';
 
 /**
  * A match skin is not a user preference: it is derived from the upcoming
- * fixture. The dashboard switches to the Champions League night look while the
- * next match belongs to that competition, then falls back on its own.
+ * fixture. The dashboard switches to the night look of a European cup while the
+ * next match belongs to it, then falls back on its own. The Europa League and
+ * the Conference League share one look and differ only in colour.
  */
-export type MatchSkin = 'default' | 'ucl-night';
+export type MatchSkin = 'default' | 'ucl-night' | 'cup-europa' | 'cup-conference';
 
-const CHAMPIONS_LEAGUE_PATTERN = /champions league|şampiyonlar ligi|sampiyonlar ligi/i;
+/** The first match wins: the Conference League was once the "Europa Conference League". */
+const CUP_SKINS: Array<[RegExp, MatchSkin]> = [
+  [/champions league|şampiyonlar ligi|sampiyonlar ligi/i, 'ucl-night'],
+  [/conference league|konferans ligi/i, 'cup-conference'],
+  [/europa league|avrupa ligi/i, 'cup-europa'],
+];
 
-export const isChampionsLeagueMatch = (match: MatchData | null | undefined): boolean => {
-  if (!match) return false;
+const findCupSkin = (match: MatchData | null | undefined): MatchSkin => {
+  if (!match) return 'default';
 
   const names = [
     match.tournament?.uniqueTournament?.name,
     match.tournament?.name,
   ];
 
-  return names.some((name) => typeof name === 'string' && CHAMPIONS_LEAGUE_PATTERN.test(name));
+  return CUP_SKINS.find(([pattern]) => (
+    names.some((name) => typeof name === 'string' && pattern.test(name))
+  ))?.[1] ?? 'default';
 };
 
 /**
@@ -28,4 +36,4 @@ export const isChampionsLeagueMatch = (match: MatchData | null | undefined): boo
 export const resolveMatchSkin = (
   match: MatchData | null | undefined,
   theme: ThemeId,
-): MatchSkin => (theme === 'classic' && isChampionsLeagueMatch(match) ? 'ucl-night' : 'default');
+): MatchSkin => (theme === 'classic' ? findCupSkin(match) : 'default');

@@ -27,6 +27,7 @@ import SeasonReportBubble from './components/SeasonReportBubble';
 import ShareStrip from './components/ShareStrip';
 import type { ManOfTheMatchPreview } from './components/ManOfTheMatch';
 import type { MatchReactionsPreview } from './components/MatchReactions';
+import CupNightBackdrop from './components/CupNightBackdrop';
 import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
@@ -174,9 +175,9 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const displayLiveMatchState = runtimeOverrides?.liveMatchState ?? liveMatchState;
   const displayLiveMatchData = runtimeOverrides?.liveMatchData ?? liveMatchData;
   const safeMode = runtimeOverrides?.safeMode === true;
-  const matchSkin = resolveMatchSkin(displayMatchData, theme);
-  const isUclNight = activeTab === 'dashboard' && matchSkin === 'ucl-night';
-  const [backdrop] = useBackdrop(isUclNight);
+  const matchSkin = activeTab === 'dashboard' ? resolveMatchSkin(displayMatchData, theme) : 'default';
+  const isCupNight = matchSkin !== 'default';
+  const [backdrop] = useBackdrop(isCupNight);
   const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
 
   useEffect(() => {
@@ -184,9 +185,9 @@ function AppContent({ runtimeOverrides }: AppProps) {
   }, [backdrop]);
 
   useEffect(() => {
-    applyMatchSkinToDocument(isUclNight, document);
-    return () => applyMatchSkinToDocument(false, document);
-  }, [isUclNight]);
+    applyMatchSkinToDocument(matchSkin, document);
+    return () => applyMatchSkinToDocument('default', document);
+  }, [matchSkin]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -335,11 +336,13 @@ function AppContent({ runtimeOverrides }: AppProps) {
   return (
     <div
       className="app-shell min-h-dvh w-full pb-24 relative overflow-hidden"
-      data-match-skin={isUclNight ? 'ucl-night' : undefined}
+      data-match-skin={isCupNight ? matchSkin : undefined}
     >
       {/* Background Effects; the plain choice leaves only the shell's own colour */}
-      {isPlainBackdrop ? null : isUclNight ? (
+      {isPlainBackdrop ? null : matchSkin === 'ucl-night' ? (
         <UclNightBackdrop />
+      ) : isCupNight ? (
+        <CupNightBackdrop />
       ) : isWhiteKit ? (
         <div className="app-ambient fixed top-0 left-0 w-full h-full pointer-events-none z-0">
           <div className="app-ambient-gold absolute top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full blur-[100px]"></div>
@@ -363,7 +366,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
             </p>
           </div>
           <div className="flex items-center gap-3 max-[359px]:gap-2">
-            <NotificationSettings themeOnly={safeMode} isUclNight={isUclNight} />
+            <NotificationSettings themeOnly={safeMode} isCupNight={isCupNight} />
             {!safeMode && <NotificationCenter onGoHome={goHome} />}
             {safeMode ? medallion : (
               <UserAvatar onOpenAdmin={openAdminPanel} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE}>

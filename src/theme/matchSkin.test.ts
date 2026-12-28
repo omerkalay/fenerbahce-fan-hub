@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isChampionsLeagueMatch, resolveMatchSkin } from './matchSkin';
+import { resolveMatchSkin } from './matchSkin';
 import type { MatchData } from '../types';
 
 const buildMatch = (tournamentName: string, uniqueName?: string): MatchData => ({
@@ -13,39 +13,26 @@ const buildMatch = (tournamentName: string, uniqueName?: string): MatchData => (
     },
 } as MatchData);
 
-describe('isChampionsLeagueMatch', () => {
-    it('matches the English competition name', () => {
-        expect(isChampionsLeagueMatch(buildMatch('UEFA Champions League'))).toBe(true);
-    });
-
-    it('matches the localized name, with or without diacritics', () => {
-        expect(isChampionsLeagueMatch(buildMatch('UEFA Şampiyonlar Ligi'))).toBe(true);
-        expect(isChampionsLeagueMatch(buildMatch('UEFA Sampiyonlar Ligi'))).toBe(true);
-    });
-
-    it('prefers uniqueTournament but falls back to the tournament name', () => {
-        expect(isChampionsLeagueMatch(buildMatch('Grup Maçı', 'UEFA Champions League'))).toBe(true);
-        expect(isChampionsLeagueMatch(buildMatch('UEFA Champions League', 'Grup Maçı'))).toBe(true);
-    });
-
-    it('rejects other competitions and missing matches', () => {
-        expect(isChampionsLeagueMatch(buildMatch('UEFA Europa League'))).toBe(false);
-        expect(isChampionsLeagueMatch(buildMatch('Trendyol Süper Lig'))).toBe(false);
-        expect(isChampionsLeagueMatch(null)).toBe(false);
-    });
-});
-
 describe('resolveMatchSkin', () => {
-    it('turns on the night skin for a Champions League match in the classic theme', () => {
-        expect(resolveMatchSkin(buildMatch('UEFA Champions League'), 'classic')).toBe('ucl-night');
+    it.each([
+        ['UEFA Champions League', 'ucl-night'],
+        ['UEFA Şampiyonlar Ligi', 'ucl-night'],
+        ['UEFA Sampiyonlar Ligi', 'ucl-night'],
+        ['UEFA Europa League', 'cup-europa'],
+        ['UEFA Avrupa Ligi', 'cup-europa'],
+        ['UEFA Conference League', 'cup-conference'],
+        ['UEFA Europa Conference League', 'cup-conference'],
+        ['UEFA Konferans Ligi', 'cup-conference'],
+        ['Trendyol Süper Lig', 'default'],
+        ['TFF Süper Kupa', 'default'],
+    ])('gives a %s match the %s skin', (name, skin) => {
+        expect(resolveMatchSkin(buildMatch(name), 'classic')).toBe(skin);
+        expect(resolveMatchSkin(buildMatch('Grup Maçı', name), 'classic')).toBe(skin);
+        expect(resolveMatchSkin(buildMatch(name, 'Grup Maçı'), 'classic')).toBe(skin);
     });
 
-    it('leaves the white-kit theme untouched', () => {
-        expect(resolveMatchSkin(buildMatch('UEFA Champions League'), 'white-kit')).toBe('default');
-    });
-
-    it('stays default for any other fixture', () => {
-        expect(resolveMatchSkin(buildMatch('Trendyol Süper Lig'), 'classic')).toBe('default');
+    it('stays default without a match and in the white-kit theme', () => {
         expect(resolveMatchSkin(null, 'classic')).toBe('default');
+        expect(resolveMatchSkin(buildMatch('UEFA Europa League'), 'white-kit')).toBe('default');
     });
 });

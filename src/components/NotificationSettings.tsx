@@ -17,13 +17,13 @@ type SettingsPage = 'home' | 'appearance' | 'notifications';
 
 interface NotificationSettingsProps {
   themeOnly?: boolean;
-  isUclNight?: boolean;
+  isCupNight?: boolean;
 }
 
-const NotificationSettings = ({ themeOnly = false, isUclNight = false }: NotificationSettingsProps) => {
+const NotificationSettings = ({ themeOnly = false, isCupNight = false }: NotificationSettingsProps) => {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const { theme, setTheme, whiteKitEnabled } = useTheme();
-  const [backdrop, setBackdrop] = useBackdrop(isUclNight);
+  const [backdrop, setBackdrop] = useBackdrop(isCupNight);
   const [page, setPage] = useState<SettingsPage | null>(null);
   const [showNotificationAuth, setShowNotificationAuth] = useState(false);
   const [openNotificationsAfterAuth, setOpenNotificationsAfterAuth] = useState(false);
