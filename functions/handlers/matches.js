@@ -4,10 +4,8 @@ const { carryLineupRatings } = require('../utils/lineupRatings');
 const { buildSeasonMeta, getSeasonStartYear, resolveLegacySeasonState } = require('../utils/seasonState');
 const { isUnfinishedSummary } = require('../utils/finalMatchCache');
 const { isSameMatch } = require('../utils/matchIdentity');
-const {
-    TURKEY_CUP_COVERAGE_START_YEAR,
-    isTurkeyCupMatch
-} = require('../utils/cupFixtures');
+const { TURKEY_CUP_COVERAGE_START_YEAR } = require('../utils/cupFixtures');
+const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const {
     refreshUefaJourneyCache,
     readUefaJourneyCache,
@@ -162,10 +160,13 @@ async function handleStandings(req, res) {
     return res.json(data);
 }
 
+/** The live scheduler has nowhere to read these matches from: domestic cups and friendlies. */
+const hasNoLiveSource = (match) => getEspnLeaguesForMatch(match).length === 0;
+
 const createLiveMatchHandler = ({
     database = db,
     sameMatch = isSameMatch,
-    cupMatch = isTurkeyCupMatch
+    unsupportedMatch = hasNoLiveSource
 } = {}) => async function liveMatchHandler(req, res) {
     try {
         const currentMatchSnapshot = await database.ref('cache/nextMatch').once('value');
@@ -174,7 +175,7 @@ const createLiveMatchHandler = ({
             return res.json({ matchState: 'no-match' });
         }
 
-        if (cupMatch(currentMatch)) {
+        if (unsupportedMatch(currentMatch)) {
             return res.json({ matchState: 'unsupported' });
         }
 

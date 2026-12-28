@@ -24,7 +24,7 @@ const makeRes = () => {
     return res;
 };
 
-const scheduledMatch = { id: 'match-1', competition: 'Süper Lig' };
+const scheduledMatch = { id: 'match-1', tournament: { name: 'Trendyol Süper Lig', uniqueTournament: { id: 52, name: 'Trendyol Süper Lig' } } };
 const finishedMatch = { matchId: 'match-1', matchState: 'post', homeTeam: {}, awayTeam: {} };
 
 describe('live match cache fallback', () => {
@@ -35,7 +35,7 @@ describe('live match cache fallback', () => {
             'cache/lastFinishedMatch': finishedMatch
         });
         const sameMatch = vi.fn((candidate, current) => candidate.matchId === current.id);
-        const handler = createLiveMatchHandler({ database, sameMatch, cupMatch: () => false });
+        const handler = createLiveMatchHandler({ database, sameMatch });
         const res = makeRes();
 
         await handler({}, res);
@@ -45,12 +45,12 @@ describe('live match cache fallback', () => {
 
     it('does not show the archived final after nextMatch changes', async () => {
         const database = makeDatabase({
-            'cache/nextMatch': { id: 'match-2' },
+            'cache/nextMatch': { ...scheduledMatch, id: 'match-2' },
             'cache/liveMatch': null,
             'cache/lastFinishedMatch': finishedMatch
         });
         const sameMatch = vi.fn((candidate, current) => candidate.matchId === current.id);
-        const handler = createLiveMatchHandler({ database, sameMatch, cupMatch: () => false });
+        const handler = createLiveMatchHandler({ database, sameMatch });
         const res = makeRes();
 
         await handler({}, res);
@@ -58,16 +58,15 @@ describe('live match cache fallback', () => {
         expect(res._json).toEqual({ matchState: 'no-match' });
     });
 
-    it('keeps the unsupported response for Türkiye Kupası matches', async () => {
-        const database = makeDatabase({ 'cache/nextMatch': scheduledMatch });
-        const handler = createLiveMatchHandler({
-            database,
-            sameMatch: vi.fn(),
-            cupMatch: () => true
-        });
+    it.each([
+        ['Türkiye Kupası', { id: 96, name: 'Türkiye Kupası' }],
+        ['Süper Kupa', { id: 505, name: 'TFF Süper Kupa' }],
+        ['friendly', { id: 853, name: 'Club Friendly Games' }]
+    ])('says at once that a %s match has no live data', async (_, uniqueTournament) => {
+        const database = makeDatabase({ 'cache/nextMatch': { id: 'match-1', tournament: { name: uniqueTournament.name, uniqueTournament } } });
         const res = makeRes();
 
-        await handler({}, res);
+        await createLiveMatchHandler({ database })({}, res);
 
         expect(res._json).toEqual({ matchState: 'unsupported' });
         expect(database.ref).toHaveBeenCalledTimes(1);
