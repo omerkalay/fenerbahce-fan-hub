@@ -18,9 +18,12 @@ const createDatabase = () => {
     const root = {};
     return {
         root,
-        ref: (path) => {
+        ref(path) {
             const keys = path.split('/');
             return {
+                update: async (values) => {
+                    for (const [child, value] of Object.entries(values)) await this.ref(`${path}/${child}`).set(value);
+                },
                 once: async () => ({ val: () => structuredClone(keys.reduce((node, key) => node?.[key], root) ?? null) }),
                 set: async (value) => {
                     const parent = keys.slice(0, -1).reduce((node, key) => (node[key] ??= {}), root);
@@ -101,5 +104,39 @@ describe('refreshSquadValues', () => {
     it('asks for nothing without spare quota', async () => {
         expect(await run({ readQuota: () => quota(20) })).toEqual({ clubs: 3, known: 1 });
         expect(loadSquad).not.toHaveBeenCalled();
+    });
+
+    describe('value history', () => {
+        const history = () => database.root.cache.valueHistory.players;
+
+        it('keeps the last value of each month, also over a new season and a transfer', async () => {
+            const save = (teamId, value, now) => saveSquadValue({ teamId, teamName: 'X', squad: [{ id: 1, name: 'A', marketValue: value }, { id: 2, name: 'B', marketValue: null }], database, now });
+            await save('997', 5, Date.UTC(2027, 4, 2));
+            await save('997', 6, Date.UTC(2027, 4, 30));
+            await save('436', 9, Date.UTC(2027, 7, 15));
+            expect(history()).toEqual({ 1: { '2027-05': 6, '2027-08': 9 } });
+        });
+
+        it('keeps every player of a squad, not only the listed ten', async () => {
+            const squad = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, name: 'P', marketValue: 12 - index }));
+            await saveSquadValue({ teamId: '997', teamName: 'X', squad, database, now: NOW });
+            expect(Object.keys(history())).toHaveLength(12);
+            expect(clubs()['997'].players).toHaveLength(10);
+        });
+
+        it('starts with the values known before it, once', async () => {
+            const november = Date.UTC(2026, 10, 29);
+            database.root.cache = { squadValues: { clubs: {
+                436: { updatedAt: november, players: [{ id: '9', name: 'Own', value: 38 }] },
+                997: { updatedAt: november, players: [{ id: '7', name: 'C', value: 3 }] },
+                20729: { checkedAt: november }
+            } } };
+            await run();
+            expect(history()['9']).toEqual({ '2026-11': 38, '2026-12': 40 });
+            expect(history()['7']).toEqual({ '2026-11': 3 });
+            history()['7']['2026-11'] = 4;
+            await run({ now: NOW + DAY });
+            expect(history()['7']).toEqual({ '2026-11': 4 });
+        });
     });
 });
