@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveMatchSkin } from './matchSkin';
+import { resolveMatchSkin, skinForCompetition } from './matchSkin';
 import type { MatchData } from '../types';
 
 const buildMatch = (tournamentName: string, uniqueName?: string): MatchData => ({
@@ -34,5 +34,18 @@ describe('resolveMatchSkin', () => {
     it('stays default without a match and in the white-kit theme', () => {
         expect(resolveMatchSkin(null, 'classic')).toBe('default');
         expect(resolveMatchSkin(buildMatch('UEFA Europa League'), 'white-kit')).toBe('default');
+    });
+});
+
+describe('skinForCompetition', () => {
+    it.each([
+        ['UEFA Şampiyonlar Ligi Elemeleri', 'ucl-night'],
+        ['UEFA Avrupa Ligi Play-off', 'cup-europa'],
+        ['UEFA Konferans Ligi', 'cup-conference'],
+        ['Trendyol Süper Lig', 'default'],
+        ['Türkiye Kupası', 'default'],
+        ['Süper Kupa', 'default'],
+    ])('gives the shared card of a %s match the %s look', (name, skin) => {
+        expect(skinForCompetition(name)).toBe(skin);
     });
 });

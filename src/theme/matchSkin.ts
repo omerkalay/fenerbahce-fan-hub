@@ -16,18 +16,16 @@ const CUP_SKINS: Array<[RegExp, MatchSkin]> = [
   [/europa league|avrupa ligi/i, 'cup-europa'],
 ];
 
-const findCupSkin = (match: MatchData | null | undefined): MatchSkin => {
-  if (!match) return 'default';
+/** The night look of a competition, in English or Turkish. */
+export const skinForCompetition = (name: string): MatchSkin => (
+  CUP_SKINS.find(([pattern]) => pattern.test(name))?.[1] ?? 'default'
+);
 
-  const names = [
-    match.tournament?.uniqueTournament?.name,
-    match.tournament?.name,
-  ];
-
-  return CUP_SKINS.find(([pattern]) => (
-    names.some((name) => typeof name === 'string' && pattern.test(name))
-  ))?.[1] ?? 'default';
-};
+const findCupSkin = (match: MatchData | null | undefined): MatchSkin => (
+  [match?.tournament?.uniqueTournament?.name, match?.tournament?.name]
+    .map((name) => (typeof name === 'string' ? skinForCompetition(name) : 'default'))
+    .find((skin) => skin !== 'default') ?? 'default'
+);
 
 /**
  * Only the classic (dark) theme carries the skin — the white-kit print system

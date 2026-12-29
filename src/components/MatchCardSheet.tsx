@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Download, Share2 } from 'lucide-react';
 import BottomSheet from './BottomSheet';
 import { useMatchCard, type MatchCardRequest } from '../hooks/useMatchCard';
+import { isAppleTouch } from '../utils/windowExit';
 
 const SITE_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 
@@ -24,7 +25,8 @@ export default function MatchCardSheet({ onClose, ...request }: MatchCardSheetPr
     const share = async () => {
         if (!file) return;
         try {
-            await navigator.share({ text: `${title}\n${SITE_URL}`, files: [file] });
+            // An iPhone can drop the picture when text comes with it; the card carries the address itself.
+            await navigator.share(isAppleTouch() ? { files: [file] } : { text: `${title}\n${SITE_URL}`, files: [file] });
         } catch (error) {
             // Closing the phone's share menu also lands here.
             if ((error as Error).name !== 'AbortError') console.error('Match card sharing failed:', error);

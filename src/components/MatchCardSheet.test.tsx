@@ -31,11 +31,13 @@ describe('MatchCardSheet', () => {
         mocks.data = {};
         mocks.user = null;
         mocks.draw.mockReset().mockResolvedValue(new Blob(['x'], { type: 'image/png' }));
+        vi.stubGlobal('CSS', { supports: () => false });
         URL.createObjectURL = vi.fn(() => 'blob:card');
         URL.revokeObjectURL = vi.fn();
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         Reflect.deleteProperty(navigator, 'share');
         Reflect.deleteProperty(navigator, 'canShare');
     });
@@ -52,6 +54,16 @@ describe('MatchCardSheet', () => {
         expect(share.mock.calls[0][0].text).toContain('Fenerbahçe 3-2 Olympique Lyonnais');
         expect(mocks.draw.mock.calls[0][0].prediction).toEqual({ score: '3-2', result: 'Tam skor' });
         expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    });
+
+    it('shares only the picture on an iPhone, which can drop it when text comes along', async () => {
+        const share = vi.fn().mockResolvedValue(undefined);
+        Object.assign(navigator, { share, canShare: () => true });
+        vi.stubGlobal('CSS', { supports: () => true });
+        show();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Paylaş' }));
+        expect(Object.keys(share.mock.calls[0][0])).toEqual(['files']);
     });
 
     it('works without signing in and offers a download where sharing is missing', async () => {

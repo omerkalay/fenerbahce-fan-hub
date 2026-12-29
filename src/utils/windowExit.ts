@@ -2,7 +2,7 @@ import { isGoingBack } from './backStack';
 
 const EXIT_MS = 220;
 /** An iPhone slides the page away itself during its back swipe. */
-const isAppleTouch = () => window.CSS?.supports?.('-webkit-touch-callout', 'none') ?? false;
+export const isAppleTouch = () => window.CSS?.supports?.('-webkit-touch-callout', 'none') ?? false;
 
 /**
  * Lets a window that has just closed slide away. React removes it at once, so a still copy
