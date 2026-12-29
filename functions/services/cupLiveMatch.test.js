@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', databaseURL: 'https://test-dummy.firebaseio.com' });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { MAX_REQUESTS, updateCupLiveMatch } = await import('./cupLiveMatch.js');
+const { MAX_REQUESTS, MAX_REQUESTS_EXTRA_TIME, updateCupLiveMatch } = await import('./cupLiveMatch.js');
 const { buildCupEvents, getCupClock, readCupDetail, readCupIncidents } = await import('../utils/cupLive.js');
 const { planLiveAlerts } = await import('../utils/liveAlerts.js');
 
@@ -130,6 +130,51 @@ describe('cup live score', () => {
         expect(fetchDetail).toHaveBeenCalledTimes(expected);
     });
 
+    it('asks less often during an outage and picks the match up again', async () => {
+        fetchDetail.mockRejectedValue(new Error('500'));
+        fetchIncidents.mockRejectedValue(new Error('500'));
+        for (let minute = 0; minute < 100; minute += 1) await run(minute);
+        expect(fetchDetail.mock.calls.length).toBeLessThan(15);
+        fetchDetail.mockResolvedValue(detail(7, 0, 1));
+        for (let minute = 100; minute < 110; minute += 1) await run(minute);
+        expect(database.data['cache/liveMatch']).toMatchObject({ matchState: 'in', awayTeam: { score: '1' } });
+    });
+
+    it('stays on the match until the end of a shootout', async () => {
+        const codes = [[47, 6], [62, 31], [112, 7], [117, 32], [133, 41], [136, 33], [152, 42], [157, 34], [172, 50]];
+        let minute = 0;
+        fetchDetail.mockImplementation(async () => detail(codes.find(([until]) => minute < until)?.[1] ?? 120, 2, 2, {
+            home: { penalties: minute >= 157 ? 3 : undefined }, away: { penalties: minute >= 157 ? 5 : undefined }
+        }));
+        const labels = new Set();
+        for (; minute < 190; minute += 1) {
+            await run(minute);
+            labels.add(database.data['cache/liveMatch'].statusDetail);
+        }
+        expect([...labels]).toEqual(expect.arrayContaining(['Extra Time Break', 'Extra Time', 'Penalties']));
+        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ matchState: 'post', shootout: { home: 3, away: 5 } });
+        expect(database.data['ops/cupLive'].requests).toBeLessThan(MAX_REQUESTS_EXTRA_TIME);
+    });
+
+    it('fetches the player at once when a red card is counted', async () => {
+        await run(0);
+        fetchDetail.mockResolvedValue({ ...detail(6, 0, 0), homeRedCards: 1 });
+        fetchIncidents.mockResolvedValue({ incidents: [{ incidentType: 'card', incidentClass: 'red', time: 2, isHome: true, player: { name: 'C' } }] });
+        await run(3);
+        await run(6);
+        expect(fetchIncidents).toHaveBeenCalledTimes(2);
+        expect(database.data['cache/liveMatch'].events[0]).toMatchObject({ isRedCard: true, player: 'C' });
+    });
+
+    it('writes the result into the fixture list at full time', async () => {
+        database.data['cache/cupFixtures/2026/matches'] = [{ id: 5 }, { id: match.id, status: { type: 'notstarted' } }];
+        fetchDetail.mockResolvedValue({ ...detail(100, 0, 1), winnerCode: 2 });
+        await run(115);
+        expect(database.data['cache/cupFixtures/2026/matches/1'])
+            .toMatchObject({ status: { type: 'finished' }, awayScore: { display: 1 }, winnerCode: 2 });
+        expect(database.data['cache/cupFixtures/2026/matches/0']).toBeUndefined();
+    });
+
     it('uses about forty requests for a normal match', async () => {
         fetchDetail.mockImplementation(async () => null);
         let minute = 0;
@@ -185,6 +230,7 @@ describe('SofaScore cup answers', () => {
         const period = (text) => ({ incidentType: 'period', text });
         expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x'), goal(9, 1, 1, 'y')] })).toMatchObject({ matchState: 'in' });
         expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x')] })).toMatchObject({ matchState: 'post' });
+        expect(readCupIncidents({ incidents: [{ ...period('PEN'), isLive: true }, goal(5, 0, 1, 'x'), goal(9, 1, 1, 'y')] })).toMatchObject({ matchState: 'in' });
     });
 
     it('tells who won the shootout in the full-time push', () => {
