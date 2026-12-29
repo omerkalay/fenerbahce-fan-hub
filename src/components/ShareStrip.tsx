@@ -47,8 +47,9 @@ const ShareRingContent = ({ item }: { item: ShareItem }) => {
 const ShareStrip = ({ onOpenAdmin, report }: ShareStripProps) => {
     const { user, isAdmin, loading: authLoading, signInWithGoogle } = useAuth();
     const uid = user?.uid;
-    /** Undefined until the shares have been read. */
-    const [stored, setStored] = useState<unknown>(undefined);
+    const [loaded, setLoaded] = useState<{ uid: string; value: unknown } | null>(null);
+    /** Undefined until this fan's shares have been read. */
+    const stored = loaded && loaded.uid === uid ? loaded.value : undefined;
     const [now, setNow] = useState(() => Date.now());
     const [seen, setSeen] = useState(loadSeenShares);
     const [activeId, setActiveId] = useState<string | null>(null);
@@ -62,17 +63,13 @@ const ShareStrip = ({ onOpenAdmin, report }: ShareStripProps) => {
 
     useEffect(() => {
         if (!uid) return;
-        const unsubscribe = onValue(ref(database, 'shares/items'), (snapshot) => {
+        return onValue(ref(database, 'shares/items'), (snapshot) => {
             setNow(Date.now());
-            setStored(snapshot.val());
+            setLoaded({ uid, value: snapshot.val() });
         }, (loadError) => {
             console.error('Shares could not be loaded:', loadError);
-            setStored(undefined);
+            setLoaded(null);
         });
-        return () => {
-            unsubscribe();
-            setStored(undefined);
-        };
     }, [uid]);
 
     useEffect(() => {

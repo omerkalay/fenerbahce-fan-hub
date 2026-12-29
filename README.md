@@ -6,17 +6,18 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.63.0-blue)
+![Version](https://img.shields.io/badge/version-2.63.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.63.0
+## What's New in v2.63.1
 
 - **Lineup Card** - The Kadro Kur picture has a new design and comes out clean on every phone
 - **Player Photos** - Photos of all Süper Lig players fill in by themselves, a few every day
 - **Value History** - Player cards draw how the market value changed, month by month
+- **Steady Pages** - A score you have not saved, open tabs and shares stay as they were when you come back to a page
 
 <details>
 <summary>Previous: v2.62.0 – v2.62.1</summary>
@@ -351,4 +352,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.63.0** | December 2026
+**v2.63.1** | December 2026

@@ -80,7 +80,7 @@ const Legend = () => (
     </p>
 );
 
-/** The three most used players; the window behind them has everyone, match by match. */
+/** Keyed by season where it is used. The three most used players; the window behind them has everyone, match by match. */
 const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
     const { modes } = useDataSource();
     const [season, setSeason] = useState<SeasonAppearances | null>(null);
@@ -92,9 +92,6 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
 
     useEffect(() => {
         let active = true;
-        setSeason(null);
-        setFailed(false);
-        setLogos({});
         fetchSeasonPlayerData(seasonStartYear).then(
             ({ matches }) => active && setSeason(buildSeasonAppearances(matches)),
             (error) => {
@@ -123,7 +120,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
         };
     }, [modes.fixtures, seasonStartYear, sheetOpen]);
 
-    if (failed) {
+    if (failed && !season) {
         return (
             <section className="page-section">
                 <h3 className="text-base font-bold text-white">{TITLE}</h3>

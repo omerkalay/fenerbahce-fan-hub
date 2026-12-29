@@ -14,17 +14,17 @@ interface MotmLeaderboardProps {
     seasonStartYear: number;
 }
 
+/** Keyed by season where it is used, so coming back to the page keeps the list. */
 const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
     const [awards, setAwards] = useState<MotmAward[] | null>(null);
     const showMore = useShowMore();
     const [error, setError] = useState(false);
 
     useEffect(() => {
-        setAwards(null);
-        setError(false);
         return onValue(
             ref(database, `motm/awards/${seasonStartYear}`),
             (snapshot) => {
+                setError(false);
                 const value = (snapshot.val() || {}) as Record<string, Partial<MotmAward>>;
                 setAwards(
                     Object.values(value)

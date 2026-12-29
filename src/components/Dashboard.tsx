@@ -22,7 +22,6 @@ import TeamLogo from './TeamLogo';
 import Transfers from './Transfers';
 import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
-import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { useLineupChanges } from '../hooks/useLineupChanges';
 import { useRivalScores } from '../hooks/useRivalScores';
 import { useTheme } from '../contexts/themeContextDef';
@@ -123,7 +122,15 @@ const Dashboard: React.FC<DashboardProps> = ({
         setShowStartingXIModal(true);
     }, [clearRequestedLineup, loadedLineupId, requestedLineupId]);
 
-    useBodyScrollLock(showLiveMatchModal || showStandingsModal || showStartingXIModal);
+    // A window left open belongs to its own match, not to the next one on the card.
+    const matchId = matchData?.id;
+    const [windowsMatchId, setWindowsMatchId] = useState(matchId);
+    if (matchId !== undefined && matchId !== windowsMatchId) {
+        setWindowsMatchId(matchId);
+        setShowLiveMatchModal(false);
+        setShowMatchCard(false);
+        setShowStartingXIModal(false);
+    }
 
     const openStandingsModal = (league: 'superlig' | 'uefa', seasonStartYear?: number) => {
         setStandingsLeague(league);
@@ -251,6 +258,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
             {!safeMode && (
                 <OpponentAnalysis
+                    key={matchData.id}
                     matchId={matchData.id}
                     kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
                 />

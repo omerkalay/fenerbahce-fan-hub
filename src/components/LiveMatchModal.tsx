@@ -3,6 +3,7 @@ import ShareCardButton from './ShareCardButton';
 import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useEffectEvent } from 'react';
 import LiveMatchScore from './LiveMatchScore';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import type { LiveMatchData } from '../types';
 
 interface LiveMatchModalProps {
@@ -58,6 +59,7 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
         };
     }, [visible]);
 
+    useBodyScrollLock(visible);
     if (!visible) return null;
 
     return (

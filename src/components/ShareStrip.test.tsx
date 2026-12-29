@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Activity } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ShareItem } from '../types';
 
@@ -322,5 +323,18 @@ describe('ShareStrip', () => {
         fireEvent.click(start);
         expect(await screen.findByText('Anket başladı.')).toBeInTheDocument();
         expect(createPoll).toHaveBeenCalledWith({ question: 'Kaptan kim olsun?', options: ['Fred', 'Asensio'], duration: 'month', notify: false });
+    });
+
+    it('keeps the shares when the page comes back, but never for another account', () => {
+        const page = (mode: 'visible' | 'hidden') => <Activity mode={mode}><ShareStrip /></Activity>;
+        const { container, rerender } = render(page('visible'));
+        publish([share('one')]);
+        rerender(page('hidden'));
+        rerender(page('visible'));
+        expect(container.querySelectorAll('.share-bubble')).toHaveLength(1);
+
+        user = { ...fan, uid: 'other' };
+        rerender(page('visible'));
+        expect(container.querySelectorAll('.share-bubble')).toHaveLength(0);
     });
 });
