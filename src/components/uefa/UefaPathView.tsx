@@ -46,16 +46,16 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
                 </span>
                 <UefaTeamCrest team={opponent} className="h-6 w-6" />
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
+                    <p className="truncate text-sm font-semibold text-white">{localizeTeamName(opponent.name)}</p>
                     <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="shrink-0 text-right">
                     {hasScore ? (
-                        <p className={`text-[15px] font-bold tabular-nums ${isLive ? 'text-yellow-400' : getResultTone(match, isHome)}`}>
+                        <p className={`text-sm font-bold tabular-nums ${isLive ? 'text-yellow-400' : getResultTone(match, isHome)}`}>
                             {match.homeTeam.score}-{match.awayTeam.score}
                         </p>
                     ) : (
-                        <p className="text-[15px] font-bold text-slate-300">-</p>
+                        <p className="text-sm font-bold text-slate-300">-</p>
                     )}
                     {isLive && <p className="text-xs text-yellow-400">Canlı</p>}
                 </div>
@@ -101,11 +101,11 @@ const UefaPathView = ({ stages }: { stages: UefaPathStage[] }) => {
                     >
                         <div className="flex items-baseline justify-between gap-3">
                             <h3 className="text-base font-bold text-white">{stage.label}</h3>
-                            <span className="shrink-0 text-[13px] font-semibold text-white">
+                            <span className="shrink-0 text-sm font-semibold text-white">
                                 {stage.key === 'league-phase' && stage.status === 'completed' ? 'Tamamlandı' : STATUS_LABELS[stage.status]}
                             </span>
                         </div>
-                        <p className="mb-3 mt-0.5 flex items-baseline justify-between gap-3 text-[13px] text-slate-400">
+                        <p className="mb-3 mt-0.5 flex items-baseline justify-between gap-3 text-xs text-slate-400">
                             <span className="min-w-0">{[stage.competitionName, summary].filter(Boolean).join(' · ')}</span>
                             {stage.matches.some((match) => match.status.state === 'pre') && <ClockNote />}
                         </p>

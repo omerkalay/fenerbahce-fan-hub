@@ -24,13 +24,13 @@ const scoreTone = (margin: number): string => {
 
 const Figure = ({ label, value }: { label: string; value: number }) => (
     <div className="min-w-0 flex-1 text-center">
-        <dd className="text-2xl font-black tabular-nums text-[var(--app-text)]">{value}</dd>
+        <dd className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value}</dd>
         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
     </div>
 );
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-[15px] last:border-0">
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-sm last:border-0">
         <dt className="text-[var(--app-text-soft)]">{label}</dt>
         <dd className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{children}</dd>
     </div>
@@ -38,11 +38,11 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const Kickoff = ({ match }: { match: LeagueMatch }) => {
     const date = new Date(match.date);
-    if (match.postponed) return <span className="shrink-0 text-[13px] text-[var(--app-muted)]">Ertelendi</span>;
+    if (match.postponed) return <span className="shrink-0 text-xs text-[var(--app-muted)]">Ertelendi</span>;
     // ESPN parks a week on one placeholder day until the league announces its kickoffs.
-    if (!match.timeValid) return <span className="shrink-0 text-[13px] text-[var(--app-muted)]">{dayFormat.format(date)} haftası</span>;
+    if (!match.timeValid) return <span className="shrink-0 text-xs text-[var(--app-muted)]">{dayFormat.format(date)} haftası</span>;
     return (
-        <span className="shrink-0 text-[13px] tabular-nums text-[var(--app-text-soft)]">
+        <span className="shrink-0 text-sm tabular-nums text-[var(--app-text-soft)]">
             {dayFormat.format(date)} <span className="ml-1 font-bold text-[var(--app-text)]">{hourFormat.format(date)}</span>
         </span>
     );
@@ -63,7 +63,7 @@ const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
     return (
         <section className="mt-5">
             <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-sm font-bold text-[var(--app-text)]">{title}</h3>
+                <h3 className="text-base font-bold text-[var(--app-text)]">{title}</h3>
                 {hasKickoff && <ClockNote />}
             </div>
             <ul className="mt-1">
@@ -78,7 +78,7 @@ const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
                             <TeamButton teamId={opponent.id} className="flex w-full items-center gap-3 py-2.5 text-left">
                                 <TeamCrest team={team} className="h-7 w-7" />
                                 <span className="min-w-0 flex-1">
-                                    <span className={`block truncate text-[15px] font-semibold ${isFenerbahceTeamName(opponent.name) ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
+                                    <span className={`block truncate text-sm font-semibold ${isFenerbahceTeamName(opponent.name) ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
                                         {shortTeamName(opponent.name)}
                                     </span>
                                     <span className="block text-xs text-[var(--app-muted)]">
@@ -87,7 +87,7 @@ const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
                                 </span>
                                 {margin === null
                                     ? <Kickoff match={match} />
-                                    : <span className={`shrink-0 text-[15px] font-bold tabular-nums ${scoreTone(margin)}`}>{match.homeGoals}-{match.awayGoals}</span>}
+                                    : <span className={`shrink-0 text-sm font-bold tabular-nums ${scoreTone(margin)}`}>{match.homeGoals}-{match.awayGoals}</span>}
                             </TeamButton>
                         </li>
                     );

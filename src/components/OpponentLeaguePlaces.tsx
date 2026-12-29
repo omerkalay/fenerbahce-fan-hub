@@ -11,7 +11,7 @@ const Places = ({ title, places }: { title: string; places: LeaguePlace[] }) => 
         <p className="text-xs text-[var(--app-muted)]">{title}</p>
         <ul className="mt-1" aria-label={title}>
             {places.map(({ id, label, place }) => (
-                <li key={id} className="flex items-baseline justify-between gap-2 border-b border-[var(--app-border)] py-2 text-[13px] last:border-0">
+                <li key={id} className="flex items-baseline justify-between gap-2 border-b border-[var(--app-border)] py-2 text-sm last:border-0">
                     <span className="truncate text-[var(--app-text-soft)]">{LABELS[id] ?? label}</span>
                     <b className="shrink-0 tabular-nums text-[var(--app-text)]">{place}. sıra</b>
                 </li>
@@ -28,8 +28,8 @@ const OpponentLeaguePlaces = ({ opponentId, opponentName }: { opponentId?: strin
 
     return (
         <section aria-label="Ligde kaçıncı?" className="border-t border-white/20 pt-6">
-            <h3 className="text-[15px] font-bold text-[var(--app-text)]">{opponentName} ligde kaçıncı?</h3>
-            <div className="mt-2 grid grid-cols-2 gap-5">
+            <h3 className="text-base font-bold text-[var(--app-text)]">{opponentName} ligde kaçıncı?</h3>
+            <div className="mt-2 grid grid-cols-2 gap-4">
                 <Places title="En iyi olduğu" places={places.slice(0, SHOWN_PLACES)} />
                 <Places title="En geride olduğu" places={places.slice(-SHOWN_PLACES).reverse()} />
             </div>

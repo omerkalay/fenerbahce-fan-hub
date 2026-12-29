@@ -51,7 +51,7 @@ const OfflineNotice = ({ resources, className = '' }: OfflineNoticeProps) => {
     return (
         <div role="status" className={`flex items-center gap-3 border-b border-[var(--app-border)] px-4 pb-3.5 ${className}`}>
             <WifiOff className="h-5 w-5 shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
-            <p className="min-w-0 text-[13px] leading-snug text-[var(--app-muted)]">
+            <p className="min-w-0 text-xs leading-snug text-[var(--app-muted)]">
                 <b className="font-bold text-[var(--app-text)]">{online ? 'Bağlantı zayıf.' : 'İnternet yok.'}</b> {detail}
             </p>
         </div>

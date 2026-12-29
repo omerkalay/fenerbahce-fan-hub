@@ -88,17 +88,17 @@ const AdminSitePanel = ({
         <>
             {overview && (
                 <section className="page-section !border-t-0">
-                    <p className="flex items-center gap-2.5 text-xl font-bold text-[var(--app-text)]">
+                    <p className="flex items-center gap-2.5 text-lg font-bold text-[var(--app-text)]">
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${hasProblem ? 'bg-yellow-400' : 'bg-emerald-400'}`} aria-hidden="true" />
                         {hasProblem ? 'Bakman gereken bir şey var' : 'Her şey yolunda'}
                     </p>
                     {activeAlerts.map((alert) => (
                         <div key={alert.key} className="mt-3">
                             <p className="text-sm font-semibold text-[var(--app-text)]">{alert.title}</p>
-                            <p className="mt-0.5 text-[13px] text-[var(--app-muted)]">{alert.body}</p>
+                            <p className="mt-0.5 text-xs text-[var(--app-muted)]">{alert.body}</p>
                         </div>
                     ))}
-                    <p className="mt-2 text-[13px] text-[var(--app-muted)]">
+                    <p className="mt-2 text-xs text-[var(--app-muted)]">
                         {receivesAlerts
                             ? 'Sorun çıkarsa telefonuna bildirim gelir.'
                             : 'Sorun çıkınca haber almak için Ayarlar’dan bildirimleri aç.'}
@@ -113,9 +113,9 @@ const AdminSitePanel = ({
                             <li key={service.label} className="flex items-center gap-3 py-2.5">
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-semibold text-[var(--app-text)]">{service.label}</span>
-                                    <span className="block text-[13px] text-[var(--app-muted)]">{service.hint}</span>
+                                    <span className="block text-xs text-[var(--app-muted)]">{service.hint}</span>
                                 </span>
-                                <span className="shrink-0 text-right text-[13px] text-[var(--app-text-soft)]">
+                                <span className="shrink-0 text-right text-sm text-[var(--app-text-soft)]">
                                     {service.problem && <span className="block font-semibold text-[var(--app-accent-ink)]">{service.problem}</span>}
                                     {service.time || 'henüz yok'}
                                 </span>
@@ -149,11 +149,11 @@ const AdminSitePanel = ({
                             <li key={resource} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5">
                                 <span className="min-w-[8rem] flex-1">
                                     <span className="block text-sm font-semibold text-[var(--app-text)]">{DATA_RESOURCE_LABELS[resource]}</span>
-                                    <span className="block text-[13px] text-[var(--app-muted)]">
+                                    <span className="block text-xs text-[var(--app-muted)]">
                                         {isSaved ? `Kayıt: ${formatAdminTime(snapshot?.fetchedAt) || 'henüz yok'}` : 'Bu sezonun kaydı yok'}
                                     </span>
                                     {snapshot?.status === 'error' && (
-                                        <span className="block text-[13px] text-[var(--app-accent-ink)]">Son yenileme olmadı</span>
+                                        <span className="block text-sm text-[var(--app-accent-ink)]">Son yenileme olmadı</span>
                                     )}
                                 </span>
                                 <span className="flex rounded-full bg-[var(--app-wash)] p-0.5" role="group" aria-label={`${DATA_RESOURCE_LABELS[resource]} kaynağı`}>
@@ -164,7 +164,7 @@ const AdminSitePanel = ({
                                             aria-pressed={mode === id}
                                             disabled={busy || (id === 'cache' && !isSaved)}
                                             onClick={() => onSourceChange(resource, id)}
-                                            className={`h-9 rounded-full px-3 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${mode === id ? 'bg-yellow-400 text-slate-950' : 'text-[var(--app-muted)]'}`}
+                                            className={`h-9 rounded-full px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${mode === id ? 'bg-yellow-400 text-slate-950' : 'text-[var(--app-muted)]'}`}
                                         >{label}</button>
                                     ))}
                                 </span>
@@ -186,7 +186,7 @@ const AdminSitePanel = ({
                 </button>
             </AdminSection>
 
-            <p className="py-4 text-center text-[13px] text-[var(--app-subtle)]">Sürüm {__APP_VERSION__}</p>
+            <p className="py-4 text-center text-xs text-[var(--app-subtle)]">Sürüm {__APP_VERSION__}</p>
         </>
     );
 };

@@ -39,10 +39,10 @@ const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
                             {entry.detail && <span className="text-xs text-slate-400">{entry.detail}</span>}
                         </span>
                         {entry.returnDate && (entry.status === 'injured' || entry.status === 'doubtful') && (
-                            <span className="mt-0.5 block text-xs text-slate-500">Tahmini dönüş: {entry.returnDate}</span>
+                            <span className="mt-0.5 block text-xs text-slate-400">Tahmini dönüş: {entry.returnDate}</span>
                         )}
                     </span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-200">
+                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-white">
                         {isUnavailable(entry) && <PlayerAvailabilitySign entry={entry} />}
                         {STATUS_LABELS[entry.status]}
                     </span>
@@ -74,12 +74,12 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
                     <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
                     {visibleGroups.map((group, index) => (
                         <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
-                            <h4 className="mb-1 text-xs font-medium text-slate-400">{group.title}</h4>
+                            <h4 className="mb-1 text-xs font-normal text-slate-400">{group.title}</h4>
                             <StatusRows entries={group.entries} />
                         </div>
                     ))}
                     {latestUpdatedAt > 0 && (
-                        <p className="mt-3 text-right text-xs text-slate-500">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
+                        <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
                     )}
                 </section>
             )}
@@ -89,7 +89,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
                     <h3 className="mb-3 text-base font-bold text-white">Kart Sınırındakiler</h3>
                     <StatusRows entries={cardRiskEntries} />
                     {latestUpdatedAt > 0 && (
-                        <p className="mt-3 text-right text-xs text-slate-500">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
+                        <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
                     )}
                 </section>
             )}

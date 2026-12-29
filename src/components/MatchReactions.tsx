@@ -158,7 +158,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
                                 type="button"
                                 disabled={isWaiting}
                                 onClick={() => void send(option.key)}
-                                className={`min-h-10 grow whitespace-nowrap rounded-full bg-white/[0.08] px-3 text-[13px] font-semibold text-white transition hover:bg-white/15 active:scale-[0.97] ${stateClass(option.key)} ${focusClass}`}
+                                className={`min-h-10 grow whitespace-nowrap rounded-full bg-white/[0.08] px-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.97] ${stateClass(option.key)} ${focusClass}`}
                             >
                                 {option.text}
                             </button>

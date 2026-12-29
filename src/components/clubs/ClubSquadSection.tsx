@@ -39,7 +39,7 @@ const ClubSquadSection = ({ team, leagueSlug }: ClubSquadSectionProps) => {
                 <section className="mt-5" aria-label="Öne çıkan oyuncuları">
                     {leading.length > 0 && (
                         <>
-                            <h3 className="text-sm font-bold text-[var(--app-text)]">Öne çıkan oyuncuları</h3>
+                            <h3 className="text-base font-bold text-[var(--app-text)]">Öne çıkan oyuncuları</h3>
                             <ul className="mt-1">
                                 {leading.map((player) => <ClubSquadRow key={player.id} player={player} team={team} {...lookOf(player.name, player.id)} />)}
                             </ul>
@@ -57,7 +57,7 @@ const ClubSquadSection = ({ team, leagueSlug }: ClubSquadSectionProps) => {
                 </section>
             )}
             {squadValue !== null && squadValue > 0 && (
-                <dl className="flex items-center justify-between gap-4 border-y border-[var(--app-border)] py-3 text-[15px]">
+                <dl className="flex items-center justify-between gap-4 border-y border-[var(--app-border)] py-3 text-sm">
                     <dt className="text-[var(--app-text-soft)]">Kadro değeri</dt>
                     <dd className="font-bold tabular-nums text-[var(--app-text)]">{formatMarketValue(squadValue)}</dd>
                 </dl>

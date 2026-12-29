@@ -41,7 +41,7 @@ const teamTone = (tie: UefaBracketTie, team: UefaJourneyTeam): string => {
 const TieTeams = ({ tie, small = false }: { tie: UefaBracketTie; small?: boolean }) => (
     <>
         {tie.teams.slice(0, 2).map((team) => (
-            <TeamButton key={team.id} teamId={small ? null : team.id} className={`flex w-full min-w-0 items-center gap-2 text-left ${small ? 'h-6 text-[13px]' : 'h-7 text-[15px]'} ${teamTone(tie, team)}`}>
+            <TeamButton key={team.id} teamId={small ? null : team.id} className={`flex w-full min-w-0 items-center gap-2 text-left text-sm ${small ? 'h-6' : 'h-7'} ${teamTone(tie, team)}`}>
                 <UefaTeamCrest team={team} className={small ? 'h-4 w-4' : 'h-5 w-5'} />
                 <span className="min-w-0 flex-1 truncate">{localizeTeamName(team.shortName || team.name)}</span>
                 <span className="shrink-0 tabular-nums">{tie.aggregate?.[team.id] ?? ''}</span>
@@ -51,7 +51,7 @@ const TieTeams = ({ tie, small = false }: { tie: UefaBracketTie; small?: boolean
 );
 
 const Tie = ({ tie }: { tie: UefaBracketTie | null }) => {
-    if (!tie) return <p className="flex min-h-[4.75rem] items-center text-[13px] text-slate-500">Kura bekleniyor</p>;
+    if (!tie) return <p className="flex min-h-[4.75rem] items-center text-xs text-slate-400">Kura bekleniyor</p>;
     const note = getNote(tie);
     return (
         <article className="flex min-h-[4.75rem] flex-col justify-center py-2" aria-label={`${tie.stageLabel} eşleşmesi`}>
@@ -88,15 +88,15 @@ const FinalTie = ({ tie }: { tie: UefaBracketTie }) => {
                 {[home, away].map((team, index) => team && (
                     <TeamButton key={team.id} teamId={team.id} className={`flex min-w-0 flex-col items-center gap-2 ${index === 0 ? 'order-1' : 'order-3'}`}>
                         <UefaTeamCrest team={team} className="h-16 w-16" />
-                        <p className={`max-w-full truncate text-[15px] ${teamTone(tie, team)}`}>{localizeTeamName(team.shortName || team.name)}</p>
+                        <p className={`max-w-full truncate text-sm ${teamTone(tie, team)}`}>{localizeTeamName(team.shortName || team.name)}</p>
                     </TeamButton>
                 ))}
-                <p className="order-2 text-3xl font-black tabular-nums text-white">
+                <p className="order-2 text-2xl font-bold tabular-nums text-white">
                     {tie.status === 'upcoming' ? <span className="text-base font-semibold text-slate-400">Final</span> : `${score(home)}-${score(away)}`}
                 </p>
             </div>
-            {note && <p className="mt-4 text-[13px] text-slate-400">{note}</p>}
-            {winner && <p className="mt-4 text-[15px] text-slate-300">Şampiyon <strong className="text-white">{localizeTeamName(winner.name)}</strong></p>}
+            {note && <p className="mt-4 text-xs text-slate-400">{note}</p>}
+            {winner && <p className="mt-4 text-sm text-slate-300">Şampiyon <strong className="text-white">{localizeTeamName(winner.name)}</strong></p>}
         </article>
     );
 };
@@ -147,7 +147,7 @@ const Round = ({ stage, next, onNext }: { stage: UefaBracketStageLayout; next?: 
                             <span className="mb-0.5 text-xs text-slate-400">{next.label}</span>
                             {target
                                 ? <TieTeams tie={target} small />
-                                : <span className="text-[13px] text-slate-500">Belli değil</span>}
+                                : <span className="text-xs text-slate-400">Belli değil</span>}
                         </button>
                     </div>
                 );
@@ -180,9 +180,9 @@ const UefaRoundsView = ({ layout }: { layout: UefaBracketStageLayout[] }) => {
                             aria-label={item.label}
                             aria-selected={isShown}
                             onClick={() => open(item.key)}
-                            className={`h-12 flex-1 whitespace-nowrap text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 ${isShown
+                            className={`h-12 flex-1 whitespace-nowrap text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 ${isShown
                                 ? 'font-bold text-white'
-                                : 'font-medium text-slate-400'
+                                : 'font-normal text-slate-400'
                             }`}
                         >
                             {TAB_LABELS[item.key]}

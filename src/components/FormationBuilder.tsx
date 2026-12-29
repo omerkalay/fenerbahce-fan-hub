@@ -465,7 +465,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                     {entry && !isExporting && (
                                         <PlayerAvailabilityIcon entry={entry} className="left-0.5 top-0" />
                                     )}
-                                    <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[9px] text-white font-medium truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
+                                    <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[10px] text-white font-semibold truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
                                         {player.name.split(' ').pop()}
                                     </div>
                                 </div>

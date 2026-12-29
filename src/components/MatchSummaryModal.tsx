@@ -158,7 +158,7 @@ function MatchSummaryModal({
                                 <p className="text-xs font-semibold text-slate-400">Maçın Oyuncusu</p>
                                 <p className="truncate text-sm font-bold text-white">
                                     <PlayerButton name={motmResult.winnerName} seasonStartYear={seasonStartYear}>{localizePlayerName(motmResult.winnerName)}</PlayerButton>
-                                    {motmResult.totalVotes ? <span className="ml-1.5 text-xs font-medium text-slate-300">· {motmResult.votes ?? 0}/{motmResult.totalVotes} oy</span> : null}
+                                    {motmResult.totalVotes ? <span className="ml-1.5 text-xs font-semibold text-slate-300">· {motmResult.votes ?? 0}/{motmResult.totalVotes} oy</span> : null}
                                 </p>
                             </div>
                         </div>

@@ -78,7 +78,7 @@ const EuropeChances = ({ slug, rows, tableRows = rows, seasonStartYear }: Europe
             {chances.ownRemaining > 0 && chances.enough.length > 0 && <Enough chances={chances} />}
             <PlayoffOpponents rows={tableRows} places={chances.places} />
             <Places places={chances.places} />
-            <p className="mt-5 text-xs leading-5 text-slate-500">
+            <p className="mt-5 text-xs leading-5 text-slate-400">
                 Kalan {chances.remaining} maç binlerce kez oynatılıp sayılıyor. Puan eşitse averaja, sonra atılan gole bakılır.
             </p>
         </div>

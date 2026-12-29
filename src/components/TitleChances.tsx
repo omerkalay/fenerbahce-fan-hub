@@ -100,7 +100,7 @@ const TitleChances = ({ rows, matches, seasonStartYear }: { rows: StandingsRow[]
             {history.length > 1 && (
                 <ChanceSection title="Şampiyonluk şansı, hafta hafta"><HistoryChart history={history} /></ChanceSection>
             )}
-            <p className="mt-5 text-xs leading-5 text-slate-500">
+            <p className="mt-5 text-xs leading-5 text-slate-400">
                 Kalan {chances.remaining} maç binlerce kez oynatılıp sayılıyor. Hesap, takımların bu sezon ve geçen sezon attığı ve yediği gollere bakar.
             </p>
         </div>

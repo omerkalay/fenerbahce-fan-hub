@@ -157,7 +157,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                 <img src={offseasonCrest || undefined} alt="Fenerbahçe" className="h-11 w-11 object-contain" />
                             </div>
                         </div>
-                        <p className="text-lg font-black text-white">
+                        <p className="text-lg font-bold text-white">
                             {formatSeasonLabel(finishedSeason)} sezonu tamamlandı
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-slate-300">Yeni sezon fikstürü açıklandığında pano otomatik güncellenecek.</p>
@@ -291,7 +291,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     {lineupSides.map(({ side, lineup, team, matchTeam }) => (
                         <span key={side} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 last:pb-0">
                             <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                            <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{team.name}</span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{team.name}</span>
                             <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
                         </span>
                     ))}

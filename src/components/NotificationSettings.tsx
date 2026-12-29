@@ -477,7 +477,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
         }
         authError={authError}
         onClose={handleCloseNotificationAuth}
-        footer={<p className="text-xs text-slate-500 mt-4">Giriş yaparak bildirim tercihlerini kaydedebilirsin.</p>}
+        footer={<p className="text-xs text-slate-400 mt-4">Giriş yaparak bildirim tercihlerini kaydedebilirsin.</p>}
       >
         <GoogleSignInButton
           onClick={async () => {

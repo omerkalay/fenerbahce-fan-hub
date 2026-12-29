@@ -77,7 +77,7 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
 }) => {
     const { total } = distribution;
     const parts = [
-        { key: 'fenerbahce', label: 'Fenerbahçe', count: distribution.fenerbahce, bar: 'bg-yellow-400', text: 'text-yellow-300' },
+        { key: 'fenerbahce', label: 'Fenerbahçe', count: distribution.fenerbahce, bar: 'bg-yellow-400', text: 'text-yellow-400' },
         { key: 'draw', label: 'Beraberlik', count: distribution.draw, bar: 'bg-slate-400', text: 'text-slate-300' },
         { key: 'opponent', label: opponentName, count: distribution.opponent, bar: 'bg-blue-400', text: 'text-blue-300' }
     ];
@@ -92,8 +92,8 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
             <div className="mt-2 grid grid-cols-3 gap-2 text-center">
                 {parts.map((part) => (
                     <div key={part.key} className="min-w-0">
-                        <p className={`text-sm font-black tabular-nums ${part.text}`}>%{percent(part.count, total)}</p>
-                        <p className="truncate text-xs text-slate-500">{part.label}</p>
+                        <p className={`text-sm font-bold tabular-nums ${part.text}`}>%{percent(part.count, total)}</p>
+                        <p className="truncate text-xs text-slate-400">{part.label}</p>
                     </div>
                 ))}
             </div>
@@ -106,7 +106,7 @@ const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
                                 key={`${score.fenerbahce}-${score.opponent}`}
                                 className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-white/10 bg-white/10' : 'border-white/5 bg-white/5'}`}
                             >
-                                <p className="text-base font-black tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
+                                <p className="text-base font-bold tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
                                 <p className="text-xs text-slate-400">{score.count} kişi</p>
                             </div>
                         ))}
@@ -131,17 +131,17 @@ const Counter = ({ label, value, onChange, disabled }: {
                 onClick={() => onChange(clampGoals(value - 1))}
                 disabled={disabled || value <= 0}
                 aria-label={`${label} golünü azalt`}
-                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
+                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10 disabled:opacity-40"
             >
                 <Minus className="h-4 w-4" />
             </button>
-            <span className="w-8 text-center text-3xl font-black tabular-nums text-white" aria-live="polite">{value}</span>
+            <span className="w-8 text-center text-2xl font-bold tabular-nums text-white" aria-live="polite">{value}</span>
             <button
                 type="button"
                 onClick={() => onChange(clampGoals(value + 1))}
                 disabled={disabled}
                 aria-label={`${label} golünü artır`}
-                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-40"
+                className="flex h-11 w-11 max-[359px]:h-10 max-[359px]:w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10 disabled:opacity-40"
             >
                 <Plus className="h-4 w-4" />
             </button>
@@ -321,22 +321,22 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
             <CardShell subtitle={`Fenerbahçe - ${localizeTeamName(latestMeta.opponentName)} sonuçlandı`}>
                 <div className="flex items-center justify-between gap-3">
                     <div className="text-sm text-slate-300">
-                        <p>Tahminin <span className="font-black text-white">{formatScore(latestEntry, home)}</span></p>
-                        <p>{latestResult.extraTimeScore ? '90 dakika sonucu' : 'Sonuç'} <span className="font-black text-white">{formatScore(latestResult, home)}</span></p>
+                        <p>Tahminin <span className="font-bold text-white">{formatScore(latestEntry, home)}</span></p>
+                        <p>{latestResult.extraTimeScore ? '90 dakika sonucu' : 'Sonuç'} <span className="font-bold text-white">{formatScore(latestResult, home)}</span></p>
                         {latestResult.extraTimeScore && (
-                            <p className="text-xs text-slate-500">Uzatma sonunda {formatScore(latestResult.extraTimeScore, home)}</p>
+                            <p className="text-xs text-slate-400">Uzatma sonunda {formatScore(latestResult.extraTimeScore, home)}</p>
                         )}
                     </div>
                     <div className="shrink-0 text-right">
                         <p className={`text-base font-bold leading-5 ${points > 0 ? 'text-white' : 'text-slate-400'}`}>
                             {predictionVerdict(points)}
                         </p>
-                        <p className={`text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
+                        <p className={`text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-400'}`}>
                             +{points} puan
                         </p>
                     </div>
                 </div>
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-slate-400">
                     {latestResult.predictions} tahmin · {latestResult.exact} tam skor · Tam skor 3, doğru sonuç 1 puan
                 </p>
             </CardShell>
@@ -368,7 +368,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                 <>
                     <div className="flex items-center justify-between gap-2">
                         <Counter label={homeLabel} value={homeValue} onChange={(value) => setSide('home', value)} disabled={submitting} />
-                        <span className="pt-6 text-xl font-black text-slate-500">-</span>
+                        <span className="pt-6 text-lg font-bold text-slate-400">-</span>
                         <Counter label={awayLabel} value={awayValue} onChange={(value) => setSide('away', value)} disabled={submitting} />
                     </div>
                     <p className="mt-3 text-center text-xs text-slate-400">90 dakika sonucu</p>
@@ -384,7 +384,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                     {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
                 </>
             )}
-            <p className={`text-xs text-slate-500 ${isLocked ? '' : 'mt-3'}`}>
+            <p className={`text-xs text-slate-400 ${isLocked ? '' : 'mt-3'}`}>
                 {isLocked && distribution ? distribution.total : count} kişi tahmin etti · Tam skor 3, doğru sonuç 1 puan
             </p>
             {!isLocked && showHowTo && (

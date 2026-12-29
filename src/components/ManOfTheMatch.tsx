@@ -217,7 +217,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                             />
                         </span>
                         <span className="flex min-w-0 flex-1 items-center gap-2">
-                            <span className={`truncate text-[15px] text-white ${isUserChoice ? 'font-bold' : 'font-medium'}`}>{localizePlayerName(candidate.name)}</span>
+                            <span className={`truncate text-sm text-white ${isUserChoice ? 'font-bold' : 'font-semibold'}`}>{localizePlayerName(candidate.name)}</span>
                             {isUserChoice && <Check className="h-4 w-4 shrink-0 text-white" aria-label="Senin oyun" />}
                             <ContributionIcons candidate={candidate} />
                         </span>
@@ -295,7 +295,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                             <h3 className="text-base font-bold text-white">Maçın Oyuncusu</h3>
                             <p className="truncate text-xs text-slate-400">
                                 {subtitle}
-                                <span className="text-slate-500"> · Toplam: {totalVotes} oy</span>
+                                <span className="text-slate-400"> · Toplam: {totalVotes} oy</span>
                             </p>
                         </div>
                     </div>
@@ -325,7 +325,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                             </div>
                         )}
 
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-400">
                             {`${scoreLine} · Kapanış: ${formatCloseTime(ballot.closesAt)}`}
                             {ballot.featuredBy === 'rating' && featured.length > 0 && ' · Öne çıkanlar SofaScore puanına göre'}
                         </p>

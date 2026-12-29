@@ -75,7 +75,7 @@ const StreakList = () => {
     return (
         <section className="page-section" aria-label="Seriler">
             <h3 className="text-base font-bold text-white">Seriler</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Lig ve Avrupa, {data.sinceYear}’dan beri</p>
+            <p className="mt-0.5 text-xs text-slate-400">Lig ve Avrupa, {data.sinceYear}’dan beri</p>
             <ul className="mt-1">
                 {data.streaks.map((streak) => <StreakRow key={`${streak.kind}-${streak.scope}`} streak={streak} onOpen={() => setOpen(streak)} />)}
             </ul>

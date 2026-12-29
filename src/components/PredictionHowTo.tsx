@@ -60,7 +60,7 @@ const PredictionHowTo = ({ compact = false }: PredictionHowToProps) => {
             >
                 <HelpCircle className="h-4 w-4 shrink-0 text-yellow-400" />
                 <span className="flex-1">Nasıl oynanır?</span>
-                <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
                 <div id={panelId} className="mt-2 space-y-3 pb-1">

@@ -68,7 +68,7 @@ const BigMatchList = ({ matches, rows }: { matches: LeagueMatch[]; rows: Standin
                     const away = teamOf(match.away);
                     const isOurs = isFenerbahce(home.id) || isFenerbahce(away.id);
                     return (
-                        <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-[13px] last:border-0 min-[360px]:gap-2 min-[360px]:text-sm ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
+                        <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-sm last:border-0 min-[360px]:gap-2 ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
                             <TeamButton teamId={home.id} className="flex min-w-0 flex-1 items-center justify-end gap-1.5 min-[360px]:gap-2">
                                 <span className="min-w-0 truncate">{shortTeamName(home.name)}</span>
                                 <TeamCrest team={home} className="h-6 w-6" />
@@ -89,7 +89,7 @@ const BigMatchList = ({ matches, rows }: { matches: LeagueMatch[]; rows: Standin
 /* ── Columns ────────────────────────────────────────────── */
 
 /** The line is a shadow because a collapsed border does not stay with a sticky head. */
-const HEAD = 'py-2.5 font-medium shadow-[inset_0_-1px_0_var(--app-border)]';
+const HEAD = 'py-2.5 font-normal shadow-[inset_0_-1px_0_var(--app-border)]';
 const CELL = 'py-[11px]';
 /** Too many numbers for a phone; there they are in the team's profile. */
 const WIDE_ONLY = 'w-12 max-sm:hidden';
@@ -152,7 +152,7 @@ const CustomStandings = ({
                             type="button"
                             aria-pressed={view === id}
                             onClick={() => setView(id)}
-                            className={`min-h-9 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors min-[360px]:px-3 min-[380px]:text-[13px] ${view === id
+                            className={`min-h-9 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors min-[360px]:px-3 min-[380px]:text-sm ${view === id
                                 ? 'bg-yellow-400 text-black'
                                 : 'bg-white/10 text-white hover:bg-white/15'}`}
                         >
@@ -196,7 +196,7 @@ const CustomStandings = ({
                                         <button type="button" aria-haspopup="dialog" className={`${CELL} flex w-full min-w-0 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}>
                                             <TeamCrest team={row.team} className="h-6 w-6 min-[360px]:h-7 min-[360px]:w-7" />
                                             <span className="flex min-w-0 items-baseline gap-2">
-                                                <span className={`truncate text-sm min-[360px]:text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
+                                                <span className={`truncate text-sm ${isFener ? '' : 'text-white'}`}>{shortTeamName(row.team.name)}</span>
                                                 <LiveScore score={liveScores?.[row.team.id]} />
                                             </span>
                                         </button>
@@ -206,7 +206,7 @@ const CustomStandings = ({
                                     <td className={`${CELL} ${WIDE_ONLY}`}>{row.draws}</td>
                                     <td className={`${CELL} ${WIDE_ONLY}`}>{row.losses}</td>
                                     <td className={CELL}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</td>
-                                    <td className={`${CELL} pr-3 text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</td>
+                                    <td className={`${CELL} pr-3 text-sm font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</td>
                                 </tr>
                             );
                         })}

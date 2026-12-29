@@ -143,7 +143,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
 
     return (
         <div ref={areaRef} className={embedded ? 'w-full' : 'glass-panel rounded-xl p-4'}>
-            {!embedded && <h4 className="mb-3 text-sm font-bold text-white">Kadro</h4>}
+            {!embedded && <h4 className="mb-3 text-base font-bold text-white">Kadro</h4>}
 
             <SectionTabs
                 look="pills"

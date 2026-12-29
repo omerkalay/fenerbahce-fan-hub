@@ -145,10 +145,10 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
                 </button>
             )}
             {!locked && missing.length > 0 && (
-                <p className="text-xs text-yellow-200">Kadronda oynayamayacak oyuncu var: {missing.join(', ')}</p>
+                <p className="text-xs text-yellow-400">Kadronda oynayamayacak oyuncu var: {missing.join(', ')}</p>
             )}
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
                 Her doğru oyuncu 1 puan · 9 ve üstü doğruya +2, 11'de 11'e +5 · Maçtan 75 dakika önce ya da ilk 11 açıklanınca kilitlenir
             </p>
         </section>

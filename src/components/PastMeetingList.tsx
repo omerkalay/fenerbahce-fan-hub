@@ -39,7 +39,7 @@ const formatDate = (value: string) => (
 
 const TeamSide = ({ match, teamId, name, align }: { match: PastMeeting; teamId: string; name: string; align: string }) => (
     <div className={`min-w-0 ${align}`}>
-        <p className={`truncate text-sm ${teamId === FENERBAHCE_ESPN_ID ? 'font-bold text-[var(--app-text)]' : 'text-[var(--app-text-soft)]'}`}>{name}</p>
+        <p className="truncate text-sm font-semibold text-[var(--app-text)]">{name}</p>
         {listScorerLines(match.goals ?? [], teamId, name).map((line) => (
             <p key={line.key} className="mt-0.5 break-words text-xs leading-snug text-[var(--app-muted)]">
                 {line.name} <span className="tabular-nums">{line.minutes.join(', ')}</span>
@@ -60,7 +60,7 @@ export const MeetingRow = ({ match }: { match: PastMeeting }) => {
             <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3">
                 <TeamSide match={match} teamId={home.teamId} name={home.name} align="text-right" />
                 <div className="text-center">
-                    <p className={`text-base font-extrabold leading-5 tabular-nums ${result.className}`}>
+                    <p className={`text-sm font-bold leading-5 tabular-nums ${result.className}`}>
                         {home.score}-{away.score}
                         <span className="sr-only"> {result.name}</span>
                     </p>
@@ -80,9 +80,9 @@ const PastMeetingList = ({ pastMeetings, matches }: PastMeetingListProps) => {
 
     return (
         <div>
-            <h3 className="text-[15px] font-bold text-[var(--app-text)]">Aradaki maçlar</h3>
+            <h3 className="text-base font-bold text-[var(--app-text)]">Aradaki maçlar</h3>
             {record.played > 0 && (
-                <p className="mt-0.5 text-[13px] text-[var(--app-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--app-muted)]">
                     Lig ve Avrupa, {sinceYear}’dan beri {record.played} maç: {record.won} galibiyet, {record.drawn} beraberlik, {record.lost} mağlubiyet
                 </p>
             )}

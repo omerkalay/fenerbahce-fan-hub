@@ -778,7 +778,7 @@ html[data-theme='white-kit'] .text-orange-400 {
 
 .settings-section legend {
     color: var(--app-accent-ink);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -822,7 +822,7 @@ html[data-theme='white-kit'] .text-orange-400 {
 .settings-description {
     margin: 0.35rem 0 0.9rem;
     color: var(--app-muted);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     line-height: 1.45;
 }
 
@@ -951,7 +951,7 @@ html[data-theme='white-kit'] .text-orange-400 {
 
 .theme-option-copy strong {
     overflow: hidden;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1156,7 +1156,7 @@ html[data-theme='white-kit'] .theme-option-check {
 }
 
 .notify-copy strong {
-    font-size: 0.88rem;
+    font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.25;
 }
@@ -1180,7 +1180,7 @@ html[data-theme='white-kit'] .theme-option-check {
 .notify-summary {
     margin: 0;
     color: var(--app-muted);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     line-height: 1.4;
 }
 
@@ -1197,7 +1197,7 @@ html[data-theme='white-kit'] .theme-option-check {
     border: 1px solid var(--app-border);
     border-radius: var(--control-radius);
     background: var(--app-wash);
-    font-size: 0.84rem;
+    font-size: 0.875rem;
     font-weight: 800;
     transition: border-color 150ms ease, background-color 150ms ease, filter 150ms ease;
 }
@@ -1346,12 +1346,12 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 /* Small text tabs keep their look but answer to a finger-sized touch. */
 .tap-area::after { content: ''; position: absolute; inset: -0.6rem -0.55rem; }
 
-.share-bubble-label { color: var(--app-text-soft); font-size: 0.7rem; font-weight: 600; }
+.share-bubble-label { color: var(--app-text-soft); font-size: 0.75rem; font-weight: 600; }
 
 .share-bubble:focus-visible { outline: none; }
 .share-bubble:focus-visible .share-ring { outline: 3px solid var(--app-accent); outline-offset: 3px; }
 
-.share-strip-notice { margin-top: 0.5rem; color: var(--app-text-soft); font-size: 0.78rem; }
+.share-strip-notice { margin-top: 0.5rem; color: var(--app-text-soft); font-size: 0.75rem; }
 
 /* The viewer stays dark in both themes, so photos look the same everywhere. */
 .modal-backdrop.share-viewer-backdrop { background: #040919; }
@@ -1393,13 +1393,13 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-viewer-logo { width: 2.25rem; height: 2.25rem; flex: 0 0 auto; overflow: hidden; border-radius: 999px; }
 .share-viewer-logo img { width: 100%; height: 100%; transform: scale(1.24); }
 .share-viewer-meta { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 0.5rem; }
-.share-viewer-meta strong { font-size: 0.9rem; }
-.share-viewer-meta small { color: rgba(255, 255, 255, 0.75); font-size: 0.8rem; }
+.share-viewer-meta strong { font-size: 0.875rem; }
+.share-viewer-meta small { color: rgba(255, 255, 255, 0.75); font-size: 0.75rem; }
 
 .share-viewer button.share-viewer-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; align-items: center; justify-content: center; color: #fff; background: transparent; }
 .share-viewer-bar .share-viewer-icon:last-child { margin-right: -0.4rem; }
 
-.share-viewer-menu { position: absolute; top: 100%; right: 0.75rem; display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.35rem 0.35rem 0.9rem; border-radius: 0.9rem; background: #1b2340; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: 0.84rem; font-weight: 600; }
+.share-viewer-menu { position: absolute; top: 100%; right: 0.75rem; display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.35rem 0.35rem 0.9rem; border-radius: 0.9rem; background: #1b2340; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: 0.875rem; font-weight: 600; }
 .share-viewer.is-photo .share-viewer-menu { margin-top: -2rem; pointer-events: auto; }
 .share-viewer-menu span { margin-right: 0.35rem; color: #cbd5e1; white-space: nowrap; }
 .share-viewer .share-viewer-menu button { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; padding: 0 0.7rem; color: #fff; background: transparent; white-space: nowrap; }
@@ -1412,7 +1412,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 .share-viewer-caption { padding: 0.75rem 1.25rem 1.1rem; font-size: 1rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .share-viewer.is-photo .share-viewer-caption { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; padding-top: 3rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); pointer-events: none; }
-.share-viewer-error { padding-bottom: 0.4rem; color: #fca5a5; font-size: 0.8rem; text-align: center; }
+.share-viewer-error { padding-bottom: 0.4rem; color: #fca5a5; font-size: 0.75rem; text-align: center; }
 
 .share-viewer-bottom { padding: 0.6rem 0.75rem calc(var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px)) + 0.6rem); }
 .share-viewer-actions { display: flex; align-items: center; gap: 0.25rem; }
@@ -1433,9 +1433,9 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
     line-height: 1;
 }
 
-.share-reaction strong { font-size: 0.88rem; }
+.share-reaction strong { font-size: 0.875rem; }
 .share-viewer button.share-reaction.is-selected strong { color: #facc15; }
-.share-viewer-open { display: inline-flex; min-height: 2.75rem; flex: 0 0 auto; align-items: center; gap: 0.4rem; margin-left: auto; padding: 0 0.25rem; font-size: 0.86rem; font-weight: 700; white-space: nowrap; }
+.share-viewer-open { display: inline-flex; min-height: 2.75rem; flex: 0 0 auto; align-items: center; gap: 0.4rem; margin-left: auto; padding: 0 0.25rem; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
 
 /* Emoji sheet behind the "+". */
 .share-picker { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); }
@@ -1445,14 +1445,14 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-picker-grid button { min-height: 2.85rem; font-size: 1.65rem; line-height: 1; }
 .share-picker-sheet input { width: 100%; height: 2.9rem; margin-top: 0.6rem; padding: 0 0.9rem; color: #fff; border: 0; border-radius: 0.9rem; background: #1b2340; font-size: 1rem; }
 .share-picker-sheet input::placeholder { color: #94a3b8; }
-.share-picker-sheet p { margin-top: 0.5rem; color: #cbd5e1; font-size: 0.8rem; text-align: center; }
+.share-picker-sheet p { margin-top: 0.5rem; color: #cbd5e1; font-size: 0.75rem; text-align: center; }
 
 /* Who reacted, only for the admin. */
-.share-viewer button.share-viewer-reactors { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.15rem; padding: 0 0.4rem; color: #cbd5e1; background: transparent; font-size: 0.86rem; font-weight: 600; }
+.share-viewer button.share-viewer-reactors { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.15rem; padding: 0 0.4rem; color: #cbd5e1; background: transparent; font-size: 0.875rem; font-weight: 600; }
 .share-reactors-title { padding: 0.3rem 0 0.5rem; font-size: 1rem; font-weight: 700; text-align: center; }
 .share-reactors { max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; }
 .share-reactors li { display: flex; min-height: 3.4rem; align-items: center; gap: 0.75rem; }
-.share-reactors strong { min-width: 0; flex: 1; font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.share-reactors strong { min-width: 0; flex: 1; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
 .share-reactors-emoji { flex: 0 0 auto; font-size: 1.5rem; line-height: 1; }
 
 .share-link-card {
@@ -1470,15 +1470,15 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-link-head { display: flex; align-items: center; gap: 0.6rem; }
 .share-link-badge { display: grid; width: 2.1rem; height: 2.1rem; flex: 0 0 auto; place-items: center; border-radius: 999px; background: #000; }
 .share-link-source { display: grid; min-width: 0; line-height: 1.25; }
-.share-link-source strong { overflow: hidden; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
-.share-link-source small { color: #94a3b8; font-size: 0.76rem; }
+.share-link-source strong { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.share-link-source small { color: #94a3b8; font-size: 0.75rem; }
 .share-link-title { font-weight: 700; overflow-wrap: anywhere; }
 .share-link-text { color: #e2e8f0; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
 .share-link-image { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 0.75rem; }
 
 .share-video-block { width: calc(100% + 1.5rem); margin: 0 -0.75rem; }
 .share-video-title { padding: 0.75rem 1rem 0; font-weight: 700; overflow-wrap: anywhere; }
-.share-video-channel { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1rem 0; color: #94a3b8; font-size: 0.82rem; }
+.share-video-channel { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1rem 0; color: #94a3b8; font-size: 0.75rem; }
 .share-video { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
 .share-video.is-short { width: auto; height: min(55dvh, 32rem); margin: 0 auto; border-radius: 0.75rem; aspect-ratio: 9 / 16; }
 /* The player's own buttons win over the edges that move between shares. */
@@ -1502,19 +1502,19 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
     background: var(--app-surface);
     text-align: center;
 }
-.share-predictor h2 { margin-top: 0.9rem; color: #facc15; font-size: 0.9rem; font-weight: 700; }
+.share-predictor h2 { margin-top: 0.9rem; color: #facc15; font-size: 0.875rem; font-weight: 700; }
 .share-predictor-names { display: grid; gap: 0.1rem; margin-top: 0.35rem; max-width: 100%; font-size: 1.9rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .share-predictor-names.is-shared { font-size: 1.4rem; }
 .share-predictor-names small { color: #94a3b8; font-size: 0.85rem; font-weight: 600; }
 .share-predictor-points { margin-top: 0.35rem; color: #cbd5e1; font-size: 1rem; font-weight: 600; }
-.share-predictor-match { margin-top: 1.25rem; font-size: 0.95rem; font-weight: 600; }
+.share-predictor-match { margin-top: 1.25rem; font-size: 0.875rem; font-weight: 600; }
 .share-predictor-match strong { margin: 0 0.3rem; font-weight: 800; white-space: nowrap; }
 .share-predictor-rows { width: 100%; margin-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.share-predictor-rows div { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.88rem; }
+.share-predictor-rows div { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.875rem; }
 .share-predictor-rows dt { color: #94a3b8; }
 .share-predictor-rows dd { margin-left: auto; font-weight: 700; }
 .share-predictor-rows dd + dd { min-width: 2.5rem; margin-left: 0; color: #facc15; text-align: right; }
-.share-predictor-footer { margin-top: 0.9rem; color: #94a3b8; font-size: 0.78rem; }
+.share-predictor-footer { margin-top: 0.9rem; color: #94a3b8; font-size: 0.75rem; }
 
 /* The host keeps its width while hidden, so X can measure it. */
 .share-tweet { width: 100%; min-width: 0; }
@@ -1542,7 +1542,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-composer-pick svg { color: var(--app-accent-ink); }
 .share-composer-pick small,
 .share-composer-hint,
-.share-composer-caption small { color: var(--app-muted); font-size: 0.76rem; font-weight: 400; }
+.share-composer-caption small { color: var(--app-muted); font-size: 0.75rem; font-weight: 400; }
 
 .share-composer-link {
     display: flex;
@@ -1565,9 +1565,9 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .share-composer .share-composer-caption textarea { min-width: 0; flex: 1; color: var(--app-text); background: transparent; border: 0; outline: none; font-size: 1rem; }
 .share-composer-caption textarea::placeholder,
 .share-composer-link input::placeholder,
-.share-composer-caption input::placeholder { color: var(--app-muted); font-size: 0.84rem; }
+.share-composer-caption input::placeholder { color: var(--app-muted); font-size: 0.875rem; }
 
-.share-composer-caption { display: grid; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; }
+.share-composer-caption { display: grid; gap: 0.4rem; font-size: 0.875rem; font-weight: 700; }
 .share-composer .share-composer-caption input,
 .share-composer .share-composer-caption textarea {
     min-height: 3rem;
@@ -1584,7 +1584,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 .share-composer-photo { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--panel-radius); background: #040919; }
 .share-composer-photo img { max-height: 15rem; object-fit: contain; }
-.share-composer .share-composer-photo button { position: absolute; right: 0.6rem; bottom: 0.6rem; min-height: 2.5rem; padding: 0 0.9rem; color: #fff; border-radius: 999px; background: rgba(4, 9, 25, 0.82); font-size: 0.78rem; font-weight: 700; }
+.share-composer .share-composer-photo button { position: absolute; right: 0.6rem; bottom: 0.6rem; min-height: 2.5rem; padding: 0 0.9rem; color: #fff; border-radius: 999px; background: rgba(4, 9, 25, 0.82); font-size: 0.75rem; font-weight: 700; }
 .share-composer .share-composer-caption textarea { padding-block: 0.7rem; resize: none; }
 
 .notification-target {
@@ -1603,7 +1603,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .notification-target strong { color: var(--app-accent-ink); }
 
 .notification-groups > div { display: flex; align-items: center; border-bottom: 1px solid var(--app-border); }
-.notification-groups > div button { display: flex; min-height: 3rem; align-items: center; gap: 0.7rem; font-size: 0.9375rem; font-weight: 600; }
+.notification-groups > div button { display: flex; min-height: 3rem; align-items: center; gap: 0.7rem; font-size: 0.875rem; font-weight: 600; }
 .notification-groups > div button:first-child { min-width: 0; flex: 1; text-align: left; }
 .notification-groups > div button:last-child { width: 2.75rem; justify-content: center; color: var(--app-muted); }
 .notification-radio { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; border: 2px solid var(--app-border-strong); border-radius: 999px; }
@@ -1613,8 +1613,8 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .notification-people label.is-off { opacity: 0.5; }
 .notification-people strong,
 .notification-people small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notification-people strong { font-size: 0.9375rem; }
-.notification-people small { color: var(--app-muted); font-size: 0.76rem; }
+.notification-people strong { font-size: 0.875rem; }
+.notification-people small { color: var(--app-muted); font-size: 0.75rem; }
 .notification-people input { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; margin-right: 0.35rem; accent-color: var(--app-accent); }
 .notification-face { display: grid; width: 2.25rem; height: 2.25rem; flex: 0 0 auto; overflow: hidden; place-items: center; border-radius: 999px; background: var(--app-wash-strong); font-weight: 700; }
 
@@ -1626,7 +1626,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .fan-poll-options > div { position: relative; }
 .share-composer .fan-poll-options input { width: 100%; padding-right: 2.9rem; }
 .share-composer .fan-poll-options > div button { position: absolute; top: 0.125rem; right: 0.1rem; display: grid; width: 2.75rem; height: 2.75rem; place-items: center; color: var(--app-muted); }
-.fan-poll-add { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; justify-self: start; color: var(--app-accent-ink); font-size: 0.84rem; font-weight: 700; }
+.fan-poll-add { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; justify-self: start; color: var(--app-accent-ink); font-size: 0.875rem; font-weight: 700; }
 
 .fan-poll-durations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .fan-poll-durations button {
@@ -1641,7 +1641,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 .fan-poll-durations button[aria-pressed='true'] { color: #111827; border-color: var(--app-accent); background: var(--app-accent); }
 .fan-poll-durations button:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 2px; }
 
-.share-composer-error { color: var(--notify-live); font-size: 0.8rem; }
+.share-composer-error { color: var(--notify-live); font-size: 0.75rem; }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
@@ -2165,7 +2165,7 @@ button.page-section { width: calc(100% + 2rem); }
         width: 11rem;
         transform: translateY(-50%);
         color: var(--app-muted);
-        font-size: 0.8125rem;
+        font-size: 0.75rem;
         line-height: 1.5;
     }
 
@@ -2213,7 +2213,7 @@ button.page-section { width: calc(100% + 2rem); }
     flex: 1;
     height: 3rem;
     color: var(--app-muted);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
@@ -2348,7 +2348,7 @@ html[data-theme='classic'] .app-bottom-nav .app-nav-button.is-active { color: va
     gap: 0.5rem;
     padding: 0.45rem 0.45rem 0.6rem;
     color: var(--app-text-soft);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-align: center;
     border: 1px solid var(--app-border);
@@ -2507,8 +2507,8 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 
 .settings-screen-header h2 {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: 1.125rem;
+    font-weight: 700;
     line-height: 1.2;
 }
 
@@ -2595,7 +2595,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 .settings-row-copy small,
 .settings-screen .notify-copy small {
     color: var(--app-muted);
-    font-size: 0.82rem;
+    font-size: 0.75rem;
     line-height: 1.4;
 }
 
@@ -2637,7 +2637,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 }
 
 .feed-row-copy strong {
-    font-size: 0.95rem;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.3;
 }
@@ -2646,7 +2646,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
     display: -webkit-box;
     overflow: hidden;
     color: var(--app-muted);
-    font-size: 0.82rem;
+    font-size: 0.75rem;
     line-height: 1.4;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -2683,8 +2683,8 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 .settings-group-title {
     padding: 0 1.25rem;
     color: var(--app-text);
-    font-size: 1.15rem;
-    font-weight: 800;
+    font-size: 1.125rem;
+    font-weight: 700;
     letter-spacing: normal;
     text-transform: none;
 }
@@ -2693,7 +2693,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 .settings-page-note {
     margin: 0 0 0.35rem;
     padding: 0 1.25rem;
-    font-size: 0.82rem;
+    font-size: 0.75rem;
 }
 
 .settings-screen .notify-group > legend:has(+ .notify-list) {
@@ -2774,7 +2774,7 @@ html[data-theme='classic'][data-backdrop='plain'] .app-shell[data-match-skin] {
 .settings-page .backdrop-option {
     gap: 0.7rem;
     padding: 0;
-    font-size: 0.88rem;
+    font-size: 0.875rem;
     border: 0;
     border-radius: 0.9rem;
     background: none;

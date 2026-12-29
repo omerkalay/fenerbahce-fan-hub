@@ -44,7 +44,7 @@ const StartingXIModal = ({
                         <p className="text-lg font-bold text-white">
                             {isSimulation ? 'Simülasyon İlk 11’i' : singleManualLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-400">
+                        <p className="mt-0.5 text-xs text-slate-400">
                             {isSimulation
                                 ? 'Kaynak: Yerel geliştirme verisi'
                                 : `Kaynak: ${singleManualLineup ? 'Yönetim paneli' : data.sources?.home === 'manual' || data.sources?.away === 'manual' ? 'Yönetim paneli / ESPN' : 'ESPN'}`}

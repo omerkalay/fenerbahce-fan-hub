@@ -44,7 +44,7 @@ export default function MiniPitch({
         <div className="lineup-mini-pitch relative mx-auto aspect-[68/105] w-full max-w-[560px] overflow-hidden rounded-xl border border-white/10 bg-[#14532d] shadow-inner shadow-black/25">
             <img src={PITCH_SVG} alt="" className="absolute inset-0 h-full w-full object-cover opacity-95" />
             {confident && formationLabel && (
-                <span className="lineup-formation-badge absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/15 bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-bold text-slate-100 shadow-sm backdrop-blur-sm">
+                <span className="lineup-formation-badge absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-md border border-white/15 bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm">
                     {formationLabel}
                 </span>
             )}
@@ -84,14 +84,14 @@ export default function MiniPitch({
                                             </span>
                                         )}
                                         {subOutMinute && (
-                                            <span className="lineup-sub-out-badge absolute -bottom-0.5 -right-4 inline-flex items-center gap-0.5 rounded-full bg-slate-950/90 py-[1px] pl-[1px] pr-1 text-[9px] font-semibold text-white tabular-nums shadow-lg">
+                                            <span className="lineup-sub-out-badge absolute -bottom-0.5 -right-4 inline-flex items-center gap-0.5 rounded-full bg-slate-950/90 py-[1px] pl-[1px] pr-1 text-[10px] font-semibold text-white tabular-nums shadow-lg">
                                                 <SubArrow direction="out" className="h-3 w-3" />
                                                 <span className="sr-only">Çıktı</span>
                                                 <span>{subOutMinute}</span>
                                             </span>
                                         )}
                                     </span>
-                                    <span className="lineup-player-name mt-1 max-w-[74px] truncate rounded-md border border-white/10 bg-slate-950/70 px-1.5 py-0.5 text-center text-[8px] font-medium text-white shadow-sm backdrop-blur-sm sm:max-w-[82px] sm:text-[9px]">
+                                    <span className="lineup-player-name mt-1 max-w-[84px] truncate rounded-md border border-white/10 bg-slate-950/70 px-1 py-0.5 text-center text-[10px] font-normal text-white shadow-sm backdrop-blur-sm">
                                         {shortName}
                                     </span>
                                     <PlayerBadges contribution={contribution} className="mt-0.5 rounded-md bg-slate-950/70 px-1 py-[1px]" />

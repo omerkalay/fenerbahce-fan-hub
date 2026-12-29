@@ -80,14 +80,14 @@ const PlayerSelectionModal = ({ visible, squad, slot, activePitchPlayers, availa
             {suggested.length > 0 && (
                 <section aria-labelledby="suggested-players-title" className="mb-3">
                     <div className="flex items-baseline justify-between gap-3 px-5 pb-1">
-                        <h4 id="suggested-players-title" className="text-sm font-bold text-[var(--app-text)]">{describeSlot(slot!)} için öneriler</h4>
+                        <h4 id="suggested-players-title" className="text-base font-bold text-[var(--app-text)]">{describeSlot(slot!)} için öneriler</h4>
                         {startsLabel}
                     </div>
                     {suggested.map(renderPlayer)}
                 </section>
             )}
             {suggested.length > 0 && others.length > 0 && (
-                <h4 className="border-t border-[var(--app-border)] px-5 pb-1 pt-4 text-sm font-bold text-[var(--app-text)]">Diğer oyuncular</h4>
+                <h4 className="border-t border-[var(--app-border)] px-5 pb-1 pt-4 text-base font-bold text-[var(--app-text)]">Diğer oyuncular</h4>
             )}
             {suggested.length === 0 && others.length > 0 && startsLabel && <p className="px-5 pb-1 text-right">{startsLabel}</p>}
             {others.map(renderPlayer)}

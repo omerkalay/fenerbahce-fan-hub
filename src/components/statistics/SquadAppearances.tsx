@@ -149,7 +149,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
     return (
         <section className="page-section">
             <h3 className="text-base font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>
             <ul className="mt-1">
                 {players.slice(0, SHOWN_ON_PAGE).map(({ player, photo, key }) => (
                     <li key={key} className="border-b border-white/5">

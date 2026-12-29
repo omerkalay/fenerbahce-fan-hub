@@ -52,17 +52,17 @@ const Row = ({ row, highlight, onOpen }: { row: TableRow; highlight: boolean; on
     return (
         <li className={`border-b border-white/5 last:border-0 ${highlight ? 'rounded-lg bg-white/5' : ''}`}>
             <button type="button" onClick={() => onOpen(row)} aria-haspopup="dialog" className="flex min-h-12 w-full items-center gap-3 px-1 py-2.5 text-left">
-                <span className={`min-w-6 shrink-0 text-center text-sm font-medium tabular-nums ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-400'}`}>{row.rank}</span>
+                <span className={`min-w-6 shrink-0 text-center text-sm font-semibold tabular-nums ${row.rank <= 3 ? 'text-yellow-400' : 'text-slate-400'}`}>{row.rank}</span>
                 <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white">
                         <span className="truncate">{row.name}</span>
-                        {highlight && <span className="shrink-0 text-xs font-semibold text-yellow-300">Sen</span>}
+                        {highlight && <span className="shrink-0 text-xs font-semibold text-yellow-400">Sen</span>}
                         {badges.slice(-1).map((badge) => (
                             <PredictionBadgeIcon key={badge.id} badgeId={badge.id} size={20} title={badge.label} />
                         ))}
                         {entry && entry.streak >= 2 && (
                             <span
-                                className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-yellow-300"
+                                className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-yellow-400"
                                 title={`${entry.streak} maçtır sonucu biliyor`}
                             >
                                 <StreakIcon className="h-3 w-3" aria-hidden="true" />
@@ -124,7 +124,7 @@ const toRankHistory = (value: unknown): HistoryItem[] => toList<RankHistoryEntry
     key: `rank-${id}`,
     kickoffAt: Number(entry?.scoredAt) || null,
     points: Number(entry?.points) || 0,
-    title: <>{formatSeasonLabel(Number(entry?.seasonStartYear))} sezonu <span className="font-black">{Number(entry?.actualRank)}.</span> bitti</>,
+    title: <>{formatSeasonLabel(Number(entry?.seasonStartYear))} sezonu <span className="font-bold">{Number(entry?.actualRank)}.</span> bitti</>,
     detail: `${entry?.round === 'winter' ? 'Şubat' : 'Eylül'} tahminin ${Number(entry?.rank)}.`
 }));
 
@@ -187,7 +187,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
                                 <p className="truncate text-sm font-semibold text-white">{item.title}</p>
                                 <p className="text-xs text-slate-400">{formatDate(item.kickoffAt)} · {item.detail}</p>
                             </div>
-                            <span className={`shrink-0 text-base font-bold tabular-nums ${item.points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
+                            <span className={`shrink-0 text-base font-bold tabular-nums ${item.points > 0 ? 'text-yellow-400' : 'text-slate-400'}`}>
                                 +{item.points}
                             </span>
                         </li>
@@ -212,7 +212,7 @@ const BadgeGrid = ({ badges, earned, counts = {} }: {
             return (
                 <li key={badge.id} className="flex flex-col items-center text-center">
                     <PredictionBadgeIcon badgeId={badge.id} earned={has} size={48} count={counts[badge.id]} />
-                    <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-500'}`}>{badge.label}</p>
+                    <p className={`mt-2 text-xs font-bold ${has ? 'text-white' : 'text-slate-400'}`}>{badge.label}</p>
                     <p className="mt-0.5 text-balance text-xs leading-snug text-slate-400">{badge.description}</p>
                     <span className="sr-only">{has ? 'Kazanıldı' : 'Henüz kazanılmadı'}</span>
                 </li>
@@ -285,7 +285,7 @@ const TabBar = <T extends string,>({ label, tabs, value, onChange }: {
                 role="tab"
                 aria-selected={value === item.id}
                 onClick={() => onChange(item.id)}
-                className={`tap-area relative pb-2 text-xs font-medium tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
+                className={`tap-area relative pb-2 text-xs font-semibold tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-400' : 'text-slate-400 hover:text-white'}`}
             >
                 {item.label}
                 {value === item.id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}

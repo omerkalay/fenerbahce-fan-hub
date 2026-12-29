@@ -182,7 +182,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
         onClose={closeSignInModal}
         footer={
           !signInSuccess ? (
-            <p className="text-xs text-slate-500 mt-4">Giriş yaptıktan sonra oyunu kullanabilirsin.</p>
+            <p className="text-xs text-slate-400 mt-4">Giriş yaptıktan sonra oyunu kullanabilirsin.</p>
           ) : undefined
         }
       >
@@ -229,7 +229,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
               <h3 className="text-base font-bold text-white">Maçı Kim Kazanır?</h3>
               <p className="text-xs text-slate-400">
                 {isClosed ? 'Maç başladı, anket kapandı' : hasVoted ? 'Oyunu kullandın' : !user ? 'Oy vermek için giriş yap' : 'Tahminini yap'}
-                <span className="text-slate-500"> · Toplam: {totalVotes} oy</span>
+                <span className="text-slate-400"> · Toplam: {totalVotes} oy</span>
               </p>
             </div>
           </div>

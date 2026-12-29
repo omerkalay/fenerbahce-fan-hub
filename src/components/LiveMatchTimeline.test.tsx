@@ -70,7 +70,7 @@ describe('LiveMatchTimeline', () => {
             />
         );
 
-        expect(screen.getByText('Marco Asensio')).toHaveClass('text-slate-500');
+        expect(screen.getByText('Marco Asensio')).toHaveClass('text-slate-400');
         expect(screen.queryByText('Marco Asensio çıktı')).not.toBeInTheDocument();
     });
 

@@ -55,7 +55,7 @@ const PlayerRankingList = ({ rows, showMore, seasonStartYear, mixed = false }: P
                     const name = known?.name ?? localizePlayerName(row.name);
                     return (
                         <PlayerButton key={row.key} name={row.name} club={row.other && { teamId: row.other.teamId, playerId: row.key, photo: row.other.photo }} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place ?? rows.findIndex(({ value }) => value === row.value) + 1}</span>
+                            <span className="w-5 shrink-0 text-center text-sm font-normal tabular-nums text-slate-400">{row.place ?? rows.findIndex(({ value }) => value === row.value) + 1}</span>
                             <PlayerAvatar name={name} photo={row.other ? row.other.photo : known?.photo} team={row.other && { id: row.other.teamId, name: row.other.teamName }} />
                             <span className="min-w-0 flex-1">
                                 <span className={`block truncate text-sm font-semibold ${mixed && !row.other ? 'text-yellow-400' : 'text-white'}`}>{name}</span>

@@ -81,7 +81,7 @@ const GoalSide = ({ isOwn, goals, scored }: { isOwn: boolean; goals: Goal[]; sco
                         <TeamLogo teamId={null} name={localizeTeamName(active.match.opponentName)} logoUrl={buildEspnTeamLogoUrl(active.match.opponentId)} wrapperClassName="h-8 w-8 shrink-0" />
                         <div className="min-w-0">
                             <p className="truncate text-sm font-bold text-white">
-                                {localizePlayerName(active.player)} <span className="font-medium tabular-nums text-slate-400">{active.clock}</span>
+                                {localizePlayerName(active.player)} <span className="font-normal tabular-nums text-slate-400">{active.clock}</span>
                             </p>
                             <p className="mt-0.5 text-xs text-slate-400">
                                 {localizeTeamName(active.match.opponentName)} {active.match.isHome ? 'evde' : 'deplasmanda'} {active.match.fenerbahceScore}-{active.match.opponentScore}
@@ -102,12 +102,12 @@ const GoalSide = ({ isOwn, goals, scored }: { isOwn: boolean; goals: Goal[]; sco
                     {facts.map(([label, count]) => (
                         <div key={label} className="flex flex-col-reverse justify-end">
                             <dt className="text-xs leading-tight text-slate-400">{label}</dt>
-                            <dd className="text-lg font-bold tabular-nums text-white">{count}</dd>
+                            <dd className="text-base font-bold tabular-nums text-white">{count}</dd>
                         </div>
                     ))}
                 </dl>
             )}
-            {missing > 0 && <p className="mt-3 text-center text-xs text-slate-500">{missing} golün yeri bilinmiyor</p>}
+            {missing > 0 && <p className="mt-3 text-center text-xs text-slate-400">{missing} golün yeri bilinmiyor</p>}
         </>
     );
 };
@@ -127,7 +127,7 @@ const EuropeanGoalMap = () => {
     return (
         <section ref={sectionRef} className="page-section" aria-label="Avrupa’daki Goller">
             <h3 className="text-base font-bold text-white">Avrupa’daki Goller</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Bu sezon {matches.length} maç, ön elemeler dahil</p>
+            <p className="mt-0.5 text-xs text-slate-400">Bu sezon {matches.length} maç, ön elemeler dahil</p>
             <SectionTabs
                 look="pills"
                 label="Avrupa golleri"

@@ -26,7 +26,7 @@ const ANALYTICS_URL = 'https://console.firebase.google.com/project/fb-hub-ed9de/
 
 const Metric = ({ label, value }: { label: string; value: number | string }) => (
     <div className="min-w-0">
-        <p className="text-[13px] text-[var(--app-muted)]">{label}</p>
+        <p className="text-xs text-[var(--app-muted)]">{label}</p>
         <p className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value}</p>
     </div>
 );
@@ -56,7 +56,7 @@ const AdminUsagePanel = () => {
 
     return (
         <>
-            {error && <p role="alert" className="pt-4 text-[13px] font-semibold text-red-300">{error}</p>}
+            {error && <p role="alert" className="pt-4 text-sm font-semibold text-red-300">{error}</p>}
 
             <AdminSection
                 title="Giriş yapanlar"
@@ -91,14 +91,14 @@ const AdminUsagePanel = () => {
                             </div>
                         )}
                         {usage.motm && (
-                            <p className="mt-3 text-[13px] text-[var(--app-muted)]">Son maçın oyuncusu için {usage.motm.votes} oy verildi.</p>
+                            <p className="mt-3 text-xs text-[var(--app-muted)]">Son maçın oyuncusu için {usage.motm.votes} oy verildi.</p>
                         )}
                     </AdminSection>
 
                     <AdminSection title="Tahmin Ligi" hint="Kaç kişi oynuyor">
                         <table className="w-full text-sm tabular-nums">
                             <thead>
-                                <tr className="text-[13px] text-[var(--app-muted)]">
+                                <tr className="text-xs text-[var(--app-muted)]">
                                     <td />
                                     <th scope="col" className="w-20 py-1 text-right font-normal">Bu ay</th>
                                     <th scope="col" className="w-20 py-1 text-right font-normal">Bu sezon</th>
@@ -144,7 +144,7 @@ const AdminUsagePanel = () => {
                         className="page-section flex items-center justify-between gap-3 text-sm font-semibold"
                     >
                         Ziyaretçi sayıları
-                        <span className="flex items-center gap-1.5 text-[13px] font-normal text-[var(--app-muted)]">
+                        <span className="flex items-center gap-1.5 text-xs font-normal text-[var(--app-muted)]">
                             Google’da aç
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
                         </span>

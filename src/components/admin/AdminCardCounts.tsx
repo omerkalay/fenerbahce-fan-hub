@@ -21,18 +21,18 @@ const AdminCardCounts = ({ cards, busy, locked, onRefresh, onAdjust }: AdminCard
             <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
                     <span className="block text-base font-bold text-white">Sarı kart sayıları</span>
-                    <span className="block text-[13px] text-slate-400">
+                    <span className="block text-xs text-slate-400">
                         {cards.checkedAt ? `${cards.matchCount} lig maçı sayıldı, ${formatAdminTime(cards.checkedAt)}` : 'Henüz sayılmadı'}
                     </span>
                 </span>
                 <ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="mt-3 space-y-3">
-                <p className="text-[13px] text-slate-400">
+                <p className="text-xs text-slate-400">
                     {locked ? 'Önce yukarıdaki listeyi kaydet.' : 'Yanlışsa + ve − ile düzelt, sitede hemen değişir.'}
                 </p>
                 {cards.incompleteMatches.length > 0 && (
-                    <p className="text-[13px] text-amber-200">
+                    <p className="text-sm text-amber-200">
                         Kartları eksik olabilecek maç: {cards.incompleteMatches.map((name) => name || 'Bilinmeyen rakip').join(', ')}
                     </p>
                 )}
@@ -43,7 +43,7 @@ const AdminCardCounts = ({ cards, busy, locked, onRefresh, onAdjust }: AdminCard
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-semibold text-white">{player.name}</p>
                                     {(player.reds > 0 || player.adjustment !== 0 || !player.inSquad) && (
-                                        <p className="text-[13px] text-slate-400">
+                                        <p className="text-xs text-slate-400">
                                             {[
                                                 player.reds > 0 ? `${player.reds} kırmızı` : '',
                                                 player.adjustment !== 0 ? `elle ${player.adjustment > 0 ? '+' : ''}${player.adjustment}` : '',
@@ -59,7 +59,7 @@ const AdminCardCounts = ({ cards, busy, locked, onRefresh, onAdjust }: AdminCard
                                     className={stepButtonClass}
                                     aria-label={`${player.name} sarı kart azalt`}
                                 >−</button>
-                                <span className="w-6 text-center text-sm font-black tabular-nums text-yellow-300" aria-label={`${player.name}: ${player.yellows} sarı kart`}>{player.yellows}</span>
+                                <span className="w-6 text-center text-sm font-bold tabular-nums text-yellow-400" aria-label={`${player.name}: ${player.yellows} sarı kart`}>{player.yellows}</span>
                                 <button
                                     type="button"
                                     disabled={disabled}

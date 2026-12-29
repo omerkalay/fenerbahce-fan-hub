@@ -142,7 +142,7 @@ const Chips = ({ label, options, value, onChange }: {
                 type="button"
                 aria-pressed={value === option.value}
                 onClick={() => onChange(option.value)}
-                className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold ${value === option.value ? 'bg-yellow-400 text-slate-950' : 'bg-[var(--app-wash-strong)] text-[var(--app-text-soft)]'}`}
+                className={`min-h-9 rounded-full px-3.5 text-sm font-semibold ${value === option.value ? 'bg-yellow-400 text-slate-950' : 'bg-[var(--app-wash-strong)] text-[var(--app-text-soft)]'}`}
             >{option.label}</button>
         ))}
     </div>
@@ -259,15 +259,15 @@ const AdminPlayerStatusManager = ({
                                     <button type="button" onClick={() => openEditor(entry, index)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
                                         <PlayerAvatar player={player} name={entry.name} />
                                         <span className="min-w-0">
-                                            <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{entry.name}</span>
-                                            <span className="block text-[13px] text-[var(--app-muted)]">
+                                            <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{entry.name}</span>
+                                            <span className="block text-xs text-[var(--app-muted)]">
                                                 {[
                                                     STATUS_OPTIONS.find((option) => option.value === entry.status)?.label,
                                                     entry.detail,
                                                     entry.returnDate && `Dönüş: ${entry.returnDate}`
                                                 ].filter(Boolean).join(' · ')}
                                             </span>
-                                            {entry.auto && <span className="block text-[13px] text-[var(--app-subtle)]">Kart sayımından geldi</span>}
+                                            {entry.auto && <span className="block text-xs text-[var(--app-subtle)]">Kart sayımından geldi</span>}
                                         </span>
                                     </button>
                                     <button
@@ -331,7 +331,7 @@ const AdminPlayerStatusManager = ({
                                 <li key={player.id}>
                                     <button type="button" onClick={() => openEditor(createSquadEntry(player), null)} className="flex w-full items-center gap-3 py-2 text-left">
                                         <PlayerAvatar player={player} name={player.name} />
-                                        <span className="min-w-0 truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
+                                        <span className="min-w-0 truncate text-sm font-semibold text-[var(--app-text)]">{player.name}</span>
                                     </button>
                                 </li>
                             ))}

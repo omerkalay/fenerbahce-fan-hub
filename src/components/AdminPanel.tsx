@@ -492,7 +492,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         'player-status': (
             <>
                 {ADMIN_STATUS_PREVIEW_MODE && (
-                    <p className="pt-3 text-[13px] font-semibold text-[var(--app-accent-ink)]">Deneme modu, siteye bir şey gitmez</p>
+                    <p className="pt-3 text-sm font-semibold text-[var(--app-accent-ink)]">Deneme modu, siteye bir şey gitmez</p>
                 )}
                 <AdminPlayerStatusManager
                     state={playerStatusState}
@@ -512,7 +512,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         <ModalViewport onClose={onClose} pullToClose={false} className={`settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center ${ADMIN_PANEL_LAYER} animate-fadeIn`} role="dialog" aria-modal="true" aria-label="Yönetim">
             <div className="settings-screen w-full max-w-2xl !bg-[var(--app-surface)]">
                 <header className="flex shrink-0 items-center justify-between py-1 pl-4 pr-1">
-                    <h2 className="text-xl font-extrabold">Yönetim</h2>
+                    <h2 className="text-lg font-bold">Yönetim</h2>
                     <CloseButton onClick={onClose} />
                 </header>
 
@@ -535,7 +535,7 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
                 {(error || notice || busy) && (
                     <p
                         role={error ? 'alert' : 'status'}
-                        className={`shrink-0 border-b border-[var(--app-border)] px-4 py-2.5 text-[13px] font-semibold ${error ? 'text-red-300' : notice ? 'text-emerald-300' : 'text-[var(--app-muted)]'}`}
+                        className={`shrink-0 border-b border-[var(--app-border)] px-4 py-2.5 text-sm font-semibold ${error ? 'text-red-300' : notice ? 'text-emerald-300' : 'text-[var(--app-muted)]'}`}
                     >
                         {error || notice || 'Bekle...'}
                     </p>

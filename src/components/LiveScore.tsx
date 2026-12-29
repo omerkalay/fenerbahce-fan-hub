@@ -10,7 +10,7 @@ const LiveScore = ({ score }: { score?: string }) => {
     const [own, other] = score.split('-').map(Number);
     const { label, color } = RESULTS[own > other ? 'win' : own < other ? 'loss' : 'draw'];
     return (
-        <span className={`shrink-0 text-[11px] font-normal tabular-nums ${color}`}>
+        <span className={`shrink-0 text-xs font-normal tabular-nums ${color}`}>
             <span className="sr-only">canlı, {label} </span>
             {score}
         </span>

@@ -16,7 +16,7 @@ const PlayerValues = ({ club, teamId, label }: { club: ClubSquadValue; teamId: s
     <ul className="min-w-0" aria-label={label}>
         {(club.players ?? []).slice(0, SHOWN_PLAYERS).map(({ id, name, value }) => (
             <li key={id} className="border-b border-[var(--app-border)] last:border-0">
-                <PlayerButton name={name} playerId={Number(id)} club={{ teamId }} className="flex w-full items-baseline justify-between gap-2 py-2 text-[13px]">
+                <PlayerButton name={name} playerId={Number(id)} club={{ teamId }} className="flex w-full items-baseline justify-between gap-2 py-2 text-sm">
                     <span className="truncate text-[var(--app-text-soft)]">{localizePlayerName(name).split(' ').slice(-1)[0]}</span>
                     <b className="shrink-0 tabular-nums text-[var(--app-text)]">{formatShort(value)}</b>
                 </PlayerButton>
@@ -34,7 +34,7 @@ const SquadValueComparison = ({ opponentId, opponentLogo }: { opponentId?: strin
 
     return (
         <section aria-label="Kadro değeri">
-            <h3 className="text-[15px] font-bold text-[var(--app-text)]">Kadro değeri</h3>
+            <h3 className="text-base font-bold text-[var(--app-text)]">Kadro değeri</h3>
             <div className="mt-2.5 flex items-center justify-between gap-2 text-sm font-bold tabular-nums">
                 <TeamButton teamId={opponentId} className="flex items-center gap-1.5 whitespace-nowrap text-[var(--app-text)]">
                     {opponentLogo && <TeamLogo teamId={null} name={opponent.name} logoUrl={opponentLogo} wrapperClassName="h-5 w-5 shrink-0" />}
@@ -50,7 +50,7 @@ const SquadValueComparison = ({ opponentId, opponentLogo }: { opponentId?: strin
                 <span className="rounded-full bg-yellow-400" style={{ flex: own.total }} />
             </div>
             <p className="mt-4 text-xs text-[var(--app-muted)]">En değerli oyuncular, SofaScore tahmini</p>
-            <div className="mt-1 grid grid-cols-2 gap-5">
+            <div className="mt-1 grid grid-cols-2 gap-4">
                 <PlayerValues club={opponent} teamId={String(opponentId)} label="Rakibin en değerli oyuncuları" />
                 <PlayerValues club={own} teamId={FENERBAHCE_ESPN_ID} label="Fenerbahçe’nin en değerli oyuncuları" />
             </div>

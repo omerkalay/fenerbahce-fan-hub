@@ -55,13 +55,13 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
                 <span className="flex items-center justify-between gap-3">
                     <span role="heading" aria-level={3} className="text-base font-bold text-white">
                         Süper Lig
-                        {liveStandings?.live && <span className="ml-2 text-xs font-medium text-slate-400">şu anki skorlarla</span>}
+                        {liveStandings?.live && <span className="ml-2 text-xs font-normal text-slate-400">şu anki skorlarla</span>}
                     </span>
                     <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
                 </span>
                 {nearby.length > 0 ? (
                     <span className="mt-2 block">
-                        <span className={`${COLUMNS} text-center text-[11px] text-slate-500`}>
+                        <span className={`${COLUMNS} text-center text-xs text-slate-400`}>
                             <span className="col-span-3" />
                             <span className={MATCHES}>O</span><span>AV</span><span>P</span>
                         </span>
@@ -76,12 +76,12 @@ const DashboardStandingsPanel: React.FC<DashboardStandingsPanelProps> = ({
                                     <span>{row.rank}</span>
                                     <TeamCrest team={row.team} className="h-7 w-7" />
                                     <span className="flex min-w-0 items-baseline gap-2 text-left">
-                                        <span className={`truncate text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
+                                        <span className={`truncate text-sm ${isFener ? '' : 'text-white'}`}>{shortTeamName(row.team.name)}</span>
                                         <LiveScore score={liveStandings?.scores[row.team.id]} />
                                     </span>
                                     <span className={MATCHES}>{row.matches}</span>
                                     <span>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</span>
-                                    <span className={`text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>
+                                    <span className={`text-sm font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</span>
                                 </span>
                             );
                         })}

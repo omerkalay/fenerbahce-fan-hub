@@ -28,7 +28,7 @@ export default function SubstitutionList({ substitutions, players = [], contribu
             <PlayerButton
                 name={name}
                 club={{ teamId: clubId }}
-                className={`min-w-0 truncate ${direction === 'in' ? 'text-sm font-semibold text-white' : 'text-[13px] font-medium text-slate-400'}`}
+                className={`min-w-0 truncate ${direction === 'in' ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-slate-400'}`}
             >
                 {localizePlayerName(name)}
             </PlayerButton>
@@ -43,7 +43,7 @@ export default function SubstitutionList({ substitutions, players = [], contribu
             <div>
                 {substitutions.map((sub, index) => (
                     <div key={index} className="flex items-center gap-3 border-b border-white/[0.06] py-3 last:border-b-0">
-                        <span className="w-9 shrink-0 text-[13px] font-semibold text-slate-400 tabular-nums">
+                        <span className="w-9 shrink-0 text-sm font-semibold text-slate-400 tabular-nums">
                             {formatSoccerMinute(sub.minute)}
                         </span>
                         <div className="min-w-0 flex-1 space-y-1.5">

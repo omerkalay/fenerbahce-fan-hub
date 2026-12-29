@@ -56,14 +56,14 @@ const Frame = ({ title, onBack, onClose, children }: { title: string; onBack: ()
 
 const CandidateList = ({ title, candidates, onPick }: { title: string; candidates: Candidate[]; onPick: (candidate: Candidate) => void }) => (
     <section className="mb-4">
-        <h3 className="text-sm font-bold text-[var(--app-text)]">{title}</h3>
+        <h3 className="text-base font-bold text-[var(--app-text)]">{title}</h3>
         <ul>
             {candidates.map((candidate) => (
                 <li key={candidate.name} className="border-b border-[var(--app-border)] last:border-0">
                     <button type="button" onClick={() => onPick(candidate)} className="flex w-full items-center gap-3 py-2.5 text-left">
                         <Face player={candidate.player} name={candidate.name} className="h-10 w-10" />
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{candidate.name}</span>
+                            <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{candidate.name}</span>
                             {candidate.player && <span className="block text-xs text-[var(--app-muted)]">{describePosition(candidate.player)}</span>}
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-[var(--app-subtle)]" aria-hidden="true" />
@@ -78,7 +78,7 @@ const PlayerHead = ({ name, player, onChange }: { name: string; player: Player |
     <th scope="col" className="w-[6.5rem] pb-3 align-top font-normal">
         <button type="button" onClick={onChange} aria-label={`${name}, oyuncuyu değiştir`} className="flex w-full flex-col items-center text-center">
             <Face player={player} name={name} className="h-16 w-16" />
-            <span className="mt-2 flex max-w-full items-center gap-1 text-[15px] font-bold leading-tight text-[var(--app-text)]">
+            <span className="mt-2 flex max-w-full items-center gap-1 text-sm font-bold leading-tight text-[var(--app-text)]">
                 <span className="min-w-0 truncate">{surnameOf(name)}</span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--app-muted)]" aria-hidden="true" />
             </span>
@@ -89,9 +89,9 @@ const PlayerHead = ({ name, player, onChange }: { name: string; player: Player |
 
 const TableRow = ({ row }: { row: ComparisonRow }) => (
     <tr className="border-t border-[var(--app-border)]">
-        <th scope="row" className="py-2.5 text-left text-[15px] font-normal text-[var(--app-text-soft)]">{row.label}</th>
+        <th scope="row" className="py-2.5 text-left text-sm font-normal text-[var(--app-text-soft)]">{row.label}</th>
         {row.values.map((value, side) => (
-            <td key={side} className={`py-2.5 text-center text-[17px] tabular-nums ${row.leader === side ? 'font-black text-[var(--app-accent)]' : 'font-semibold text-[var(--app-text-soft)]'}`}>{value}</td>
+            <td key={side} className={`py-2.5 text-center text-base tabular-nums ${row.leader === side ? 'font-bold text-[var(--app-accent)]' : 'font-semibold text-[var(--app-text-soft)]'}`}>{value}</td>
         ))}
     </tr>
 );
@@ -143,8 +143,8 @@ const ComparisonTable = ({ left, right, season, onChange }: {
             </table>
             {short.length > 0 && minutesKnown && (
                 <section className="border-t border-[var(--app-border)] pt-5">
-                    <h3 className="text-sm font-bold text-[var(--app-text)]">90 dakika başına</h3>
-                    <p className="mt-1 text-[13px] text-[var(--app-muted)]">{short.join(' ve ')} için süre henüz az (en az {RATE_MIN_MINUTES} dakika).</p>
+                    <h3 className="text-base font-bold text-[var(--app-text)]">90 dakika başına</h3>
+                    <p className="mt-1 text-xs text-[var(--app-muted)]">{short.join(' ve ')} için süre henüz az (en az {RATE_MIN_MINUTES} dakika).</p>
                 </section>
             )}
             <p className="mt-4 text-xs leading-relaxed text-[var(--app-subtle)]">

@@ -20,7 +20,7 @@ const PollOption = ({ label, percentage, onClick, disabled, showResult = disable
       className={`block w-full border-b border-white/5 py-2 text-left transition-colors last-of-type:border-0 ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-white/5 active:bg-white/5'}`}
     >
       <span className="flex min-h-9 items-center justify-between gap-3">
-        <span className={`flex min-w-0 items-center gap-2 text-[15px] text-white ${isUserChoice ? 'font-bold' : 'font-medium'}`}>
+        <span className={`flex min-w-0 items-center gap-2 text-sm text-white ${isUserChoice ? 'font-bold' : 'font-semibold'}`}>
           <span className="min-w-0 break-words">{label}</span>
           {isUserChoice && <Check className="h-4 w-4 shrink-0" aria-label="Senin oyun" />}
         </span>

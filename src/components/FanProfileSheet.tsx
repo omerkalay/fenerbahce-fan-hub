@@ -9,7 +9,7 @@ import { formatPoints } from '../utils/xiPredictions';
 
 const Figure = ({ label, value }: { label: string; value: string | null }) => (
     <div className="min-w-0 flex-1 text-center">
-        <dd className="text-2xl font-black tabular-nums text-[var(--app-text)]">
+        <dd className="text-2xl font-bold tabular-nums text-[var(--app-text)]">
             {value ?? <span className="mx-auto block h-8 w-8 animate-pulse rounded bg-[var(--app-wash-strong)]" />}
         </dd>
         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
@@ -17,7 +17,7 @@ const Figure = ({ label, value }: { label: string; value: string | null }) => (
 );
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-[15px] last:border-0">
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-sm last:border-0">
         <dt className="text-[var(--app-text-soft)]">{label}</dt>
         <dd className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{children}</dd>
     </div>
@@ -60,20 +60,20 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                             {profile.parts.xi > 0 && <Row label="İlk 11 tahminlerinden">{formatPoints(profile.parts.xi)} puan</Row>}
                             {profile.parts.finalRank > 0 && <Row label="Sezon sonu tahmininden">{profile.parts.finalRank} puan</Row>}
                             {profile.full && profile.played > 0 && (
-                                <Row label="Bilinen sonuç">{profile.known} <span className="text-xs font-medium text-[var(--app-muted)]">/ {profile.played} maç</span></Row>
+                                <Row label="Bilinen sonuç">{profile.known} <span className="text-xs font-normal text-[var(--app-muted)]">/ {profile.played} maç</span></Row>
                             )}
                             {profile.exact > 0 && <Row label="Tam skor">{profile.exact}</Row>}
                             {profile.bestStreak >= 2 && <Row label="En uzun seri">{profile.bestStreak} maç</Row>}
                             {profile.xiAverage !== null && (
-                                <Row label="İlk 11 ortalaması">{formatPoints(Math.round(profile.xiAverage * 10) / 10)} <span className="text-xs font-medium text-[var(--app-muted)]">/ 11 oyuncu</span></Row>
+                                <Row label="İlk 11 ortalaması">{formatPoints(Math.round(profile.xiAverage * 10) / 10)} <span className="text-xs font-normal text-[var(--app-muted)]">/ 11 oyuncu</span></Row>
                             )}
                             {profile.full && bestMonth && (
-                                <Row label="En iyi ay">{formatMonthKey(bestMonth.key)} <span className="text-xs font-medium text-[var(--app-muted)]">({formatPoints(bestMonth.points)} puan)</span></Row>
+                                <Row label="En iyi ay">{formatMonthKey(bestMonth.key)} <span className="text-xs font-normal text-[var(--app-muted)]">({formatPoints(bestMonth.points)} puan)</span></Row>
                             )}
                         </dl>
 
                         <section className="mt-4" aria-label="Rozetler">
-                            <h3 className="text-sm font-bold text-[var(--app-text)]">Rozetler</h3>
+                            <h3 className="text-base font-bold text-[var(--app-text)]">Rozetler</h3>
                             {badges.length > 0 ? (
                                 <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-4">
                                     {badges.map((badge) => (
@@ -84,7 +84,7 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="mt-1 text-[13px] text-[var(--app-muted)]">Henüz rozet yok. İlk tam skorla Nokta Atışı gelir.</p>
+                                <p className="mt-1 text-xs text-[var(--app-muted)]">Henüz rozet yok. İlk tam skorla Nokta Atışı gelir.</p>
                             )}
                         </section>
                     </>

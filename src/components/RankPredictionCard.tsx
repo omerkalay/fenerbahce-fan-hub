@@ -181,7 +181,7 @@ const RankPredictionCard = () => {
                 >
                     {header}
                     {result && answered.length > 0 && <PointsPill points={points} />}
-                    <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                 </button>
             ) : (
                 <div className="flex items-center gap-3">
@@ -190,7 +190,7 @@ const RankPredictionCard = () => {
                         <button
                             type="button"
                             onClick={() => setEditing(true)}
-                            className="tap-area shrink-0 text-xs font-semibold text-yellow-300 transition-colors hover:text-yellow-200"
+                            className="tap-area shrink-0 text-xs font-semibold text-yellow-400 transition-colors hover:text-yellow-200"
                         >
                             Değiştir
                         </button>
@@ -211,7 +211,7 @@ const RankPredictionCard = () => {
                                 aria-label={`${rank}. sıra`}
                                 disabled={submitting}
                                 onClick={() => setPicked(rank)}
-                                className={`h-11 w-11 rounded-full text-base font-black tabular-nums transition-colors ${selected === rank ? 'bg-yellow-400 text-black' : 'text-slate-300 hover:bg-white/10'}`}
+                                className={`h-11 w-11 rounded-full text-base font-bold tabular-nums transition-colors ${selected === rank ? 'bg-yellow-400 text-black' : 'text-slate-300 hover:bg-white/10'}`}
                             >
                                 {rank}
                             </button>
@@ -231,11 +231,11 @@ const RankPredictionCard = () => {
             {open && entry && !editing && (
                 <p className="mt-3 flex items-center gap-2 text-sm text-white">
                     <CheckCircle className="h-4 w-4 text-yellow-400" />
-                    Tahminin <span className="font-black text-yellow-300">{entry.rank}.</span>
+                    Tahminin <span className="font-bold text-yellow-400">{entry.rank}.</span>
                 </p>
             )}
             {open && (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-slate-400">
                     {league?.currentRank ? `Şu an ${league.currentRank}. sırada · ` : ''}
                     {count > 0 ? `${count} kişi tahmin etti · ` : ''}
                     Doğru sıra {open.exact}, bir sıra farkla {open.near} puan
@@ -249,7 +249,7 @@ const RankPredictionCard = () => {
                     <ul className="space-y-2">
                         {picks.slice(0, 5).map((pick) => (
                             <li key={pick.rank} className="flex items-center gap-3 text-xs">
-                                <span className="w-6 text-right font-black tabular-nums text-white">{pick.rank}.</span>
+                                <span className="w-6 text-right font-bold tabular-nums text-white">{pick.rank}.</span>
                                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
                                     <span className="block h-full rounded-full bg-yellow-400" style={{ width: `${(pick.count / total) * 100}%` }} />
                                 </span>
@@ -257,7 +257,7 @@ const RankPredictionCard = () => {
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-3 text-xs text-slate-500">
+                    <p className="mt-3 text-xs text-slate-400">
                         {total} kişi tahmin etti{result ? '' : ' · Puanlar lig bitince eklenir'}
                     </p>
                 </div>
@@ -267,7 +267,7 @@ const RankPredictionCard = () => {
 };
 
 const PointsPill = ({ points }: { points: number }) => (
-    <span className={`shrink-0 text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-500'}`}>
+    <span className={`shrink-0 text-sm font-bold ${points > 0 ? 'text-yellow-400' : 'text-slate-400'}`}>
         +{points} puan
     </span>
 );
