@@ -97,7 +97,7 @@ const PenaltyTable = () => {
         <section ref={sectionRef} className="page-section" aria-label="Penaltı Tablosu">
             <h3 className="text-base font-bold text-white">Penaltı Tablosu</h3>
             <p className="mt-0.5 text-xs text-slate-500">Süper Lig, {data.matchIds?.length ?? 0} maçta {penalties.length} penaltı</p>
-            <SectionTabs label="Penaltı listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} className="mt-3" />
+            <SectionTabs label="Penaltı listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
             <div className="flex min-h-11 items-center gap-4 border-t border-white/5 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5"><Dot scored />Gol</span>
                 <span className="flex items-center gap-1.5"><Dot scored={false} />Kaçtı</span>

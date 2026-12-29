@@ -136,6 +136,7 @@ const EuropeanGoalMap = () => {
                 onChange={setSide}
                 renderTab={(id) => <GoalSide isOwn={id === 'own'} goals={goalsOf(id)} scored={scoredBy(id)} />}
                 areaRef={sectionRef}
+                passOn
                 className="mt-3"
             />
         </section>

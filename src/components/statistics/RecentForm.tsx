@@ -173,7 +173,7 @@ const RecentForm = () => {
                             : `Son ${known.length} maçın ortalaması %${average}`}
                     </p>
                     {known.length > 0 ? (
-                        <SectionTabs label="Son Form grafiği" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={(id) => renderChart(id, form)} areaRef={sectionRef} className="mt-3" />
+                        <SectionTabs label="Son Form grafiği" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={(id) => renderChart(id, form)} areaRef={sectionRef} passOn className="mt-3" />
                     ) : renderChart('goals', form)}
                 </>
             )}

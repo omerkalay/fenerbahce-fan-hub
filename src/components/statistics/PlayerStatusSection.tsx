@@ -68,7 +68,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
     if (activeEntries.length === 0) return null;
 
     return (
-        <div>
+        <>
             {visibleGroups.length > 0 && (
                 <section className="page-section">
                     <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
@@ -93,7 +93,7 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
                     )}
                 </section>
             )}
-        </div>
+        </>
     );
 };
 

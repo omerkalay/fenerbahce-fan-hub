@@ -77,7 +77,7 @@ const DroppedPoints = () => {
                 <p className="shrink-0 text-base font-bold tabular-nums text-yellow-400">{sumPoints(own)} puan</p>
             </div>
             <p className="mt-0.5 text-xs text-slate-500">{tab === 'own' ? 'Öne geçip kazanamadığımız lig maçları' : 'Öne geçip kazanılamayan maçlarda giden puan'}</p>
-            <SectionTabs label="Kaçan puan listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} className="mt-3" />
+            <SectionTabs label="Kaçan puan listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
         </section>
     );
 };

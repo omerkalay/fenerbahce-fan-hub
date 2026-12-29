@@ -2143,6 +2143,8 @@ html[data-match-skin^='cup-'] .settings-screen {
 }
 
 .page-section { border-top-width: 1px; }
+/* The bar above the tabs already draws this line. */
+.statistics-tab > .page-section:first-child { border-top-width: 0; }
 
 .page-row {
     padding-block: 1rem;
