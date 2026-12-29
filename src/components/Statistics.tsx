@@ -10,8 +10,10 @@ import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import PlayerSearch from './player/PlayerSearch';
 import KeeperRanking from './statistics/KeeperRanking';
+import DroppedPoints from './statistics/DroppedPoints';
 import EuropeanGoalMap from './statistics/EuropeanGoalMap';
 import FormerPlayerList from './statistics/FormerPlayerList';
+import LeaguePlaces from './statistics/LeaguePlaces';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import RecentForm from './statistics/RecentForm';
@@ -161,6 +163,10 @@ const Statistics: React.FC = () => {
             <EuropeanGoalMap />
 
             <PointsRace />
+
+            <LeaguePlaces />
+
+            <DroppedPoints />
 
             <PenaltyTable />
 
