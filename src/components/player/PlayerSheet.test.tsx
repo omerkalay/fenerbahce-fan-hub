@@ -54,7 +54,7 @@ describe('PlayerSheet', () => {
         expect(dialog).toHaveTextContent('2 kez');
         expect(dialog).toHaveTextContent('%75');
         expect(screen.getAllByRole('listitem')).toHaveLength(5);
-        fireEvent.click(screen.getByRole('button', { name: 'Tüm maçları (7)' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
         expect(screen.getAllByRole('listitem')).toHaveLength(7);
     });
 

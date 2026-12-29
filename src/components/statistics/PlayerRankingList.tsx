@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { fetchPlayerDirectory } from '../../services/api';
+import type { ShowMore } from '../../hooks/useShowMore';
 import type { Player } from '../../types';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { findByPlayerName } from '../../utils/playerIdentity';
+import { shortenList } from '../../utils/shortList';
+import ShowMoreButton from '../ShowMoreButton';
 import PlayerButton from '../player/PlayerButton';
 import PlayerAvatar from './PlayerAvatar';
 
@@ -16,7 +18,7 @@ export interface PlayerRankingRow {
     value: number;
     /** Small text under the name. */
     note?: string;
-    /** Set when level players share a place. */
+    /** Level players share a place; counted here when it is not given. */
     place?: number;
     /** Another club's player: no page to open, and the crest until there is a photo. */
     other?: { teamId: string; teamName: string; photo: string | null };
@@ -25,14 +27,14 @@ export interface PlayerRankingRow {
 interface PlayerRankingListProps {
     /** Already sorted, best first. */
     rows: PlayerRankingRow[];
+    showMore: ShowMore;
     seasonStartYear?: number;
-    /** Rows of a whole competition: ours are yellow, and our first one is always listed. */
+    /** Rows of a whole competition: ours are yellow, and our first one is always in the open list. */
     mixed?: boolean;
 }
 
 /** The first three players of a ranking, with up to ten behind "Daha Fazla". */
-const PlayerRankingList = ({ rows, seasonStartYear, mixed = false }: PlayerRankingListProps) => {
-    const [expanded, setExpanded] = useState(false);
+const PlayerRankingList = ({ rows, showMore, seasonStartYear, mixed = false }: PlayerRankingListProps) => {
     const [directory, setDirectory] = useState<Player[]>([]);
 
     useEffect(() => {
@@ -44,19 +46,16 @@ const PlayerRankingList = ({ rows, seasonStartYear, mixed = false }: PlayerRanki
         };
     }, []);
 
-    const count = expanded ? EXPANDED_COUNT : COLLAPSED_COUNT;
-    const firstOwn = mixed ? rows.findIndex((row) => !row.other) : -1;
 
     return (
         <>
             <div>
-                {rows.map((row, index) => {
-                    if (index >= count && index !== firstOwn) return null;
+                {shortenList(rows, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: (row) => mixed && !row.other }).map(({ row }) => {
                     const known = row.other ? null : findByPlayerName(directory, row.name);
                     const name = known?.name ?? localizePlayerName(row.name);
                     return (
                         <PlayerButton key={row.key} name={row.name} enabled={!row.other} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place ?? index + 1}</span>
+                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place ?? rows.findIndex(({ value }) => value === row.value) + 1}</span>
                             <PlayerAvatar name={name} photo={row.other ? row.other.photo : known?.photo} team={row.other && { id: row.other.teamId, name: row.other.teamName }} />
                             <span className="min-w-0 flex-1">
                                 <span className={`block truncate text-sm font-semibold ${mixed && !row.other ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
@@ -69,13 +68,7 @@ const PlayerRankingList = ({ rows, seasonStartYear, mixed = false }: PlayerRanki
             </div>
 
             {rows.length > COLLAPSED_COUNT && (
-                <button
-                    onClick={() => setExpanded((value) => !value)}
-                    className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                >
-                    <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                    <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                <ShowMoreButton {...showMore} />
             )}
         </>
     );

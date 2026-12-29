@@ -3,11 +3,13 @@ import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
 import ModalViewport from '../ModalViewport';
 import PlayerComparison from './PlayerComparison';
 import PlayerImage from '../PlayerImage';
+import ShowMoreButton from '../ShowMoreButton';
 import PlayerBadges from '../match-lineups/PlayerBadges';
 import { PLAYER_SHEET_LAYER } from '../modalLayers';
 import { useBackStep } from '../../hooks/useBackStep';
 import useBodyScrollLock from '../../hooks/useBodyScrollLock';
 import { usePlayerProfile } from '../../hooks/usePlayerProfile';
+import { useShowMore } from '../../hooks/useShowMore';
 import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
 import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
@@ -130,7 +132,7 @@ interface PlayerSheetProps {
 const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const profile = usePlayerProfile(target);
     const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status, marketValue } = profile;
-    const [showAll, setShowAll] = useState(false);
+    const showMore = useShowMore();
     const [comparing, setComparing] = useState(false);
     const sheetRef = useRef<HTMLDivElement>(null);
     const name = localizePlayerName(player?.name || target.name);
@@ -150,7 +152,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const playingTime = summarizePlayingTime(matches, stat);
     const [showMinutes, setShowMinutes] = useState(false);
     useBodyScrollLock(true);
-    const visibleMatches = showAll ? matches : matches.slice(0, VISIBLE_MATCHES);
+    const visibleMatches = showMore.expanded ? matches : matches.slice(0, VISIBLE_MATCHES);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -289,7 +291,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                             {seasonState === 'ready' && (
                                 <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
                                     {marketValue != null && marketValue > 0 && <Row label="Piyasa değeri">{formatMarketValue(marketValue)}</Row>}
-                                    {rating && <Row label="Puan ortalaması">{rating.value.toFixed(1)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
+                                    {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
                                     <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
                                     {cards && (
                                         <Row label="Ligde kart">
@@ -307,15 +309,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                         {visibleMatches.map((match) => <MatchRow key={match.id} match={match} />)}
                                     </ul>
                                     {matches.length > VISIBLE_MATCHES && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowAll((value) => !value)}
-                                            aria-expanded={showAll}
-                                            className="mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-semibold text-[var(--app-text-soft)]"
-                                        >
-                                            {showAll ? 'Daha az' : `Tüm maçları (${matches.length})`}
-                                            <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                        </button>
+                                        <ShowMoreButton {...showMore} />
                                     )}
                                 </section>
                             )}

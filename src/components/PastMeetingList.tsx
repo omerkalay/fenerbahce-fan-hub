@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useShowMore } from '../hooks/useShowMore';
 import { localizeTeamName } from '../utils/localize';
 import { listScorerLines } from '../utils/matchScorers';
 import type { FormResultCode, PastMeeting, PastMeetings } from '../types';
+import ShowMoreButton from './ShowMoreButton';
 
 interface PastMeetingListProps {
     pastMeetings: PastMeetings;
@@ -71,9 +72,9 @@ export const MeetingRow = ({ match }: { match: PastMeeting }) => {
 
 /** Earlier matches against the next opponent, with their scorers. */
 const PastMeetingList = ({ pastMeetings, matches }: PastMeetingListProps) => {
-    const [showAll, setShowAll] = useState(false);
+    const showMore = useShowMore();
     const { record, sinceYear } = pastMeetings;
-    const visible = showAll ? matches : matches.slice(0, COLLAPSED_COUNT);
+    const visible = showMore.expanded ? matches : matches.slice(0, COLLAPSED_COUNT);
 
     return (
         <div>
@@ -86,11 +87,7 @@ const PastMeetingList = ({ pastMeetings, matches }: PastMeetingListProps) => {
             <ul className="mt-1">
                 {visible.map((match) => <MeetingRow key={match.id} match={match} />)}
             </ul>
-            {!showAll && matches.length > COLLAPSED_COUNT && (
-                <button type="button" onClick={() => setShowAll(true)} className="min-h-11 w-full text-sm font-bold text-yellow-400">
-                    Daha eski maçlar
-                </button>
-            )}
+            {matches.length > COLLAPSED_COUNT && <ShowMoreButton {...showMore} className="w-full justify-center border-t border-[var(--app-border)]" />}
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { useLeagueMatches } from '../../hooks/useLeagueMatches';
+import { useShowMore } from '../../hooks/useShowMore';
 import type { LeaguePenalty } from '../../types';
 import { shortTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
@@ -8,6 +8,7 @@ import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
 import SectionTabs from '../SectionTabs';
+import ShowMoreButton from '../ShowMoreButton';
 import TeamCrest from '../TeamCrest';
 
 const COLLAPSED_COUNT = 6;
@@ -51,7 +52,7 @@ const PenaltyTable = () => {
     const data = useLeagueMatches();
     const sectionRef = useRef<HTMLElement>(null);
     const [tab, setTab] = useState<Tab>('for');
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
     const [open, setOpen] = useState<{ club: ClubRow; tab: Tab } | null>(null);
     if (!data?.penalties?.length) return null;
     const { penalties, teams } = data;
@@ -60,9 +61,8 @@ const PenaltyTable = () => {
         const clubs = rankClubs(teams, penalties, id);
         return (
             <ul className="mt-1">
-                {clubs.map((club, index) => {
+                {clubs.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((club) => {
                     const own = isFenerbahce(club.id);
-                    if (!expanded && index >= COLLAPSED_COUNT && !own) return null;
                     const count = club.penalties.length;
                     const tone = own ? 'text-yellow-400' : 'text-white';
                     return (
@@ -99,15 +99,7 @@ const PenaltyTable = () => {
             <div className="flex min-h-11 items-center gap-4 border-t border-white/5 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5"><Dot scored />Gol</span>
                 <span className="flex items-center gap-1.5"><Dot scored={false} />Kaçtı</span>
-                <button
-                    type="button"
-                    onClick={() => setExpanded((value) => !value)}
-                    aria-expanded={expanded}
-                    className="ml-auto flex min-h-11 items-center gap-1.5 transition-colors hover:text-slate-300"
-                >
-                    <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                    <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                <ShowMoreButton {...showMore} className="ml-auto" />
             </div>
             {open && (
                 <BottomSheet

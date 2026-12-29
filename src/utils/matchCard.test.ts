@@ -25,7 +25,7 @@ describe('match card', () => {
 
     it('shows the best rated player, also once a vote winner is known', () => {
         expect(buildMatchCard(source({ winner })).player)
-            .toMatchObject({ label: "Fenerbahçe'nin en iyisi", name: 'Kerem Aktürkoğlu', value: '8.6', note: '1 gol, 1 asist' });
+            .toMatchObject({ label: "Fenerbahçe'nin en iyisi", name: 'Kerem Aktürkoğlu', value: '8,6', note: '1 gol, 1 asist' });
     });
 
     it('falls back to the vote winner without ratings, then to no player', () => {

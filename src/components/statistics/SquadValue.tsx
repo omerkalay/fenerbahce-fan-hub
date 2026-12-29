@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useShowMore } from '../../hooks/useShowMore';
 import { useSquadValues } from '../../hooks/useSquadValues';
 import { fetchPlayerDirectory } from '../../services/api';
 import { BACKEND_URL } from '../../services/api/base';
@@ -8,8 +8,10 @@ import { localizeTeamName } from '../../utils/localize';
 import { formatMarketValue, rankLeaguePlayers, summarizeSquadValue } from '../../utils/marketValue';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { describePosition } from '../../utils/playerPosition';
+import { shortenList } from '../../utils/shortList';
 import { isFenerbahce } from '../../utils/uefaTies';
 import SectionTabs from '../SectionTabs';
+import ShowMoreButton from '../ShowMoreButton';
 import PlayerButton from '../player/PlayerButton';
 import PlayerAvatar from './PlayerAvatar';
 
@@ -38,7 +40,7 @@ interface ValueRow {
 const SquadValue = () => {
     const [directory, setDirectory] = useState<Player[]>([]);
     const [selectedTab, setSelectedTab] = useState<Tab>('own');
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
     const values = useSquadValues();
     const sectionRef = useRef<HTMLElement>(null);
 
@@ -57,10 +59,10 @@ const SquadValue = () => {
     const hasLeague = leaguePlayers.length > 0;
     const tab = hasLeague ? selectedTab : 'own';
     const listRows = (id: Tab): ValueRow[] => id === 'own'
-        ? players.map((player, index) => ({
+        ? players.map((player) => ({
             id: String(player.id),
             name: player.name,
-            place: index + 1,
+            place: players.findIndex(({ marketValue }) => marketValue === player.marketValue) + 1,
             value: player.marketValue!,
             note: describePosition(player),
             photo: player.photo
@@ -75,15 +77,13 @@ const SquadValue = () => {
                 ? { photo: directory.find((player) => String(player.id) === id)?.photo }
                 : { photo: values?.photos?.[id] ? `${BACKEND_URL}/player-image/${id}` : null, team: { id: teamId, name: teamName } })
         }));
-    const count = expanded ? EXPANDED_COUNT : COLLAPSED_COUNT;
 
     const renderList = (id: Tab) => {
         const rows = listRows(id);
-        const firstOwn = rows.findIndex((row) => !row.team);
         return (
             <>
                 <ul className="mt-1">
-                    {rows.map((row, index) => (index < count || index === firstOwn) && (
+                    {shortenList(rows, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: (row) => !row.team }).map(({ row }) => (
                         <li key={row.id} className="border-b border-white/5 last:border-0">
                             <PlayerButton name={row.name} playerId={Number(row.id)} enabled={!row.team} className="flex w-full items-center gap-3 py-3 text-left">
                                 <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place}</span>
@@ -98,15 +98,7 @@ const SquadValue = () => {
                     ))}
                 </ul>
                 {rows.length > COLLAPSED_COUNT && (
-                    <button
-                        type="button"
-                        onClick={() => setExpanded((value) => !value)}
-                        aria-expanded={expanded}
-                        className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                    >
-                        <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                        <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                    </button>
+                    <ShowMoreButton {...showMore} />
                 )}
             </>
         );

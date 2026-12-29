@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
+import { useShowMore } from '../../hooks/useShowMore';
 import PlayerRankingList from './PlayerRankingList';
 import SkeletonCard from './SkeletonCard';
 import { database } from '../../firebase';
@@ -15,6 +16,7 @@ interface MotmLeaderboardProps {
 
 const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
     const [awards, setAwards] = useState<MotmAward[] | null>(null);
+    const showMore = useShowMore();
     const [error, setError] = useState(false);
 
     useEffect(() => {
@@ -50,7 +52,7 @@ const MotmLeaderboard = ({ seasonStartYear }: MotmLeaderboardProps) => {
             ) : rows.length === 0 ? (
                 <p className="text-xs text-slate-400">Bu sezon henüz maçın oyuncusu seçilmedi.</p>
             ) : (
-                <PlayerRankingList key={seasonStartYear} rows={rows} seasonStartYear={seasonStartYear} />
+                <PlayerRankingList rows={rows} showMore={showMore} seasonStartYear={seasonStartYear} />
             )}
         </section>
     );

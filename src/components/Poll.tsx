@@ -229,7 +229,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
               <h3 className="text-base font-bold text-white">Maçı Kim Kazanır?</h3>
               <p className="text-xs text-slate-400">
                 {isClosed ? 'Maç başladı, anket kapandı' : hasVoted ? 'Oyunu kullandın' : !user ? 'Oy vermek için giriş yap' : 'Tahminini yap'}
-                <span className="text-slate-500 ml-2">· Toplam: {totalVotes} oy</span>
+                <span className="text-slate-500"> · Toplam: {totalVotes} oy</span>
               </p>
             </div>
           </div>

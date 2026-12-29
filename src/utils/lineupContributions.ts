@@ -41,7 +41,7 @@ export const contributionFor = (
 ): PlayerContribution | null => map.get(normalizeLookupKey(player.name)) || null;
 
 export const formatRating = (rating: number | undefined): string | null => (
-    typeof rating === 'number' && Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : null
+    typeof rating === 'number' && Number.isFinite(rating) && rating > 0 ? rating.toFixed(1).replace('.', ',') : null
 );
 
 export const ratingTone = (rating: number): string => (
