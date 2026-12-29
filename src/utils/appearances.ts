@@ -21,6 +21,9 @@ export interface SeasonAppearances {
     players: PlayerAppearances[];
 }
 
+/** How many of the latest matches the player list in Kadro Kur looks at. */
+export const RECENT_MATCHES = 5;
+
 const isCounted = ({ league }: PlayerMatchRecord) => league !== 'club.friendly' && league !== 'turkiye-kupasi';
 
 /** Who started or came on in the season's league and European matches, most used first. */
@@ -46,4 +49,16 @@ export const buildSeasonAppearances = (records: Record<string, PlayerMatchRecord
             || left.name.localeCompare(right.name, 'tr')
         ))
     };
+};
+
+export interface RecentStarts {
+    name: string;
+    starts: number;
+}
+
+/** Starts in the latest league and European matches by player name; null before the season's fifth. */
+export const countRecentStarts = ({ matches, players }: SeasonAppearances): RecentStarts[] | null => {
+    const recent = matches.slice(-RECENT_MATCHES);
+    if (recent.length < RECENT_MATCHES) return null;
+    return players.map(({ name, roles }) => ({ name, starts: recent.filter(({ id }) => roles[id] === 'started').length }));
 };

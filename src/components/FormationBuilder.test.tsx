@@ -20,6 +20,7 @@ const { fetchSquadMock } = vi.hoisted(() => ({
     fetchSquadMock: vi.fn()
 }));
 
+vi.mock('../hooks/useRecentStarts', () => ({ default: () => null }));
 vi.mock('../services/api', () => ({
     fetchSquad: fetchSquadMock,
     subscribePlayerStatus: (onData: (entries: PlayerStatusEntry[]) => void) => {

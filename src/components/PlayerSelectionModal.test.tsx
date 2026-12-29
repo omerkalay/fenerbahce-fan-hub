@@ -28,4 +28,11 @@ describe('PlayerSelectionModal suggestions', () => {
         expect(screen.queryByRole('region')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Back/ })).toBeInTheDocument();
     });
+
+    it('counts recent starts by name and puts regular starters first', () => {
+        render(<PlayerSelectionModal visible squad={squad} slot="RAM" activePitchPlayers={{}} recentStarts={[{ name: 'Winger Placed', starts: 4 }, { name: 'Both Sides', starts: 1 }]} onSelect={vi.fn()} onClose={vi.fn()} />);
+        const suggestions = within(screen.getByRole('region', { name: 'Sağ kanat için öneriler' })).getAllByRole('button');
+        expect(suggestions.map((button) => button.textContent?.slice(-3))).toEqual(['4/5', '1/5', '0/5']);
+        expect(suggestions[0]).toHaveTextContent('Placed Winger');
+    });
 });

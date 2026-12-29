@@ -2,6 +2,7 @@ import PlayerImage from './PlayerImage';
 import { PlayerAvailabilityIcon, PlayerAvailabilityLabel } from './PlayerAvailabilityMark';
 import { getAvailability, type AvailabilityMap } from '../utils/playerAvailability';
 import { describePosition } from '../utils/playerPosition';
+import { RECENT_MATCHES } from '../utils/appearances';
 import type { Player } from '../types';
 
 interface PlayerListRowProps {
@@ -9,10 +10,12 @@ interface PlayerListRowProps {
     availability?: AvailabilityMap;
     disabled?: boolean;
     onClick: () => void;
+    /** Starts in the latest matches, in place of the shirt number. */
+    starts?: number;
 }
 
 /** One player in a list window: photo, name, position or absence, and shirt number. */
-const PlayerListRow = ({ player, availability, disabled, onClick }: PlayerListRowProps) => {
+const PlayerListRow = ({ player, availability, disabled, onClick, starts }: PlayerListRowProps) => {
     const entry = getAvailability(availability, player);
     return (
         <button
@@ -38,7 +41,15 @@ const PlayerListRow = ({ player, availability, disabled, onClick }: PlayerListRo
                     {entry ? <PlayerAvailabilityLabel entry={entry} /> : describePosition(player)}
                 </span>
             </span>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--app-muted)]">{player.number}</span>
+            {starts === undefined ? (
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--app-muted)]">{player.number}</span>
+            ) : (
+                <span className="shrink-0 tabular-nums text-[var(--app-muted)]">
+                    <span className="sr-only">Son {RECENT_MATCHES} maçta ilk 11: </span>
+                    <span className={`text-base font-bold ${starts > 0 ? 'text-[var(--app-accent)]' : ''}`}>{starts}</span>
+                    <span className="text-xs font-semibold">/{RECENT_MATCHES}</span>
+                </span>
+            )}
         </button>
     );
 };
