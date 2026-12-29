@@ -1,4 +1,5 @@
 import type { ClubPlayer, ClubPlayerMatch, ClubPlayerNumbers } from '../types';
+import { toTurkishCountry } from './countryNames';
 import { localizeCompetitionName } from './localize';
 import { isFenerbahce } from './uefaTies';
 
@@ -86,6 +87,11 @@ const COMPETITIONS: Array<[RegExp, string]> = [
     [/World Cup Qualifying/i, 'Dünya Kupası elemeleri'],
     [/^FIFA World Cup$/i, 'Dünya Kupası'],
     [/^UEFA European Championship Qualifying/i, 'Avrupa Şampiyonası elemeleri'],
+    [/Under-21 Championship Qualifying/i, 'U21 Avrupa Şampiyonası elemeleri'],
+    [/Under-21 Championship/i, 'U21 Avrupa Şampiyonası'],
+    [/^(UEFA )?European Championship$/i, 'Avrupa Şampiyonası'],
+    [/Africa Cup of Nations Qualifying/i, 'Afrika Uluslar Kupası elemeleri'],
+    [/Africa Cup of Nations/i, 'Afrika Uluslar Kupası'],
     [/^International Friendly$/i, 'Hazırlık maçı']
 ];
 /** ESPN puts the country before most leagues: "Italian Serie A". */
@@ -105,7 +111,7 @@ const toMatch = (event: EspnPlayerMatch, names: string[], stats: string[]): Club
         id: event.id,
         date: event.gameDate,
         competition: nameCompetition(event.leagueName ?? ''),
-        opponent: { id: String(event.opponent.id), name: event.opponent.displayName, logo: event.opponent.logo ?? '' },
+        opponent: { id: String(event.opponent.id), name: toTurkishCountry(event.opponent.displayName) ?? event.opponent.displayName, logo: event.opponent.logo ?? '' },
         isHome: String(event.homeTeamId) !== String(event.opponent.id),
         score: `${event.homeTeamScore}-${event.awayTeamScore}`,
         result: gameResult === 'W' || gameResult === 'D' || gameResult === 'L' ? gameResult : null,
@@ -158,10 +164,10 @@ export const buildClubPlayer = ({ id, seasonStartYear, overview, logs, bio, athl
         }).sort(newestFirst),
         // For a competition without a log of its own ESPN sends the league's again.
         againstUs: [...new Map(logs.flatMap(listMeetings).map((match) => [match.id, match])).values()].sort(newestFirst),
-        // National teams have a country code of at most three letters.
+        // National teams have a country code of at most three letters, a few of them a longer one.
         formerClubs: (bio?.teamHistory ?? [])
             .filter(({ slug = '', displayName, seasons = '' }) => (
-                (slug.includes('.') || slug.length > 3) && !YOUTH_OR_SECOND_TEAM.test(displayName) && !/CURRENT/i.test(seasons)
+                (slug.includes('.') || slug.length > 3) && !YOUTH_OR_SECOND_TEAM.test(displayName) && !toTurkishCountry(displayName) && !/CURRENT/i.test(seasons)
             ))
             .map((club) => ({ id: String(club.id), name: club.displayName, logo: club.logo ?? '', seasons: club.seasons ?? '' })),
     };
