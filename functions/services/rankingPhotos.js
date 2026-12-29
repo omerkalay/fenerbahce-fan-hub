@@ -36,11 +36,11 @@ const readLeaders = (statistics) => (Array.isArray(statistics?.stats) ? statisti
         teamName: String(athlete?.team?.displayName || '')
     })));
 
-/** Our former players. Their clubs are spread over many leagues, so no squad is asked for. */
+/** Our former players. Their clubs are spread over many leagues, so the rest of those squads is never asked for. */
 const readFormerPlayers = async ({ seasonStartYear, database }) => {
     const former = (await database.ref(FORMER_PLAYERS_PATH).once('value')).val();
     return former?.seasonStartYear === seasonStartYear
-        ? (former.players || []).map(({ id, name, teamId, teamName }) => ({ id, name, teamId, teamName, skipSquad: true }))
+        ? (former.players || []).map(({ id, name, teamId, teamName }) => ({ id, name, teamId, teamName, former: true }))
         : [];
 };
 
@@ -176,7 +176,7 @@ const refreshRankingPhotos = async ({
         if (!players[player.id]?.imageId) {
             const find = () => findUniquePlayer(player.name, teams[player.teamId]?.squad || []);
             let match = find();
-            if (!match && !player.skipSquad) {
+            if (!match) {
                 await refreshSquad(player);
                 match = find();
             }
@@ -189,7 +189,7 @@ const refreshRankingPhotos = async ({
     await save();
 
     // With quota to use up, the rest of these clubs' squads follow.
-    const clubs = [...new Map(wanted.filter((player) => !player.skipSquad).map((player) => [player.teamId, player])).values()];
+    const clubs = [...new Map(wanted.filter((player) => !player.former).map((player) => [player.teamId, player])).values()];
     for (const club of filling ? clubs : []) {
         if (!canFetch()) break;
         if (!teams[club.teamId]?.squad) await refreshSquad(club);
