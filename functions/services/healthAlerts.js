@@ -1,5 +1,5 @@
 const { admin, db } = require('../config');
-const { evaluateHealth, planHealthAlerts } = require('../utils/healthChecks');
+const { countFailedParts, evaluateHealth, planHealthAlerts } = require('../utils/healthChecks');
 const { listAccountRecipients } = require('../utils/deviceTokens');
 const { sendToRecipients } = require('./pushDelivery');
 
@@ -8,6 +8,13 @@ const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 // The 5-minute scheduler only runs a full check this often.
 const SCHEDULED_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const RECIPIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** Keeps what the daily refresh could not update, so a part that stays broken is noticed. */
+const saveRefreshParts = async ({ failedParts, isComplete, database = db, now = Date.now() }) => {
+    const ref = database.ref('ops/health/refreshParts');
+    const stored = (await ref.once('value')).val() || {};
+    await ref.set(countFailedParts({ stored, failedParts, isComplete, now }));
+};
 
 /** Remembers an admin who opened the panel, so health alerts reach their device. */
 const registerHealthAlertRecipient = async (uid, database = db, now = Date.now()) => {
@@ -95,5 +102,6 @@ const runScheduledHealthCheck = async (options = {}) => {
 module.exports = {
     registerHealthAlertRecipient,
     runHealthCheck,
-    runScheduledHealthCheck
+    runScheduledHealthCheck,
+    saveRefreshParts
 };

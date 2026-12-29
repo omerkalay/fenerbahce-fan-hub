@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
     ALERT_REPEAT_MS,
     DAILY_REFRESH_MAX_AGE_MS,
+    REFRESH_PARTS,
+    countFailedParts,
     evaluateHealth,
     planHealthAlerts,
     readRapidApiQuota
@@ -82,5 +85,45 @@ describe('planHealthAlerts', () => {
         expect(plan.messages[0]).toMatchObject({ kind: 'recovered' });
         expect(plan.updates).toEqual({ sofascore: null });
         expect(planHealthAlerts([{ key: 'sofascore', active: false }], {}, NOW).messages).toHaveLength(0);
+    });
+});
+
+describe('parts of the daily refresh', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const error = new Error('ESPN responded 500');
+    const failFor = (days, failedParts, start = NOW) => Array.from({ length: days }).reduce(
+        (stored, _, index) => countFailedParts({ stored, failedParts, isComplete: true, now: start + index * DAY }), {}
+    );
+    const check = (refreshParts) => byKey(evaluateHealth({ refreshParts }, NOW)).refreshParts;
+
+    it('warns once a part has failed three mornings in a row', () => {
+        expect(check(failFor(2, { transfers: error })).active).toBe(false);
+        const result = check(failFor(3, { transfers: error, streaks: error }));
+        expect(result.active).toBe(true);
+        expect(result.body).toBe('Sabahları yenilenemeyenler: Seriler (3 gündür), Transferler (3 gündür).');
+    });
+
+    it('starts again after a good morning, and counts two runs of one day once', () => {
+        const stored = failFor(2, { transfers: error });
+        expect(countFailedParts({ stored, failedParts: {}, isComplete: true, now: NOW + 2 * DAY })).toEqual({});
+        expect(countFailedParts({ stored, failedParts: { transfers: error }, isComplete: true, now: NOW + DAY + 1000 }).transfers.days).toBe(2);
+    });
+
+    it('keeps the counts when the run broke off', () => {
+        const stored = failFor(2, { transfers: error });
+        expect(countFailedParts({ stored, failedParts: { streaks: error }, isComplete: false, now: NOW + 2 * DAY }))
+            .toMatchObject({ transfers: { days: 2 }, streaks: { days: 1 } });
+    });
+
+    it('expects no league numbers between two seasons', () => {
+        const july = Date.UTC(2027, 6, 10, 3);
+        expect(check(failFor(5, { leagueKeepers: error }, july)).active).toBe(false);
+        expect(check(failFor(5, { transfers: error }, july)).active).toBe(true);
+    });
+
+    it('knows every part the refresh reports', () => {
+        const source = readFileSync(new URL('../schedulers/dailyRefresh.js', import.meta.url), 'utf8');
+        const reported = new Set([...source.matchAll(/failedParts\.(\w+) =/g)].map(([, key]) => key));
+        expect([...reported].sort()).toEqual(Object.keys(REFRESH_PARTS).sort());
     });
 });

@@ -6,7 +6,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { registerHealthAlertRecipient, runHealthCheck, runScheduledHealthCheck } = await import('./healthAlerts.js');
+const { registerHealthAlertRecipient, runHealthCheck, runScheduledHealthCheck, saveRefreshParts } = await import('./healthAlerts.js');
 
 const NOW = Date.UTC(2026, 11, 21, 9, 0);
 
@@ -83,5 +83,24 @@ describe('health alerts', () => {
         expect(await runScheduledHealthCheck({ ...options, now: NOW })).toBeNull();
         expect(await runScheduledHealthCheck({ ...options, now: NOW + 60 * 60 * 1000 })).not.toBeNull();
         expect(database.data.ops.healthAlerts.lastCheckAt).toBe(NOW + 60 * 60 * 1000);
+    });
+
+    it('tells the admin about a part that stays broken, and when it works again', async () => {
+        const database = createDatabase({
+            notifications: { admin1: { fcmToken: 'admin-token' } },
+            ops: { healthAlerts: { recipients: { admin1: { registeredAt: 1 } } } }
+        });
+        const messaging = createMessaging();
+        const authService = createAuth({ admin1: { uid: 'admin1', customClaims: { admin: true } } });
+        const runDay = async (day, failedParts) => {
+            const now = NOW + day * 24 * 60 * 60 * 1000;
+            await saveRefreshParts({ failedParts, isComplete: true, database, now });
+            return (await runHealthCheck({ database, messaging, authService, now })).messages.map(({ title }) => title);
+        };
+        const failedParts = { transfers: new Error('ESPN responded 500') };
+        expect(await runDay(0, failedParts)).toEqual([]);
+        expect(await runDay(1, failedParts)).toEqual([]);
+        expect(await runDay(2, failedParts)).toEqual(['Sitede yenilenmeyen yer var']);
+        expect(await runDay(3, {})).toEqual(['Düzeldi: Yenilenmeyen yer']);
     });
 });
