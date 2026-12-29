@@ -29,6 +29,7 @@ const { version: APP_VERSION } = require('../package.json');
 const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, listShareReactions, removeShare } = require('../services/shares');
 const { createFanPoll, removeFanPoll } = require('../services/fanPolls');
+const { loadFanDirectory } = require('../services/fanDirectory');
 const { buildLinkPreview } = require('../services/linkPreview');
 const { parsePublicUrl } = require('../utils/publicFetch');
 const { toImageDataUrl } = require('../utils/shareImage');
@@ -877,6 +878,16 @@ const handleUsage = async (_req, res, _claims, database = db, authService = admi
     });
 };
 
+/** Names and answers of single fans: never cached on the way, never without the admin check. */
+const handleFanDirectory = async (_req, res, database, authService) => {
+    const directory = await loadFanDirectory({ database, authService, optionKeys: USAGE_NOTIFICATION_OPTIONS });
+    res.set('Cache-Control', 'private, no-store');
+    return res.json({
+        ...directory,
+        fans: directory.fans.map((fan) => ({ ...fan, photoURL: sanitizePhotoUrl(fan.photoURL) }))
+    });
+};
+
 const handleDataSourcePut = async (req, res, claims, database = db) => {
     const update = normalizeDataSourceUpdate(req.body);
     if (!update) return res.status(400).json({ error: 'Invalid data source update' });
@@ -1559,6 +1570,7 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
     try {
         if (resource === 'session' && segments.length === 1 && req.method === 'GET') return handleSession(req, res, claims, database);
         if (resource === 'usage' && segments.length === 1 && req.method === 'GET') return handleUsage(req, res, claims, database, authService);
+        if (resource === 'fans' && segments.length === 1 && req.method === 'GET') return await handleFanDirectory(req, res, database, authService);
         if (resource === 'overview' && segments.length === 1 && req.method === 'GET') return handleOverview(req, res, claims, database);
         if (resource === 'settings' && segments.length === 1 && req.method === 'PUT') return handleSettings(req, res, claims, database);
         if (resource === 'data-source' && segments.length === 1 && req.method === 'PUT') {
