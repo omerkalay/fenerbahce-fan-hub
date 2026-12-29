@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import sharp from 'sharp';
 
 process.env.FIREBASE_CONFIG = JSON.stringify({
     projectId: 'test-dummy',
@@ -24,6 +25,17 @@ describe('refreshCachedImage', () => {
     it('keeps the stored picture when the source has none', async () => {
         useRecord({ contentType: 'image/png', body: 'AAAA', updatedAt: 1 });
         await refreshCachedImage('player', 7);
+        expect(set).not.toHaveBeenCalled();
+    });
+
+    it('makes a fresh but heavy stored picture lighter without fetching it again', async () => {
+        const update = vi.fn();
+        const png = await sharp({ create: { width: 150, height: 150, channels: 3, background: '#000', noise: { type: 'gaussian', mean: 128, sigma: 20 } } }).png().toBuffer();
+        const record = { contentType: 'image/png', body: png.toString('base64'), updatedAt: Date.now() };
+        config.db.ref = () => ({ once: async () => ({ val: () => record }), set, update });
+        expect(await refreshCachedImage('player', 7)).toBe(false);
+        expect(update).toHaveBeenCalledWith({ contentType: 'image/webp', body: expect.any(String) });
+        expect(fetch).not.toHaveBeenCalled();
         expect(set).not.toHaveBeenCalled();
     });
 

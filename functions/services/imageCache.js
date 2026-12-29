@@ -1,5 +1,6 @@
 const { db, sleep } = require('../config');
 const { fetchImage } = require('./sofascore');
+const { lightenImage } = require('../utils/lightImage');
 
 const IMAGE_CACHE_ROOT = 'imageCache';
 // Pictures rarely change, and each one costs a request from the monthly RapidAPI quota.
@@ -47,6 +48,12 @@ const refreshCachedImage = async (type, id, options = {}) => {
     const snapshot = await ref.once('value');
     const existing = snapshot.val();
     if (!options.force && isFresh(existing)) {
+        // Pictures stored before this step existed get lighter without a new request.
+        const stored = fromCacheRecord(existing);
+        const lighter = stored && await lightenImage(stored);
+        if (lighter && lighter !== stored) {
+            await ref.update({ contentType: lighter.contentType, body: lighter.buffer.toString('base64') });
+        }
         return false;
     }
 
@@ -58,7 +65,7 @@ const refreshCachedImage = async (type, id, options = {}) => {
         return false;
     }
 
-    await ref.set(toCacheRecord(image));
+    await ref.set(toCacheRecord(await lightenImage(image)));
     return true;
 };
 
