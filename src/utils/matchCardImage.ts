@@ -137,6 +137,13 @@ const drawBall = (context: Context, x: number, y: number, size: number) => {
     context.restore();
 };
 
+const drawRedCard = (context: Context, x: number, y: number, size: number) => {
+    context.fillStyle = RED;
+    context.beginPath();
+    context.roundRect(x - size * 0.31, y - size * 0.42, size * 0.62, size * 0.84, size * 0.1);
+    context.fill();
+};
+
 const drawFooter = (context: Context, images: CardImages, y: number, addressColor: string) => {
     if (images.site) context.drawImage(images.site, PAD - 8, y - 48, 96, 96);
     write(context, 'Fenerbahçe Hub', PAD + 104, y + 12, { size: 34, weight: 700 });
@@ -148,30 +155,26 @@ const splitName = (context: Context, name: string, size: number, maxWidth: numbe
     return wrap(context, name.split(' '), ' ', maxWidth).slice(0, 2);
 };
 
+/** The icons of a side stand under each other beside the centre. */
 const drawScorers = (context: Context, team: MatchCardTeam, side: 'home' | 'away', top: number, step: number) => {
     const size = step * 0.66;
-    const edge = side === 'home' ? WIDTH / 2 - 52 : WIDTH / 2 + 52;
-    const maxWidth = WIDTH / 2 - 52 - PAD;
-    team.lines.forEach((line, index) => {
+    const direction = side === 'home' ? -1 : 1;
+    const iconX = WIDTH / 2 + direction * 44;
+    const edge = iconX + direction * (size * 0.5 + 18);
+    const maxWidth = WIDTH / 2 - PAD - Math.abs(edge - WIDTH / 2);
+    team.rows.forEach((row, index) => {
         const y = top + index * step + size;
-        const minutes = line.minute;
+        if (row.isRedCard) drawRedCard(context, iconX, y - size * 0.35, size * 1.14);
+        else drawBall(context, iconX, y - size * 0.35, size * 1.3);
         const gap = size * 0.3;
-        const card = line.isRedCard ? size * 0.56 + gap : 0;
         setFont(context, size, 700);
-        const nameWidth = context.measureText(line.name).width;
+        const nameWidth = context.measureText(row.name).width;
         setFont(context, size, 500);
-        const total = nameWidth + gap + card + context.measureText(minutes).width;
+        const total = nameWidth + gap + context.measureText(row.minute).width;
         const scale = Math.min(1, maxWidth / total);
-        let x = side === 'home' ? edge - total * scale : edge;
-        x += write(context, line.name, x, y, { size: size * scale, weight: 700 }) + gap * scale;
-        if (line.isRedCard) {
-            context.fillStyle = RED;
-            context.beginPath();
-            context.roundRect(x, y - size * 0.72 * scale, size * 0.52 * scale, size * 0.74 * scale, 4);
-            context.fill();
-            x += card * scale;
-        }
-        write(context, minutes, x, y, { size: size * scale, weight: 500, color: MUTED });
+        const x = side === 'home' ? edge - total * scale : edge;
+        const written = write(context, row.name, x, y, { size: size * scale, weight: 700 });
+        write(context, row.minute, x + written + gap * scale, y, { size: size * scale, weight: 500, color: MUTED });
     });
 };
 
@@ -217,7 +220,7 @@ const drawCard = (context: Context, card: MatchCardData, images: CardImages, hei
     write(context, card.competition, PAD, 108, { size: 34, weight: 700, color: isNight ? WHITE : SOFT, maxWidth: 560 });
     write(context, card.date, WIDTH - PAD, 108, { size: 30, weight: 500, color: isNight ? WHITE : MUTED, align: 'right' });
 
-    const count = Math.max(card.home.lines.length, card.away.lines.length);
+    const count = Math.max(card.home.rows.length, card.away.rows.length);
     const step = count > 5 ? 270 / count : 54;
     const scorers = count * step;
     const playerHeight = card.player ? PLAYER_ROW : 0;
@@ -255,7 +258,6 @@ const drawCard = (context: Context, card: MatchCardData, images: CardImages, hei
         const scorersTop = top + 330 + 40;
         drawScorers(context, card.home, 'home', scorersTop, step);
         drawScorers(context, card.away, 'away', scorersTop, step);
-        drawBall(context, WIDTH / 2, scorersTop + step * 0.42, 46);
     }
 
     if (card.player) {
