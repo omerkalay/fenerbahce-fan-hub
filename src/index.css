@@ -756,7 +756,7 @@ html[data-theme='white-kit'] .text-orange-400 {
     padding: 1.4rem;
     color: var(--app-text);
     border: 1px solid var(--app-border);
-    border-radius: var(--panel-radius);
+    border-radius: 1.5rem;
     background: var(--app-surface);
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
 }
@@ -770,11 +770,10 @@ html[data-theme='white-kit'] .text-orange-400 {
 }
 
 .settings-header h2 {
-    margin: 0.1rem 0 0;
     color: var(--app-text);
-    font-size: 1.5rem;
-    font-weight: 800;
-    line-height: 1;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.75rem;
 }
 
 .settings-section legend {
@@ -997,18 +996,12 @@ html[data-theme='white-kit'] .settings-dialog {
     box-shadow: 5px 5px 0 var(--app-border-strong);
 }
 
-html[data-theme='white-kit'] .settings-header h2,
 html[data-theme='white-kit'] .settings-section legend,
 html[data-theme='white-kit'] .theme-option-copy strong {
     font-family: var(--display-font);
     font-weight: 900;
     letter-spacing: 0.045em;
     text-transform: uppercase;
-}
-
-html[data-theme='white-kit'] .settings-header h2 {
-    color: var(--app-navy);
-    font-size: 2rem;
 }
 
 html[data-theme='white-kit'] .settings-close,
@@ -1724,6 +1717,7 @@ html[data-theme='white-kit'] .share-strip { padding-top: 0.85rem; }
 
 /* The short line that says a window can be pulled down. */
 @media (hover: none) {
+    .modal-viewport[data-pull] > .settings-dialog { padding-top: 0; }
     .modal-viewport[data-pull]:not(.settings-screen-viewport) > :first-child::before {
         display: block;
         flex-shrink: 0;

@@ -101,7 +101,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
         <ModalViewport
             onClose={onClose}
             pullToClose={!hasDraft}
-            className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
+            className="settings-backdrop fixed inset-0 flex items-end justify-center z-[100] animate-fadeIn sm:items-center"
             onMouseDown={hasDraft ? undefined : onClose}
         >
             <div
@@ -113,7 +113,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
             >
                 <div className="settings-header">
                     <h2 id="share-composer-title">Yeni paylaşım</h2>
-                    <CloseButton onClick={onClose} label="Paylaşım ekranını kapat" className="-mr-3 -mt-2" />
+                    <CloseButton onClick={onClose} label="Paylaşım ekranını kapat" className="-my-2 -mr-3" />
                 </div>
 
                 <div className="share-composer-body">
