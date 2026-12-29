@@ -19,6 +19,12 @@ const asScore = (score: MatchData['homeScore']): string | null => {
     return value === undefined || value === null ? null : String(value);
 };
 
+const getShootout = ({ homeScore, awayScore }: MatchData): FixtureMatch['shootout'] => (
+    homeScore?.penalties != null && awayScore?.penalties != null
+        ? { home: homeScore.penalties, away: awayScore.penalties }
+        : null
+);
+
 const parseTeam = (team: Team | undefined, score: MatchData['homeScore'], winner: boolean): FixtureTeam => {
     const id = team?.id === undefined || team?.id === null ? null : String(team.id);
     const name = localizeTeamName(team?.name || 'Takım');
@@ -123,7 +129,8 @@ export const normalizeCupFixtureMatch = (match: MatchData): FixtureMatch | null 
         isFbHome,
         fbTeam,
         opponentTeam,
-        ...getResult(match, isFbHome, completed)
+        ...getResult(match, isFbHome, completed),
+        shootout: completed ? getShootout(match) : null
     };
 };
 

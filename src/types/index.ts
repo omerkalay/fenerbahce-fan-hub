@@ -240,6 +240,8 @@ export interface FixtureMatch {
   opponentTeam: FixtureTeam;
   resultCode: 'G' | 'M' | 'B' | null;
   resultLabel: string | null;
+  /** Penalty shootout of a finished cup match, not counted in the score. */
+  shootout?: { home: number; away: number } | null;
 }
 
 export interface FixtureData {

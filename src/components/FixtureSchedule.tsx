@@ -217,6 +217,11 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                     {scored ? (
                         <span className="font-bold text-white text-base tracking-tight">
                             {match.homeTeam.score ?? '-'} <span className="text-slate-400">:</span> {match.awayTeam.score ?? '-'}
+                            {match.shootout && (
+                                <span className="mt-0.5 block text-xs font-normal tabular-nums tracking-normal text-slate-400">
+                                    pen. {match.shootout.home}-{match.shootout.away}
+                                </span>
+                            )}
                         </span>
                     ) : (
                         <span className="text-sm font-bold text-slate-400">VS</span>

@@ -46,6 +46,13 @@ describe('Türkiye Kupası fixture normalization', () => {
         });
     });
 
+    it('keeps the shootout score of a finished match only', () => {
+        const drawn = { ...cupMatch, homeScore: { current: 3, penalties: 3 }, awayScore: { current: 3, penalties: 5 }, winnerCode: 2 };
+        expect(normalizeCupFixtureMatch(drawn)).toMatchObject({ resultCode: 'M', shootout: { home: 3, away: 5 } });
+        expect(normalizeCupFixtureMatch({ ...drawn, status: { code: 50, type: 'inprogress' } })?.shootout).toBeNull();
+        expect(normalizeCupFixtureMatch(cupMatch)?.shootout).toBeNull();
+    });
+
     it('does not call the backend for seasons before coverage began', async () => {
         const fetchMock = vi.spyOn(globalThis, 'fetch');
         const result = await fetchCupFixtures(2025);
