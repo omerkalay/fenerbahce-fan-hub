@@ -6,19 +6,27 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.55.0-blue)
+![Version](https://img.shields.io/badge/version-2.56.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.55.0
+## What's New in v2.56.0
+
+- **Swipes Inside Sections** - Rankings, squad values, form, goal and shot maps and lineups change with a swipe on that section
+- **Steadier Windows** - Windows also close with a pull that starts outside them, and keep what is already typed
+
+<details>
+<summary>Previous: v2.55.0</summary>
 
 - **Market Values** - What the squad and every player are worth, a comparison with the next opponent, and the league's clubs and players by value
 - **App-like Feel on Phones** - Windows close with a pull down or the back button, and tabs follow the finger
 - **Player Page** - Saves, shots and fouls, in the league and in Europe
 - **Recent Form** - Goals for and against as columns, with possession in a second tab
 - **European Nights** - The Europa League and the Conference League get their own night look
+
+</details>
 
 <details>
 <summary>Previous: v2.54.1</summary>
@@ -29,17 +37,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.53.0</summary>
+<summary>Previous: v2.5.0 – v2.53.0</summary>
 
-- **Former Players** - İstatistikler follows the league goals, assists and last five matches of former Fenerbahçe players at their new clubs
-- **European Goals** - A pitch map of every goal scored and conceded in Europe this season
-- **Opponent Analysis** - Club crests and coloured dots for the last matches, and today's players first among those who wore both shirts
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.52.0</summary>
-
+- **v2.53.0** - Former players and European goals in İstatistikler
 - **v2.52.0** - Next match and Süper Kupa in Fikstür
 - **v2.51.0** - League rankings, keepers and play-off opponents
 - **v2.50.0** - Player search and the last eleven in Kadro Kur
@@ -628,4 +628,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.55.0** | December 2026
+**v2.56.0** | December 2026
