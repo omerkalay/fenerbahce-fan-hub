@@ -118,7 +118,8 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Beautiful Format**: `Fenerbahçe - Opponent | 20:45 - 1 saat kaldi`
 
 ### Statistics
-- **Season-Aware Rankings**: One recent-three-season picker updates both scorer and assister tables using season-scoped ESPN requests
+- **Four Tabs**: Oyuncular, Takım, Lig and Kadro; a swipe moves a section's own small tabs first, then the page's
+- **Season-Aware Rankings**: One recent-three-season picker updates everything in the Oyuncular tab using season-scoped ESPN requests
 - **Top Scorers**: Ranked list (top 5 expandable to 10), with Toplam / Süper Lig / Avrupa filters
 - **Top Assisters**: Ranked list (top 5 expandable to 10), with the same season and competition filtering
 - **Team Form**: Interactive SVG trend over the last 6 completed matches (G/B/M trajectory + expandable goal performance and possession trend)

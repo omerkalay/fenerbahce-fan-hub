@@ -107,6 +107,7 @@ const PlayerRankingSection = ({ title, players, loading, error, metric, europe, 
                 onChange={setSelectedTab}
                 renderTab={renderList}
                 areaRef={sectionRef}
+                passOn
                 className="mb-1"
             />
         </section>

@@ -112,7 +112,7 @@ const SquadValue = () => {
             </div>
             <p className="mt-0.5 text-xs text-slate-500">{tab === 'own' ? 'Güncel kadro' : 'Ligin en değerli oyuncuları'}, SofaScore tahmini</p>
             {hasLeague ? (
-                <SectionTabs label="Kadro değeri listesi" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={renderList} areaRef={sectionRef} className="mt-3" />
+                <SectionTabs label="Kadro değeri listesi" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
             ) : renderList('own')}
         </section>
     );

@@ -8,7 +8,7 @@ interface SectionTabsProps<Id extends string> {
     renderTab: (id: Id) => ReactNode;
     /** The section these tabs belong to: a swipe that starts anywhere in it moves only the tabs. */
     areaRef: RefObject<HTMLElement | null>;
-    /** For tabs that fill the whole page: a swipe past the last one goes on to the next page. */
+    /** Inside a page with tabs of its own: a swipe past the last one goes on to the next page. */
     passOn?: boolean;
     label?: string;
     /** 'pills' for two sides of the same picture, 'line' for different lists. */

@@ -5,6 +5,7 @@ import PlayerRankingSection from './statistics/PlayerRankingSection';
 import SkeletonCard from './statistics/SkeletonCard';
 import PlayerStatusSection from './statistics/PlayerStatusSection';
 import SeasonSelector from './SeasonSelector';
+import SwipePager from './SwipePager';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
@@ -22,7 +23,26 @@ import PointsRace from './statistics/PointsRace';
 import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
 
+type StatisticsTab = 'players' | 'team' | 'league' | 'squad';
+
+const TABS: Array<{ id: StatisticsTab; label: string }> = [
+    { id: 'players', label: 'Oyuncular' },
+    { id: 'team', label: 'Takım' },
+    { id: 'league', label: 'Lig' },
+    { id: 'squad', label: 'Kadro' },
+];
+
 const Statistics: React.FC = () => {
+    const [tab, setTab] = useState<StatisticsTab>('players');
+    // While a swiped tab is still arriving, the bar already shows where it goes.
+    const [arrivingTab, setArrivingTab] = useState<StatisticsTab | null>(null);
+    const pageRef = useRef<HTMLDivElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
+    const openTab = (id: StatisticsTab) => {
+        setArrivingTab(null);
+        setTab(id);
+    };
+
     const { modes } = useDataSource();
     const [selectedSeasonStartYear, setSelectedSeasonStartYear] = useState<number>(() => getCurrentSeasonStartYear());
     const seasonOptions = useMemo(() => getRecentSeasonOptions(), []);
@@ -113,77 +133,103 @@ const Statistics: React.FC = () => {
         return unsubscribe;
     }, []);
 
-    return (
-        <div className="min-h-screen pb-24">
-            <PlayerSearch statuses={playerStatus} />
-
-            <div className="flex items-center justify-between gap-3 pb-3">
-                <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">Sezon</p>
-                    <p className="text-xs text-slate-500">Gol, asist, maçın oyuncusu, maç sayısı</p>
+    const tabContent: Record<StatisticsTab, React.ReactNode> = {
+        // Everything here follows the chosen season; the other tabs always show this one.
+        players: (
+            <>
+                <div className="flex items-center gap-2 pb-5 pt-4">
+                    <PlayerSearch statuses={playerStatus} />
+                    <SeasonSelector
+                        value={selectedSeasonStartYear}
+                        options={seasonOptions}
+                        onChange={setSelectedSeasonStartYear}
+                        className="shrink-0"
+                    />
                 </div>
-                <SeasonSelector
-                    value={selectedSeasonStartYear}
-                    options={seasonOptions}
-                    onChange={setSelectedSeasonStartYear}
-                    className="shrink-0"
+                <PlayerRankingSection
+                    title="Gol Krallığı"
+                    players={scorers}
+                    loading={scorersLoading}
+                    error={scorersError}
+                    metric="goals"
+                    europe={europe}
+                    emptyMessage="Gol istatistiği henüz mevcut değil."
+                    seasonStartYear={selectedSeasonStartYear}
                 />
+                <PlayerRankingSection
+                    title="Asist Krallığı"
+                    players={assisters}
+                    loading={assistersLoading}
+                    error={assistersError}
+                    metric="assists"
+                    europe={europe}
+                    emptyMessage="Asist istatistiği henüz mevcut değil."
+                    seasonStartYear={selectedSeasonStartYear}
+                />
+                <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
+                <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
+            </>
+        ),
+        team: (
+            <>
+                <RecentForm />
+                <PointsRace />
+                <StreakList />
+                <EuropeanGoalMap />
+            </>
+        ),
+        league: (
+            <>
+                <LeaguePlaces />
+                <DroppedPoints />
+                <PenaltyTable />
+                <KeeperRanking />
+            </>
+        ),
+        squad: (
+            <>
+                {statusLoading ? (
+                    <SkeletonCard lines={3} />
+                ) : statusError ? (
+                    <section className="page-section">
+                        <h3 className="text-base font-bold text-white mb-3">Sakatlık ve Ceza Durumu</h3>
+                        <p className="text-xs text-rose-300">{statusError}</p>
+                    </section>
+                ) : <PlayerStatusSection entries={playerStatus} />}
+                <SquadValue />
+                <FormerPlayerList />
+            </>
+        ),
+    };
+
+    return (
+        <div ref={pageRef} className="min-h-screen pb-24">
+            <div ref={barRef} className="fixture-toolbar sticky top-0 z-30">
+                <div className="page-tabs" role="tablist" aria-label="İstatistik türü">
+                    {TABS.map(({ id, label }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={(arrivingTab ?? tab) === id}
+                            onClick={() => openTab(id)}
+                            className="page-tab"
+                        >
+                            <span>{label}</span>
+                        </button>
+                    ))}
+                </div>
             </div>
-
-            <PlayerRankingSection
-                title="Gol Krallığı"
-                players={scorers}
-                loading={scorersLoading}
-                error={scorersError}
-                metric="goals"
-                europe={europe}
-                emptyMessage="Gol istatistiği henüz mevcut değil."
-                seasonStartYear={selectedSeasonStartYear}
+            <SwipePager
+                pages={TABS.map(({ id }) => ({ id, content: tabContent[id] }))}
+                active={tab}
+                onChange={openTab}
+                onSettle={setArrivingTab}
+                areaRef={pageRef}
+                headRef={barRef}
+                gap={32}
+                pageClassName="statistics-tab"
             />
-
-            <PlayerRankingSection
-                title="Asist Krallığı"
-                players={assisters}
-                loading={assistersLoading}
-                error={assistersError}
-                metric="assists"
-                europe={europe}
-                emptyMessage="Asist istatistiği henüz mevcut değil."
-                seasonStartYear={selectedSeasonStartYear}
-            />
-
-            <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
-
-            <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
-
-            <KeeperRanking />
-
-            <SquadValue />
-
-            <EuropeanGoalMap />
-
-            <PointsRace />
-
-            <LeaguePlaces />
-
-            <DroppedPoints />
-
-            <PenaltyTable />
-
-            <StreakList />
-
-            <FormerPlayerList />
-
-            <RecentForm />
-
-            {statusLoading ? (
-                <SkeletonCard lines={3} />
-            ) : statusError ? (
-                <section className="page-section">
-                    <h3 className="text-base font-bold text-white mb-3">Sakatlık ve Ceza Durumu</h3>
-                    <p className="text-xs text-rose-300">{statusError}</p>
-                </section>
-            ) : <PlayerStatusSection entries={playerStatus} />}
         </div>
     );
 };
