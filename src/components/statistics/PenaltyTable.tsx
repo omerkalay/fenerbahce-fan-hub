@@ -10,6 +10,7 @@ import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
 import SectionTabs from '../SectionTabs';
 import ShowMoreButton from '../ShowMoreButton';
+import PlayerButton from '../player/PlayerButton';
 import TeamCrest from '../TeamCrest';
 
 const COLLAPSED_COUNT = 3;
@@ -114,13 +115,15 @@ const PenaltyTable = () => {
                             const otherId = open.tab === 'for' ? penalty.opponentId : penalty.teamId;
                             const other = shortTeamName(teams[otherId]);
                             return (
-                                <li key={index} className="flex items-center gap-3 border-b border-[var(--app-border)] py-3 last:border-0">
-                                    <TeamCrest team={crestOf(otherId, other)} className="h-7 w-7" />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{localizePlayerName(penalty.player) || 'Penaltı'}</span>
-                                        <span className="block truncate text-xs text-[var(--app-muted)]">{other} maçı · {formatDay(penalty.date)} · {penalty.clock.replace("'+", '+')}</span>
-                                    </span>
-                                    <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-[var(--app-text-soft)]"><Dot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
+                                <li key={index} className="border-b border-[var(--app-border)] last:border-0">
+                                    <PlayerButton name={localizePlayerName(penalty.player)} club={{ teamId: penalty.teamId }} className="flex w-full items-center gap-3 py-3">
+                                        <TeamCrest team={crestOf(otherId, other)} className="h-7 w-7" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{localizePlayerName(penalty.player) || 'Penaltı'}</span>
+                                            <span className="block truncate text-xs text-[var(--app-muted)]">{other} maçı · {formatDay(penalty.date)} · {penalty.clock.replace("'+", '+')}</span>
+                                        </span>
+                                        <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-[var(--app-text-soft)]"><Dot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
+                                    </PlayerButton>
                                 </li>
                             );
                         })}

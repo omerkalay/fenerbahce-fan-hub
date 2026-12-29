@@ -1,5 +1,6 @@
 import type { UefaJourneyMatch, UefaPathStage, UefaPathStageStatus } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
+import TeamButton from '../clubs/TeamButton';
 import UefaTeamCrest from '../UefaTeamCrest';
 import { FENERBAHCE_ESPN_ID, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
 import ClockNote from '../ClockNote';
@@ -38,25 +39,27 @@ const MatchLine = ({ match }: { match: UefaJourneyMatch }) => {
     const kickoff = hasScore ? null : formatPart(match.date, { hour: '2-digit', minute: '2-digit' });
 
     return (
-        <li className="flex min-h-[3.25rem] items-center gap-3 border-t border-[var(--app-border)] py-2">
-            <span className="w-12 shrink-0 text-xs text-slate-400">
-                {formatPart(match.date, { day: 'numeric', month: 'short' }) ?? '–'}
-            </span>
-            <UefaTeamCrest team={opponent} className="h-6 w-6" />
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
-                <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
-            </div>
-            <div className="shrink-0 text-right">
-                {hasScore ? (
-                    <p className={`text-[15px] font-bold tabular-nums ${isLive ? 'text-yellow-400' : getResultTone(match, isHome)}`}>
-                        {match.homeTeam.score}-{match.awayTeam.score}
-                    </p>
-                ) : (
-                    <p className="text-[15px] font-bold text-slate-300">-</p>
-                )}
-                {isLive && <p className="text-xs text-yellow-400">Canlı</p>}
-            </div>
+        <li className="border-t border-[var(--app-border)]">
+            <TeamButton teamId={opponent.id} className="flex min-h-[3.25rem] w-full items-center gap-3 py-2 text-left">
+                <span className="w-12 shrink-0 text-xs text-slate-400">
+                    {formatPart(match.date, { day: 'numeric', month: 'short' }) ?? '–'}
+                </span>
+                <UefaTeamCrest team={opponent} className="h-6 w-6" />
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold text-white">{localizeTeamName(opponent.name)}</p>
+                    <p className="text-xs text-slate-400">{[isHome ? 'İç saha' : 'Deplasman', kickoff].filter(Boolean).join(' · ')}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                    {hasScore ? (
+                        <p className={`text-[15px] font-bold tabular-nums ${isLive ? 'text-yellow-400' : getResultTone(match, isHome)}`}>
+                            {match.homeTeam.score}-{match.awayTeam.score}
+                        </p>
+                    ) : (
+                        <p className="text-[15px] font-bold text-slate-300">-</p>
+                    )}
+                    {isLive && <p className="text-xs text-yellow-400">Canlı</p>}
+                </div>
+            </TeamButton>
         </li>
     );
 };

@@ -11,6 +11,7 @@ import { formatSeasonLabel } from '../utils/seasons';
 import { describePeriod, findOpenPeriod, getTransferSeason, listSeasonTransfers } from '../utils/transfers';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
 import BottomSheet from './BottomSheet';
+import PlayerButton from './player/PlayerButton';
 import SectionTabs from './SectionTabs';
 import TeamLogo from './TeamLogo';
 import PlayerAvatar from './statistics/PlayerAvatar';
@@ -24,15 +25,22 @@ const TransferRow = ({ transfer, photo, lead }: { transfer: Transfer; photo?: st
     const club = transfer.clubName ? localizeTeamName(transfer.clubName) : null;
     const note = [lead, club, transfer.isLoanReturn ? 'Kiralıktan döndü' : null].filter(Boolean).join(' · ');
     return (
-        <li className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
-            <PlayerAvatar name={transfer.name} photo={photo} />
-            <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(transfer.name)}</span>
-                <span className="block truncate text-xs text-[var(--app-muted)]">{note}</span>
-            </span>
-            {club && transfer.clubId && (
-                <TeamLogo teamId={null} name={club} logoUrl={buildEspnTeamLogoUrl(transfer.clubId)} wrapperClassName="h-7 w-7 shrink-0" />
-            )}
+        <li className="border-b border-white/5 last:border-0">
+            <PlayerButton
+                name={transfer.name}
+                playerId={transfer.playerId}
+                club={transfer.kind === 'out' ? { teamId: transfer.clubId, playerId: transfer.espnId, photo } : undefined}
+                className="flex w-full items-center gap-3 py-2.5"
+            >
+                <PlayerAvatar name={transfer.name} photo={photo} />
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(transfer.name)}</span>
+                    <span className="block truncate text-xs text-[var(--app-muted)]">{note}</span>
+                </span>
+                {club && transfer.clubId && (
+                    <TeamLogo teamId={null} name={club} logoUrl={buildEspnTeamLogoUrl(transfer.clubId)} wrapperClassName="h-7 w-7 shrink-0" />
+                )}
+            </PlayerButton>
         </li>
     );
 };

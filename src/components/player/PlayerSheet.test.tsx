@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
     fetchSeasonPlayerData: vi.fn(),
     fetchSeasonStats: vi.fn()
 }));
+vi.mock('../../firebase', () => ({ database: {} }));
 vi.mock('../../services/api', () => api);
 vi.mock('../../services/api/data-source', () => ({ DEFAULT_DATA_SOURCE_MODES: { fixtures: 'espn', standings: 'espn', statistics: 'espn' } }));
 

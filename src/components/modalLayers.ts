@@ -5,4 +5,6 @@
  */
 export const ADMIN_PANEL_LAYER = 'z-[120]';
 export const PLAYER_PICKER_LAYER = 'z-[130]';
+/** Cards of other clubs and their players open from any window but a player's page. */
+export const CLUB_CARD_LAYER = 'z-[135]';
 export const PLAYER_SHEET_LAYER = 'z-[140]';

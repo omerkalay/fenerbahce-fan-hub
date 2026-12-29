@@ -5,10 +5,11 @@ import PlayerButton from '../player/PlayerButton';
 interface BenchListProps {
     /** Only the players who stayed on the bench; the others are in the substitution list. */
     bench: LineupPlayer[];
-    isFenerbahceTeam?: boolean;
+    /** ESPN id of the club, whose players open their page or card; left out for past squads. */
+    clubId?: string | number | null;
 }
 
-export default function BenchList({ bench, isFenerbahceTeam = false }: BenchListProps) {
+export default function BenchList({ bench, clubId }: BenchListProps) {
     if (bench.length === 0) return null;
 
     return (
@@ -19,7 +20,7 @@ export default function BenchList({ bench, isFenerbahceTeam = false }: BenchList
                     <PlayerButton
                         key={index}
                         name={player.name}
-                        enabled={isFenerbahceTeam}
+                        club={{ teamId: clubId }}
                         className="flex min-h-10 min-w-0 items-center gap-2 text-[13px]"
                     >
                         <span className="w-6 shrink-0 font-semibold text-slate-500 tabular-nums">{player.jersey || '-'}</span>

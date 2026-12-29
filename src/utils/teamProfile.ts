@@ -1,6 +1,7 @@
 import { getTeamMatches } from './leagueRace';
 import { FENERBAHCE_ESPN_ID } from './uefaTies';
-import type { LeagueMatch, LiveLeagueMatch } from '../types';
+import { shortTeamName } from './localize';
+import type { ClubTable, LeagueMatch, LiveLeagueMatch } from '../types';
 
 const RECENT_COUNT = 5;
 const NEXT_COUNT = 3;
@@ -61,3 +62,9 @@ export const buildTeamProfile = (season: LeagueMatch[], today: LiveLeagueMatch[]
         away: countResults(counted.filter((match) => match.away.id === teamId), teamId)
     };
 };
+
+/** The head of a team's page. */
+export const describeTeam = ({ row, leagueName }: ClubTable) => ({
+    title: shortTeamName(row.team.name),
+    subtitle: `${row.rank}. sıra · ${row.points} puan · ${leagueName}`
+});

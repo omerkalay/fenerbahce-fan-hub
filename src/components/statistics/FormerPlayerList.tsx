@@ -4,6 +4,7 @@ import { useFormerPlayers } from '../../hooks/useFormerPlayers';
 import { useRankingPhotos } from '../../hooks/useRankingPhotos';
 import { fetchPlayerDirectory } from '../../services/api';
 import type { FormerPlayer, FormerPlayerMatch, Player } from '../../types';
+import { countryOfLeague } from '../../utils/countryOfLeague';
 import { changeInPlace } from '../../utils/keepInPlace';
 import { localizeTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
@@ -18,18 +19,10 @@ const SHOWN_ON_PAGE = 3;
 const TITLE = 'Eski Futbolcularımız';
 const SUBTITLE = 'Yeni kulüplerinde bu sezon, lig maçları';
 
-const COUNTRIES: Record<string, string> = {
-    arg: 'Arjantin', aus: 'Avustralya', aut: 'Avusturya', bel: 'Belçika', bra: 'Brezilya', chi: 'Şili', chn: 'Çin', col: 'Kolombiya',
-    cyp: 'Kıbrıs', cze: 'Çekya', den: 'Danimarka', ecu: 'Ekvador', eng: 'İngiltere', esp: 'İspanya', fra: 'Fransa', ger: 'Almanya',
-    gre: 'Yunanistan', hun: 'Macaristan', ita: 'İtalya', jpn: 'Japonya', kor: 'Güney Kore', ksa: 'Suudi Arabistan', mex: 'Meksika',
-    ned: 'Hollanda', nor: 'Norveç', per: 'Peru', pol: 'Polonya', por: 'Portekiz', qat: 'Katar', rou: 'Romanya', rus: 'Rusya',
-    sco: 'İskoçya', sui: 'İsviçre', swe: 'İsveç', tur: 'Türkiye', uae: 'BAE', usa: 'ABD'
-};
-
 const GOAL_EVENT = { isGoal: true };
 
 const describeClub = ({ teamName, league }: FormerPlayer) => (
-    [localizeTeamName(teamName), COUNTRIES[league.split('.')[0]]].filter(Boolean).join(', ')
+    [localizeTeamName(teamName), countryOfLeague(league)].filter(Boolean).join(', ')
 );
 
 const Numbers = ({ player }: { player: FormerPlayer }) => (player.isKeeper ? (

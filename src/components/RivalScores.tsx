@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { RivalScoresState } from '../hooks/useRivalScores';
+import TeamButton from './clubs/TeamButton';
 import { useTheme } from '../contexts/themeContextDef';
 import type { LiveLeagueMatch } from '../types';
 import { localizeTeamName } from '../utils/localize';
@@ -30,15 +31,15 @@ const ScoreRow = ({ match }: { match: LiveLeagueMatch }) => {
     const live = match.state === 'live';
     return (
         <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_3rem] items-center gap-x-2 border-b border-white/5 py-2.5 text-sm max-[359px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2.25rem] max-[359px]:gap-x-1 max-[359px]:text-xs">
-            <span className="flex min-w-0 items-center justify-end gap-2 max-[359px]:gap-1">
+            <TeamButton teamId={match.home.id} className="flex min-w-0 items-center justify-end gap-2 max-[359px]:gap-1">
                 <span className="truncate text-right font-semibold text-slate-200">{localizeTeamName(match.home.shortName)}</span>
                 <Crest logo={match.homeLogo} teamName={match.home.name} />
-            </span>
+            </TeamButton>
             <span className="min-w-8 text-center font-semibold tabular-nums text-white">{match.homeGoals} - {match.awayGoals}</span>
-            <span className="flex min-w-0 items-center gap-2 max-[359px]:gap-1">
+            <TeamButton teamId={match.away.id} className="flex min-w-0 items-center gap-2 max-[359px]:gap-1">
                 <Crest logo={match.awayLogo} teamName={match.away.name} />
                 <span className="truncate font-semibold text-slate-200">{localizeTeamName(match.away.shortName)}</span>
-            </span>
+            </TeamButton>
             <span className={`text-right text-[11px] tabular-nums ${live ? 'text-yellow-300' : 'text-slate-500'}`}>
                 {live ? match.clock : 'Bitti'}
             </span>

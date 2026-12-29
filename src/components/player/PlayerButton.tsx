@@ -1,23 +1,32 @@
 import type { ReactNode } from 'react';
+import { useClubCards } from '../../contexts/clubCardsContextDef';
 import { usePlayerSheet, type PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
+import { isFenerbahce } from '../../utils/uefaTies';
 
 interface PlayerButtonProps extends PlayerSheetTarget {
     className?: string;
-    /** False leaves plain content, for opponents and past squads. */
+    /** The player's club by ESPN id. Another club's player opens a card instead of our player page; without an id the content stays plain. */
+    club?: { teamId: string | number | null | undefined; playerId?: string; photo?: string | null };
+    /** False leaves plain content, for past squads. */
     enabled?: boolean;
     children: ReactNode;
 }
 
 /** Wraps a player's name or row so that tapping it opens their page. */
-const PlayerButton = ({ name, playerId, seasonStartYear, className = '', enabled = true, children }: PlayerButtonProps) => {
+const PlayerButton = ({ name, playerId, seasonStartYear, club, className = '', enabled = true, children }: PlayerButtonProps) => {
     const openPlayer = usePlayerSheet();
-    if (!openPlayer || !enabled || !name) return <span className={className}>{children}</span>;
+    const openCard = useClubCards();
+    const isOther = club !== undefined && !isFenerbahce(String(club.teamId ?? ''));
+    const canOpen = isOther ? openCard && club.teamId : openPlayer;
+    if (!canOpen || !enabled || !name) return <span className={className}>{children}</span>;
 
     return (
         <button
             type="button"
             aria-haspopup="dialog"
-            onClick={() => openPlayer({ name, playerId, seasonStartYear })}
+            onClick={() => (isOther
+                ? openCard?.({ kind: 'player', name, teamId: String(club.teamId), playerId: club.playerId, photo: club.photo })
+                : openPlayer?.({ name, playerId, seasonStartYear }))}
             className={`text-left transition-opacity hover:opacity-80 active:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${className}`}
         >
             {children}

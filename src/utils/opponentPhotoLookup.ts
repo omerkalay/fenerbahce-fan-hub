@@ -20,23 +20,28 @@ const isShortForm = (a: string[], b: string[]) => (
 );
 
 /**
- * The photo of an opponent. ESPN names the player and SofaScore has the photo,
- * so spellings differ. A wrong face is worse than none: when two players fit, or
- * two full names share only a first name or surname, there is no photo.
+ * The one player a name belongs to. ESPN and SofaScore spell names differently.
+ * A wrong player is worse than none: when two players fit, or two full names
+ * share only a first name or surname, the answer is null.
  */
-export const findOpponentPhoto = (name: string, players: OpponentPlayer[]): string | null => {
+export const findSamePlayer = <T extends { name: string }>(name: string, players: T[]): T | null => {
     const wanted = toTokens(name);
     if (wanted.length === 0) return null;
-    const candidates = players.map((player) => ({ photo: player.photo, tokens: toTokens(player.name) }))
-        .filter((player) => player.tokens.length > 0);
+    const candidates = players.map((player) => ({ player, tokens: toTokens(player.name) }))
+        .filter(({ tokens }) => tokens.length > 0);
     const rules = [
         (tokens: string[]) => tokens.length === wanted.length && containsAll(tokens, wanted),
         (tokens: string[]) => containsAll(tokens, wanted) || containsAll(wanted, tokens),
         (tokens: string[]) => isShortForm(tokens, wanted),
     ];
     for (const rule of rules) {
-        const matches = candidates.filter((player) => rule(player.tokens));
-        if (matches.length > 0) return matches.length === 1 ? matches[0].photo : null;
+        const matches = candidates.filter(({ tokens }) => rule(tokens));
+        if (matches.length > 0) return matches.length === 1 ? matches[0].player : null;
     }
     return null;
 };
+
+/** The photo of an opponent: ESPN names the player and SofaScore has the photo. */
+export const findOpponentPhoto = (name: string, players: OpponentPlayer[]): string | null => (
+    findSamePlayer(name, players)?.photo ?? null
+);

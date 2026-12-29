@@ -8,6 +8,7 @@ import OpponentSquad from './OpponentSquad';
 import PastMeetingList from './PastMeetingList';
 import SquadValueComparison from './SquadValueComparison';
 import SharedPlayerList from './SharedPlayerList';
+import TeamButton from './clubs/TeamButton';
 import TeamLogo from './TeamLogo';
 import { readDeviceCopy, saveDeviceCopy } from '../utils/deviceCopy';
 import { localizeTeamName } from '../utils/localize';
@@ -54,13 +55,15 @@ const OpponentCrest = ({ game, className }: { game: OpponentFormGame; className:
     return logoUrl ? <TeamLogo teamId={null} name={localizeTeamName(game.opponentName)} logoUrl={logoUrl} wrapperClassName={`shrink-0 ${className}`} /> : null;
 };
 
-const GameRow = ({ result, date, crest, score, children }: { result: FormResultCode; date: string | null; crest?: ReactNode; score?: string; children: ReactNode }) => (
-    <li className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm text-[var(--app-text-soft)] last:border-0">
-        <ResultDot result={result} />
-        {crest}
-        <span className="min-w-0 flex-1 truncate">{children}</span>
-        {score && <span className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{score}</span>}
-        <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
+const GameRow = ({ result, teamId, date, crest, score, children }: { result: FormResultCode; teamId?: string | null; date: string | null; crest?: ReactNode; score?: string; children: ReactNode }) => (
+    <li className="border-b border-[var(--app-border)] text-sm text-[var(--app-text-soft)] last:border-0">
+        <TeamButton teamId={teamId} className="flex w-full items-center gap-3 py-2.5 text-left">
+            <ResultDot result={result} />
+            {crest}
+            <span className="min-w-0 flex-1 truncate">{children}</span>
+            {score && <span className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{score}</span>}
+            <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
+        </TeamButton>
     </li>
 );
 
@@ -146,7 +149,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                                 <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
                                 <ul className="mt-1">
                                     {[...form].reverse().map((game, index) => (
-                                        <GameRow key={`${game.date}-${index}`} result={game.result} date={game.date} crest={<OpponentCrest game={game} className="h-6 w-6" />} score={`${game.teamScore ?? '-'}-${game.opponentScore ?? '-'}`}>
+                                        <GameRow key={`${game.date}-${index}`} result={game.result} teamId={game.opponentId} date={game.date} crest={<OpponentCrest game={game} className="h-6 w-6" />} score={`${game.teamScore ?? '-'}-${game.opponentScore ?? '-'}`}>
                                             {localizeTeamName(game.opponentName)}
                                             <span className="text-[13px] text-[var(--app-muted)]"> {game.isHome ? 'iç saha' : 'deplasman'}</span>
                                         </GameRow>

@@ -12,6 +12,7 @@ import SectionTabs from './SectionTabs';
 import MiniPitch from './match-lineups/MiniPitch';
 import BenchList from './match-lineups/BenchList';
 import SubstitutionList from './match-lineups/SubstitutionList';
+import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import { normalizeMatchLineups } from '../utils/lineupData';
 import type { LineupChanges } from '../utils/lineupChanges';
 
@@ -105,8 +106,8 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
         if (!lineup) return null;
         const activeTeamName = side === 'home' ? homeName : awayName;
         const activeTeamIsFb = isFenerbahce(activeTeamName);
-        // Player pages cover the current season, like the squad photos.
-        const opensPlayerPages = activeTeamIsFb && useSquadPhotos;
+        // Player pages and cards cover the current season, like the squad photos.
+        const clubId = !useSquadPhotos ? null : activeTeamIsFb ? FENERBAHCE_ESPN_ID : lineup.teamId;
         const contributions = events ? buildContributionMap(events, lineup.teamId) : undefined;
         const subOutByPlayer = new Map<string, string>();
         const cameOn = new Set<string>();
@@ -121,7 +122,7 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
             <>
                 <MiniPitch
                     lineup={lineup}
-                    isFenerbahceTeam={opensPlayerPages}
+                    clubId={clubId}
                     findPhoto={activeTeamIsFb ? (name) => findPlayerPhoto(name, photoMaps) : findOpponentPhoto}
                     subOutByPlayer={subOutByPlayer}
                     contributions={contributions}
@@ -133,9 +134,9 @@ function MatchLineups({ lineups, homeTeamName, awayTeamName, matchId, useSquadPh
                     substitutions={lineup.substitutions}
                     players={[...lineup.starters, ...lineup.bench]}
                     contributions={contributions}
-                    isFenerbahceTeam={opensPlayerPages}
+                    clubId={clubId}
                 />
-                <BenchList bench={unusedBench} isFenerbahceTeam={opensPlayerPages} />
+                <BenchList bench={unusedBench} clubId={clubId} />
             </>
         );
     };

@@ -14,8 +14,8 @@ interface LiveMatchTimelineProps {
     /** Current score, needed for the score after each goal. */
     homeScore?: string | number;
     awayScore?: string | number;
-    /** Side whose players open their player page. */
-    playerPageSide?: 'home' | 'away' | null;
+    /** Players open their page or card; false for past squads. */
+    opensPlayers?: boolean;
 }
 
 type MatchPhase = 'İlk Yarı' | 'İkinci Yarı';
@@ -27,11 +27,11 @@ const parseMinute = (clock: string): number => {
 
 const getPhase = (clock: string): MatchPhase => parseMinute(clock) <= 45 ? 'İlk Yarı' : 'İkinci Yarı';
 
-const EventSide = ({ event, align, fallbackTeamName, opensPlayerPage = false }: {
+const EventSide = ({ event, align, fallbackTeamName, opensPlayer = false }: {
     event: MatchEvent;
     align: 'left' | 'right';
     fallbackTeamName?: string;
-    opensPlayerPage?: boolean;
+    opensPlayer?: boolean;
 }) => {
     const title = getEventTitle(event, fallbackTeamName);
     const detail = getEventDetail(event);
@@ -42,7 +42,8 @@ const EventSide = ({ event, align, fallbackTeamName, opensPlayerPage = false }: 
                 <p className={`line-clamp-2 break-words leading-tight ${event.isGoal ? 'text-[15px] font-bold text-white' : 'text-[13px] font-medium text-slate-300'}`}>
                     <PlayerButton
                         name={event.player}
-                        enabled={opensPlayerPage && !event.isOwnGoal && !isVarEvent(event)}
+                        club={{ teamId: event.team }}
+                        enabled={opensPlayer && !event.isOwnGoal && !isVarEvent(event)}
                         className={align === 'right' ? '!text-right' : ''}
                     >
                         {title}
@@ -66,7 +67,7 @@ export default function LiveMatchTimeline({
     awayTeamName = 'Deplasman',
     homeScore,
     awayScore,
-    playerPageSide = null,
+    opensPlayers = false,
 }: LiveMatchTimelineProps) {
     const normalizedHomeId = String(homeTeamId ?? '');
     const normalizedAwayId = String(awayTeamId ?? '');
@@ -109,7 +110,7 @@ export default function LiveMatchTimeline({
                                 aria-label={[formatMatchClock(event.clock), accessibleSide, accessibleTitle, getAccessibleEventDetail(event)].filter(Boolean).join(', ')}
                             >
                                 <div className="min-w-0 pr-1">
-                                    {isHomeEvent && <EventSide event={event} align="right" fallbackTeamName={fallbackTeamName} opensPlayerPage={playerPageSide === 'home'} />}
+                                    {isHomeEvent && <EventSide event={event} align="right" fallbackTeamName={fallbackTeamName} opensPlayer={opensPlayers} />}
                                 </div>
                                 <div className="flex flex-col items-center justify-center gap-1">
                                     <span className={`tabular-nums ${event.isGoal ? 'text-sm font-black text-yellow-300' : 'text-xs font-semibold text-slate-500'}`}>{formatMatchClock(event.clock)}</span>
@@ -117,7 +118,7 @@ export default function LiveMatchTimeline({
                                     {runningScores.has(index) && <span className="text-xs font-bold tabular-nums text-white">{runningScores.get(index)}</span>}
                                 </div>
                                 <div className="min-w-0 pl-1">
-                                    {isAwayEvent && <EventSide event={event} align="left" fallbackTeamName={fallbackTeamName} opensPlayerPage={playerPageSide === 'away'} />}
+                                    {isAwayEvent && <EventSide event={event} align="left" fallbackTeamName={fallbackTeamName} opensPlayer={opensPlayers} />}
                                     {!isHomeEvent && !isAwayEvent && <EventSide event={event} align="left" />}
                                 </div>
                             </li>

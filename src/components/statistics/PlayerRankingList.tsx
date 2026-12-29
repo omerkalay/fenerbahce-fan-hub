@@ -20,7 +20,7 @@ export interface PlayerRankingRow {
     note?: string;
     /** Level players share a place; counted here when it is not given. */
     place?: number;
-    /** Another club's player: no page to open, and the crest until there is a photo. */
+    /** Another club's player, with an ESPN id as the key; the crest stands in until there is a photo. */
     other?: { teamId: string; teamName: string; photo: string | null };
 }
 
@@ -54,7 +54,7 @@ const PlayerRankingList = ({ rows, showMore, seasonStartYear, mixed = false }: P
                     const known = row.other ? null : findByPlayerName(directory, row.name);
                     const name = known?.name ?? localizePlayerName(row.name);
                     return (
-                        <PlayerButton key={row.key} name={row.name} enabled={!row.other} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
+                        <PlayerButton key={row.key} name={row.name} club={row.other && { teamId: row.other.teamId, playerId: row.key, photo: row.other.photo }} seasonStartYear={seasonStartYear} className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0">
                             <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place ?? rows.findIndex(({ value }) => value === row.value) + 1}</span>
                             <PlayerAvatar name={name} photo={row.other ? row.other.photo : known?.photo} team={row.other && { id: row.other.teamId, name: row.other.teamName }} />
                             <span className="min-w-0 flex-1">
