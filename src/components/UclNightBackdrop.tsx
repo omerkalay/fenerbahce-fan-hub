@@ -11,8 +11,8 @@
  *    as the video's poster when both are present.
  * 3. Otherwise the drawn frame below.
  *
- * Drop the file in and that is the whole job — Vite hashes and serves it like
- * any other import.
+ * Phones get `ucl-phone.{mp4,webp}`, the middle 720 px of the same two files, so
+ * a new clip or frame needs a new crop as well.
  *
  * The drawn frame is a bundle of hairlines bent into a chevron, nearly all of them plain blue barely lighter
  * than the ground, and only a handful carrying colour. Those few are not a
@@ -28,6 +28,8 @@
 
 import { useState } from 'react';
 import useBackdrop from '../hooks/useBackdrop';
+import phoneMotion from '../assets/ucl-phone.mp4';
+import phoneArtwork from '../assets/ucl-phone.webp';
 
 const dropped = (matches: Record<string, unknown>) =>
     Object.values(matches)[0] as string | undefined;
@@ -49,8 +51,13 @@ const ARTWORK = dropped(
     }),
 );
 
-const prefersReducedMotion = () =>
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The middle of the same clip and frame: all a phone shows of them, at the same sharpness and half the size. */
+const PHONE_WIDTH = '(max-width: 500px)';
+
+const matches = (query: string) =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+
+const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
 
 interface Line {
     width: number;
@@ -314,13 +321,16 @@ function LightWaves({ className, idPrefix, rotation, reversed }: BundleProps) {
 export default function UclNightBackdrop() {
     const [backdrop] = useBackdrop(true);
     const [videoFailed, setVideoFailed] = useState(false);
+    // Decided once, so turning the phone does not download the wide clip as well.
+    const [isPhone] = useState(() => matches(PHONE_WIDTH));
+    const artwork = isPhone ? phoneArtwork : ARTWORK;
     if (MOTION && backdrop === 'motion' && !videoFailed && !prefersReducedMotion()) {
         return (
             <div className="ucl-night-backdrop" aria-hidden="true">
                 <video
                     className="ucl-night-motion"
-                    src={MOTION}
-                    poster={ARTWORK}
+                    src={isPhone ? phoneMotion : MOTION}
+                    poster={artwork}
                     autoPlay
                     muted
                     loop
@@ -336,10 +346,10 @@ export default function UclNightBackdrop() {
         );
     }
 
-    if (ARTWORK) {
+    if (artwork) {
         return (
             <div className="ucl-night-backdrop" aria-hidden="true">
-                <div className="ucl-night-artwork" style={{ backgroundImage: `url(${ARTWORK})` }} />
+                <div className="ucl-night-artwork" style={{ backgroundImage: `url(${artwork})` }} />
                 {/* Keeps the fixtures readable over whatever the artwork does. */}
                 <div className="ucl-night-scrim" />
             </div>
