@@ -6,19 +6,27 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.59.0-blue)
+![Version](https://img.shields.io/badge/version-2.60.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.59.0
+## What's New in v2.60.0
+
+- **Player Cards** - Tap another club's player for season numbers, recent matches and games against Fenerbahçe
+- **Club Cards** - Tap a club on almost any screen for its form, key players, full squad and squad value
+
+<details>
+<summary>Previous: v2.59.0</summary>
 
 - **Transfers** - Confirmed arrivals and departures on the home screen while a transfer window is open, with a notification
 - **Statistics in Tabs** - Players, team, league and squad each have their own tab
 - **Opponent Analysis** - What the next opponent is best and worst at in the league
 - **Steadier Pages** - Cards arrive together with the page, lists return to where they were opened, one name per club and stadium
 - **Lighter Downloads** - Photos stay across releases, a smaller Champions League backdrop for phones
+
+</details>
 
 <details>
 <summary>Previous: v2.58.0</summary>
@@ -29,16 +37,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.57.0</summary>
+<summary>Previous: v2.5.0 – v2.57.0</summary>
 
-- **Penalty Table** - Penalties given to and against every league club, scored and missed
-- **League Table Views** - Home, away and the big clubs' own table
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.56.0</summary>
-
+- **v2.57.0** - Penalty table, home, away and big clubs' tables
 - **v2.56.0** - Swipes inside sections, steadier windows
 - **v2.55.0** - Market values, app-like windows and tabs, European nights
 - **v2.54.0** - Season report on the home screen
@@ -632,4 +633,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.59.0** | December 2026
+**v2.60.0** | December 2026
