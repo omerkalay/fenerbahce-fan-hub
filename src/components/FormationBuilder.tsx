@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { fetchSquad, subscribePlayerStatus } from '../services/api';
-import { toPng } from 'html-to-image';
-import { Download, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import PillSelect from './PillSelect';
 import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
+import LineupCardSheet from './LineupCardSheet';
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerActionSheet from './PlayerActionSheet';
 import PlayerImage from './PlayerImage';
@@ -44,13 +44,12 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const recentStarts = useRecentStarts(showPlayerModal);
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
     const [actionPosition, setActionPosition] = useState<string | null>(null);
-    const [isExporting, setIsExporting] = useState<boolean>(false);
+    const [isSharing, setIsSharing] = useState<boolean>(false);
     const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
     const [playerStatuses, setPlayerStatuses] = useState<PlayerStatusEntry[]>([]);
     const availability = useMemo(() => buildAvailabilityMap(playerStatuses), [playerStatuses]);
     const [lastLineupLoading, setLastLineupLoading] = useState<boolean>(false);
     const { modes } = useDataSource();
-    const pitchRef = useRef<HTMLDivElement>(null);
     const appliedDraftRef = useRef<string>('');
 
     useEffect(() => {
@@ -292,63 +291,6 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         });
     }, [currentPositions, formation, onDraftChange, pitchPlayers]);
 
-    const generateLineupImage = async () => {
-        const date = new Date().toISOString().split('T')[0];
-        const dataUrl = await toPng(pitchRef.current!, {
-            quality: 1.0,
-            pixelRatio: 2,
-            backgroundColor: '#040919',
-            style: { transform: 'scale(1)' }
-        });
-        const response = await fetch(dataUrl);
-        const blob = await response.blob();
-        const fileName = `fenerbahce-${formation.replace(/[^0-9a-z-]/gi, '')}-lineup-${date}.png`;
-        return { blob, fileName, dataUrl };
-    };
-
-    const downloadLineupCard = async () => {
-        if (!filledSpots || isExporting || !pitchRef.current) return;
-        setIsExporting(true);
-        try {
-            const { dataUrl, fileName } = await generateLineupImage();
-            const link = document.createElement('a');
-            link.download = fileName;
-            link.href = dataUrl;
-            link.click();
-        } catch (error) {
-            console.error('Lineup card download failed:', error);
-            showSiteNotice('Kart indirilemedi. Tekrar dene.');
-        } finally {
-            setIsExporting(false);
-        }
-    };
-
-    const shareLineupCard = async () => {
-        if (!filledSpots || isExporting || !pitchRef.current) return;
-        setIsExporting(true);
-        try {
-            const { blob, fileName } = await generateLineupImage();
-            const file = new File([blob], fileName, { type: 'image/png' });
-
-            if (navigator.share && navigator.canShare?.({ files: [file] })) {
-                await navigator.share({
-                    title: 'Fenerbahçe Kadrom',
-                    text: `Benim ${formation} kadrom! 💛💙`,
-                    files: [file]
-                });
-            } else {
-                // Fall back to downloading when native file sharing is unavailable.
-                downloadLineupCard();
-            }
-        } catch (error) {
-            if ((error as Error).name !== 'AbortError') {
-                console.error('Lineup card sharing failed:', error);
-            }
-        } finally {
-            setIsExporting(false);
-        }
-    };
-
     const sortedPositions: [string, PositionCoord][] = Object.entries(currentPositions).sort(([, a], [, b]) => {
         return parseFloat(a.top) - parseFloat(b.top);
     });
@@ -386,33 +328,21 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                         </button>
                     )}
                     {!adminMode && (
-                        <>
-                            <button
-                                type="button"
-                                aria-label="Kadroyu indir"
-                                onClick={downloadLineupCard}
-                                disabled={!filledSpots || isExporting}
-                                className={`${CONTROL_BUTTON} w-10`}
-                            >
-                                <Download className="h-[18px] w-[18px]" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="Kadroyu paylaş"
-                                onClick={shareLineupCard}
-                                disabled={!filledSpots || isExporting}
-                                className={`${CONTROL_BUTTON} w-10`}
-                            >
-                                <Share2 className="h-[18px] w-[18px]" />
-                            </button>
-                        </>
+                        <button
+                            type="button"
+                            aria-label="Kadroyu paylaş veya indir"
+                            onClick={() => setIsSharing(true)}
+                            disabled={!filledSpots}
+                            className={`${CONTROL_BUTTON} w-10`}
+                        >
+                            <Share2 className="h-[18px] w-[18px]" />
+                        </button>
                     )}
                 </div>
             </div>
 
             {/* Pitch Container */}
             <div
-                ref={pitchRef}
                 className="relative w-full aspect-[2/3] overflow-hidden mx-auto max-w-sm rounded-xl mb-6"
                 style={{
                     backgroundImage: `url("${PITCH_SVG}")`,
@@ -446,7 +376,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                         e.preventDefault();
                                         handlePositionClick(posKey);
                                     }}
-                                    draggable={!adminMode && !isExporting && !isTouchDevice}
+                                    draggable={!adminMode && !isTouchDevice}
                                     onDragStart={(e) => {
                                         e.dataTransfer.setData('player', JSON.stringify(player));
                                         e.dataTransfer.setData('sourcePosition', posKey);
@@ -462,7 +392,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                             }
                                         />
                                     </div>
-                                    {entry && !isExporting && (
+                                    {entry && (
                                         <PlayerAvailabilityIcon entry={entry} className="left-0.5 top-0" />
                                     )}
                                     <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[10px] text-white font-semibold truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
@@ -506,6 +436,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                     onClose={() => setActionPosition(null)}
                 />
             )}
+
+            {isSharing && <LineupCardSheet formation={formation} players={activePitchPlayers} onClose={() => setIsSharing(false)} />}
 
             {/* Player Selection Modal */}
             <PlayerSelectionModal

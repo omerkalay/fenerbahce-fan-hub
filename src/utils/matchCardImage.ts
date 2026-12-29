@@ -1,5 +1,10 @@
 import uclArtwork from '../assets/ucl-phone.webp';
 import { skinForCompetition, type MatchSkin } from '../theme/matchSkin';
+import {
+    CARD_PAD as PAD, CARD_WIDTH as WIDTH, MUTED, SOFT, WHITE, YELLOW,
+    circle, drawFace, drawFooter, drawTopLine, initialsOf, loadCardFonts, loadPicture, loadSiteLogo, paintCard, setFont, write,
+    type Context, type Picture
+} from './cardCanvas';
 import { drawNightGround } from './matchCardNight';
 import type { MatchCardData, MatchCardPlayer, MatchCardPrediction, MatchCardTeam } from './matchCard';
 
@@ -7,22 +12,10 @@ import type { MatchCardData, MatchCardPlayer, MatchCardPrediction, MatchCardTeam
  * Draws the full-time card on a canvas. A canvas gives the same picture in every
  * browser; Safari often leaves images out when a page element is turned into one.
  */
-const WIDTH = 1080;
 const FULL_HEIGHT = 1350;
-const PAD = 72;
-const SITE_ADDRESS = 'omerkalay.com/fenerbahce-fan-hub';
-
-const NAVY = '#040919';
-const WHITE = '#ffffff';
-const SOFT = '#cbd5e1';
-const MUTED = '#94a3b8';
 const LINE = 'rgba(255,255,255,0.12)';
-const YELLOW = '#facc15';
 const GREEN = '#6ee7b7';
 const RED = '#ef4444';
-
-type Context = CanvasRenderingContext2D;
-type Picture = HTMLImageElement | null;
 
 interface CardImages {
     home: Picture;
@@ -30,48 +23,6 @@ interface CardImages {
     player: Picture;
     site: Picture;
 }
-
-interface TextStyle {
-    size: number;
-    weight?: number;
-    color?: string;
-    align?: CanvasTextAlign;
-    maxWidth?: number;
-}
-
-const loadPicture = (src: string | null): Promise<Picture> => new Promise((resolve) => {
-    if (!src) {
-        resolve(null);
-        return;
-    }
-    const image = new Image();
-    const timer = window.setTimeout(() => resolve(null), 6_000);
-    const finish = (result: Picture) => {
-        window.clearTimeout(timer);
-        resolve(result);
-    };
-    // Without CORS the canvas could not be turned into a file.
-    image.crossOrigin = 'anonymous';
-    image.onload = () => finish(image);
-    image.onerror = () => finish(null);
-    image.src = src;
-});
-
-const setFont = (context: Context, size: number, weight: number) => {
-    context.font = `${weight} ${size}px Outfit, sans-serif`;
-};
-
-/** Writes one line and returns its width; a long text shrinks to fit. */
-const write = (context: Context, text: string, x: number, y: number, style: TextStyle): number => {
-    const { size, weight = 600, color = WHITE, align = 'left', maxWidth = Infinity } = style;
-    setFont(context, size, weight);
-    const fitted = Math.min(size, (size * maxWidth) / Math.max(1, context.measureText(text).width));
-    setFont(context, fitted, weight);
-    context.fillStyle = color;
-    context.textAlign = align;
-    context.fillText(text, x, y);
-    return context.measureText(text).width;
-};
 
 const wrap = (context: Context, parts: string[], separator: string, maxWidth: number): string[] => (
     parts.reduce<string[]>((lines, part) => {
@@ -82,17 +33,10 @@ const wrap = (context: Context, parts: string[], separator: string, maxWidth: nu
     }, [])
 );
 
-const circle = (context: Context, x: number, y: number, radius: number) => {
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-};
-
 const hairline = (context: Context, y: number, from = PAD, to = WIDTH - PAD) => {
     context.fillStyle = LINE;
     context.fillRect(from, y, to - from, 2);
 };
-
-const initialsOf = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toLocaleUpperCase('tr-TR');
 
 const drawCrest = (context: Context, picture: Picture, name: string, x: number, y: number, size: number) => {
     if (!picture) {
@@ -103,22 +47,6 @@ const drawCrest = (context: Context, picture: Picture, name: string, x: number, 
     const width = picture.naturalWidth * scale;
     const height = picture.naturalHeight * scale;
     context.drawImage(picture, x - width / 2, y - height / 2, width, height);
-};
-
-const drawFace = (context: Context, player: MatchCardPlayer, picture: Picture, x: number, y: number, radius: number) => {
-    context.save();
-    circle(context, x, y, radius);
-    context.fillStyle = '#1b274b';
-    context.fill();
-    context.clip();
-    if (picture) {
-        const scale = (radius * 2) / Math.min(picture.naturalWidth, picture.naturalHeight);
-        const width = picture.naturalWidth * scale;
-        context.drawImage(picture, x - width / 2, y - radius, width, picture.naturalHeight * scale);
-    } else {
-        write(context, initialsOf(player.name), x, y + radius * 0.28, { size: radius * 0.8, weight: 800, color: SOFT, align: 'center' });
-    }
-    context.restore();
 };
 
 /** The site's goal ball, on its own 24-unit grid. */
@@ -142,12 +70,6 @@ const drawRedCard = (context: Context, x: number, y: number, size: number) => {
     context.beginPath();
     context.roundRect(x - size * 0.31, y - size * 0.42, size * 0.62, size * 0.84, size * 0.1);
     context.fill();
-};
-
-const drawFooter = (context: Context, images: CardImages, y: number, addressColor: string) => {
-    if (images.site) context.drawImage(images.site, PAD - 8, y - 48, 96, 96);
-    write(context, 'Fenerbahçe Hub', PAD + 104, y + 12, { size: 34, weight: 700 });
-    write(context, SITE_ADDRESS, WIDTH - PAD, y + 11, { size: 27, weight: 500, color: addressColor, align: 'right' });
 };
 
 const splitName = (context: Context, name: string, size: number, maxWidth: number) => {
@@ -183,7 +105,7 @@ const PREDICTION_ROW = 160;
 
 const drawPlayerRow = (context: Context, player: MatchCardPlayer, picture: Picture, top: number, height: number) => {
     const middle = top + height / 2;
-    drawFace(context, player, picture, PAD + 58, middle, 58);
+    drawFace(context, player.name, picture, PAD + 58, middle, 58);
     const right = player.value ? 190 : 0;
     const left = PAD + 148;
     write(context, player.label, left, middle - 26, { size: 28, weight: 500, color: MUTED });
@@ -200,15 +122,6 @@ const drawPredictionRow = (context: Context, prediction: MatchCardPrediction, to
     write(context, prediction.score, PAD + 58, middle + 21, { size: 60, weight: 800, align: 'center', maxWidth: 124 });
     write(context, 'Skor tahminim', PAD + 148, middle - 14, { size: 28, weight: 500, color: MUTED });
     write(context, prediction.result, PAD + 148, middle + 34, { size: 44, weight: 700, color: prediction.result === 'Tutmadı' ? SOFT : GREEN });
-};
-
-const drawTopLine = (context: Context) => {
-    const glow = context.createLinearGradient(0, 0, WIDTH, 0);
-    glow.addColorStop(0, 'rgba(250,204,21,0)');
-    glow.addColorStop(0.5, YELLOW);
-    glow.addColorStop(1, 'rgba(250,204,21,0)');
-    context.fillStyle = glow;
-    context.fillRect(0, 0, WIDTH, 8);
 };
 
 /** The home screen's match card, larger. */
@@ -269,34 +182,24 @@ const drawCard = (context: Context, card: MatchCardData, images: CardImages, hei
         drawPredictionRow(context, card.prediction, rowsTop + playerHeight, predictionHeight);
     }
     hairline(context, footerTop);
-    drawFooter(context, images, footerTop + 66, isNight ? SOFT : MUTED);
+    drawFooter(context, images.site, footerTop + 66, isNight ? SOFT : MUTED);
 };
 
 export const drawMatchCard = async (card: MatchCardData): Promise<Blob> => {
-    // The canvas does not wait for fonts, and Turkish letters come from a second file.
-    const fonts = Promise.all([500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px Outfit`, 'Fenerbahçe ığşİ')))
-        .catch(() => []);
+    const fonts = loadCardFonts();
     const skin = skinForCompetition(card.competition);
     const [home, away, player, site, artwork] = await Promise.all([
         loadPicture(card.home.logo),
         loadPicture(card.away.logo),
         loadPicture(card.player?.photo ?? null),
-        loadPicture(`${import.meta.env.BASE_URL}pwa-192.png`),
+        loadSiteLogo(),
         loadPicture(skin === 'ucl-night' ? uclArtwork : null)
     ]);
     await fonts;
-    const canvas = document.createElement('canvas');
-    canvas.width = WIDTH;
     // Without a player or a prediction the card gets shorter instead of leaving a hole.
     const height = FULL_HEIGHT - (card.player ? 0 : PLAYER_ROW) - (card.prediction ? 0 : PREDICTION_ROW);
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Kart hazırlanamadı.');
-    context.fillStyle = NAVY;
-    context.fillRect(0, 0, WIDTH, height);
-    if (skin !== 'default') drawNightGround(context, skin, artwork, WIDTH, height);
-    drawCard(context, card, { home, away, player, site }, height, skin);
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Kart hazırlanamadı.'))), 'image/png');
+    return paintCard(height, (context) => {
+        if (skin !== 'default') drawNightGround(context, skin, artwork, WIDTH, height);
+        drawCard(context, card, { home, away, player, site }, height, skin);
     });
 };
