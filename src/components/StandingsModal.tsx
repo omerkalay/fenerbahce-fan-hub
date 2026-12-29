@@ -190,14 +190,14 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     return (
         <ModalViewport
             onClose={onClose}
-            className="fixed inset-0 z-[100] flex items-center justify-center animate-fadeIn bg-[var(--app-surface)] p-0 sm:bg-black/70 sm:p-4 sm:backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-end justify-center animate-fadeIn bg-slate-950/80 sm:items-center sm:backdrop-blur-sm"
             onClick={onClose}
         >
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label={modalTitle}
-                className={`standings-dialog-surface relative flex h-[100dvh] w-full flex-col overflow-hidden animate-slideUp sm:rounded-2xl sm:border ${isUefa ? 'sm:h-[90vh] sm:max-w-7xl' : 'sm:h-auto sm:max-h-[88vh] sm:max-w-2xl'}`}
+                className={`standings-dialog-surface relative flex h-[100dvh] w-full flex-col overflow-hidden animate-slideUp rounded-3xl border ${isUefa ? 'sm:h-[90vh] sm:max-w-7xl' : 'sm:h-auto sm:max-h-[88vh] sm:max-w-2xl'}`}
                 data-testid="standings-modal-surface"
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >

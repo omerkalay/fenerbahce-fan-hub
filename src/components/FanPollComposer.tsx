@@ -61,7 +61,7 @@ const FanPollComposer = ({ onClose, onStarted }: FanPollComposerProps) => {
         <ModalViewport
             onClose={onClose}
             pullToClose={!hasDraft}
-            className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
+            className="settings-backdrop fixed inset-0 flex items-end justify-center z-[100] animate-fadeIn sm:items-center"
             onMouseDown={hasDraft ? undefined : onClose}
         >
             <div
@@ -73,7 +73,7 @@ const FanPollComposer = ({ onClose, onStarted }: FanPollComposerProps) => {
             >
                 <div className="settings-header">
                     <h2 id="fan-poll-composer-title">Yeni anket</h2>
-                    <CloseButton onClick={onClose} label="Anket ekranını kapat" className="-mr-3 -mt-2" />
+                    <CloseButton onClick={onClose} label="Anket ekranını kapat" className="-my-2 -mr-3" />
                 </div>
 
                 <div className="share-composer-body">
