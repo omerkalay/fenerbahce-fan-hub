@@ -13,6 +13,42 @@ const QUOTA_NEEDED_PER_DAY = 6;
 // An alert that stays active is repeated once a day, not on every check.
 const ALERT_REPEAT_MS = 24 * HOUR_MS;
 
+// A part that fails once or twice usually comes back by itself the next morning.
+const PART_ALERT_DAYS = 3;
+const ISTANBUL_OFFSET_MS = 3 * HOUR_MS;
+
+/**
+ * The parts of the daily refresh that can fail while the rest goes on.
+ * `isSeasonal` ones may find nothing at ESPN until the new season's first matches.
+ * The fixtures and the squad are left to the SofaScore check.
+ */
+const REFRESH_PARTS = Object.freeze({
+    playerArchive: { label: 'Oyuncu arşivi' },
+    dataSnapshots: { label: 'Kayıtlı maç bilgileri', isSeasonal: true },
+    uefaJourney: { label: 'Avrupa Yolculuğu' },
+    countryPoints: { label: 'Ülke Puanı' },
+    formerPlayers: { label: 'Eski Futbolcularımız' },
+    opponentAnalysis: { label: 'Rakip Analizi' },
+    streaks: { label: 'Seriler' },
+    leagueKeepers: { label: 'Kaleciler', isSeasonal: true },
+    europeanGoals: { label: 'Avrupa’daki Goller' },
+    leagueMatches: { label: 'Lig istatistikleri' },
+    cardTracking: { label: 'Kart takibi' },
+    playerMatches: { label: 'Oyuncu maçları' },
+    cupPlayerMatches: { label: 'Kupa maçları' },
+    playerRoles: { label: 'Oyuncu mevkileri' },
+    transfers: { label: 'Transferler' },
+    nationalMatches: { label: 'Milli maçlar' },
+    images: { label: 'Fotoğraflar' },
+    opponentPhotos: { label: 'Rakip fotoğrafları' },
+    squadValues: { label: 'Kadro Değeri' },
+    rankingPhotos: { label: 'Sıralama fotoğrafları' },
+    motm: { label: 'Maçın Oyuncusu' },
+    xiPredictions: { label: 'İlk 11 tahminleri' },
+    rankPredictions: { label: 'Sezon sonu tahmini' },
+    cleanup: { label: 'Eski kayıtları silme' }
+});
+
 const toNumber = (value) => {
     if (value === null || value === undefined || value === '') return null;
     const number = Number(value);
@@ -46,6 +82,40 @@ const checkDailyRefresh = (record, now) => {
         };
     }
     return { active: false };
+};
+
+/**
+ * Counts for how many mornings in a row each part has failed. A run that broke
+ * off never reached the later parts, so it only adds failures.
+ */
+const countFailedParts = ({ stored, failedParts, isComplete, now }) => {
+    const istanbul = new Date(now + ISTANBUL_OFFSET_MS);
+    const today = istanbul.toISOString().slice(0, 10);
+    const isSummerBreak = [6, 7].includes(istanbul.getUTCMonth());
+    const counted = isComplete ? {} : { ...stored };
+    for (const [key, error] of Object.entries(failedParts)) {
+        if (isSummerBreak && REFRESH_PARTS[key]?.isSeasonal) continue;
+        const previous = stored?.[key];
+        const days = toNumber(previous?.days) || 0;
+        counted[key] = {
+            days: previous?.lastFailedOn === today ? days : days + 1,
+            lastFailedOn: today,
+            error: String(error?.message || error || '').slice(0, 200)
+        };
+    }
+    return counted;
+};
+
+const checkRefreshParts = (parts) => {
+    const broken = Object.entries(REFRESH_PARTS)
+        .map(([key, { label }]) => ({ label, days: toNumber(parts?.[key]?.days) || 0 }))
+        .filter(({ days }) => days >= PART_ALERT_DAYS);
+    if (broken.length === 0) return { active: false };
+    return {
+        active: true,
+        title: 'Sitede yenilenmeyen yer var',
+        body: `Sabahları yenilenemeyenler: ${broken.map(({ label, days }) => `${label} (${days} gündür)`).join(', ')}.`
+    };
 };
 
 const checkSofascore = (record) => {
@@ -86,6 +156,11 @@ const HEALTH_CHECKS = Object.freeze({
         label: 'Sabah güncellemesi',
         recovered: 'Sabah güncellemesi yeniden çalışıyor.',
         run: (health, now) => checkDailyRefresh(health?.dailyDataRefresh, now)
+    },
+    refreshParts: {
+        label: 'Yenilenmeyen yer',
+        recovered: 'Artık her sabah hepsi yenileniyor.',
+        run: (health) => checkRefreshParts(health?.refreshParts)
     },
     sofascore: {
         label: 'SofaScore',
@@ -143,6 +218,8 @@ module.exports = {
     ALERT_REPEAT_MS,
     DAILY_REFRESH_MAX_AGE_MS,
     HEALTH_CHECKS,
+    REFRESH_PARTS,
+    countFailedParts,
     readRapidApiQuota,
     evaluateHealth,
     planHealthAlerts

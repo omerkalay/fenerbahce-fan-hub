@@ -1,7 +1,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { db, rapidApiKey, rapidApiHost, sleep, formatDateKey } = require('../config');
 const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } = require('../services/sofascore');
-const { runHealthCheck } = require('../services/healthAlerts');
+const { runHealthCheck, saveRefreshParts } = require('../services/healthAlerts');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const {
     createRefreshCache,
@@ -48,6 +48,8 @@ const runDailyDataRefresh = async (_event) => {
     const runStartedAt = Date.now();
     let runStatus = 'ok';
     let errorCode = null;
+    /** What could not be refreshed today, by its key in REFRESH_PARTS. */
+    const failedParts = {};
     console.log('⏰ Daily data refresh started (03:00 UTC = 06:00 TR)');
 
     try {
@@ -103,6 +105,7 @@ const runDailyDataRefresh = async (_event) => {
             try {
                 await archiveSquadPlayers({ squad: cache.squad, now });
             } catch (archiveError) {
+                failedParts.playerArchive = archiveError;
                 console.error(`❌ Player archive update failed: ${archiveError.message}`);
             }
         } catch (error) {
@@ -120,12 +123,15 @@ const runDailyDataRefresh = async (_event) => {
                 seasonStartYear: cache.season.startYear,
                 now
             });
-            if (snapshotResults.some((result) => result.status === 'error')) {
+            const failedSnapshot = snapshotResults.find((result) => result.status === 'error');
+            if (failedSnapshot) {
+                failedParts.dataSnapshots = new Error(`${failedSnapshot.resource}: ${failedSnapshot.errorCode}`);
                 console.warn('Core data snapshots completed with preserved fallback data:', snapshotResults);
             } else {
                 console.log('Core data snapshots refreshed successfully');
             }
         } catch (error) {
+            failedParts.dataSnapshots = error;
             console.error(`❌ Core data snapshot refresh failed: ${error.message}`);
         }
         let europeSlug = null;
@@ -134,18 +140,21 @@ const runDailyDataRefresh = async (_event) => {
             europeSlug = journey?.participation?.competition?.mainSlug || null;
             console.log('✅ UEFA journey cache updated');
         } catch (error) {
+            failedParts.uefaJourney = error;
             console.error(`❌ UEFA journey refresh failed: ${error.message}`);
         }
         try {
             const points = await refreshCountryPoints({ seasonStartYear: cache.season.startYear, now });
             console.log(points ? '✅ UEFA country points updated' : 'ℹ️ No UEFA country points for this season yet');
         } catch (error) {
+            failedParts.countryPoints = error;
             console.error(`❌ UEFA country points refresh failed: ${error.message}`);
         }
         try {
             const former = await refreshFormerPlayers({ seasonStartYear: cache.season.startYear, now });
             console.log(`👋 Former players: ${former.length} listed`);
         } catch (error) {
+            failedParts.formerPlayers = error;
             console.error(`❌ Former player refresh failed: ${error.message}`);
         }
         let opponentEspnId = null;
@@ -156,42 +165,49 @@ const runDailyDataRefresh = async (_event) => {
             const shared = await refreshSharedPlayers({ analysis, squad: cache.squad, now });
             console.log(`👕 Players of both clubs: ${shared}`);
         } catch (error) {
+            failedParts.opponentAnalysis = error;
             console.error(`❌ Opponent analysis refresh failed: ${error.message}`);
         }
         try {
             const streaks = await refreshStreaks({ seasonStartYear: cache.season.startYear, now });
             console.log(`🔥 Streaks: ${streaks.length} running`);
         } catch (error) {
+            failedParts.streaks = error;
             console.error(`❌ Streak refresh failed: ${error.message}`);
         }
         try {
             const keepers = await refreshLeagueKeepers({ seasonStartYear: cache.season.startYear, now });
             console.log(`🧤 League keepers: ${keepers.length} listed`);
         } catch (error) {
+            failedParts.leagueKeepers = error;
             console.error(`❌ League keeper refresh failed: ${error.message}`);
         }
         try {
             const matches = await refreshEuropeanGoals({ seasonStartYear: cache.season.startYear, now });
             console.log(`🥅 European goals: ${matches.length} matches`);
         } catch (error) {
+            failedParts.europeanGoals = error;
             console.error(`❌ European goal refresh failed: ${error.message}`);
         }
         try {
             const { matchIds } = await refreshLeagueMatches({ seasonStartYear: cache.season.startYear, now });
             console.log(`📊 League matches: ${matchIds.length} read`);
         } catch (error) {
+            failedParts.leagueMatches = error;
             console.error(`❌ League match refresh failed: ${error.message}`);
         }
         try {
             const cards = await refreshCardTracking({ seasonStartYear: cache.season.startYear, now });
             console.log(`🟨 Card tracking: ${cards.matchCount} league matches counted, ${cards.statusCount} players listed`);
         } catch (error) {
+            failedParts.cardTracking = error;
             console.error(`❌ Card tracking refresh failed: ${error.message}`);
         }
         try {
             const saved = await syncPlayerMatches({ seasonStartYear: cache.season.startYear, now });
             console.log(`👤 Player match rows: ${saved} matches saved`);
         } catch (error) {
+            failedParts.playerMatches = error;
             console.error(`❌ Player match sync failed: ${error.message}`);
         }
         try {
@@ -202,30 +218,35 @@ const runDailyDataRefresh = async (_event) => {
             });
             console.log(`🏆 Türkiye Kupası player rows: ${saved} matches saved`);
         } catch (error) {
+            failedParts.cupPlayerMatches = error;
             console.error(`❌ Türkiye Kupası player sync failed: ${error.message}`);
         }
         try {
             const checked = await refreshPlayerRoles({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });
             console.log(`🧭 Player roles: ${checked} players checked`);
         } catch (error) {
+            failedParts.playerRoles = error;
             console.error(`❌ Player role refresh failed: ${error.message}`);
         }
         try {
             const moves = await refreshTransfers({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });
             console.log(`🔁 Transfers: ${moves?.length ?? 0} listed`);
         } catch (error) {
+            failedParts.transfers = error;
             console.error(`❌ Transfer refresh failed: ${error.message}`);
         }
         try {
             const listed = await refreshNationalMatches({ squad: cache.squad });
             console.log(`🌍 National matches: ${listed} listed`);
         } catch (error) {
+            failedParts.nationalMatches = error;
             console.error(`❌ National match refresh failed: ${error.message}`);
         }
         try {
             const imageStats = await refreshCachedImagesForCache(cache);
             console.log('Image cache refresh complete:', imageStats);
         } catch (error) {
+            failedParts.images = error;
             console.error(`Image cache refresh failed: ${error.message}`);
         }
         // Last, so the fixture, the squad and our own pictures come before opponent photos.
@@ -238,6 +259,7 @@ const runDailyDataRefresh = async (_event) => {
             });
             if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
         } catch (error) {
+            failedParts.opponentPhotos = error;
             console.error(`❌ Opponent photo refresh failed: ${error.message}`);
         }
         // Before the ranking photos, which use the squads read here.
@@ -245,12 +267,14 @@ const runDailyDataRefresh = async (_event) => {
             const values = await refreshSquadValues({ squad: cache.squad, events, now });
             console.log(`💶 Squad values: ${values.known} of ${values.clubs} league clubs`);
         } catch (error) {
+            failedParts.squadValues = error;
             console.error(`❌ Squad value refresh failed: ${error.message}`);
         }
         try {
             const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, now });
             if (photos) console.log(`📸 Ranking photos: ${photos.listed} of ${photos.players} players, ${photos.stored} stored, ${photos.quotaLeft} requests left`);
         } catch (error) {
+            failedParts.rankingPhotos = error;
             console.error(`❌ Ranking photo refresh failed: ${error.message}`);
         }
         console.log(`✨ Cache updated at ${new Date().toISOString()}`);
@@ -278,6 +302,7 @@ const runDailyDataRefresh = async (_event) => {
             const motmSummary = await finalizeMotmBallots();
             console.log(`🏅 Man of the match: recorded ${motmSummary.recorded}, removed ${motmSummary.removed}`);
         } catch (motmError) {
+            failedParts.motm = motmError;
             console.error('Man of the match finalization failed:', motmError);
         }
 
@@ -285,6 +310,7 @@ const runDailyDataRefresh = async (_event) => {
             const removed = await cleanupPredictions({ keepMatchIds: [cache.nextMatch?.id] });
             console.log(`🎯 Score predictions: removed ${removed} old match records`);
         } catch (predictionError) {
+            failedParts.cleanup = predictionError;
             console.error('Score prediction cleanup failed:', predictionError);
         }
 
@@ -293,6 +319,7 @@ const runDailyDataRefresh = async (_event) => {
             const removed = await cleanupXiPredictions({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
             console.log(`🧩 Starting XI predictions: removed ${removed} old match records`);
         } catch (xiError) {
+            failedParts.xiPredictions = xiError;
             console.error('Starting XI prediction cleanup failed:', xiError);
         }
 
@@ -300,6 +327,7 @@ const runDailyDataRefresh = async (_event) => {
             const rankSummary = await refreshRankPredictions();
             console.log(`🏁 Final place predictions: published ${rankSummary.published}, scored ${rankSummary.scored}`);
         } catch (rankError) {
+            failedParts.rankPredictions = rankError;
             console.error('Final place prediction refresh failed:', rankError);
         }
 
@@ -307,6 +335,7 @@ const runDailyDataRefresh = async (_event) => {
             const removed = await cleanupLiveAlerts({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
             console.log(`🔔 Live alerts: removed ${removed} old match states`);
         } catch (liveAlertError) {
+            failedParts.cleanup = liveAlertError;
             console.error('Live alert cleanup failed:', liveAlertError);
         }
 
@@ -314,6 +343,7 @@ const runDailyDataRefresh = async (_event) => {
             const removed = await cleanupMatchReactions({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
             console.log(`💬 Match reactions: removed ${removed} old match streams`);
         } catch (reactionError) {
+            failedParts.cleanup = reactionError;
             console.error('Match reaction cleanup failed:', reactionError);
         }
 
@@ -360,6 +390,9 @@ const runDailyDataRefresh = async (_event) => {
             errorCode
         }).catch((healthError) => {
             console.error('Daily refresh health update failed:', healthError?.code || 'unknown');
+        });
+        await saveRefreshParts({ failedParts, isComplete: runStatus === 'ok', now: runStartedAt }).catch((healthError) => {
+            console.error('Refresh part health update failed:', healthError?.code || 'unknown');
         });
         await flushSofascoreHealth(db).catch((healthError) => {
             console.error('SofaScore health update failed:', healthError?.code || 'unknown');
