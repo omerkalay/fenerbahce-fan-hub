@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOpponentPhoto } from './opponentPhotoLookup';
+import { findOpponentPhoto, findSamePlayer } from './opponentPhotoLookup';
 
 const players = [
     'Uğurcan Çakır', 'Okay Yokuşlu', 'Ozan Tufan', 'Ozan Kabak', 'Paul Onuachu',
@@ -15,6 +15,15 @@ describe('findOpponentPhoto', () => {
         expect(find('Ebere Paul Onuachu')).toBe('Paul Onuachu');
         expect(find('Christ Oulai')).toBe('Oulai');
         expect(find('Ben Bouchouari')).toBe('Benjamin Bouchouari');
+    });
+
+    it('matches first names spelled nearly alike, and letters sent as codes', () => {
+        const squad = ['Alexey Batrakov', 'Meschack Elia', 'İsmail Esat Buğa', 'Mehmet Yılmaz'].map((name) => ({ name }));
+        const nameOf = (name: string) => findSamePlayer(name, squad)?.name ?? null;
+        expect(nameOf('Aleksey Batrakov')).toBe('Alexey Batrakov');
+        expect(nameOf('Meschak Elia')).toBe('Meschack Elia');
+        expect(nameOf('&#304;Smail Esat Buga')).toBe('İsmail Esat Buğa');
+        expect(nameOf('Muhammed Yılmaz')).toBeNull();
     });
 
     it('gives no photo rather than a wrong one', () => {
