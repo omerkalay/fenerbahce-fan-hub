@@ -2,10 +2,13 @@ import { useState } from 'react';
 import LiveScore from './LiveScore';
 import TeamCrest from './TeamCrest';
 import TeamProfileSheet from './TeamProfileSheet';
+import { usePlayedMatches } from '../hooks/usePlayedMatches';
 import { useStandings } from '../hooks/useStandings';
 import { shortTeamName } from '../utils/localize';
 import { isFenerbahceRow } from '../utils/standings';
-import type { StandingsData } from '../types';
+import { isFenerbahce } from '../utils/uefaTies';
+import { buildTableView, pickBigMatches, type TableView } from '../utils/tableViews';
+import type { LeagueMatch, StandingsData, StandingsRow } from '../types';
 
 interface CustomStandingsProps {
     league: string;
@@ -44,6 +47,40 @@ const EUROPA_ZONES: Zone[] = [
 const getZones = (league: string): Zone[] =>
     league === 'superlig' ? SUPERLIG_ZONES : EUROPA_ZONES;
 
+/* ── Views ──────────────────────────────────────────────── */
+
+const VIEWS: Array<{ id: TableView; label: string }> = [
+    { id: 'all', label: 'Genel' },
+    { id: 'home', label: 'İç saha' },
+    { id: 'away', label: 'Deplasman' },
+    { id: 'big', label: 'Büyükler' },
+];
+
+const BigMatchList = ({ matches, rows }: { matches: LeagueMatch[]; rows: StandingsRow[] }) => {
+    const teamOf = ({ id, name }: LeagueMatch['home']) => rows.find((row) => row.team.id === id)?.team ?? { id, name, logo: '' };
+    return (
+        <section className="px-4 pt-5" aria-label="Oynanan maçlar">
+            <h3 className="text-xs text-slate-400">Oynanan maçlar</h3>
+            <ul>
+                {matches.map((match) => {
+                    const home = teamOf(match.home);
+                    const away = teamOf(match.away);
+                    const isOurs = isFenerbahce(home.id) || isFenerbahce(away.id);
+                    return (
+                        <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-[13px] last:border-0 min-[360px]:gap-2 min-[360px]:text-sm ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
+                            <span className="min-w-0 flex-1 truncate text-right">{shortTeamName(home.name)}</span>
+                            <TeamCrest team={home} className="h-6 w-6" />
+                            <span className="w-9 shrink-0 text-center font-bold tabular-nums text-white min-[360px]:w-11">{match.homeGoals}-{match.awayGoals}</span>
+                            <TeamCrest team={away} className="h-6 w-6" />
+                            <span className="min-w-0 flex-1 truncate">{shortTeamName(away.name)}</span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+};
+
 /* ── Columns ────────────────────────────────────────────── */
 
 /** The line is a shadow because a collapsed border does not stay with a sticky head. */
@@ -65,6 +102,9 @@ const CustomStandings = ({
     const externallyManaged = standingsData !== undefined;
     const { rows: standings, loading, error } = useStandings(league, seasonStartYear, !externallyManaged);
     const [openTeamId, setOpenTeamId] = useState<string | null>(null);
+    const hasViews = league === 'superlig';
+    const [view, setView] = useState<TableView>('all');
+    const { played, failed } = usePlayedMatches(leagueSlug, seasonStartYear, hasViews && view !== 'all');
 
     const rows = externallyManaged ? standingsData?.rows ?? [] : standings;
 
@@ -93,68 +133,98 @@ const CustomStandings = ({
     }
 
     const zones = getZones(league);
+    const shownRows = view === 'all' ? rows : played && buildTableView(rows, played, view);
+    const bigMatches = view === 'big' && played ? pickBigMatches(played) : [];
     const openRow = rows.find((row) => row.team.id === openTeamId);
 
     return (
         <div className="w-full pb-4">
-            <table className="w-full table-fixed border-collapse text-center text-sm tabular-nums">
-                <thead className="standings-table-head sticky top-0 z-10 text-xs text-slate-400">
-                    <tr>
-                        <th className={`${HEAD} w-11`}><span className="sr-only">Sıra</span></th>
-                        <th className={HEAD}><span className="sr-only">Takım</span></th>
-                        <th className={`${HEAD} ${MATCHES}`}>O</th>
-                        <th className={`${HEAD} ${WIDE_ONLY}`}>G</th>
-                        <th className={`${HEAD} ${WIDE_ONLY}`}>B</th>
-                        <th className={`${HEAD} ${WIDE_ONLY}`}>M</th>
-                        <th className={`${HEAD} w-11 sm:w-14`}>AV</th>
-                        <th className={`${HEAD} w-12 pr-3`}>P</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => {
-                        const isFener = isFenerbahceRow(row);
-                        const zone = zones.find(({ ranks }) => ranks.includes(row.rank));
+            {hasViews && (
+                <div role="group" aria-label="Tablo türü" className="flex gap-1.5 px-4 py-3 min-[360px]:gap-2">
+                    {VIEWS.map(({ id, label }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            aria-pressed={view === id}
+                            onClick={() => setView(id)}
+                            className={`min-h-9 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors min-[360px]:px-3 min-[380px]:text-[13px] ${view === id
+                                ? 'bg-yellow-400 text-black'
+                                : 'bg-white/10 text-white hover:bg-white/15'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
 
-                        return (
-                            // The button in the row is the keyboard's way in; its click lands here too.
-                            <tr
-                                key={row.team.id}
-                                onClick={() => setOpenTeamId(row.team.id)}
-                                className={`cursor-pointer border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03] active:bg-white/5 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-400'}`}
-                            >
-                                <td className="relative p-0">
-                                    {zone && <span className={`absolute inset-y-0 left-0 w-1 ${zone.color}`} aria-hidden="true" />}
-                                    <span className="pl-1">{row.rank}</span>
-                                </td>
-                                <td className="p-0">
-                                    <button type="button" aria-haspopup="dialog" className={`${CELL} flex w-full min-w-0 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}>
-                                        <TeamCrest team={row.team} className="h-6 w-6 min-[360px]:h-7 min-[360px]:w-7" />
-                                        <span className="flex min-w-0 items-baseline gap-2">
-                                            <span className={`truncate text-sm min-[360px]:text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
-                                            <LiveScore score={liveScores?.[row.team.id]} />
-                                        </span>
-                                    </button>
-                                </td>
-                                <td className={`${CELL} ${MATCHES}`}>{row.matches}</td>
-                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.wins}</td>
-                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.draws}</td>
-                                <td className={`${CELL} ${WIDE_ONLY}`}>{row.losses}</td>
-                                <td className={CELL}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</td>
-                                <td className={`${CELL} pr-3 text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
+            {shownRows ? (
+                <table className="w-full table-fixed border-collapse text-center text-sm tabular-nums">
+                    <thead className="standings-table-head sticky top-0 z-10 text-xs text-slate-400">
+                        <tr>
+                            <th className={`${HEAD} w-11`}><span className="sr-only">Sıra</span></th>
+                            <th className={HEAD}><span className="sr-only">Takım</span></th>
+                            <th className={`${HEAD} ${MATCHES}`}>O</th>
+                            <th className={`${HEAD} ${WIDE_ONLY}`}>G</th>
+                            <th className={`${HEAD} ${WIDE_ONLY}`}>B</th>
+                            <th className={`${HEAD} ${WIDE_ONLY}`}>M</th>
+                            <th className={`${HEAD} w-11 sm:w-14`}>AV</th>
+                            <th className={`${HEAD} w-12 pr-3`}>P</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {shownRows.map((row) => {
+                            const isFener = isFenerbahceRow(row);
+                            const zone = view === 'all' && zones.find(({ ranks }) => ranks.includes(row.rank));
 
-            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pt-4 text-xs text-slate-400">
-                {zones.map((zone) => (
-                    <li key={zone.label} className="flex items-center gap-2">
-                        <span className={`h-3 w-1 ${zone.color}`} aria-hidden="true" />
-                        {zone.label}
-                    </li>
-                ))}
-            </ul>
+                            return (
+                                // The button in the row is the keyboard's way in; its click lands here too.
+                                <tr
+                                    key={row.team.id}
+                                    onClick={() => setOpenTeamId(row.team.id)}
+                                    className={`cursor-pointer border-b border-white/5 transition-colors last:border-0 hover:bg-white/[0.03] active:bg-white/5 ${isFener ? 'font-bold text-yellow-400' : 'text-slate-400'}`}
+                                >
+                                    <td className="relative p-0">
+                                        {zone && <span className={`absolute inset-y-0 left-0 w-1 ${zone.color}`} aria-hidden="true" />}
+                                        <span className="pl-1">{row.rank}</span>
+                                    </td>
+                                    <td className="p-0">
+                                        <button type="button" aria-haspopup="dialog" className={`${CELL} flex w-full min-w-0 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400`}>
+                                            <TeamCrest team={row.team} className="h-6 w-6 min-[360px]:h-7 min-[360px]:w-7" />
+                                            <span className="flex min-w-0 items-baseline gap-2">
+                                                <span className={`truncate text-sm min-[360px]:text-[15px] ${isFener ? '' : 'text-slate-100'}`}>{shortTeamName(row.team.name)}</span>
+                                                <LiveScore score={liveScores?.[row.team.id]} />
+                                            </span>
+                                        </button>
+                                    </td>
+                                    <td className={`${CELL} ${MATCHES}`}>{row.matches}</td>
+                                    <td className={`${CELL} ${WIDE_ONLY}`}>{row.wins}</td>
+                                    <td className={`${CELL} ${WIDE_ONLY}`}>{row.draws}</td>
+                                    <td className={`${CELL} ${WIDE_ONLY}`}>{row.losses}</td>
+                                    <td className={CELL}>{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</td>
+                                    <td className={`${CELL} pr-3 text-[15px] font-bold ${isFener ? '' : 'text-white'}`}>{row.points}</td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            ) : (
+                <p className="px-5 py-12 text-center text-sm text-slate-400" role="status">
+                    {failed ? 'Maçlar şu anda yüklenemedi.' : 'Maçlar yükleniyor'}
+                </p>
+            )}
+
+            {view === 'all' && (
+                <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pt-4 text-xs text-slate-400">
+                    {zones.map((zone) => (
+                        <li key={zone.label} className="flex items-center gap-2">
+                            <span className={`h-3 w-1 ${zone.color}`} aria-hidden="true" />
+                            {zone.label}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {bigMatches.length > 0 && <BigMatchList matches={bigMatches} rows={rows} />}
 
             {openRow && (
                 <TeamProfileSheet
