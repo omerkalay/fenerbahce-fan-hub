@@ -3,7 +3,7 @@ import { contributionFor, buildContributionMap, formatRating, listPostMatchStand
 import { normalizeMatchLineups } from './lineupData';
 import { describeFullTime, liveTeamLogo } from './liveTeam';
 import { localizeTeamName } from './localize';
-import { listScorerLines, type ScorerLine } from './matchScorers';
+import { listScorerLines, mergeScorerLines, type ScorerLine } from './matchScorers';
 import { localizePlayerName } from './playerDisplay';
 import { CORRECT_OUTCOME_POINTS, EXACT_SCORE_POINTS, predictionPoints } from './predictions';
 import type { LiveMatchData, MotmResultSummary, ScorePredictionValue } from '../types';
@@ -25,11 +25,18 @@ export interface MatchCardPrediction {
     result: string;
 }
 
+/** A goal or a red card: "Talisca 18'". */
+export interface MatchCardRow {
+    name: string;
+    minute: string;
+    isRedCard: boolean;
+}
+
 export interface MatchCardTeam {
     name: string;
     logo: string | null;
     score: string;
-    lines: ScorerLine[];
+    rows: MatchCardRow[];
 }
 
 export interface MatchCardData {
@@ -56,6 +63,13 @@ export interface MatchCardSource {
     prediction: GradedPrediction | null;
     findPhoto: (name: string) => string | null;
 }
+
+const MAX_ROWS = 6;
+
+/** One row per goal; a side with more than the picture holds gets one row per player. */
+const toRows = (lines: ScorerLine[]): MatchCardRow[] => (
+    (lines.length > MAX_ROWS ? mergeScorerLines(lines) : lines).map(({ name, minute, isRedCard }) => ({ name, minute, isRedCard }))
+);
 
 const isFenerbahceHome = (match: LiveMatchData): boolean => (
     isFenerbahceTeamName(match.homeTeam?.name)
@@ -110,7 +124,7 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
             name,
             logo: liveTeamLogo(value),
             score: String(value?.score ?? '0'),
-            lines: listScorerLines(match.events ?? [], String(value?.id ?? ''), name)
+            rows: toRows(listScorerLines(match.events ?? [], String(value?.id ?? ''), name))
         };
     };
     return {

@@ -19,8 +19,17 @@ describe('match card', () => {
     it('lists the score, the scorers and the red cards', () => {
         const card = buildMatchCard(source());
         expect([card.home.score, card.away.score, card.date]).toEqual(['3', '2', '16 Aralık 2026']);
-        expect(card.home.lines.map((line) => line.name)).toEqual(['Talisca', 'Aktürkoğlu', 'En-Nesyri']);
-        expect(card.away.lines.filter((line) => line.isRedCard)).toHaveLength(1);
+        expect(card.home.rows.map((line) => line.name)).toEqual(['Talisca', 'Aktürkoğlu', 'En-Nesyri']);
+        expect(card.away.rows.filter((line) => line.isRedCard)).toHaveLength(1);
+    });
+
+    it('gives every goal its own row until a side has more than the picture holds', () => {
+        const teamId = String(match.homeTeam?.id);
+        const goals = (minutes: number[]) => minutes.map((minute) => ({ player: 'Anderson Talisca', team: teamId, clock: String(minute), isGoal: true }));
+        const rows = (minutes: number[]) => buildMatchCard(source({ match: { ...match, events: goals(minutes) } as typeof match })).home.rows;
+        expect(rows([18, 57]).map((row) => row.minute)).toEqual(["18'", "57'"]);
+        expect(rows([1, 2, 3, 4, 5, 6, 7])).toHaveLength(1);
+        expect(rows([1, 2, 3, 4, 5, 6, 7])[0].minute).toContain("6', 7'");
     });
 
     it('says how a match without a winner after extra time was decided', () => {
