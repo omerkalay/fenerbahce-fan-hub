@@ -6,18 +6,29 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.61.0-blue)
+![Version](https://img.shields.io/badge/version-2.62.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.61.0
+## What's New in v2.62.0
+
+- **Cup Predictions** - Score predictions for Süper Kupa and Türkiye Kupası matches, counted after 90 minutes
+- **Penalty Shootouts** - Every kick with its taker in the match centre
+- **Longer Cup Nights** - The live score keeps going through extra time and penalties
+- **Goal Rows** - A ball beside every goal and the assist below it on the live card
+- **Shared Match Card** - Goals and red cards with icons, the shootout result and a European night look
+
+<details>
+<summary>Previous: v2.61.0</summary>
 
 - **Live Cup Scores** - Score, goals and cards during Türkiye Kupası and Süper Kupa matches, with the usual notifications
 - **Recent Starts** - Kadro Kur shows how many of the last five matches each player started
 - **Clearer Text** - One small set of text sizes and weights on every screen
 - **Club Cards** - Past matches against Fenerbahçe for clubs without a league table
+
+</details>
 
 <details>
 <summary>Previous: v2.60.0</summary>
@@ -28,19 +39,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.59.0</summary>
+<summary>Previous: v2.5.0 – v2.59.0</summary>
 
-- **Transfers** - Confirmed arrivals and departures on the home screen while a transfer window is open, with a notification
-- **Statistics in Tabs** - Players, team, league and squad each have their own tab
-- **Opponent Analysis** - What the next opponent is best and worst at in the league
-- **Steadier Pages** - Cards arrive together with the page, lists return to where they were opened, one name per club and stadium
-- **Lighter Downloads** - Photos stay across releases, a smaller Champions League backdrop for phones
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.58.0</summary>
-
+- **v2.59.0** - Confirmed transfers, statistics in tabs, opponent's best and worst sides
 - **v2.58.0** - Place in the league, dropped points
 - **v2.57.0** - Penalty table, home, away and big clubs' tables
 - **v2.56.0** - Swipes inside sections, steadier windows
@@ -106,7 +107,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Kadro**: Injuries, suspensions and card risk, transfers, squad value and former players
 
 ### Prediction League (Tahmin Ligi)
-- Score and İlk 11 predictions for league and European matches, and a season-end prediction, with season and monthly tables, badges and fan profiles
+- Score predictions for league, European and domestic cup matches, İlk 11 predictions for league and European matches, and a season-end prediction, with season and monthly tables, badges and fan profiles
 - An exact score is worth 3 points and the right result 1; only the first 90 minutes and stoppage time count
 - Individual predictions are visible only to the fan who made them
 
@@ -347,4 +348,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.61.0** | December 2026
+**v2.62.0** | December 2026
