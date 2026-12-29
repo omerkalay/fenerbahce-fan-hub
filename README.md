@@ -470,7 +470,7 @@ cd functions
 npm install
 ```
 
-Functions installs omit optional Firestore and Storage transports because this project uses Realtime Database only.
+Functions installs omit optional Firestore and Storage transports because this project uses Realtime Database only. Picture compression therefore uses the WebAssembly build of sharp, which is a normal dependency.
 
 2. **Configure Secrets**
    
