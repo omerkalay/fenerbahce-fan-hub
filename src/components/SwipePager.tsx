@@ -121,6 +121,16 @@ const SwipePager = <Id extends string>({
         let offset = 0;
         let finish: (() => void) | null = null;
         let finishTimer = 0;
+        /** Only when the next page opens further down than this one: how far the bar above still rises. */
+        let climb = 0;
+        /** The same, for a whole page: the site's header leaves together with the page it stands on. */
+        let headerLeaves = false;
+        /** Where the page beside starts to show, so that its rows never lie on the header. */
+        let besideClip = 0;
+
+        const shell = scroller ? null : track.closest<HTMLElement>('.app-shell');
+        const header = shell?.querySelector<HTMLElement>('.app-header') ?? undefined;
+        const safeTop = () => (shell ? parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0);
 
         const elementOf = (id: Id | null) => (id === null ? undefined : pageElements.current.get(id));
         const neighbour = (step: 1 | -1): Id | null => {
@@ -140,41 +150,68 @@ const SwipePager = <Id extends string>({
                 const middle = mark.top - page.getBoundingClientRect().top + mark.height / 2;
                 return Math.max(0, trackTop() + middle - (scroller?.clientHeight ?? window.innerHeight) / 2);
             }
-            const shell = scroller ? null : track.closest('.app-shell');
-            const safeTop = shell ? parseFloat(getComputedStyle(shell).paddingTop) || 0 : 0;
-            const top = trackTop() - safeTop - (headRef?.current?.offsetHeight ?? 0);
+            const top = trackTop() - safeTop() - (headRef?.current?.offsetHeight ?? 0);
             return Math.max(0, Math.min(scrollNow(), top));
         };
 
-        const move = (element: HTMLElement | undefined, x: number, ms: number) => {
+        const move = (element: HTMLElement | null | undefined, x: number, ms: number, y = 0) => {
             if (!element) return;
-            element.style.transition = ms > 0 ? `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
-            element.style.transform = `translate3d(${x}px, 0, 0)`;
+            const timing = `${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)`;
+            element.style.transition = ms > 0 ? `transform ${timing}, clip-path ${timing}` : 'none';
+            element.style.transform = `translate3d(${x}px, ${y === 0 ? 0 : `${y}px`}, 0)`;
         };
         const show = (x: number, ms = 0) => {
             offset = x;
-            move(elementOf(latest.current.active), x, ms);
             const width = track.clientWidth + latest.current.gap;
-            const next = elementOf(besideId);
-            move(next, x + besideStep * width, ms);
-            const page = elementOf(latest.current.active);
-            if (!inPlace || !next || !page) return;
             const part = Math.min(1, Math.abs(x) / width);
+            const page = elementOf(latest.current.active);
+            const next = elementOf(besideId);
+            move(page, x, ms, -climb * part);
+            move(next, x + besideStep * width, ms);
+            if (headerLeaves) move(header, x, ms);
+            if (climb > 0) {
+                move(header, 0, ms, -climb * part);
+                move(headRef?.current, 0, ms, -climb * part);
+                if (next) next.style.clipPath = `inset(${besideClip - climb * part}px -1rem 0)`;
+            }
+            if (!inPlace || !next || !page) return;
             track.style.transition = ms > 0 ? `height ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
             track.style.height = `${page.offsetHeight + (next.offsetHeight - page.offsetHeight) * part}px`;
         };
-        const clear = (id: Id | null) => {
-            const element = elementOf(id);
+        const clear = (element: HTMLElement | undefined) => {
             if (!element) return;
             element.style.transition = '';
             element.style.transform = '';
             element.style.top = '';
+            element.style.clipPath = '';
+        };
+        const clearHead = () => {
+            if (climb > 0 || headerLeaves) {
+                [header, headRef?.current].forEach((element) => {
+                    if (!element) return;
+                    element.style.transition = '';
+                    element.style.transform = '';
+                });
+            }
+            climb = 0;
+            headerLeaves = false;
         };
 
         place.current = () => {
             const element = elementOf(besideId);
             if (!element) return;
-            element.style.top = `${scrollNow() - openingScroll()}px`;
+            clearHead();
+            const jump = openingScroll() - scrollNow();
+            element.style.top = `${-jump}px`;
+            if (jump > 0 && shell) {
+                const bar = headRef?.current?.getBoundingClientRect();
+                if (bar) {
+                    climb = Math.max(0, Math.min(jump, bar.top - safeTop()));
+                    besideClip = bar.top - track.getBoundingClientRect().top + jump;
+                } else {
+                    headerLeaves = true;
+                }
+            }
             show(offset);
         };
 
@@ -182,12 +219,14 @@ const SwipePager = <Id extends string>({
             if (ownScroll || inPlace) return;
             const { active: id } = latest.current;
             // Under a bar only the pages change; a whole page shows its header again.
-            const hasMark = Boolean(elementOf(id)?.querySelector('[data-opens-here]'));
+            // A list behind another tab also holds the mark, but takes no space.
+            const hasMark = Boolean(elementOf(id)?.querySelector('[data-opens-here]')?.getBoundingClientRect().height);
             scrollTo(headRef || hasMark ? openingScroll(id) : 0);
         };
 
         const rest = () => {
-            pageElements.current.forEach((_, id) => clear(id));
+            pageElements.current.forEach(clear);
+            clearHead();
             if (inPlace) {
                 track.style.transition = '';
                 track.style.height = '';
@@ -222,11 +261,14 @@ const SwipePager = <Id extends string>({
 
             finish = () => {
                 const scroll = openingScroll();
+                // Hiding a page takes it off the list, so what the move left on it goes by this copy.
+                const moved = [...pageElements.current.values()];
                 flushSync(() => {
                     setBeside(null);
                     if (target !== null) latest.current.onChange(target);
                 });
                 rest();
+                moved.forEach(clear);
                 // The scroll moves in the same frame, so the new page does not jump.
                 if (target !== null && !ownScroll && !inPlace) scrollTo(scroll);
             };
@@ -290,7 +332,8 @@ const SwipePager = <Id extends string>({
                 const step = dx < 0 ? 1 : -1;
                 const next = neighbour(step);
                 if (next !== besideId) {
-                    clear(besideId);
+                    clear(elementOf(besideId));
+                    clearHead();
                     besideId = next;
                     besideStep = step;
                     setBeside(next);

@@ -10,7 +10,7 @@ import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Award, ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -149,15 +149,18 @@ const NextMatchTeam = ({ match, team, isFenerbahce }: { match: FixtureMatch; tea
     );
 };
 
-/** The next match in the list of the whole season, between two yellow lines so it is found at once. */
-export const NextFixtureMatch = ({ match, cardRef = null }: { match: FixtureMatch; cardRef?: React.Ref<HTMLElement> }) => {
+/**
+ * The next match in the list of the whole season, between two yellow lines so it is found at once.
+ * SwipePager opens the list here; scrolling to it from an effect would move the page a swipe starts on.
+ */
+export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
     const isLive = isScoredMatch(match);
     const day = new Date(match.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
     const competition = (match.competitionLabel || match.competitionName).replace(/^UEFA /, '');
     const time = match.timeValid ? formatMatchDate(match.date).time : 'VS';
 
     return (
-        <article ref={cardRef} data-opens-here className="-mx-4 -mt-px border-y-2 border-yellow-400 px-4 py-6">
+        <article data-opens-here className="-mx-4 -mt-px border-y-2 border-yellow-400 px-4 py-6">
             <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-base font-bold text-yellow-400">Sıradaki maç</h3>
                 <span className="text-xs text-slate-300">{isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
@@ -295,7 +298,6 @@ function FixtureSchedule() {
         clearAdvancedFilters,
         lists,
         visibleMatchCount,
-        nextMatchFocusRef,
         activeSummaryMatch,
         activeSummaryData,
         summaryLoading,
@@ -310,10 +312,6 @@ function FixtureSchedule() {
     const pageRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLElement>(null);
     const [nextMatch, ...laterMatches] = lists.upcoming;
-    // The whole season opens at the next match, not at last summer's first one.
-    useLayoutEffect(() => {
-        if (statusFilter === 'all') nextMatchFocusRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }, [nextMatchFocusRef, statusFilter]);
     // While a swiped list is still arriving, the tabs already show where it goes.
     const [arrivingFilter, setArrivingFilter] = useState<string | null>(null);
     const openFilter = (status: string) => {
@@ -347,7 +345,7 @@ function FixtureSchedule() {
                 )}
 
                 {nextMatch && (
-                    <NextFixtureMatch match={nextMatch} cardRef={nextMatchFocusRef} />
+                    <NextFixtureMatch match={nextMatch} />
                 )}
 
                 {laterMatches.length > 0 && (

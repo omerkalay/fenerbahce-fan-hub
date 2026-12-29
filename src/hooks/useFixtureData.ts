@@ -47,7 +47,6 @@ export function useFixtureData() {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [venueFilter, setVenueFilter] = useState<string>('all');
     const [competitionFilter, setCompetitionFilter] = useState<string>('all');
-    const nextMatchFocusRef = useRef<HTMLElement | null>(null);
     const [selectedSeasonStartYear, setSelectedSeasonStartYearState] = useState<number>(() => getCurrentSeasonStartYear());
     const seasonOptions = useMemo(() => getRecentSeasonOptions(), []);
     const historicalSeasonSelected = isHistoricalSeason(selectedSeasonStartYear);
@@ -213,7 +212,6 @@ export function useFixtureData() {
         // Derived match lists
         lists,
         visibleMatchCount,
-        nextMatchFocusRef,
 
         // Summary modal
         ...summary,

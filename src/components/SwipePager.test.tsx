@@ -105,6 +105,7 @@ describe('SwipePager', () => {
         swipe(page, 385, 100);
         expect(openPage()).toBe('Pano');
         expect(page.closest<HTMLElement>('.swipe-page')?.style.transform).toBe('');
+        expect(screen.getByText('Fikstür').closest<HTMLElement>('.swipe-page')?.style.transform).toBe('');
     });
 
     it('moves the inner tabs first, also from their heading, and then the page', () => {
