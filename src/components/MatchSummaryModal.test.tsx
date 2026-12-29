@@ -115,7 +115,7 @@ describe('MatchSummaryModal', () => {
         expect(screen.getByText(finishedMatch.homeTeam.name)).toHaveClass('line-clamp-2');
 
         await user.click(screen.getByRole('tab', { name: 'Olaylar' }));
-        expect(screen.getByText('Asist: Asistçi')).toBeInTheDocument();
+        expect(screen.getAllByText('Asist: Asistçi')).toHaveLength(2);
 
         await user.click(screen.getByRole('tab', { name: 'Kadrolar' }));
         expect(screen.getByText('İlk 11 bilgisi henüz paylaşılmadı')).toBeInTheDocument();

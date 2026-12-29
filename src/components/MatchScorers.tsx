@@ -14,15 +14,21 @@ interface MatchScorersProps {
 }
 
 const ScorerColumn = ({ lines, side, teamId, teamName, opensPlayers }: { lines: ScorerLine[]; side: 'home' | 'away'; teamId?: string | number; teamName: string; opensPlayers: boolean }) => (
-    <ul className={`min-w-0 space-y-2 ${side === 'home' ? 'text-right' : 'text-left'}`} aria-label={`${teamName} golleri ve kırmızı kartları`}>
+    <ul className={`min-w-0 space-y-2.5 ${side === 'home' ? 'text-right' : 'text-left'}`} aria-label={`${teamName} golleri ve kırmızı kartları`}>
         {lines.map((line) => (
-            <li key={line.key} className="break-words text-sm font-bold leading-snug text-white">
-                {line.isRedCard && <span className="sr-only">Kırmızı kart: </span>}
-                <PlayerButton name={line.player} club={{ teamId }} enabled={opensPlayers && !line.isOwnGoal} className={side === 'home' ? '!text-right' : ''}>{line.name}</PlayerButton>{' '}
-                <span className="whitespace-nowrap font-semibold tabular-nums text-slate-400">
-                    {line.isRedCard && <MatchEventIcon event={{ isRedCard: true }} className="mr-1 inline-block h-3 w-2.5 align-[-1px]" />}
-                    {line.minutes.join(', ')}
+            // The icons stand under each other on the inner edge, next to the other team.
+            <li key={line.key} className={`flex gap-2 ${side === 'home' ? 'flex-row-reverse' : ''}`}>
+                <span className="flex h-5 w-[18px] shrink-0 items-center justify-center">
+                    <MatchEventIcon event={line.isRedCard ? { isRedCard: true } : { isGoal: true }} className={line.isRedCard ? 'h-[15px] w-[11px]' : 'h-[18px] w-[18px]'} />
                 </span>
+                <div className="min-w-0">
+                    <p className="break-words text-sm font-bold leading-5 text-white">
+                        {line.isRedCard && <span className="sr-only">Kırmızı kart: </span>}
+                        <PlayerButton name={line.player} club={{ teamId }} enabled={opensPlayers && !line.isOwnGoal} className={side === 'home' ? '!text-right' : ''}>{line.name}</PlayerButton>{' '}
+                        <span className="whitespace-nowrap font-semibold tabular-nums text-slate-400">{line.minute}</span>
+                    </p>
+                    {line.assist && <p className="break-words text-xs leading-4 text-slate-400">Asist: {line.assist}</p>}
+                </div>
             </li>
         ))}
     </ul>
@@ -35,9 +41,8 @@ export default function MatchScorers({ events = [], homeTeamId, awayTeamId, home
     if (homeLines.length === 0 && awayLines.length === 0) return null;
 
     return (
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)] gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-5">
             <ScorerColumn lines={homeLines} side="home" teamId={homeTeamId} opensPlayers={opensPlayers} teamName={homeTeamName} />
-            <MatchEventIcon event={{ isGoal: true }} className="h-5 w-5" />
             <ScorerColumn lines={awayLines} side="away" teamId={awayTeamId} opensPlayers={opensPlayers} teamName={awayTeamName} />
         </div>
     );
