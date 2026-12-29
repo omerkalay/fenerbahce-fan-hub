@@ -3,12 +3,12 @@ import { onValue, ref } from 'firebase/database';
 import { Maximize2, ScanSearch } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
+import OpponentLeaguePlaces from './OpponentLeaguePlaces';
 import OpponentSquad from './OpponentSquad';
 import PastMeetingList from './PastMeetingList';
 import SquadValueComparison from './SquadValueComparison';
 import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
-import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
 import { readDeviceCopy, saveDeviceCopy } from '../utils/deviceCopy';
 import { localizeTeamName } from '../utils/localize';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
@@ -98,7 +98,6 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
     const sharedPlayers = Array.isArray(analysis.sharedPlayers) ? analysis.sharedPlayers : [];
     const opponentName = localizeTeamName(analysis.opponent?.name || 'Rakip');
     const opponentStanding = standingLine(analysis.opponent?.standing ?? null);
-    const fenerbahceStanding = standingLine(analysis.fenerbahceStanding);
     const h2hTally = headToHead.reduce((tally, game) => ({ ...tally, [game.fenerbahceResult]: tally[game.fenerbahceResult] + 1 }), { W: 0, D: 0, L: 0 });
 
     if (form.length === 0 && headToHead.length === 0 && pastMatches.length === 0 && !opponentStanding) return null;
@@ -137,25 +136,10 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
             </button>
 
             {expanded && (
-                <BottomSheet title="Rakip Analizi" subtitle={opponentName} onClose={() => setExpanded(false)}>
+                <BottomSheet title="Rakip Analizi" subtitle={[opponentName, opponentStanding].filter(Boolean).join(' · ')} onClose={() => setExpanded(false)}>
                     <div className="space-y-6 px-5 pb-3 pt-1">
-                        {(opponentStanding || fenerbahceStanding) && (
-                            <div className="grid grid-cols-2 gap-4 text-[13px] text-[var(--app-muted)]">
-                                {[
-                                    { name: opponentName, logo: analysis.opponent?.logo, line: opponentStanding },
-                                    { name: 'Fenerbahçe', logo: FENERBAHCE_CREST_URL, line: fenerbahceStanding }
-                                ].map((team) => (
-                                    <div key={team.name} className="flex min-w-0 items-center gap-2.5">
-                                        <TeamLogo teamId={null} name={team.name} logoUrl={team.logo} wrapperClassName="h-8 w-8 shrink-0" />
-                                        <div className="min-w-0">
-                                            <p className="truncate">{team.name}</p>
-                                            <p className="text-[15px] font-bold text-[var(--app-text)]">{team.line || '-'}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        <SquadValueComparison opponentId={analysis.opponent?.id} />
+                        <SquadValueComparison opponentId={analysis.opponent?.id} opponentLogo={analysis.opponent?.logo} />
+                        <OpponentLeaguePlaces opponentId={analysis.opponent?.id} opponentName={opponentName} />
                         <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />
                         {form.length > 0 && (
                             <div>
