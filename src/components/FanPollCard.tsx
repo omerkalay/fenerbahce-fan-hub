@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/authContextDef';
 import { deleteAdminFanPoll } from '../services/admin';
 import { submitFanPollVote } from '../services/api';
 import { getSignInErrorMessage } from '../utils/authHelpers';
+import { readOwnPollVote, saveOwnPollVote } from '../utils/ownPollVotes';
 import { formatPollTimeLeft } from '../utils/fanPolls';
 import type { FanPoll } from '../types';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -18,10 +19,10 @@ interface FanPollCardProps {
 }
 
 const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
-    const { user, isAdmin, signInWithGoogle } = useAuth();
+    const { user, isAdmin, loading: authLoading, signInWithGoogle } = useAuth();
     const uid = user?.uid;
     const [votes, setVotes] = useState<Record<string, number>>({});
-    const [userVote, setUserVote] = useState<string | null>(null);
+    const [userVote, setUserVote] = useState<string | null>(() => readOwnPollVote(poll.id));
     /** The fan's own choice; until then the card is open only while a vote is wanted. */
     const [expanded, setExpanded] = useState<boolean | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -38,18 +39,22 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
     }), [poll.id]);
 
     useEffect(() => {
-        setUserVote(null);
+        // Until the account is known, the vote kept on this device decides how tall the card is.
+        if (authLoading) return;
+        setUserVote(uid ? readOwnPollVote(poll.id, uid) : null);
         if (!uid) return;
         let active = true;
         get(ref(database, `fanPolls/ballots/${poll.id}/users/${uid}`))
             .then((snapshot) => {
-                if (active && snapshot.val()) setUserVote(String(snapshot.val()));
+                if (!active || !snapshot.val()) return;
+                setUserVote(String(snapshot.val()));
+                saveOwnPollVote(poll.id, uid, String(snapshot.val()));
             })
             .catch((loadError) => console.error('Own fan poll vote could not be loaded:', loadError));
         return () => {
             active = false;
         };
-    }, [poll.id, uid]);
+    }, [authLoading, poll.id, uid]);
 
     useEffect(() => {
         if (!scrollIntoView) return;
@@ -64,7 +69,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
     const topVotes = Math.max(0, ...poll.options.map(({ key }) => Number(votes[key]) || 0));
 
     const handleVote = async (option: string) => {
-        if (showResults || submitting) return;
+        if (showResults || submitting || authLoading) return;
         if (!user) {
             setAuthError(null);
             setShowSignIn(true);
@@ -77,6 +82,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
             setExpanded(true);
             setVotes(result.votes);
             setUserVote(result.userVote);
+            saveOwnPollVote(poll.id, user.uid, result.userVote);
         } catch (voteError) {
             setError(voteError instanceof Error ? voteError.message : 'Oy kaydedilemedi.');
         } finally {

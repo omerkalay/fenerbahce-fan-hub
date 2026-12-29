@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OpponentAnalysisData } from '../types';
 
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({ ref: vi.fn(), onValue: vi.fn(() => vi.fn()) }));
 
+const { onValue } = await import('firebase/database');
 const { default: OpponentAnalysis } = await import('./OpponentAnalysis');
 
 const analysis: OpponentAnalysisData = {
@@ -25,6 +26,20 @@ const analysis: OpponentAnalysisData = {
 
 describe('OpponentAnalysis', () => {
     const kickoff = Date.now() + 60 * 60 * 1000;
+
+    it('draws the last answer with the page, but only for the same match', () => {
+        const first = render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} />);
+        expect(screen.queryByText('Rakip Analizi')).not.toBeInTheDocument();
+        const answer = vi.mocked(onValue).mock.lastCall![1] as unknown as (snapshot: { val: () => unknown }) => void;
+        act(() => answer({ val: () => analysis }));
+        first.unmount();
+
+        const second = render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} />);
+        expect(screen.getByText('Konyaspor · 12. sıra · 18 puan')).toBeInTheDocument();
+        second.unmount();
+        render(<OpponentAnalysis matchId={14000002} kickoffMs={kickoff} />);
+        expect(screen.queryByText('Rakip Analizi')).not.toBeInTheDocument();
+    });
 
     it('keeps the card short and opens the rest in a sheet', async () => {
         render(<OpponentAnalysis matchId={14000001} kickoffMs={kickoff} preview={analysis} />);

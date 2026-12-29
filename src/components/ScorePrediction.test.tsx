@@ -5,12 +5,13 @@ import type { User } from 'firebase/auth';
 import type { MatchData } from '../types';
 
 let mockUser: User | null = null;
+let mockAuthLoading = false;
 const listeners = new Map<string, (snapshot: { val: () => unknown; exists: () => boolean }) => void>();
 const stored = new Map<string, unknown>();
 const mockSubmit = vi.fn();
 
 vi.mock('../contexts/authContextDef', () => ({
-    useAuth: () => ({ user: mockUser, loading: false, signInWithGoogle: vi.fn() })
+    useAuth: () => ({ user: mockUser, loading: mockAuthLoading, signInWithGoogle: vi.fn() })
 }));
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
@@ -44,6 +45,14 @@ describe('ScorePrediction', () => {
         stored.clear();
         vi.clearAllMocks();
         mockUser = null;
+        mockAuthLoading = false;
+    });
+
+    it('takes its place while the account is still being read', () => {
+        mockAuthLoading = true;
+        render(<ScorePrediction matchData={match()} />);
+        expect(screen.getByRole('button', { name: 'Tahmin et' })).toBeDisabled();
+        expect(screen.queryByText('Tahmin için giriş yap')).not.toBeInTheDocument();
     });
 
     it('lets a signed-in fan set a score with the counters and save it', async () => {

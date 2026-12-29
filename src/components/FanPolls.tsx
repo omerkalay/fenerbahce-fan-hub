@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
+import { readDeviceCopy, saveDeviceCopy } from '../utils/deviceCopy';
 import { FAN_POLL_QUERY_PARAM, listVisibleFanPolls } from '../utils/fanPolls';
 import FanPollCard from './FanPollCard';
 
+const COPY_NAME = 'fanPolls';
+
 /** Polls the admin started. Takes no space when there are none. */
 const FanPolls = () => {
-    const [stored, setStored] = useState<unknown>(null);
+    const [stored, setStored] = useState<unknown>(() => readDeviceCopy(COPY_NAME));
     const [now, setNow] = useState(() => Date.now());
     const [requestedId, clearRequestedId] = useLinkParam(FAN_POLL_QUERY_PARAM);
     const polls = useMemo(() => listVisibleFanPolls(stored, now), [stored, now]);
@@ -15,6 +18,7 @@ const FanPolls = () => {
     useEffect(() => onValue(ref(database, 'fanPolls/items'), (snapshot) => {
         setNow(Date.now());
         setStored(snapshot.val());
+        saveDeviceCopy(COPY_NAME, snapshot.val());
     }, (loadError) => {
         console.error('Fan polls could not be loaded:', loadError);
         setStored(null);
