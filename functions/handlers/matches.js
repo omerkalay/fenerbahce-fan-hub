@@ -201,8 +201,8 @@ const createLiveMatchHandler = ({
             return res.json(lastFinished);
         }
 
-        // SofaScore gave nothing for this cup match, so the card stops promising a score.
-        const isCupSilent = isDomesticCupMatch(currentMatch) && !liveData
+        // SofaScore gives nothing for this cup match, so the card stops promising a score.
+        const isCupSilent = isDomesticCupMatch(currentMatch) && (!liveData || isCupRecordStale(liveData, now()))
             && now() >= Number(currentMatch.startTimestamp) * 1000 + CUP_SILENCE_MS;
         return res.json({ matchState: isCupSilent ? 'unsupported' : 'no-match' });
     } catch (error) {

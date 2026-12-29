@@ -12,11 +12,15 @@ const PERIODS = Object.freeze({
 });
 const BREAKS = Object.freeze({
     [HALFTIME]: { period: 1, clock: 'HT', detail: 'Halftime' },
-    32: { period: 2, clock: "90'", detail: 'Extra Time' },
-    33: { period: 3, clock: "105'", detail: 'Extra Time' },
+    32: { period: 2, clock: "90'", detail: 'Extra Time Break' },
+    33: { period: 3, clock: "105'", detail: 'Extra Time Break' },
     34: { period: 4, clock: "120'", detail: 'Penalties' },
     50: { period: 5, clock: "120'", detail: 'Penalties' }
 });
+
+// From the break after 90 minutes on, and both kinds of finish after it.
+const EXTRA_TIME_CODES = new Set([32, 33, 34, 41, 42, 50, 110, 120]);
+const wentToExtraTime = (code) => EXTRA_TIME_CODES.has(Number(code));
 
 const toCount = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? Number(value) : null);
 
@@ -56,6 +60,7 @@ const readCupDetail = (event) => {
         code,
         periodStartedAt: (Number(event.time?.currentPeriodStartTimestamp) || 0) * 1000,
         score: { home: home ?? 0, away: away ?? 0 },
+        redCards: (toCount(event.homeRedCards) ?? 0) + (toCount(event.awayRedCards) ?? 0),
         shootout: kicks.home !== null && kicks.away !== null ? kicks : null
     };
 };
@@ -91,7 +96,7 @@ const readCupIncidents = (answer) => {
     if (incidents.length === 0) return null;
     const last = listGoals(incidents).at(-1)?.incident;
     const score = { home: toCount(last?.homeScore) ?? 0, away: toCount(last?.awayScore) ?? 0 };
-    const periods = incidents.filter((incident) => incident?.incidentType === 'period').map(({ text }) => String(text || '').toUpperCase());
+    const periods = incidents.filter((incident) => incident?.incidentType === 'period' && incident.isLive !== true).map(({ text }) => String(text || '').toUpperCase());
     const isOver = periods.some((text) => /^(AET|AP|PEN)/.test(text)) || (periods.includes('FT') && score.home !== score.away);
     const isHalftime = periods.includes('HT') && !incidents.some((incident) => incident?.incidentType !== 'period' && minuteOf(incident) > 45);
     return {
@@ -163,5 +168,5 @@ const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || 
 const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
 
 module.exports = {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail, readCupIncidents
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail, readCupIncidents, wentToExtraTime
 };

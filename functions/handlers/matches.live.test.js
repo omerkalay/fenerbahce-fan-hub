@@ -84,7 +84,7 @@ describe('live match cache fallback', () => {
 
         it('shows the SofaScore record while it is fresh', async () => {
             expect(await ask({ age: 11 }, 40)).toBe('in');
-            expect(await ask({ age: 16 }, 40)).toBe('no-match');
+            expect(await ask({ age: 16 }, 40)).toBe('unsupported');
         });
 
         it('stops promising a score when none has come', async () => {
