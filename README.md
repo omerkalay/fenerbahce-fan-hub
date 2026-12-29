@@ -6,19 +6,20 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.62.0-blue)
+![Version](https://img.shields.io/badge/version-2.62.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.62.0
+## What's New in v2.62.1
 
 - **Cup Predictions** - Score predictions for Süper Kupa and Türkiye Kupası matches, counted after 90 minutes
 - **Penalty Shootouts** - Every kick with its taker in the match centre
 - **Longer Cup Nights** - The live score keeps going through extra time and penalties
 - **Goal Rows** - A ball beside every goal and the assist below it on the live card
 - **Shared Match Card** - Goals and red cards with icons, the shootout result and a European night look
+- **Steady Swipes** - Swiping to Fikstür no longer scrolls the page you are leaving
 
 <details>
 <summary>Previous: v2.61.0</summary>
@@ -348,4 +349,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.62.0** | December 2026
+**v2.62.1** | December 2026
