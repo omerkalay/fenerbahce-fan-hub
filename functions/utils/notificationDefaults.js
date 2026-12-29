@@ -30,6 +30,8 @@ const hasActiveNotification = (record) => {
 
 /** Whether a fan's stored record (`notifications/{uid}`) has an option on. */
 const isNotificationOptionOn = (record, optionKey) => {
+    // The morning check is stored next to the other options, not inside them.
+    if (optionKey === 'dailyCheck') return record?.dailyCheck === true;
     const value = record?.defaultOptions?.[optionKey];
     if (typeof value === 'boolean') return value;
     // Shares follow "Önemli duyurular" until the fan makes a choice of their own.
