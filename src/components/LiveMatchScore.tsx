@@ -7,7 +7,7 @@ import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
 import ShotMap from './ShotMap';
 import SwipePager from './SwipePager';
-import { describeFullTime, espnIdOf, liveTeamLogo } from '../utils/liveTeam';
+import { describeFullTime, describeLiveClock, espnIdOf, liveTeamLogo } from '../utils/liveTeam';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -56,7 +56,7 @@ export default function LiveMatchScore({
         : homeName === 'Fenerbahçe' ? 'home'
             : awayName === 'Fenerbahçe' ? 'away' : null;
     const isLive = liveData.matchState === 'in';
-    const clockLabel = isHalftime ? 'Devre Arası' : liveData.matchState === 'post' ? describeFullTime(liveData) : liveData.displayClock || '';
+    const clockLabel = liveData.matchState === 'post' ? describeFullTime(liveData) : describeLiveClock(liveData);
     const isCup = liveData.source === 'sofascore';
     const hasLineups = Boolean(liveData.lineups);
     const tabs = useMemo<Array<{ id: MatchCenterSection; label: string }>>(() => [

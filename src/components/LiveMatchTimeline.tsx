@@ -18,14 +18,17 @@ interface LiveMatchTimelineProps {
     opensPlayers?: boolean;
 }
 
-type MatchPhase = 'İlk Yarı' | 'İkinci Yarı';
+type MatchPhase = 'İlk Yarı' | 'İkinci Yarı' | 'Uzatmalar';
 
 const parseMinute = (clock: string): number => {
     const value = Number.parseInt(String(clock || '').match(/\d+/)?.[0] || '0', 10);
     return Number.isFinite(value) ? value : 0;
 };
 
-const getPhase = (clock: string): MatchPhase => parseMinute(clock) <= 45 ? 'İlk Yarı' : 'İkinci Yarı';
+const getPhase = (clock: string): MatchPhase => {
+    const minute = parseMinute(clock);
+    return minute <= 45 ? 'İlk Yarı' : minute <= 90 ? 'İkinci Yarı' : 'Uzatmalar';
+};
 
 const EventSide = ({ event, align, fallbackTeamName, opensPlayer = false }: {
     event: MatchEvent;

@@ -116,6 +116,16 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(result.current.liveMatchData).toBeNull();
   });
 
+  it('keeps asking for a cup score that has not come yet', async () => {
+    const cup = { ...match, tournament: { ...match.tournament, uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } } } as MatchData;
+    fetchMock.mockResolvedValueOnce(response({ matchState: 'unsupported' })).mockResolvedValue(response(live));
+    const { result } = renderHook(() => useLiveMatchState(null, cup));
+    await act(async () => {});
+    expect(result.current.liveMatchState).toBe('unsupported');
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(result.current.liveMatchState).toBe('in');
+  });
+
   it('pauses while hidden and fetches immediately on resume', async () => {
     fetchMock.mockResolvedValue(response(live));
     const visibility = vi.spyOn(document, 'visibilityState', 'get');

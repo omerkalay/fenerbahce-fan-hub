@@ -7,7 +7,7 @@ import MatchScorers from './MatchScorers';
 import PostMatchStandouts from './PostMatchStandouts';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeCompetitionName, localizeCompetitionStage, localizeTeamName } from '../utils/localize';
-import { describeFullTime } from '../utils/liveTeam';
+import { describeFullTime, describeLiveClock, isDomesticCup } from '../utils/liveTeam';
 import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { LiveMatchData, LiveMatchState, MatchData } from '../types';
 
@@ -80,11 +80,9 @@ export default function DashboardMatchHero({
         : liveMatchState === 'in'
             ? 'Canlı'
             : null;
-    const clockLabel = isHalftime
-        ? 'Devre Arası'
-        : liveMatchState === 'post'
-            ? describeFullTime(liveMatchData ?? {})
-            : liveMatchData?.displayClock || '';
+    const clockLabel = liveMatchState === 'post'
+        ? describeFullTime(liveMatchData ?? {})
+        : describeLiveClock(liveMatchData ?? {});
 
     // Goals and red cards already sit under the score.
     const latestEvents = (liveMatchData?.events ?? [])
@@ -252,8 +250,12 @@ export default function DashboardMatchHero({
 
                     {liveMatchState === 'unsupported' && (
                         <div className="py-3 text-center">
-                            <p className="text-sm font-bold text-slate-200">Canlı detay sunulmuyor</p>
-                            <p className="mt-1 text-xs leading-relaxed text-slate-500">Bu kulvar için canlı skor ve maç istatistikleri henüz desteklenmiyor.</p>
+                            <p className="text-sm font-bold text-slate-200">{isDomesticCup(matchData) ? 'Canlı skor alınamıyor' : 'Canlı detay sunulmuyor'}</p>
+                            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                                {isDomesticCup(matchData)
+                                    ? 'Skor gelince burada görünür.'
+                                    : 'Bu kulvar için canlı skor ve maç istatistikleri henüz desteklenmiyor.'}
+                            </p>
                         </div>
                     )}
 
@@ -266,7 +268,7 @@ export default function DashboardMatchHero({
                         </div>
                     )}
 
-                    {hasLiveScore && liveMatchData && (
+                    {hasLiveScore && liveMatchData && (liveMatchState === 'post' || latestEvents.length > 0) && (
                         <div className="space-y-4">
                             {liveMatchState === 'in' && (
                                 <MatchEventFeed
