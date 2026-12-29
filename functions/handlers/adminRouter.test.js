@@ -230,6 +230,7 @@ describe('admin route validation', () => {
             { method: 'GET', segments: ['session'] },
             { method: 'GET', segments: ['overview'] },
             { method: 'GET', segments: ['usage'] },
+            { method: 'GET', segments: ['fans'] },
             { method: 'PUT', segments: ['settings'] },
             { method: 'PUT', segments: ['data-source'] },
             { method: 'PUT', segments: ['appearance'] },

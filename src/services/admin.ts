@@ -100,6 +100,45 @@ export interface AdminUsage {
     };
 }
 
+export type AdminFanNotification = AdminUsageNotificationOption | 'generalNotifications';
+
+export interface AdminFan {
+    id: string;
+    name: string;
+    photoURL: string | null;
+    joinedAt: number | null;
+    lastSeenAt: number | null;
+    hasDevice: boolean;
+    notifications: AdminFanNotification[];
+    /** Finished predictions of older matches, newest first. */
+    history: Array<{
+        matchId: string;
+        match: string;
+        score: string | null;
+        result: string | null;
+        points: number | null;
+        xiCorrect: number | null;
+    }>;
+}
+
+export interface AdminFanQuestion {
+    id: string;
+    kind: 'poll' | 'winner' | 'score' | 'xi' | 'motm' | 'rank';
+    title: string;
+    /** The match, or the round of a season-end prediction. */
+    match: string | null;
+    /** Only while it still takes answers. */
+    closesAt: number | null;
+    total: number;
+    groups: Array<{ label: string; people: Array<{ id: string; note?: string }> }>;
+}
+
+export interface AdminFanDirectory {
+    fans: AdminFan[];
+    truncated: boolean;
+    questions: AdminFanQuestion[];
+}
+
 export interface AdminLineupDetail {
     match: MatchData;
     detection: {
@@ -248,6 +287,7 @@ const adminRequest = async <T>(path: string, init: RequestInit = {}): Promise<T>
 export const fetchAdminSession = () => adminRequest<{ authenticated: true; admin: true; uid: string }>('session');
 export const fetchAdminOverview = () => adminRequest<AdminOverview>('overview');
 export const fetchAdminUsage = () => adminRequest<AdminUsage>('usage');
+export const fetchAdminFans = () => adminRequest<AdminFanDirectory>('fans');
 export const fetchAdminLineup = (matchId: number | string) => adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
 export const fetchAdminPlayerStatus = () => adminRequest<AdminPlayerStatusState>('player-status');
 

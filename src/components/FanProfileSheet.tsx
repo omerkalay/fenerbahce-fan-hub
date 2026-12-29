@@ -90,7 +90,7 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                     </>
                 )}
 
-                <p className="mt-5 text-xs leading-relaxed text-[var(--app-subtle)]">Tek tek tahminleri sadece sahibi görür.</p>
+                <p className="mt-5 text-xs leading-relaxed text-[var(--app-subtle)]">Tek tek tahminleri sahibi ve site yöneticisi görür.</p>
             </div>
         </BottomSheet>
     );
