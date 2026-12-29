@@ -1,6 +1,7 @@
 import { isFenerbahceTeamName } from '../theme/teamCrest';
 import { contributionFor, buildContributionMap, formatRating, listPostMatchStandouts } from './lineupContributions';
 import { normalizeMatchLineups } from './lineupData';
+import { liveTeamLogo } from './liveTeam';
 import { localizeTeamName } from './localize';
 import { listScorerLines, type ScorerLine } from './matchScorers';
 import { localizePlayerName } from './playerDisplay';
@@ -104,7 +105,7 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
         const name = localizeTeamName(value?.name || fallback);
         return {
             name,
-            logo: value?.logo || null,
+            logo: liveTeamLogo(value),
             score: String(value?.score ?? '0'),
             lines: listScorerLines(match.events ?? [], String(value?.id ?? ''), name)
         };

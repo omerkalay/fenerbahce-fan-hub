@@ -1,0 +1,167 @@
+/** Reads SofaScore's match answers for the Turkish cups, which ESPN does not cover. */
+const FENERBAHCE_SOFASCORE_ID = 3052;
+const FENERBAHCE_ESPN_ID = '436';
+
+const HALFTIME = 31;
+// Where each running period starts and which minute it is played to.
+const PERIODS = Object.freeze({
+    6: { period: 1, from: 0, to: 45, detail: 'First Half' },
+    7: { period: 2, from: 45, to: 90, detail: 'Second Half' },
+    41: { period: 3, from: 90, to: 105, detail: 'Extra Time' },
+    42: { period: 4, from: 105, to: 120, detail: 'Extra Time' }
+});
+const BREAKS = Object.freeze({
+    [HALFTIME]: { period: 1, clock: 'HT', detail: 'Halftime' },
+    32: { period: 2, clock: "90'", detail: 'Extra Time' },
+    33: { period: 3, clock: "105'", detail: 'Extra Time' },
+    34: { period: 4, clock: "120'", detail: 'Penalties' },
+    50: { period: 5, clock: "120'", detail: 'Penalties' }
+});
+
+const toCount = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? Number(value) : null);
+
+/** `display` leaves the shootout out, which `current` may include. */
+const goalsOf = (score) => toCount(score?.display ?? score?.current);
+
+/** pre, in, post, or off for a match that will not be played to its end today. */
+const getCupMatchState = (status) => {
+    const type = String(status?.type || '').toLowerCase();
+    const code = Number(status?.code);
+    if (/^(postponed|cancell?ed|abandoned)$/.test(type) || [60, 70, 90].includes(code)) return 'off';
+    if (type === 'finished' || [100, 110, 120].includes(code)) return 'post';
+    if (type === 'notstarted') return 'pre';
+    return type ? 'in' : null;
+};
+
+/** The match minute, which moves on between two requests. */
+const getCupClock = ({ code, periodStartedAt }, now) => {
+    const pause = BREAKS[code];
+    if (pause) return pause.clock;
+    const running = PERIODS[code];
+    if (!running || !(periodStartedAt > 0)) return '';
+    const minute = running.from + Math.max(0, Math.floor((now - periodStartedAt) / 60000)) + 1;
+    return minute > running.to ? `${running.to}'+${minute - running.to}'` : `${minute}'`;
+};
+
+const readCupDetail = (event) => {
+    const matchState = getCupMatchState(event?.status);
+    if (!matchState) return null;
+    const code = Number(event.status.code) || 0;
+    const home = goalsOf(event.homeScore);
+    const away = goalsOf(event.awayScore);
+    if ((matchState === 'in' || matchState === 'post') && (home === null || away === null)) return null;
+    const kicks = { home: toCount(event.homeScore?.penalties), away: toCount(event.awayScore?.penalties) };
+    return {
+        matchState,
+        code,
+        periodStartedAt: (Number(event.time?.currentPeriodStartTimestamp) || 0) * 1000,
+        score: { home: home ?? 0, away: away ?? 0 },
+        shootout: kicks.home !== null && kicks.away !== null ? kicks : null
+    };
+};
+
+const listIncidents = (answer) => (Array.isArray(answer?.incidents) ? answer.incidents : []);
+const minuteOf = (incident) => Number(incident?.time) || 0;
+const orderOf = (incident) => minuteOf(incident) * 100 + (Number(incident?.addedTime) || 0);
+
+/** Goals from the first to the last, each with the side that it counts for. */
+const listGoals = (incidents) => {
+    let score = { home: 0, away: 0 };
+    return incidents
+        .filter((incident) => incident?.incidentType === 'goal')
+        .sort((left, right) => (
+            (Number(left.homeScore) + Number(left.awayScore)) - (Number(right.homeScore) + Number(right.awayScore))
+            || orderOf(left) - orderOf(right)
+        ))
+        .map((incident) => {
+            const next = { home: toCount(incident.homeScore), away: toCount(incident.awayScore) };
+            // The running score says whose goal it is, also for an own goal.
+            const side = next.home > score.home ? 'home' : next.away > score.away ? 'away' : incident.isHome ? 'home' : 'away';
+            if (next.home !== null && next.away !== null) score = next;
+            return { incident, side };
+        });
+};
+
+/**
+ * What the incidents alone say about the match, for when the match answer is
+ * missing. A level match at 90 minutes may go on, so only a decided one ends.
+ */
+const readCupIncidents = (answer) => {
+    const incidents = listIncidents(answer);
+    if (incidents.length === 0) return null;
+    const last = listGoals(incidents).at(-1)?.incident;
+    const score = { home: toCount(last?.homeScore) ?? 0, away: toCount(last?.awayScore) ?? 0 };
+    const periods = incidents.filter((incident) => incident?.incidentType === 'period').map(({ text }) => String(text || '').toUpperCase());
+    const isOver = periods.some((text) => /^(AET|AP|PEN)/.test(text)) || (periods.includes('FT') && score.home !== score.away);
+    const isHalftime = periods.includes('HT') && !incidents.some((incident) => incident?.incidentType !== 'period' && minuteOf(incident) > 45);
+    return {
+        matchState: isOver ? 'post' : 'in',
+        code: isOver ? 100 : isHalftime ? HALFTIME : 0,
+        periodStartedAt: 0,
+        score,
+        shootout: null
+    };
+};
+
+const formatMinute = (incident) => {
+    const added = Number(incident.addedTime);
+    // SofaScore writes 999 where there is no added time.
+    return `${minuteOf(incident)}'${added > 0 && added < 100 ? `+${added}'` : ''}`;
+};
+
+/** Goals, cards and substitutions in the shape of the ESPN events. */
+const buildCupEvents = (answer, teamIds) => {
+    const incidents = listIncidents(answer);
+    const nameOf = (player) => String(player?.name || '');
+    const base = (incident, side) => ({
+        clock: formatMinute(incident), team: teamIds[side], player: nameOf(incident.player), type: '',
+        isGoal: false, isPenalty: false, isOwnGoal: false, isYellowCard: false, isRedCard: false, isSubstitution: false
+    });
+    const goals = listGoals(incidents).map(({ incident, side }) => ({
+        order: orderOf(incident),
+        event: {
+            ...base(incident, side),
+            type: 'Goal',
+            isGoal: true,
+            isPenalty: incident.incidentClass === 'penalty',
+            isOwnGoal: incident.incidentClass === 'ownGoal',
+            assist: incident.incidentClass === 'ownGoal' ? '' : nameOf(incident.assist1)
+        }
+    }));
+    const others = incidents.flatMap((incident) => {
+        const side = incident?.isHome ? 'home' : 'away';
+        if (incident?.incidentType === 'card' && incident.rescinded !== true) {
+            const isRedCard = /red/i.test(String(incident.incidentClass));
+            const event = { ...base(incident, side), type: isRedCard ? 'Red Card' : 'Yellow Card', isRedCard, isYellowCard: !isRedCard };
+            return [{ order: orderOf(incident), event: { ...event, player: event.player || String(incident.playerName || '') } }];
+        }
+        if (incident?.incidentType === 'substitution') {
+            return [{
+                order: orderOf(incident),
+                event: { ...base(incident, side), type: 'Substitution', isSubstitution: true, player: nameOf(incident.playerIn), playerOut: nameOf(incident.playerOut) }
+            }];
+        }
+        return [];
+    });
+    return [...goals, ...others].sort((left, right) => left.order - right.order).map(({ event }) => event);
+};
+
+/**
+ * Team ids as the site's club and player cards know them. A SofaScore id is
+ * another club at ESPN, so without an ESPN id it is marked as SofaScore's.
+ */
+const getCupTeam = (team, opponentEspnId) => {
+    const espnId = Number(team?.id) === FENERBAHCE_SOFASCORE_ID ? FENERBAHCE_ESPN_ID : opponentEspnId;
+    return {
+        id: espnId ? String(espnId) : `sofascore-${team?.id}`,
+        name: String(team?.name || ''),
+        ...(espnId ? { logo: `https://a.espncdn.com/i/teamlogos/soccer/500/${espnId}.png` } : {})
+    };
+};
+
+const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || '';
+const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
+
+module.exports = {
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail, readCupIncidents
+};

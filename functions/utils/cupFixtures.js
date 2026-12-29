@@ -133,6 +133,7 @@ module.exports = {
     getSeasonStartYearForTimestamp,
     isTurkeyCupMatch,
     isSuperCupMatch,
+    isDomesticCupMatch,
     isMatchCompleted,
     sortMatchesChronologically,
     mergeCupFixtureMatches,

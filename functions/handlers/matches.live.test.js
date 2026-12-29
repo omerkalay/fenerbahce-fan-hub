@@ -59,8 +59,6 @@ describe('live match cache fallback', () => {
     });
 
     it.each([
-        ['Türkiye Kupası', { id: 96, name: 'Türkiye Kupası' }],
-        ['Süper Kupa', { id: 505, name: 'TFF Süper Kupa' }],
         ['friendly', { id: 853, name: 'Club Friendly Games' }]
     ])('says at once that a %s match has no live data', async (_, uniqueTournament) => {
         const database = makeDatabase({ 'cache/nextMatch': { id: 'match-1', tournament: { name: uniqueTournament.name, uniqueTournament } } });
@@ -70,6 +68,29 @@ describe('live match cache fallback', () => {
 
         expect(res._json).toEqual({ matchState: 'unsupported' });
         expect(database.ref).toHaveBeenCalledTimes(1);
+    });
+
+    describe('Turkish cup matches', () => {
+        const kickoff = 1_799_170_200;
+        const cupMatch = { id: 1, startTimestamp: kickoff, tournament: { uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } } };
+        const ask = async (liveMatch, minutes) => {
+            const at = kickoff * 1000 + minutes * 60_000;
+            const res = makeRes();
+            const live = liveMatch && { source: 'sofascore', matchState: 'in', lastUpdated: at - liveMatch.age * 60_000 };
+            const database = makeDatabase({ 'cache/nextMatch': cupMatch, 'cache/liveMatch': live });
+            await createLiveMatchHandler({ database, sameMatch: () => true, now: () => at })({}, res);
+            return res._json.matchState;
+        };
+
+        it('shows the SofaScore record while it is fresh', async () => {
+            expect(await ask({ age: 11 }, 40)).toBe('in');
+            expect(await ask({ age: 16 }, 40)).toBe('no-match');
+        });
+
+        it('stops promising a score when none has come', async () => {
+            expect(await ask(null, 5)).toBe('no-match');
+            expect(await ask(null, 16)).toBe('unsupported');
+        });
     });
 });
 

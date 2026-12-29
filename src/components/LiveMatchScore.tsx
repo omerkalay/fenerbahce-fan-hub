@@ -7,6 +7,7 @@ import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
 import ShotMap from './ShotMap';
 import SwipePager from './SwipePager';
+import { describeFullTime, espnIdOf, liveTeamLogo } from '../utils/liveTeam';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
 import { useTheme } from '../contexts/themeContextDef';
@@ -49,18 +50,23 @@ export default function LiveMatchScore({
     const isHalftime = isHalftimeDisplay(liveData.statusDetail, liveData.displayClock);
     const homeName = localizeTeamName(liveData.homeTeam?.name || 'Ev Sahibi');
     const awayName = localizeTeamName(liveData.awayTeam?.name || 'Deplasman');
-    const homeTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveData.homeTeam?.logo, teamName: homeName });
-    const awayTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveData.awayTeam?.logo, teamName: awayName });
+    const homeTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveTeamLogo(liveData.homeTeam), teamName: homeName });
+    const awayTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveTeamLogo(liveData.awayTeam), teamName: awayName });
     const playerPageSide = !useSquadPhotos ? null
         : homeName === 'Fenerbahçe' ? 'home'
             : awayName === 'Fenerbahçe' ? 'away' : null;
     const isLive = liveData.matchState === 'in';
-    const clockLabel = isHalftime ? 'Devre Arası' : liveData.matchState === 'post' ? 'Maç Sonu' : liveData.displayClock || '';
+    const clockLabel = isHalftime ? 'Devre Arası' : liveData.matchState === 'post' ? describeFullTime(liveData) : liveData.displayClock || '';
+    const isCup = liveData.source === 'sofascore';
+    const hasLineups = Boolean(liveData.lineups);
     const tabs = useMemo<Array<{ id: MatchCenterSection; label: string }>>(() => [
-        { id: 'events', label: 'Olaylar' },
-        { id: 'stats', label: 'İstatistikler' },
-        { id: 'lineups', label: 'Kadrolar' },
-    ], []);
+        { id: 'events' as const, label: 'Olaylar' },
+        { id: 'stats' as const, label: 'İstatistikler' },
+        { id: 'lineups' as const, label: 'Kadrolar' },
+    ].filter(({ id }) => (
+        // Cup matches have no statistics, and lineups only when they were published by hand.
+        !isCup || id === 'events' || (id === 'lineups' && hasLineups)
+    )), [isCup, hasLineups]);
 
     const sections: Record<MatchCenterSection, ReactNode> = {
         events: (
@@ -127,7 +133,7 @@ export default function LiveMatchScore({
         <div ref={areaRef} className="w-full [touch-action:pan-y_pinch-zoom]">
             <section className="px-4 pt-3 sm:px-5" aria-label="Maç skoru">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
-                    <TeamButton teamId={liveData.homeTeam?.id} className="flex min-w-0 flex-col items-center text-center">
+                    <TeamButton teamId={espnIdOf(liveData.homeTeam?.id)} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={homeTeamCrest} name={homeName} />
                         <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{homeName}</p>
                     </TeamButton>
@@ -145,7 +151,7 @@ export default function LiveMatchScore({
                         </p>
                     </div>
 
-                    <TeamButton teamId={liveData.awayTeam?.id} className="flex min-w-0 flex-col items-center text-center">
+                    <TeamButton teamId={espnIdOf(liveData.awayTeam?.id)} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={awayTeamCrest} name={awayName} />
                         <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{awayName}</p>
                     </TeamButton>
@@ -161,7 +167,7 @@ export default function LiveMatchScore({
                 />
             </section>
 
-            <div ref={tabsRef} className="page-tabs sticky top-0 z-10 !mx-0 mt-5 bg-[var(--app-surface)] !px-4 sm:!px-5" role="tablist" aria-label="Maç merkezi bölümleri">
+            {tabs.length > 1 && <div ref={tabsRef} className="page-tabs sticky top-0 z-10 !mx-0 mt-5 bg-[var(--app-surface)] !px-4 sm:!px-5" role="tablist" aria-label="Maç merkezi bölümleri">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
@@ -174,7 +180,7 @@ export default function LiveMatchScore({
                         <span>{tab.label}</span>
                     </button>
                 ))}
-            </div>
+            </div>}
 
             <SwipePager
                 pages={tabs.map(({ id }) => ({ id, content: sections[id] }))}

@@ -4,7 +4,7 @@ const { carryLineupRatings } = require('../utils/lineupRatings');
 const { buildSeasonMeta, getSeasonStartYear, resolveLegacySeasonState } = require('../utils/seasonState');
 const { isUnfinishedSummary } = require('../utils/finalMatchCache');
 const { isSameMatch } = require('../utils/matchIdentity');
-const { TURKEY_CUP_COVERAGE_START_YEAR } = require('../utils/cupFixtures');
+const { TURKEY_CUP_COVERAGE_START_YEAR, isDomesticCupMatch } = require('../utils/cupFixtures');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const {
     refreshUefaJourneyCache,
@@ -160,13 +160,20 @@ async function handleStandings(req, res) {
     return res.json(data);
 }
 
-/** The live scheduler has nowhere to read these matches from: domestic cups and friendlies. */
-const hasNoLiveSource = (match) => getEspnLeaguesForMatch(match).length === 0;
+/** How long a cup match may go without a word from SofaScore. */
+const CUP_SILENCE_MS = 15 * 60 * 1000;
+const isCupRecordStale = (live, now) => (
+    live.source === 'sofascore' && live.matchState !== 'post' && now - Number(live.lastUpdated) > CUP_SILENCE_MS
+);
+
+/** The live scheduler has nowhere to read these matches from, such as friendlies. */
+const hasNoLiveSource = (match) => getEspnLeaguesForMatch(match).length === 0 && !isDomesticCupMatch(match);
 
 const createLiveMatchHandler = ({
     database = db,
     sameMatch = isSameMatch,
-    unsupportedMatch = hasNoLiveSource
+    unsupportedMatch = hasNoLiveSource,
+    now = Date.now
 } = {}) => async function liveMatchHandler(req, res) {
     try {
         const currentMatchSnapshot = await database.ref('cache/nextMatch').once('value');
@@ -185,7 +192,7 @@ const createLiveMatchHandler = ({
         ]);
         const liveData = liveSnapshot.val();
 
-        if (liveData && sameMatch(liveData, currentMatch)) {
+        if (liveData && !isCupRecordStale(liveData, now()) && sameMatch(liveData, currentMatch)) {
             return res.json(liveData);
         }
 
@@ -194,7 +201,10 @@ const createLiveMatchHandler = ({
             return res.json(lastFinished);
         }
 
-        return res.json({ matchState: 'no-match' });
+        // SofaScore gave nothing for this cup match, so the card stops promising a score.
+        const isCupSilent = isDomesticCupMatch(currentMatch) && !liveData
+            && now() >= Number(currentMatch.startTimestamp) * 1000 + CUP_SILENCE_MS;
+        return res.json({ matchState: isCupSilent ? 'unsupported' : 'no-match' });
     } catch (error) {
         console.error('Live match error:', error);
         return res.status(500).json({ error: 'Failed to fetch live match' });

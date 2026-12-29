@@ -175,6 +175,10 @@ export interface MatchLeaderRow {
 export interface LiveMatchData {
   matchId?: string;
   startTimestamp?: number;
+  /** Set for Turkish cup matches, which come without statistics. */
+  source?: 'sofascore';
+  /** Penalty shootout, not counted in the score. */
+  shootout?: { home: number; away: number } | null;
   matchState: 'pre' | 'in' | 'post' | 'no-match' | 'unsupported';
   displayClock?: string;
   statusDetail?: string;

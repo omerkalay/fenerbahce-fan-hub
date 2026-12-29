@@ -7,6 +7,7 @@ import MatchScorers from './MatchScorers';
 import PostMatchStandouts from './PostMatchStandouts';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeCompetitionName, localizeCompetitionStage, localizeTeamName } from '../utils/localize';
+import { describeFullTime } from '../utils/liveTeam';
 import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { LiveMatchData, LiveMatchState, MatchData } from '../types';
 
@@ -82,7 +83,7 @@ export default function DashboardMatchHero({
     const clockLabel = isHalftime
         ? 'Devre Arası'
         : liveMatchState === 'post'
-            ? 'Maç Sonu'
+            ? describeFullTime(liveMatchData ?? {})
             : liveMatchData?.displayClock || '';
 
     // Goals and red cards already sit under the score.
