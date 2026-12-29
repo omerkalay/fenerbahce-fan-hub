@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Activity } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,5 +60,18 @@ describe('SquadAppearances', () => {
         api.fetchSeasonPlayerData.mockRejectedValue(new Error('offline'));
         render(<SquadAppearances seasonStartYear={2026} />);
         expect(await screen.findByText('Maç kadroları yüklenemedi.')).toBeTruthy();
+    });
+
+    it('keeps the list when the page comes back, even without a connection', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const page = (mode: 'visible' | 'hidden') => <Activity mode={mode}><SquadAppearances seasonStartYear={2026} /></Activity>;
+        const { rerender } = render(page('visible'));
+        await screen.findByText('2 lig ve Avrupa maçı');
+        api.fetchSeasonPlayerData.mockRejectedValue(new Error('offline'));
+        rerender(page('hidden'));
+        rerender(page('visible'));
+        expect(screen.getByText('2 lig ve Avrupa maçı')).toBeVisible();
+        await waitFor(() => expect(api.fetchSeasonPlayerData).toHaveBeenCalledTimes(2));
+        expect(screen.getByText('2 lig ve Avrupa maçı')).toBeVisible();
     });
 });

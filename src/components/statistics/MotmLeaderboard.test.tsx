@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
+import { Activity } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 let publish: ((value: unknown) => void) | null = null;
@@ -41,5 +42,14 @@ describe('MotmLeaderboard', () => {
         render(<MotmLeaderboard seasonStartYear={2027} />);
         act(() => publish?.(null));
         expect(screen.getByText('Bu sezon henüz maçın oyuncusu seçilmedi.')).toBeInTheDocument();
+    });
+
+    it('keeps the list on screen when the page comes back', () => {
+        const page = (mode: 'visible' | 'hidden') => <Activity mode={mode}><MotmLeaderboard seasonStartYear={2026} /></Activity>;
+        const { rerender } = render(page('visible'));
+        act(() => publish?.({ a: { name: 'Fred', count: 1 } }));
+        rerender(page('hidden'));
+        rerender(page('visible'));
+        expect(screen.getByText('Fred')).toBeVisible();
     });
 });

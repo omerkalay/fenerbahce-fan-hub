@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { get, onValue, ref } from 'firebase/database';
 import { CheckCircle, Minus, Plus, Target } from 'lucide-react';
 import { database } from '../firebase';
@@ -233,26 +233,40 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         };
     }, [latestId, user]);
 
+    // Coming back to the page reads the saved score again; a score not saved yet stays.
+    const uid = user?.uid;
+    const draftKeyRef = useRef<string | null>(null);
+    const dirtyRef = useRef(false);
+    const markDirty = (value: boolean) => {
+        dirtyRef.current = value;
+        setDirty(value);
+    };
+
     useEffect(() => {
-        setDirty(false);
+        const draftKey = `${matchId}/${uid ?? ''}`;
+        if (draftKeyRef.current !== draftKey) {
+            draftKeyRef.current = draftKey;
+            dirtyRef.current = false;
+            setDirty(false);
+        }
         setError(null);
-        if (!matchId || !predictable || !user) {
+        if (!matchId || !predictable || !uid) {
             setEntry(null);
             return;
         }
         let active = true;
-        get(ref(database, `predictions/matches/${matchId}/entries/${user.uid}`))
+        get(ref(database, `predictions/matches/${matchId}/entries/${uid}`))
             .then((snapshot) => {
                 if (!active) return;
                 const value = toEntry(snapshot.val());
                 setEntry(value);
-                if (value) setDraft({ fenerbahce: value.fenerbahce, opponent: value.opponent });
+                if (value && !dirtyRef.current) setDraft({ fenerbahce: value.fenerbahce, opponent: value.opponent });
             })
             .catch((loadError) => console.error('Own prediction lookup failed:', loadError));
         return () => {
             active = false;
         };
-    }, [matchId, predictable, user]);
+    }, [matchId, predictable, uid]);
 
     useEffect(() => {
         if (!matchId || !predictable) return;
@@ -306,7 +320,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         try {
             const saved = await submitScorePrediction(matchId, draft.fenerbahce, draft.opponent, await user.getIdToken());
             setEntry(saved);
-            setDirty(false);
+            markDirty(false);
         } catch (submitError) {
             setError(submitError instanceof Error ? submitError.message : 'Tahmin kaydedilemedi.');
         } finally {
@@ -350,7 +364,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const setSide = (side: 'home' | 'away', value: number) => {
         const isFenerbahce = (side === 'home') === fenerbahceIsHome;
         setDraft((current) => (isFenerbahce ? { ...current, fenerbahce: value } : { ...current, opponent: value }));
-        setDirty(true);
+        markDirty(true);
     };
     const savedLine = entry ? `Tahminin ${formatScore(entry, fenerbahceIsHome)}` : null;
     const subtitle = isLocked

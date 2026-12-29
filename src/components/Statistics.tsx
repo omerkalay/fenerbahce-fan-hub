@@ -61,15 +61,15 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
     const [statusError, setStatusError] = useState<string | null>(null);
 
     // The European cup Fenerbahçe played in that season, once past its qualifiers.
-    const [europe, setEurope] = useState<UefaCompetition | null>(null);
+    const [europeOf, setEuropeOf] = useState<{ season: number; competition: UefaCompetition } | null>(null);
+    const europe = europeOf?.season === selectedSeasonStartYear ? europeOf.competition : null;
 
     useEffect(() => {
         let cancelled = false;
-        setEurope(null);
         void fetchUefaJourney(selectedSeasonStartYear).then((journey) => {
             if (cancelled || !journey) return;
             const { state, competition } = journey.participation;
-            if (['league_phase', 'knockout', 'eliminated'].includes(state)) setEurope(competition);
+            if (competition && ['league_phase', 'knockout', 'eliminated'].includes(state)) setEuropeOf({ season: selectedSeasonStartYear, competition });
         });
         return () => {
             cancelled = true;
@@ -102,7 +102,8 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
                 setAssisters(stats);
                 shownRankingRef.current = rankingKey;
             } catch {
-                if (!cancelled) {
+                // Rankings already on screen beat an error in their place.
+                if (!cancelled && shownRankingRef.current !== rankingKey) {
                     setScorersError('Gol krallığı verileri yüklenemedi.');
                     setAssistersError('Asist krallığı verileri yüklenemedi.');
                 }
@@ -167,8 +168,8 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
                     emptyMessage="Asist istatistiği henüz mevcut değil."
                     seasonStartYear={selectedSeasonStartYear}
                 />
-                <MotmLeaderboard seasonStartYear={selectedSeasonStartYear} />
-                <SquadAppearances seasonStartYear={selectedSeasonStartYear} />
+                <MotmLeaderboard key={`motm-${selectedSeasonStartYear}`} seasonStartYear={selectedSeasonStartYear} />
+                <SquadAppearances key={`appearances-${selectedSeasonStartYear}`} seasonStartYear={selectedSeasonStartYear} />
             </>
         ),
         team: (

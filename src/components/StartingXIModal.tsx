@@ -1,6 +1,7 @@
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import MatchLineups from './MatchLineups';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import type { PublishedMatchLineups } from '../types';
 import type { LineupChanges } from '../utils/lineupChanges';
 
@@ -22,6 +23,7 @@ const StartingXIModal = ({
     useSquadPhotos = true,
     changes = null,
 }: StartingXIModalProps) => {
+    useBodyScrollLock(visible);
     if (!visible) return null;
     const availableSides = (['home', 'away'] as const).filter((side) => Boolean(data.lineups[side]));
     const singleManualLineup = availableSides.length === 1 && data.sources?.[availableSides[0]] === 'manual';
