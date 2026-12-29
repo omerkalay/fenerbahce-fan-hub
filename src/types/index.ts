@@ -597,6 +597,7 @@ export interface NotificationOptions {
   redCards: boolean;
   predictionResult: boolean;
   squadNews: boolean;
+  transfers: boolean;
   rivalDrops: boolean;
   shares: boolean;
   nationalGoals: boolean;
@@ -1132,6 +1133,27 @@ export interface FormerPlayers {
   seasonStartYear: number;
   updatedAt: number;
   players?: FormerPlayer[];
+}
+
+export type TransferWindow = 'winter' | 'summer';
+
+/** A player who joined or left. */
+export interface Transfer {
+  kind: 'in' | 'out';
+  name: string;
+  /** SofaScore id; missing for players who left before the archive started. */
+  playerId?: number;
+  espnId?: string;
+  position?: Player['position'];
+  role?: string;
+  /** The club he came from or went to, as long as ESPN knows it. */
+  clubId?: string;
+  clubName?: string;
+  isLoanReturn?: boolean;
+  /** When the squad list changed; missing for the moves of the first saved summer. */
+  at?: number;
+  seasonStartYear: number;
+  window: TransferWindow;
 }
 
 export interface EuropeanGoal extends Omit<MatchShot, 'team' | 'result'> {

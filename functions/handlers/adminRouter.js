@@ -758,6 +758,7 @@ const USAGE_NOTIFICATION_OPTIONS = Object.freeze([
     'redCards',
     'predictionResult',
     'squadNews',
+    'transfers',
     'rivalDrops',
     'shares',
     'nationalGoals'

@@ -79,6 +79,7 @@ describe('buildNotificationOptions', () => {
                 redCards: true,
                 predictionResult: true,
                 squadNews: true,
+                transfers: true,
                 rivalDrops: true,
                 shares: true,
                 nationalGoals: true,
@@ -98,6 +99,7 @@ describe('buildNotificationOptions', () => {
             redCards: true,
             predictionResult: true,
             squadNews: true,
+            transfers: true,
             rivalDrops: true,
             shares: true,
             nationalGoals: true,
@@ -342,6 +344,7 @@ describe('buildSavedOptions', () => {
             redCards: false,
             predictionResult: false,
             squadNews: false,
+            transfers: false,
             rivalDrops: false,
             shares: false,
             nationalGoals: false,
@@ -419,7 +422,7 @@ describe('notification decision contracts', () => {
             defaultOptions: { threeHours: true, oneHour: false, thirtyMinutes: true, fifteenMinutes: false }
         };
         const opts = buildNotificationOptions(data);
-        expect(countActiveOptions(opts)).toBe(12); // general, daily, 3h, 30m + the seven default-on options and shares
+        expect(countActiveOptions(opts)).toBe(13); // general, daily, 3h, 30m + the eight default-on options and shares
     });
 
     it('generalNotifications only (topic subscription, no match reminders)', () => {
@@ -434,7 +437,7 @@ describe('notification decision contracts', () => {
         expect(opts.liveGoals).toBe(true);
         expect(opts.predictionReminder).toBe(true);
         expect(opts.shares).toBe(true);
-        expect(countActiveOptions(opts)).toBe(9);
+        expect(countActiveOptions(opts)).toBe(10);
     });
 
     it('match reminders without generalNotifications', () => {
@@ -445,7 +448,7 @@ describe('notification decision contracts', () => {
         };
         const opts = buildNotificationOptions(data);
         expect(opts.generalNotifications).toBe(false);
-        expect(countActiveOptions(opts)).toBe(10); // daily, 3h, 1h + the seven default-on options
+        expect(countActiveOptions(opts)).toBe(11); // daily, 3h, 1h + the eight default-on options
         expect(isDisablingAll(opts)).toBe(false);
     });
 

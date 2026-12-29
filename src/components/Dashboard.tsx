@@ -19,6 +19,7 @@ import OpponentAnalysis from './OpponentAnalysis';
 import StandingsModal from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
+import Transfers from './Transfers';
 import { database } from '../firebase';
 import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
@@ -161,6 +162,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-slate-300">Yeni sezon fikstürü açıklandığında pano otomatik güncellenecek.</p>
                     </div>
+                    <Transfers seasonState={seasonState} place="home" />
                     <NationalMatches />
                     <FanPolls />
                     <DashboardStandingsPanel
@@ -242,6 +244,8 @@ const Dashboard: React.FC<DashboardProps> = ({
             )}
 
             {!safeMode && <NationalMatches />}
+
+            {!safeMode && <Transfers seasonState={seasonState} place="home" />}
 
             {!safeMode && <FanPolls />}
 

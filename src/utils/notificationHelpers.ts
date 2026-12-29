@@ -15,6 +15,7 @@ export const createEmptyOptions = (): NotificationOptions => ({
     redCards: false,
     predictionResult: false,
     squadNews: false,
+    transfers: false,
     rivalDrops: false,
     shares: false,
     nationalGoals: false,
@@ -31,6 +32,7 @@ export const DEFAULT_ON_OPTION_KEYS = [
     'predictionReminder',
     'predictionResult',
     'squadNews',
+    'transfers',
     'rivalDrops',
     'shares',
     'nationalGoals'
@@ -62,6 +64,7 @@ export const MATCH_OPTION_KEYS = [
     'redCards',
     'predictionResult',
     'squadNews',
+    'transfers',
     'rivalDrops',
     'nationalGoals'
 ] as const;

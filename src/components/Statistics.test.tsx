@@ -30,6 +30,7 @@ vi.mock('./statistics/LeaguePlaces', () => section('Ligde Kaçıncıyız?'));
 vi.mock('./statistics/DroppedPoints', () => section('Kaçan Puanlar'));
 vi.mock('./statistics/PenaltyTable', () => section('Penaltı Tablosu'));
 vi.mock('./statistics/KeeperRanking', () => section('Kaleciler'));
+vi.mock('./Transfers', () => section('Transferler'));
 vi.mock('./statistics/SquadValue', () => section('Kadro Değeri'));
 vi.mock('./statistics/FormerPlayerList', () => section('Eski Futbolcularımız'));
 
