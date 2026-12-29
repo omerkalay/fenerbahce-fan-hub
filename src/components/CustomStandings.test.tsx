@@ -54,6 +54,31 @@ describe('CustomStandings', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('counts the table again from home matches and from matches among the big clubs', async () => {
+        const played = (id: string, home: [string, string], away: [string, string], homeGoals: number, awayGoals: number) => ({
+            id, date: '2026-12-13T16:00Z', timeValid: true, postponed: false, completed: true,
+            home: side(...home), away: side(...away), homeGoals, awayGoals
+        });
+        fetchLeagueFixtures.mockResolvedValue([
+            played('1', ['436', 'Fenerbahce'], ['997', 'Trabzonspor'], 3, 1),
+            played('2', ['7914', 'Istanbul Basaksehir'], ['436', 'Fenerbahce'], 2, 2)
+        ]);
+        renderTable();
+        const teams = () => within(screen.getByRole('table')).getAllByRole('button').map((button) => button.textContent?.match(/^(Fenerbahçe|Başakşehir|Trabzonspor)/)?.[0]);
+
+        await userEvent.click(screen.getByRole('button', { name: 'İç saha' }));
+        expect(await screen.findByRole('table')).toBeInTheDocument();
+        expect(teams()).toEqual(['Fenerbahçe', 'Başakşehir', 'Trabzonspor']);
+        expect(screen.queryByText('Küme Düşme')).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Büyükler' }));
+        expect(teams()).toEqual(['Fenerbahçe', 'Trabzonspor']);
+        expect(within(screen.getByRole('region', { name: 'Oynanan maçlar' })).getAllByRole('listitem')).toHaveLength(1);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Trabzonspor' }));
+        expect(screen.getByText('1. sıra · 39 puan · Süper Lig')).toBeInTheDocument();
+    });
+
     it('says so when the matches cannot load', async () => {
         fetchLeagueFixtures.mockResolvedValue(null);
         renderTable();
