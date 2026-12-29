@@ -32,15 +32,15 @@ const ScoreRow = ({ match }: { match: LiveLeagueMatch }) => {
     return (
         <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_3rem] items-center gap-x-2 border-b border-white/5 py-2.5 text-sm max-[359px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2.25rem] max-[359px]:gap-x-1 max-[359px]:text-xs">
             <TeamButton teamId={match.home.id} className="flex min-w-0 items-center justify-end gap-2 max-[359px]:gap-1">
-                <span className="truncate text-right font-semibold text-slate-200">{localizeTeamName(match.home.shortName)}</span>
+                <span className="truncate text-right font-semibold text-white">{localizeTeamName(match.home.shortName)}</span>
                 <Crest logo={match.homeLogo} teamName={match.home.name} />
             </TeamButton>
             <span className="min-w-8 text-center font-semibold tabular-nums text-white">{match.homeGoals} - {match.awayGoals}</span>
             <TeamButton teamId={match.away.id} className="flex min-w-0 items-center gap-2 max-[359px]:gap-1">
                 <Crest logo={match.awayLogo} teamName={match.away.name} />
-                <span className="truncate font-semibold text-slate-200">{localizeTeamName(match.away.shortName)}</span>
+                <span className="truncate font-semibold text-white">{localizeTeamName(match.away.shortName)}</span>
             </TeamButton>
-            <span className={`text-right text-[11px] tabular-nums ${live ? 'text-yellow-300' : 'text-slate-500'}`}>
+            <span className={`text-right text-xs tabular-nums ${live ? 'text-yellow-400' : 'text-slate-400'}`}>
                 {live ? match.clock : 'Bitti'}
             </span>
         </li>

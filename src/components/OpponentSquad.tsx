@@ -22,14 +22,14 @@ const formatDate = (value: string | null) => {
 
 const Heading = ({ title, note }: { title: string; note: string }) => (
     <div className="flex items-baseline justify-between gap-3">
-        <h3 className="shrink-0 text-[15px] font-bold text-[var(--app-text)]">{title}</h3>
-        <span className="min-w-0 truncate text-xs font-medium text-[var(--app-muted)]">{note}</span>
+        <h3 className="shrink-0 text-base font-bold text-[var(--app-text)]">{title}</h3>
+        <span className="min-w-0 truncate text-xs font-normal text-[var(--app-muted)]">{note}</span>
     </div>
 );
 
 const Count = ({ value, unit, className }: { value: number; unit: string; className: string }) => (
-    <span className={`shrink-0 text-right text-[13px] text-[var(--app-muted)] ${className}`}>
-        <span className="text-base font-extrabold tabular-nums text-[var(--app-text)]">{value}</span> {unit}
+    <span className={`shrink-0 text-right text-xs text-[var(--app-muted)] ${className}`}>
+        <span className="text-sm font-bold tabular-nums text-[var(--app-text)]">{value}</span> {unit}
     </span>
 );
 

@@ -63,7 +63,7 @@ const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
                     </TeamButton>
                 );
             })}
-            <p className={`truncate mt-1 text-[10px] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-500'}`}>
+            <p className={`truncate mt-1 text-[10px] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-400'}`}>
                 {footer}
             </p>
         </article>
@@ -71,7 +71,7 @@ const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
 };
 
 const BracketPlaceholder = () => (
-    <div className="flex h-full items-center justify-center border border-dashed border-[var(--app-border)] rounded-xl px-3 text-center text-[11px] font-medium text-slate-500">
+    <div className="flex h-full items-center justify-center border border-dashed border-[var(--app-border)] rounded-xl px-3 text-center text-xs font-normal text-slate-400">
         Kura bekleniyor
     </div>
 );

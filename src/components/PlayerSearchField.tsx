@@ -14,7 +14,7 @@ const PlayerSearchField = ({ value, onChange }: { value: string; onChange: (valu
                 className="min-w-0 flex-1 bg-transparent text-base text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)]"
             />
             {value && (
-                <button type="button" onClick={() => onChange('')} className="shrink-0 text-[13px] font-semibold text-[var(--app-text-soft)]">
+                <button type="button" onClick={() => onChange('')} className="shrink-0 text-sm font-semibold text-[var(--app-text-soft)]">
                     Temizle
                 </button>
             )}

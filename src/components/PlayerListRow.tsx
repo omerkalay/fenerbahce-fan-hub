@@ -36,8 +36,8 @@ const PlayerListRow = ({ player, availability, disabled, onClick, starts }: Play
                 </span>
             </span>
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{player.name}</span>
-                <span className="block text-[13px] text-[var(--app-muted)]">
+                <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{player.name}</span>
+                <span className="block text-xs text-[var(--app-muted)]">
                     {entry ? <PlayerAvailabilityLabel entry={entry} /> : describePosition(player)}
                 </span>
             </span>

@@ -22,7 +22,7 @@ const KeeperRow = ({ keeper, place, photo }: { keeper: LeagueKeeper; place: numb
     const rate = keeper.saves / (keeper.saves + keeper.conceded) * 100;
     const row = (
         <>
-            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{place}</span>
+            <span className="w-5 shrink-0 text-center text-sm font-normal tabular-nums text-slate-400">{place}</span>
             <PlayerAvatar name={keeper.name} photo={photo} team={own ? undefined : { id: keeper.teamId, name: keeper.teamName }} />
             <span className="min-w-0 flex-1">
                 <span className={`flex items-baseline justify-between gap-2 ${own ? 'text-yellow-400' : 'text-white'}`}>
@@ -63,7 +63,7 @@ const KeeperRanking = () => {
     return (
         <section className="page-section" aria-label="Kaleciler">
             <h3 className="text-base font-bold text-white">Kaleciler</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Süper Lig, kaleyi bulan şutların kaçını kurtardı</p>
+            <p className="mt-0.5 text-xs text-slate-400">Süper Lig, kaleyi bulan şutların kaçını kurtardı</p>
             <ul className="mt-1">
                 {shortenList(keepers, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: ({ teamId }) => isFenerbahce(teamId) }).map(({ row: keeper, index }) => (
                     <KeeperRow

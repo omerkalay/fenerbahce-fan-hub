@@ -25,7 +25,7 @@ const PlayerAvatar = ({ name, photo, team }: PlayerAvatarProps) => {
         ? <TeamLogo teamId={null} name={localizeTeamName(team.name)} logoUrl={buildEspnTeamLogoUrl(team.id)} wrapperClassName="h-6 w-6" />
         : <span aria-hidden="true">{getInitials(name)}</span>;
     return (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[13px] font-bold text-slate-300">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-bold text-slate-300">
             <PlayerImage src={photo} alt="" className="h-full w-full object-cover object-top" fallback={fallback} />
         </span>
     );

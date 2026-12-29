@@ -126,9 +126,9 @@ const WeekSide = ({ teamId, otherId, week, raceIds, logos, right = false }: {
                     <Crest team={opponent} logo={logos.get(opponent.id)} className="h-7 w-7" />
                     <div className="min-w-0">
                         <p className={`truncate text-sm ${note ? 'font-bold text-white' : 'text-slate-300'}`}>{localizeTeamName(opponent.shortName)}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                             {isHome ? 'İç saha' : 'Deplasman'}
-                            {note && <span className="block font-medium text-slate-300">{note}</span>}
+                            {note && <span className="block font-semibold text-slate-300">{note}</span>}
                         </p>
                     </div>
                 </div>
@@ -172,7 +172,7 @@ const RaceFixtures = ({ race, rows, weeks, logos }: {
             <ul aria-label="Kalan maçlar">
                 {visibleWeeks.map((week) => (
                     <li key={week[0].id} className="border-b border-white/10 px-4 py-3">
-                        <p className="mb-2 text-center text-xs text-slate-500">{formatWeek(week)}</p>
+                        <p className="mb-2 text-center text-xs text-slate-400">{formatWeek(week)}</p>
                         <div className="grid grid-cols-2 gap-4">
                             <WeekSide teamId={left.team.id} otherId={right.team.id} week={week} raceIds={raceIds} logos={logos} />
                             <WeekSide teamId={right.team.id} otherId={left.team.id} week={week} raceIds={raceIds} logos={logos} right />
@@ -196,11 +196,11 @@ const GoalRow = ({ team, logo, goals, onStep }: {
     return (
         <div className="flex items-center gap-2.5">
             <Crest team={team} logo={logo} className="h-6 w-6" />
-            <span className={`min-w-0 flex-1 truncate text-sm ${isFenerbahceTeamName(team.name) ? 'font-semibold text-yellow-400' : 'text-slate-200'}`}>{name}</span>
+            <span className={`min-w-0 flex-1 truncate text-sm ${isFenerbahceTeamName(team.name) ? 'font-semibold text-yellow-400' : 'text-white'}`}>{name}</span>
             <button type="button" className={button} disabled={goals === 0} onClick={() => onStep(-1)} aria-label={`${name} golünü azalt`}>
                 <Minus className="h-4 w-4" />
             </button>
-            <span className="w-5 text-center text-lg font-bold tabular-nums text-white" aria-live="polite">{goals ?? '-'}</span>
+            <span className="w-5 text-center text-base font-bold tabular-nums text-white" aria-live="polite">{goals ?? '-'}</span>
             <button type="button" className={button} onClick={() => onStep(1)} aria-label={`${name} golünü artır`}>
                 <Plus className="h-4 w-4" />
             </button>
@@ -259,12 +259,12 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                 </div>
                 <table className="w-full border-collapse text-left text-sm" aria-label="Tahmini puan durumu">
                     <thead>
-                        <tr className="text-[11px] text-slate-500">
-                            <th className="w-14 py-1 pl-4 font-medium">Sıra</th>
-                            <th className="py-1 font-medium">Takım</th>
-                            <th className="w-9 py-1 text-center font-medium">O</th>
-                            <th className="w-11 py-1 text-center font-medium">AV</th>
-                            <th className="w-20 py-1 pr-4 text-right font-medium">Puan</th>
+                        <tr className="text-xs text-slate-400">
+                            <th className="w-14 py-1 pl-4 font-normal">Sıra</th>
+                            <th className="py-1 font-normal">Takım</th>
+                            <th className="w-9 py-1 text-center font-normal">O</th>
+                            <th className="w-11 py-1 text-center font-normal">AV</th>
+                            <th className="w-20 py-1 pr-4 text-right font-normal">Puan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -277,7 +277,7 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                                         <span className={`font-bold ${isFener ? 'text-yellow-400' : 'text-slate-300'}`}>{row.rank}</span>
                                         {move !== 0 && (
                                             <span
-                                                className={`ml-1.5 text-[11px] ${move > 0 ? 'text-emerald-400' : 'text-slate-500'}`}
+                                                className={`ml-1.5 text-xs ${move > 0 ? 'text-emerald-400' : 'text-slate-400'}`}
                                                 aria-label={move > 0 ? `${move} sıra yukarı` : `${-move} sıra aşağı`}
                                             >
                                                 {move > 0 ? '▲' : '▼'}{Math.abs(move)}
@@ -287,13 +287,13 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                                     <td className="max-w-0 py-1.5">
                                         <span className="flex items-center gap-2">
                                             <Crest team={row.team} logo={row.team.logo} className="h-5 w-5" />
-                                            <span className={`truncate ${isFener ? 'font-semibold text-white' : 'text-slate-200'}`}>{localizeTeamName(row.team.name)}</span>
+                                            <span className={`truncate ${isFener ? 'font-semibold text-white' : 'text-white'}`}>{localizeTeamName(row.team.name)}</span>
                                         </span>
                                     </td>
                                     <td className="py-1.5 text-center tabular-nums text-slate-400">{row.matches}</td>
                                     <td className="py-1.5 text-center tabular-nums text-slate-400">{row.goalDiff > 0 ? '+' : ''}{row.goalDiff}</td>
                                     <td className="py-1.5 pr-4 text-right tabular-nums">
-                                        {row.addedPoints > 0 && <span className="mr-1.5 text-[11px] text-emerald-400">+{row.addedPoints}</span>}
+                                        {row.addedPoints > 0 && <span className="mr-1.5 text-xs text-emerald-400">+{row.addedPoints}</span>}
                                         <span className={`font-bold ${isFener ? 'text-yellow-400' : 'text-white'}`}>{row.points}</span>
                                     </td>
                                 </tr>
@@ -338,14 +338,14 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                     return (
                         <li key={match.id} className="py-2">
                             {/* Always takes its space, so the buttons don't jump under the finger. */}
-                            <div className="flex min-h-7 items-center justify-between text-xs text-slate-500">
+                            <div className="flex min-h-7 items-center justify-between text-xs text-slate-400">
                                 <span>{!match.postponed && match.timeValid ? matchFormat.format(new Date(match.date)) : ''}</span>
                                 {entry && (
                                     <button
                                         type="button"
                                         onClick={() => clear(match.id)}
                                         aria-label={`${localizeTeamName(match.home.name)} - ${localizeTeamName(match.away.name)} skorunu sil`}
-                                        className="-my-2 -mr-2 px-4 py-3 font-medium text-slate-300"
+                                        className="-my-2 -mr-2 px-4 py-3 font-semibold text-slate-300"
                                     >
                                         Sil
                                     </button>
@@ -362,7 +362,7 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                     {showOthers ? 'Diğer maçları gizle' : `Haftanın diğer ${otherMatches.length} maçını göster`}
                 </button>
             )}
-            <p className="px-4 pb-4 pt-1 text-[11px] leading-relaxed text-slate-500">
+            <p className="px-4 pb-4 pt-1 text-xs leading-relaxed text-slate-400">
                 Puan eşitliğinde önce ikili averaja bakılır. Takımlar aralarındaki bütün maçları oynamadıysa genel averaj geçerlidir.
             </p>
         </div>

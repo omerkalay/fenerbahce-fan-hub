@@ -36,16 +36,16 @@ export default function MatchEventFeed({ events, home, away }: MatchEventFeedPro
                         className={`flex items-center gap-3 ${isGoal ? 'py-3' : 'py-2.5'}`}
                         aria-label={[formatMatchClock(event.clock), team?.name, title, getAccessibleEventDetail(event)].filter(Boolean).join(', ')}
                     >
-                        <span className={`w-11 shrink-0 tabular-nums ${isGoal ? 'text-base font-black text-yellow-300' : 'text-[13px] font-semibold text-slate-500'}`}>{formatMatchClock(event.clock)}</span>
+                        <span className={`w-11 shrink-0 tabular-nums ${isGoal ? 'text-base font-bold text-yellow-400' : 'text-sm font-semibold text-slate-400'}`}>{formatMatchClock(event.clock)}</span>
                         <span className="flex w-7 shrink-0 justify-center"><EventVisual event={event} /></span>
                         {isGoal ? (
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-base font-bold leading-tight text-white">{title}</span>
-                                {detail !== 'Gol' && <span className="mt-0.5 block truncate text-[13px] text-slate-400">{detail}</span>}
+                                {detail !== 'Gol' && <span className="mt-0.5 block truncate text-xs text-slate-400">{detail}</span>}
                             </span>
                         ) : (
-                            <span className="min-w-0 flex-1 truncate text-[13px] text-slate-500">
-                                <span className="font-medium text-slate-300">{title}</span>
+                            <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
+                                <span className="font-semibold text-slate-300">{title}</span>
                                 {detail && <span> · {detail}</span>}
                             </span>
                         )}

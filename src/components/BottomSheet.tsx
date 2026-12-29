@@ -61,7 +61,7 @@ const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAY
                     {icon}
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-lg font-bold text-[var(--app-text)]">{title}</h2>
-                        {subtitle && <p className="truncate text-[13px] text-[var(--app-muted)]">{subtitle}</p>}
+                        {subtitle && <p className="truncate text-xs text-[var(--app-muted)]">{subtitle}</p>}
                     </div>
                     <CloseButton onClick={onClose} />
                 </header>

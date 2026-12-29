@@ -13,7 +13,7 @@ export const AdminSection = ({ title, hint, action, children }: {
         <div className="mb-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
                 <h3 className="text-base font-bold text-[var(--app-text)]">{title}</h3>
-                {hint && <p className="mt-0.5 text-[13px] leading-snug text-[var(--app-muted)]">{hint}</p>}
+                {hint && <p className="mt-0.5 text-xs leading-snug text-[var(--app-muted)]">{hint}</p>}
             </div>
             {action}
         </div>
@@ -60,7 +60,7 @@ export const AdminConfirmButton = ({ label, question, confirmLabel, disabled, cl
     }
     return (
         <div className="col-span-full space-y-2" role="group" aria-label={label}>
-            <p className="text-center text-[13px] text-[var(--app-text-soft)]">{question}</p>
+            <p className="text-center text-sm text-[var(--app-text-soft)]">{question}</p>
             <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setAsking(false)} className={ADMIN_BUTTON}>Vazgeç</button>
                 <button

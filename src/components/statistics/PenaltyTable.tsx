@@ -97,7 +97,7 @@ const PenaltyTable = () => {
     return (
         <section ref={sectionRef} className="page-section" aria-label="Penaltı Tablosu">
             <h3 className="text-base font-bold text-white">Penaltı Tablosu</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Süper Lig, {data.matchIds?.length ?? 0} maçta {penalties.length} penaltı</p>
+            <p className="mt-0.5 text-xs text-slate-400">Süper Lig, {data.matchIds?.length ?? 0} maçta {penalties.length} penaltı</p>
             <SectionTabs label="Penaltı listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
             <div className="flex min-h-11 items-center gap-4 border-t border-white/5 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5"><Dot scored />Gol</span>
@@ -119,10 +119,10 @@ const PenaltyTable = () => {
                                     <PlayerButton name={localizePlayerName(penalty.player)} club={{ teamId: penalty.teamId }} className="flex w-full items-center gap-3 py-3">
                                         <TeamCrest team={crestOf(otherId, other)} className="h-7 w-7" />
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-[15px] font-semibold text-[var(--app-text)]">{localizePlayerName(penalty.player) || 'Penaltı'}</span>
+                                            <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(penalty.player) || 'Penaltı'}</span>
                                             <span className="block truncate text-xs text-[var(--app-muted)]">{other} maçı · {formatDay(penalty.date)} · {penalty.clock.replace("'+", '+')}</span>
                                         </span>
-                                        <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-[var(--app-text-soft)]"><Dot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
+                                        <span className="flex shrink-0 items-center gap-1.5 text-sm text-[var(--app-text-soft)]"><Dot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
                                     </PlayerButton>
                                 </li>
                             );

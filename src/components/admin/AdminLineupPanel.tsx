@@ -86,11 +86,11 @@ const AdminLineupPanel = ({
                 </PillSelect>
                 <div className="mt-4 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="flex items-center gap-2.5 text-xl font-bold leading-tight text-[var(--app-text)]">
+                        <p className="flex items-center gap-2.5 text-lg font-bold leading-tight text-[var(--app-text)]">
                             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${isPublished ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
                             {describeStatus(detail, isPublished)}
                         </p>
-                        {notes.map((note) => <p key={note} className="mt-1 text-[13px] text-[var(--app-muted)]">{note}</p>)}
+                        {notes.map((note) => <p key={note} className="mt-1 text-xs text-[var(--app-muted)]">{note}</p>)}
                     </div>
                     <button
                         type="button"

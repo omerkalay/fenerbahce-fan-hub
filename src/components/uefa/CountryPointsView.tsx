@@ -28,8 +28,8 @@ const describeGaps = (own: CountryPointsRow, above?: CountryPointsRow, below?: C
 const CountryRow = ({ row }: { row: CountryPointsRow }) => {
     const isOwn = row.code === TURKEY;
     return (
-        <li className={`flex min-h-11 items-center gap-2 border-t border-[var(--app-border)] text-[15px] ${isOwn ? 'font-bold text-yellow-400' : 'text-slate-200'}`}>
-            <span className={`w-5 shrink-0 text-right text-[13px] tabular-nums ${isOwn ? '' : 'text-slate-400'}`}>{row.rank}</span>
+        <li className={`flex min-h-11 items-center gap-2 border-t border-[var(--app-border)] text-sm ${isOwn ? 'font-bold text-yellow-400' : 'text-white'}`}>
+            <span className={`w-5 shrink-0 text-right text-xs tabular-nums ${isOwn ? '' : 'text-slate-400'}`}>{row.rank}</span>
             <img
                 src={`https://a.espncdn.com/i/teamlogos/countries/500/${row.code}.png`}
                 alt=""
@@ -37,7 +37,7 @@ const CountryRow = ({ row }: { row: CountryPointsRow }) => {
                 onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
             />
             <span className="min-w-0 flex-1 truncate">{countryName(row.code)}</span>
-            <span className="w-14 shrink-0 text-right text-[13px] font-normal tabular-nums text-slate-400">+{formatPoints(row.season)}</span>
+            <span className="w-14 shrink-0 text-right text-xs font-normal tabular-nums text-slate-400">+{formatPoints(row.season)}</span>
             <span className={`w-14 shrink-0 text-right tabular-nums ${isOwn ? '' : 'font-semibold text-white'}`}>{formatPoints(row.total)}</span>
         </li>
     );
@@ -54,8 +54,8 @@ const CountryPointsView = ({ points }: { points: CountryPoints }) => {
     return (
         <div className="pb-4">
             <section className="px-4 pt-5" aria-label="Ülke sıralaması">
-                <h3 className="text-xl font-bold text-white">Türkiye {own.rank}. sırada</h3>
-                <p className="mt-1 text-[13px] leading-5 text-slate-400">
+                <h3 className="text-lg font-bold text-white">Türkiye {own.rank}. sırada</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-400">
                     {describeGaps(own, ranking[index - 1], ranking[index + 1])}.
                     {own.clubs > 0 && (
                         <span className="block">Bir galibiyet {formatPoints(2 / own.clubs, 1)}, bir beraberlik {formatPoints(1 / own.clubs, 1)} puan.</span>
@@ -72,7 +72,7 @@ const CountryPointsView = ({ points }: { points: CountryPoints }) => {
             {clubs.length > 0 && (
                 <section className="mt-4 border-t border-[var(--app-border)] px-4 pt-5" aria-label="Puanı kim getirdi?">
                     <h3 className="text-base font-bold text-white">Puanı kim getirdi?</h3>
-                    <p className="mb-3 mt-0.5 text-[13px] text-slate-400">
+                    <p className="mb-3 mt-0.5 text-xs text-slate-400">
                         Bu sezon Avrupa’da toplanan puan{clubs.length > 1 && `, ${clubs.length} takıma bölünür`}
                     </p>
                     <ul>
@@ -80,11 +80,11 @@ const CountryPointsView = ({ points }: { points: CountryPoints }) => {
                             const isOwn = club.id === FENERBAHCE_ESPN_ID;
                             const name = localizeTeamName(club.name);
                             return (
-                                <li key={club.id} className={`border-t border-[var(--app-border)] text-[15px] ${isOwn ? 'font-bold text-yellow-400' : 'text-slate-200'}`}>
+                                <li key={club.id} className={`border-t border-[var(--app-border)] text-sm ${isOwn ? 'font-bold text-yellow-400' : 'text-white'}`}>
                                     <TeamButton teamId={club.id} className="flex min-h-[2.6875rem] w-full items-center gap-3 text-left">
                                         <UefaTeamCrest team={{ id: club.id, name, shortName: name, logo: null }} className="h-6 w-6" />
                                         <span className="min-w-0 flex-1 truncate">{name}</span>
-                                        <span className="shrink-0 text-[13px] font-normal text-slate-400">{club.played} maç</span>
+                                        <span className="shrink-0 text-xs font-normal text-slate-400">{club.played} maç</span>
                                         <span className={`w-14 shrink-0 text-right font-bold tabular-nums ${isOwn ? '' : 'text-white'}`}>{formatPoints(club.points, 1)}</span>
                                     </TeamButton>
                                 </li>

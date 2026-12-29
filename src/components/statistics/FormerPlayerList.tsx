@@ -112,7 +112,7 @@ const FormerPlayerList = () => {
     return (
         <section className="page-section" aria-label={TITLE}>
             <h3 className="text-base font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{SUBTITLE}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{SUBTITLE}</p>
             <ul className="mt-1">
                 {players.slice(0, SHOWN_ON_PAGE).map((player) => (
                     <li key={player.id} className="border-b border-white/5">

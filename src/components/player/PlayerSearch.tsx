@@ -49,7 +49,7 @@ const PlayerSearchSheet = ({ statuses, onClose }: { statuses: PlayerStatusEntry[
         if (!search.trim()) {
             return groupByPosition(players.filter((player) => !player.former)).map((group) => (
                 <section key={group.title} className="mb-3">
-                    <h3 className="px-5 pb-1 text-sm font-bold text-[var(--app-text)]">{group.title}</h3>
+                    <h3 className="px-5 pb-1 text-base font-bold text-[var(--app-text)]">{group.title}</h3>
                     {group.players.map(renderPlayer)}
                 </section>
             ));

@@ -86,7 +86,7 @@ const SquadValue = () => {
                     {shortenList(rows, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: (row) => !row.team }).map(({ row }) => (
                         <li key={row.id} className="border-b border-white/5 last:border-0">
                             <PlayerButton name={row.name} playerId={Number(row.id)} club={row.team && { teamId: row.team.id, photo: row.photo }} className="flex w-full items-center gap-3 py-3 text-left">
-                                <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place}</span>
+                                <span className="w-5 shrink-0 text-center text-sm font-normal tabular-nums text-slate-400">{row.place}</span>
                                 <PlayerAvatar name={row.name} photo={row.photo} team={row.team} />
                                 <span className="min-w-0 flex-1">
                                     <span className={`block truncate text-sm font-semibold ${id === 'league' && !row.team ? 'text-yellow-400' : 'text-white'}`}>{localizePlayerName(row.name)}</span>
@@ -110,7 +110,7 @@ const SquadValue = () => {
                 <h3 className="text-base font-bold text-white">Kadro Değeri</h3>
                 {tab === 'own' && <p className="shrink-0 text-base font-bold tabular-nums text-yellow-400">{formatMarketValue(total)}</p>}
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">{tab === 'own' ? 'Güncel kadro' : 'Ligin en değerli oyuncuları'}, SofaScore tahmini</p>
+            <p className="mt-0.5 text-xs text-slate-400">{tab === 'own' ? 'Güncel kadro' : 'Ligin en değerli oyuncuları'}, SofaScore tahmini</p>
             {hasLeague ? (
                 <SectionTabs label="Kadro değeri listesi" tabs={TABS} value={tab} onChange={setSelectedTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
             ) : renderList('own')}

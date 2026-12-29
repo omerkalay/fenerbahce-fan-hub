@@ -82,9 +82,9 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                         aria-label={`${possessionStat.displayLabel}: %${Math.round(homeValue)} - %${Math.round(awayValue)}`}
                     >
                         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
-                            <span className="font-black tabular-nums text-white">%{Math.round(homeValue)}</span>
-                            <span className="truncate text-center text-[13px] font-medium text-slate-400">{possessionStat.displayLabel}</span>
-                            <span className="text-right font-black tabular-nums text-white">%{Math.round(awayValue)}</span>
+                            <span className="font-bold tabular-nums text-white">%{Math.round(homeValue)}</span>
+                            <span className="truncate text-center text-xs font-normal text-slate-400">{possessionStat.displayLabel}</span>
+                            <span className="text-right font-bold tabular-nums text-white">%{Math.round(awayValue)}</span>
                         </div>
                         <div className="live-stat-track flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                             <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
@@ -110,9 +110,9 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                             aria-label={`${stat.displayLabel}: ${stat.homeValue} - ${stat.awayValue}`}
                         >
                             <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
-                                <span className="font-black tabular-nums text-white">{stat.homeValue}</span>
-                                <span className="truncate text-center text-[13px] font-medium text-slate-400">{stat.displayLabel}</span>
-                                <span className="text-right font-black tabular-nums text-white">{stat.awayValue}</span>
+                                <span className="font-bold tabular-nums text-white">{stat.homeValue}</span>
+                                <span className="truncate text-center text-xs font-normal text-slate-400">{stat.displayLabel}</span>
+                                <span className="text-right font-bold tabular-nums text-white">{stat.awayValue}</span>
                             </div>
                             <div className="live-stat-track relative grid h-1.5 grid-cols-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                                 <div className="flex justify-end">

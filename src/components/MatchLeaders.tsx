@@ -33,13 +33,13 @@ interface LeaderProps {
 const Leader = ({ leader, side, findPhoto, clubId }: LeaderProps) => {
     const isAway = side === 'away';
     if (!leader) {
-        return <span className={`text-slate-500 ${isAway ? 'text-right' : ''}`}><span aria-hidden="true">-</span><span className="sr-only">Yok</span></span>;
+        return <span className={`text-slate-400 ${isAway ? 'text-right' : ''}`}><span aria-hidden="true">-</span><span className="sr-only">Yok</span></span>;
     }
     const name = localizePlayerName(leader.name);
 
     return (
         <PlayerButton name={leader.name} club={{ teamId: clubId }} className={`flex min-w-0 items-center gap-1.5 ${isAway ? 'flex-row-reverse' : ''}`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[11px] font-bold text-slate-300">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-xs font-bold text-slate-300">
                 <PlayerImage
                     src={findPhoto(leader.name)}
                     alt=""
@@ -48,11 +48,11 @@ const Leader = ({ leader, side, findPhoto, clubId }: LeaderProps) => {
                 />
             </span>
             <span className={`min-w-0 ${isAway ? 'text-right' : ''}`}>
-                <span className="block text-lg font-black leading-tight tabular-nums text-white">{leader.value}</span>
-                <span className={`flex gap-0.5 text-[13px] text-slate-400 ${isAway ? 'justify-end' : ''}`}>
+                <span className="block text-base font-bold leading-tight tabular-nums text-white">{leader.value}</span>
+                <span className={`flex gap-0.5 text-xs text-slate-400 ${isAway ? 'justify-end' : ''}`}>
                     <span className="truncate">{name.split(' ').pop()}</span>
                     {leader.others ? (
-                        <span className="shrink-0 text-slate-500">
+                        <span className="shrink-0 text-slate-400">
                             <span aria-hidden="true">+{leader.others}</span>
                             <span className="sr-only">ve {leader.others} oyuncu daha</span>
                         </span>
@@ -100,7 +100,7 @@ export default function MatchLeaders({ leaders, squadSide, opponentId }: MatchLe
                 {rows.map((row) => (
                     <li key={row.stat} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 py-3">
                         <Leader leader={row.home} side="home" findPhoto={photoFinderOf('home')} clubId={clubIdOf('home')} />
-                        <span className="w-16 text-center text-[13px] font-medium leading-tight text-slate-400">{LABELS[row.stat]}</span>
+                        <span className="w-16 text-center text-xs font-normal leading-tight text-slate-400">{LABELS[row.stat]}</span>
                         <Leader leader={row.away} side="away" findPhoto={photoFinderOf('away')} clubId={clubIdOf('away')} />
                     </li>
                 ))}

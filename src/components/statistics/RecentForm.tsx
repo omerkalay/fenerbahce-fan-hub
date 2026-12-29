@@ -135,7 +135,7 @@ const RecentForm = () => {
                                     className="flex w-full flex-col items-center rounded-lg py-1 before:absolute before:bottom-0 before:top-0 before:w-[16%] before:content-['']"
                                 >
                                     <TeamLogo teamId={null} name={name} logoUrl={match.opponentTeam.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                                    <span className="mt-1 text-[11px] text-slate-400">{formatDay(match.date)}</span>
+                                    <span className="mt-1 text-xs text-slate-400">{formatDay(match.date)}</span>
                                 </button>
                             </li>
                         );
@@ -153,7 +153,7 @@ const RecentForm = () => {
                 )}
             </div>
             {id === 'possession' && known.length < matches.length && (
-                <p className="mt-2 text-center text-xs text-slate-500">Bazı maçlarda topla oynama verisi yok.</p>
+                <p className="mt-2 text-center text-xs text-slate-400">Bazı maçlarda topla oynama verisi yok.</p>
             )}
         </>
     );

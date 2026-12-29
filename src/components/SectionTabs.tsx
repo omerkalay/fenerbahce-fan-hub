@@ -16,7 +16,7 @@ interface SectionTabsProps<Id extends string> {
     className?: string;
 }
 
-const LINE_TAB = 'tap-area relative whitespace-nowrap pb-2 text-xs font-medium tracking-wide transition-all duration-200';
+const LINE_TAB = 'tap-area relative whitespace-nowrap pb-2 text-xs font-semibold tracking-wide transition-all duration-200';
 const PILL_TAB = 'min-h-10 flex-1 rounded-lg px-2 text-sm font-semibold transition-all';
 
 /** Small tabs in the middle of a page, changed with a tap or a swipe inside their section. */
@@ -41,7 +41,7 @@ const SectionTabs = <Id extends string>({ tabs, value, onChange, renderTab, area
                         onClick={() => open(id)}
                         className={pills
                             ? `${PILL_TAB} ${shown === id ? 'bg-[var(--app-wash-strong)] text-[var(--app-text)]' : 'text-slate-400 hover:text-white'}`
-                            : `${LINE_TAB} ${shown === id ? 'text-yellow-300' : 'text-slate-500 hover:text-slate-400'}`}
+                            : `${LINE_TAB} ${shown === id ? 'text-yellow-400' : 'text-slate-400 hover:text-white'}`}
                     >
                         {name}
                         {!pills && shown === id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}

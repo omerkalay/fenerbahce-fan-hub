@@ -40,7 +40,7 @@ const ClubSquadSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'sq
                         .sort((left, right) => right.matches - left.matches);
                     return players.length > 0 && (
                         <section key={label} aria-label={label}>
-                            <h3 className="text-sm font-bold text-[var(--app-text)]">{label}</h3>
+                            <h3 className="text-base font-bold text-[var(--app-text)]">{label}</h3>
                             <ul className="mt-1">
                                 {players.map((player) => (
                                     <ClubSquadRow key={player.id} player={player} team={{ id: teamId, name: teamName }} {...lookOf(player.name, player.id)} />

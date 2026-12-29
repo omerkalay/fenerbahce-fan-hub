@@ -28,6 +28,11 @@ const RESULT_CLASS: Record<FormResultCode, string> = {
     D: 'bg-slate-400',
     L: 'bg-rose-400'
 };
+const SCORE_CLASS: Record<FormResultCode, string> = {
+    W: 'text-emerald-400',
+    D: 'text-[var(--app-text-soft)]',
+    L: 'text-rose-400'
+};
 
 const COPY_NAME = 'opponentAnalysis';
 
@@ -55,15 +60,30 @@ const OpponentCrest = ({ game, className }: { game: OpponentFormGame; className:
     return logoUrl ? <TeamLogo teamId={null} name={localizeTeamName(game.opponentName)} logoUrl={logoUrl} wrapperClassName={`shrink-0 ${className}`} /> : null;
 };
 
-const GameRow = ({ result, teamId, date, crest, score, children }: { result: FormResultCode; teamId?: string | null; date: string | null; crest?: ReactNode; score?: string; children: ReactNode }) => (
-    <li className="border-b border-[var(--app-border)] text-sm text-[var(--app-text-soft)] last:border-0">
-        <TeamButton teamId={teamId} className="flex w-full items-center gap-3 py-2.5 text-left">
-            <ResultDot result={result} />
-            {crest}
-            <span className="min-w-0 flex-1 truncate">{children}</span>
-            {score && <span className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{score}</span>}
-            <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
+/** Same row as in the club card: opponent, place and day under it, home side's goals first. */
+const FormRow = ({ game }: { game: OpponentFormGame }) => (
+    <li className="border-b border-[var(--app-border)] last:border-0">
+        <TeamButton teamId={game.opponentId} className="flex w-full items-center gap-3 py-2.5 text-left">
+            <OpponentCrest game={game} className="h-7 w-7" />
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{localizeTeamName(game.opponentName)}</span>
+                <span className="block text-xs text-[var(--app-muted)]">
+                    {[game.isHome ? 'İç saha' : 'Deplasman', formatDate(game.date)].filter(Boolean).join(' · ')}
+                </span>
+            </span>
+            <span className={`shrink-0 text-sm font-bold tabular-nums ${SCORE_CLASS[game.result]}`}>
+                {(game.isHome ? [game.teamScore, game.opponentScore] : [game.opponentScore, game.teamScore]).map((goals) => goals ?? '-').join('-')}
+                <span className="sr-only"> {RESULT_NAME[game.result]}</span>
+            </span>
         </TeamButton>
+    </li>
+);
+
+const MeetingLine = ({ result, date, children }: { result: FormResultCode; date: string | null; children: ReactNode }) => (
+    <li className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm text-[var(--app-text)] last:border-0">
+        <ResultDot result={result} />
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <span className="shrink-0 text-xs text-[var(--app-muted)]">{formatDate(date)}</span>
     </li>
 );
 
@@ -146,13 +166,10 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                         <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />
                         {form.length > 0 && (
                             <div>
-                                <h3 className="text-[15px] font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
+                                <h3 className="text-base font-bold text-[var(--app-text)]">Son {form.length} maçı</h3>
                                 <ul className="mt-1">
                                     {[...form].reverse().map((game, index) => (
-                                        <GameRow key={`${game.date}-${index}`} result={game.result} teamId={game.opponentId} date={game.date} crest={<OpponentCrest game={game} className="h-6 w-6" />} score={`${game.teamScore ?? '-'}-${game.opponentScore ?? '-'}`}>
-                                            {localizeTeamName(game.opponentName)}
-                                            <span className="text-[13px] text-[var(--app-muted)]"> {game.isHome ? 'iç saha' : 'deplasman'}</span>
-                                        </GameRow>
+                                        <FormRow key={`${game.date}-${index}`} game={game} />
                                     ))}
                                 </ul>
                             </div>
@@ -162,15 +179,15 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
                         )}
                         {pastMatches.length === 0 && headToHead.length > 0 && (
                             <div>
-                                <h3 className="text-[15px] font-bold text-[var(--app-text)]">
+                                <h3 className="text-base font-bold text-[var(--app-text)]">
                                     Aradaki son {headToHead.length} maç
-                                    <span className="ml-1.5 text-[13px] font-medium text-[var(--app-muted)]">{h2hTally.W} galibiyet, {h2hTally.D} beraberlik, {h2hTally.L} mağlubiyet</span>
+                                    <span className="ml-1.5 text-xs font-normal text-[var(--app-muted)]">{h2hTally.W} galibiyet, {h2hTally.D} beraberlik, {h2hTally.L} mağlubiyet</span>
                                 </h3>
                                 <ul className="mt-1">
                                     {headToHead.map((game, index) => (
-                                        <GameRow key={`${game.date}-${index}`} result={game.fenerbahceResult} date={game.date}>
+                                        <MeetingLine key={`${game.date}-${index}`} result={game.fenerbahceResult} date={game.date}>
                                             {localizeTeamName(game.homeName)} <span className="font-bold text-[var(--app-text)]">{game.homeScore}-{game.awayScore}</span> {localizeTeamName(game.awayName)}
-                                        </GameRow>
+                                        </MeetingLine>
                                     ))}
                                 </ul>
                             </div>

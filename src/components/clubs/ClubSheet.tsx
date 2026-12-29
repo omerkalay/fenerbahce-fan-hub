@@ -50,9 +50,9 @@ const Meetings = ({ next, past }: ClubMeetings) => (
     <div className="px-5 pb-3">
         {next && (
             <section className="mb-5">
-                <h3 className="text-[15px] font-bold text-[var(--app-text)]">Sıradaki maçımız</h3>
+                <h3 className="text-base font-bold text-[var(--app-text)]">Sıradaki maçımız</h3>
                 <p className="mt-1 text-sm text-[var(--app-text-soft)]">{formatKickoff(next)}</p>
-                <p className="mt-0.5 text-[13px] text-[var(--app-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--app-muted)]">
                     {(next.competitionLabel || next.competitionName).replace(/^UEFA /, '')} · {next.isFbHome ? 'İç saha' : 'Deplasman'}
                 </p>
             </section>

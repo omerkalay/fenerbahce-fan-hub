@@ -51,8 +51,7 @@ describe('OpponentAnalysis', () => {
         const sheet = within(screen.getByRole('dialog', { name: 'Rakip Analizi' }));
         expect(sheet.getByText('Konyaspor · 12. sıra · 18 puan')).toBeInTheDocument();
         expect(sheet.queryByText(/30 puan/)).not.toBeInTheDocument();
-        expect(sheet.getByText(/Alanyaspor/)).toHaveTextContent('Alanyaspor deplasman');
-        expect(sheet.getByText('2-1')).toBeInTheDocument();
+        expect(sheet.getByText('Alanyaspor').closest('li')).toHaveTextContent('Deplasman · 27 Kas 261-2');
         expect(screen.queryByText(/^[GBM]$/)).not.toBeInTheDocument();
         expect(sheet.getByText(/Aradaki son 1 maç/)).toBeInTheDocument();
     });

@@ -78,8 +78,8 @@ const InstallNotice = () => {
         <section className="install-notice page-row animate-fadeIn" aria-label="Ana ekrana ekle">
             <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="h-11 w-11 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-bold leading-snug text-[var(--app-text)]">Ana ekranına ekle</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-[var(--app-muted)]">
+                <p className="text-sm font-bold leading-snug text-[var(--app-text)]">Ana ekranına ekle</p>
+                <p className="mt-0.5 text-xs leading-snug text-[var(--app-muted)]">
                     {iosBrowser ? 'Maç bildirimi de alırsın.' : 'Uygulama gibi açılır.'}
                 </p>
             </div>

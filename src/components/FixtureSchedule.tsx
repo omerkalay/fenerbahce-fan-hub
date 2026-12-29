@@ -101,7 +101,7 @@ const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamI
     return (
         <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full items-center gap-2 min-w-0 ${align === 'right' ? 'justify-end text-right' : 'text-left'}`}>
             {align === 'right' && (
-                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
+                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>
                     {localizeTeamName(team.shortName || team.name)}
                 </span>
             )}
@@ -110,14 +110,14 @@ const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamI
                 {teamCrest ? (
                     <img src={teamCrest} alt={localizeTeamName(team.name)} className="w-full h-full object-contain p-1" loading="lazy" />
                 ) : (
-                    <span className="text-[10px] font-bold text-slate-200">
+                    <span className="text-[10px] font-bold text-white">
                         {(team.abbreviation || localizeTeamName(team.name).slice(0, 2)).toUpperCase()}
                     </span>
                 )}
             </div>
 
             {align !== 'right' && (
-                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
+                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>
                     {localizeTeamName(team.shortName || team.name)}
                 </span>
             )}
@@ -142,9 +142,9 @@ const NextMatchTeam = ({ match, team, isFenerbahce }: { match: FixtureMatch; tea
             <span className="flex h-12 w-12 items-center justify-center">
                 {crest
                     ? <img src={crest} alt="" className="h-full w-full object-contain" />
-                    : <span className="text-sm font-bold text-slate-200" aria-hidden="true">{(team.abbreviation || name.slice(0, 2)).toUpperCase()}</span>}
+                    : <span className="text-sm font-bold text-white" aria-hidden="true">{(team.abbreviation || name.slice(0, 2)).toUpperCase()}</span>}
             </span>
-            <span className={`line-clamp-2 text-center text-sm font-semibold leading-tight ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>{name}</span>
+            <span className={`line-clamp-2 text-center text-sm font-semibold leading-tight ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
         </TeamButton>
     );
 };
@@ -159,12 +159,12 @@ export const NextFixtureMatch = ({ match, cardRef = null }: { match: FixtureMatc
     return (
         <article ref={cardRef} data-opens-here className="-mx-4 -mt-px border-y-2 border-yellow-400 px-4 py-6">
             <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-lg font-bold text-yellow-400">Sıradaki maç</h3>
+                <h3 className="text-base font-bold text-yellow-400">Sıradaki maç</h3>
                 <span className="text-xs text-slate-300">{isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
             </div>
             <div className="mt-4 flex items-start">
                 <NextMatchTeam match={match} team={match.homeTeam} isFenerbahce={match.isFbHome} />
-                <p className="shrink-0 px-2 text-[28px] font-extrabold leading-[48px] tracking-tight tabular-nums text-white">
+                <p className="shrink-0 px-2 text-2xl font-bold leading-[48px] tracking-tight tabular-nums text-white">
                     {isLive ? `${match.homeTeam.score ?? '-'} : ${match.awayTeam.score ?? '-'}` : time}
                 </p>
                 <NextMatchTeam match={match} team={match.awayTeam} isFenerbahce={!match.isFbHome} />
@@ -215,8 +215,8 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
 
                 <div className="px-2 text-center shrink-0">
                     {scored ? (
-                        <span className="font-black text-white text-lg tracking-tight">
-                            {match.homeTeam.score ?? '-'} <span className="text-slate-500">:</span> {match.awayTeam.score ?? '-'}
+                        <span className="font-bold text-white text-base tracking-tight">
+                            {match.homeTeam.score ?? '-'} <span className="text-slate-400">:</span> {match.awayTeam.score ?? '-'}
                         </span>
                     ) : (
                         <span className="text-sm font-bold text-slate-400">VS</span>
@@ -234,13 +234,13 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
             {(venueName || motmWinner || (isFinished && onOpenSummary && match.summaryAvailable)) && (
                 <div className="mt-3 flex items-center gap-3">
                     {motmWinner ? (
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-slate-300" title="Maçın Oyuncusu">
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-300" title="Maçın Oyuncusu">
                             <Award className="h-3.5 w-3.5 shrink-0 text-yellow-400" aria-hidden="true" />
                             <span className="sr-only">Maçın Oyuncusu:</span>
                             <span className="truncate font-semibold">{motmWinner}</span>
                         </p>
                     ) : (
-                        <p className="text-[11px] text-slate-500 truncate min-w-0 flex-1">
+                        <p className="text-xs text-slate-400 truncate min-w-0 flex-1">
                             {venueName || '\u00A0'}
                         </p>
                     )}
@@ -249,7 +249,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                         <button
                             type="button"
                             onClick={() => onOpenSummary(match)}
-                            className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-slate-200 transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
+                            className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
                         >
                             Maç detayı
                             <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -361,7 +361,7 @@ function FixtureSchedule() {
                 <div className="flex h-11 items-center gap-1">
                     {searchOpen ? (
                         <label className="fixture-search-control flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/[0.07] px-4">
-                            <Search size={18} className="shrink-0 text-yellow-300" aria-hidden="true" />
+                            <Search size={18} className="shrink-0 text-yellow-400" aria-hidden="true" />
                             <input
                                 type="search"
                                 autoFocus
@@ -448,13 +448,13 @@ function FixtureSchedule() {
                         </div>
 
                         <div>
-                            <p className="mb-2 text-[13px] text-slate-400">Saha</p>
+                            <p className="mb-2 text-xs text-slate-400">Saha</p>
                             <div className="flex flex-wrap gap-2">
                                 {VENUE_FILTERS.map((item) => (
                                     <button
                                         key={item.id}
                                         onClick={() => setVenueFilter(item.id)}
-                                        className={`min-h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${venueFilter === item.id
+                                        className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${venueFilter === item.id
                                             ? 'bg-yellow-400 text-black'
                                             : 'bg-white/10 text-white hover:bg-white/15'
                                             }`}
@@ -466,13 +466,13 @@ function FixtureSchedule() {
                         </div>
 
                         <div>
-                            <p className="mb-2 text-[13px] text-slate-400">Kulvar</p>
+                            <p className="mb-2 text-xs text-slate-400">Kulvar</p>
                             <div className="flex flex-wrap gap-2">
                                 {COMPETITION_FILTERS.map((item) => (
                                     <button
                                         key={item.id}
                                         onClick={() => setCompetitionFilter(item.id)}
-                                        className={`min-h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${competitionFilter === item.id
+                                        className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${competitionFilter === item.id
                                             ? 'bg-yellow-400 text-black'
                                             : 'bg-white/10 text-white hover:bg-white/15'
                                             }`}
@@ -489,7 +489,7 @@ function FixtureSchedule() {
                             </p>
                             <button
                                 onClick={clearAdvancedFilters}
-                                className="text-sm font-semibold text-slate-200 hover:text-white transition-colors"
+                                className="text-sm font-semibold text-white hover:text-white transition-colors"
                             >
                                 Temizle
                             </button>

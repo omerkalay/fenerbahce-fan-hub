@@ -65,7 +65,7 @@ const MatchReactionsSheet = ({ rows, hasOlder, isLoadingOlder, olderFailed, onLo
                             {isLoadingOlder ? 'Yükleniyor...' : olderFailed ? 'Yüklenemedi, tekrar dene' : 'Daha eskileri göster'}
                         </button>
                     ) : (
-                        <p className="px-4 py-3 text-center text-xs text-slate-500">Maçın ilk tepkisine geldin</p>
+                        <p className="px-4 py-3 text-center text-xs text-slate-400">Maçın ilk tepkisine geldin</p>
                     )}
                 </div>
             </div>

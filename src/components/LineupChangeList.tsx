@@ -9,7 +9,7 @@ const Names = ({ names, direction }: { names: string[]; direction: 'in' | 'out' 
         {names.map((name) => (
             <span key={name} className="flex min-w-0 items-center gap-2">
                 <SubArrow direction={direction} />
-                <span className={`truncate text-[13px] ${direction === 'in' ? 'font-semibold text-white' : 'font-medium text-slate-400'}`}>
+                <span className={`truncate text-sm ${direction === 'in' ? 'font-semibold text-white' : 'font-semibold text-slate-400'}`}>
                     {localizePlayerName(name)}
                 </span>
             </span>
@@ -28,7 +28,7 @@ export default function LineupChangeList({ changes, className = '' }: { changes:
                 <span className="text-sm font-bold text-white">
                     {count === 0 ? `${opponent} maçıyla aynı ilk 11` : `${opponent} maçına göre ${count} değişiklik`}
                 </span>
-                <span className="shrink-0 text-xs font-medium text-slate-500">
+                <span className="shrink-0 text-xs font-normal text-slate-400">
                     {new Date(changes.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}
                 </span>
             </span>

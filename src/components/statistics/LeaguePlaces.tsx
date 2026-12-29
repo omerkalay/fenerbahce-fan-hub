@@ -30,7 +30,7 @@ const LeaguePlaces = () => {
     return (
         <section className="page-section" aria-label="Ligde Kaçıncıyız?">
             <h3 className="text-base font-bold text-white">Ligde Kaçıncıyız?</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Süper Lig, bu sezon</p>
+            <p className="mt-0.5 text-xs text-slate-400">Süper Lig, bu sezon</p>
             <ul className="mt-1">
                 {places.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((item) => {
                     const own = item.clubs.find(({ teamId }) => isFenerbahce(teamId))!;
@@ -51,7 +51,7 @@ const LeaguePlaces = () => {
                                     </span>
                                 </span>
                                 <span className={`shrink-0 text-sm font-bold tabular-nums ${item.place === 1 ? 'text-yellow-400' : 'text-white'}`}>{item.place}. sıra</span>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                             </button>
                         </li>
                     );

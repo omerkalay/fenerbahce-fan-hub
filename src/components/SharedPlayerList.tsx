@@ -13,8 +13,8 @@ const SharedPlayerList = ({ players, opponentName }: { players: SharedPlayer[]; 
 
     return (
         <div>
-            <h3 className="text-[15px] font-bold text-[var(--app-text)]">İki formayı da giyenler</h3>
-            <p className="mt-0.5 text-[13px] text-[var(--app-muted)]">{players.length} oyuncu, {hasPlaying ? 'şu an oynayanlar' : 'en tanınanlar'} üstte</p>
+            <h3 className="text-base font-bold text-[var(--app-text)]">İki formayı da giyenler</h3>
+            <p className="mt-0.5 text-xs text-[var(--app-muted)]">{players.length} oyuncu, {hasPlaying ? 'şu an oynayanlar' : 'en tanınanlar'} üstte</p>
             <p className="mt-3 flex justify-end gap-3 pb-1.5 text-xs text-[var(--app-muted)]" aria-hidden="true">
                 <span className="w-[5.5rem] text-right">Fenerbahçe</span>
                 <span className="w-[5.5rem] truncate text-right">{opponentName}</span>
@@ -26,10 +26,10 @@ const SharedPlayerList = ({ players, opponentName }: { players: SharedPlayer[]; 
                             <span className="block text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(player.name)}</span>
                             {player.playsFor && <span className="block text-xs text-[var(--app-muted)]">{player.playsFor === 'fenerbahce' ? 'Şu an bizde' : 'Şu an rakipte'}</span>}
                         </span>
-                        <span className="w-[5.5rem] shrink-0 text-right text-[13px] tabular-nums text-yellow-400">
+                        <span className="w-[5.5rem] shrink-0 text-right text-sm tabular-nums text-yellow-400">
                             <span className="sr-only">Fenerbahçe </span>{player.fenerbahceYears || (player.playsFor === 'fenerbahce' ? 'şu an' : 'eskiden')}
                         </span>
-                        <span className="w-[5.5rem] shrink-0 text-right text-[13px] tabular-nums text-[var(--app-text-soft)]">
+                        <span className="w-[5.5rem] shrink-0 text-right text-sm tabular-nums text-[var(--app-text-soft)]">
                             <span className="sr-only">{opponentName} </span>{player.opponentYears || (player.playsFor === 'opponent' ? 'şu an' : 'eskiden')}
                         </span>
                     </li>

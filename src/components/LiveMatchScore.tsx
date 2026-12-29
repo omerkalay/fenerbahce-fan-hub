@@ -27,7 +27,7 @@ const TeamCrest = ({ src, name }: { src: string | null; name: string }) => (
         {src ? (
             <img src={src} alt={`${name} logosu`} className="h-full w-full object-contain" />
         ) : (
-            <span className="text-xs font-black text-slate-300">{name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span>
+            <span className="text-xs font-bold text-slate-300">{name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span>
         )}
     </div>
 );
@@ -122,7 +122,7 @@ export default function LiveMatchScore({
                 ) : (
                     <div className="px-4 py-8 text-center">
                         <p className="text-sm font-bold text-slate-300">İlk 11 bilgisi henüz paylaşılmadı</p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-400">Kadro verisi geldiğinde bu bölüm otomatik güncellenecek.</p>
                     </div>
                 )}
             </div>
@@ -135,16 +135,16 @@ export default function LiveMatchScore({
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
                     <TeamButton teamId={espnIdOf(liveData.homeTeam?.id)} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={homeTeamCrest} name={homeName} />
-                        <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{homeName}</p>
+                        <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-bold leading-tight text-white sm:max-w-44 sm:text-sm">{homeName}</p>
                     </TeamButton>
 
                     <div className="min-w-[108px] pt-3 text-center sm:min-w-[150px]">
-                        <p className="whitespace-nowrap text-[42px] font-black leading-none tracking-[-0.08em] text-white sm:text-5xl">
+                        <p className="whitespace-nowrap text-[42px] font-bold leading-none tracking-[-0.08em] text-white sm:text-5xl">
                             <span className="tabular-nums">{liveData.homeTeam?.score ?? '0'}</span>
                             <span className="px-2 text-2xl text-slate-600">–</span>
                             <span className="tabular-nums">{liveData.awayTeam?.score ?? '0'}</span>
                         </p>
-                        <p className={`mt-2 flex items-center justify-center gap-1.5 text-sm font-black tabular-nums ${isLive ? 'text-yellow-300' : 'text-slate-400'}`}>
+                        <p className={`mt-2 flex items-center justify-center gap-1.5 text-sm font-bold tabular-nums ${isLive ? 'text-yellow-400' : 'text-slate-400'}`}>
                             {isLive && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />}
                             {isLive && <span className="sr-only">Canlı</span>}
                             {clockLabel}
@@ -153,7 +153,7 @@ export default function LiveMatchScore({
 
                     <TeamButton teamId={espnIdOf(liveData.awayTeam?.id)} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={awayTeamCrest} name={awayName} />
-                        <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{awayName}</p>
+                        <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-bold leading-tight text-white sm:max-w-44 sm:text-sm">{awayName}</p>
                     </TeamButton>
                 </div>
 

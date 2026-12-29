@@ -8,7 +8,7 @@ const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul'
 
 export const ChanceSection = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
     <section className="mt-5 border-t border-white/10 pt-5" aria-label={title}>
-        <h4 className="text-sm font-bold text-white">{title}</h4>
+        <h4 className="text-base font-bold text-white">{title}</h4>
         {note && <p className="mt-0.5 text-xs text-slate-400">{note}</p>}
         {children}
     </section>

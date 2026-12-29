@@ -74,17 +74,17 @@ const PlayerRow = ({ row, photos }: { row: NationalRow; photos: SquadPhotoMaps |
                     <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
                         <Flag logo={row.logo} />
                         <span className="truncate">{match.home.name} {score} {match.away.name}</span>
-                        {match.state === 'in' && match.clock && <span className="shrink-0 tabular-nums text-yellow-300">{match.clock}</span>}
+                        {match.state === 'in' && match.clock && <span className="shrink-0 tabular-nums text-yellow-400">{match.clock}</span>}
                     </span>
                 </span>
                 <span className="shrink-0 text-right">
                     {row.minutes !== null && (
-                        <span className="block text-lg font-bold leading-none tabular-nums text-white">
-                            {row.minutes}<span className="ml-0.5 text-xs font-medium text-slate-400">dk</span>
+                        <span className="block text-base font-bold leading-none tabular-nums text-white">
+                            {row.minutes}<span className="ml-0.5 text-xs font-normal text-slate-400">dk</span>
                         </span>
                     )}
                     {row.label && <span className="block text-sm font-semibold leading-none tabular-nums text-white">{row.label}</span>}
-                    {row.note && <span className="mt-1 block text-[11px] text-slate-400">{row.note}</span>}
+                    {row.note && <span className="mt-1 block text-xs text-slate-400">{row.note}</span>}
                 </span>
             </PlayerButton>
         </li>
@@ -102,7 +102,7 @@ const BreakSheet = ({ matches, photos, onClose }: { matches: NationalMatch[]; ph
             <div className="space-y-5 px-5 pt-1">
                 {totals.length > 0 && (
                     <section>
-                        <h3 className="text-[13px] text-slate-400">Kim ne kadar oynadı?</h3>
+                        <h3 className="text-xs text-slate-400">Kim ne kadar oynadı?</h3>
                         <ul>
                             {totals.map((total) => (
                                 <li key={total.id} className="border-b border-white/5 last:border-0">
@@ -128,7 +128,7 @@ const BreakSheet = ({ matches, photos, onClose }: { matches: NationalMatch[]; ph
                 {upcoming.length > 0 && (
                     <section>
                         <div className="flex items-baseline justify-between gap-3">
-                            <h3 className="text-[13px] text-slate-400">Sıradaki maçlar</h3>
+                            <h3 className="text-xs text-slate-400">Sıradaki maçlar</h3>
                             <ClockNote />
                         </div>
                         <ul>

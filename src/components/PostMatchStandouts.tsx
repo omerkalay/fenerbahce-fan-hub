@@ -26,18 +26,18 @@ export default function PostMatchStandouts({ liveMatchData, fenerbahceSide, onOp
         >
             <span className="flex items-center justify-between pb-2 text-sm font-bold text-white">
                 <span>{hasRatings ? 'Maç Sonu Puanları' : 'Gol ve Asistler'}</span>
-                {hasRatings && <span className="text-xs font-medium text-slate-500">SofaScore</span>}
+                {hasRatings && <span className="text-xs font-normal text-slate-400">SofaScore</span>}
             </span>
             <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
                 {standouts.map(({ player, rating, contribution }) => {
                     const label = formatRating(rating ?? undefined);
                     return (
                         <li key={`${player.jersey}-${player.name}`} className="flex items-center gap-2 py-2.5 text-sm">
-                            <span className="w-6 text-xs font-semibold tabular-nums text-slate-500">{player.jersey}</span>
-                            <span className="min-w-0 flex-1 truncate text-slate-100">{localizePlayerName(player.name)}</span>
+                            <span className="w-6 text-xs font-semibold tabular-nums text-slate-400">{player.jersey}</span>
+                            <span className="min-w-0 flex-1 truncate text-white">{localizePlayerName(player.name)}</span>
                             <PlayerBadges contribution={contribution} />
                             {label && rating != null && (
-                                <span className={`w-10 rounded-md px-1 py-0.5 text-center text-xs font-black ${ratingTone(rating)}`}>{label}</span>
+                                <span className={`w-10 rounded-md px-1 py-0.5 text-center text-xs font-bold ${ratingTone(rating)}`}>{label}</span>
                             )}
                         </li>
                     );

@@ -61,7 +61,7 @@ const scoreTone = ({ score }: PlayerProfileMatch): string => {
 
 const Figure = ({ label, value, loading = false }: { label: string; value: string | number; loading?: boolean }) => (
     <div className="min-w-0 flex-1 text-center">
-        <dd className="text-2xl font-black tabular-nums text-[var(--app-text)]">
+        <dd className="text-2xl font-bold tabular-nums text-[var(--app-text)]">
             {loading ? <span className="mx-auto block h-8 w-8 animate-pulse rounded bg-[var(--app-wash-strong)]" /> : value}
         </dd>
         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
@@ -69,18 +69,18 @@ const Figure = ({ label, value, loading = false }: { label: string; value: strin
 );
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-[15px] last:border-0">
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-sm last:border-0">
         <dt className="text-[var(--app-text-soft)]">{label}</dt>
         <dd className="shrink-0 font-bold text-[var(--app-text)]">{children}</dd>
     </div>
 );
 
 const StatTable = ({ columns, rows }: PlayerStatTable) => (
-    <table className="mt-4 w-full border-t border-[var(--app-border)] text-[15px]">
+    <table className="mt-4 w-full border-t border-[var(--app-border)] text-sm">
         <thead>
             <tr className="text-xs text-[var(--app-muted)]">
                 <td />
-                {columns.map((column) => <th key={column} scope="col" className="w-[4.5rem] pb-1 pt-3 text-right font-medium">{column}</th>)}
+                {columns.map((column) => <th key={column} scope="col" className="w-[4.5rem] pb-1 pt-3 text-right font-normal">{column}</th>)}
             </tr>
         </thead>
         <tbody>
@@ -100,7 +100,7 @@ const MatchRow = ({ match }: { match: PlayerProfileMatch }) => {
     return (
         <li className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 last:border-0">
             <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-[var(--app-text)]">
+                <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--app-text)]">
                     <span className="truncate">{localizeTeamName(match.opponentName)}</span>
                     <PlayerBadges contribution={{ goals: match.goals, assists: match.assists }} className="shrink-0" />
                     {match.yellowCards > 0 && match.redCards === 0 && <span role="img" aria-label="Sarı kart" className="h-3 w-2 shrink-0 rounded-[2px] bg-yellow-400" />}
@@ -108,11 +108,11 @@ const MatchRow = ({ match }: { match: PlayerProfileMatch }) => {
                 </p>
                 <p className="mt-0.5 truncate text-xs text-[var(--app-muted)]">{formatDate(match.date)} · {match.competition} · {describeAppearance(match)}</p>
             </div>
-            <span className={`shrink-0 text-[15px] font-bold tabular-nums ${scoreTone(match)}`}>
+            <span className={`shrink-0 text-sm font-bold tabular-nums ${scoreTone(match)}`}>
                 {match.fenerbahceIsHome ? `${fenerbahce}-${opponent}` : `${opponent}-${fenerbahce}`}
             </span>
             {rating
-                ? <span className={`w-9 shrink-0 rounded py-0.5 text-center text-xs font-black ${ratingTone(match.rating!)}`} aria-label={`Puan ${rating}`}>{rating}</span>
+                ? <span className={`w-9 shrink-0 rounded py-0.5 text-center text-xs font-bold ${ratingTone(match.rating!)}`} aria-label={`Puan ${rating}`}>{rating}</span>
                 : <span className="w-9 shrink-0 text-center text-xs text-[var(--app-subtle)]" aria-label="Puan yok">-</span>}
         </li>
     );
@@ -210,13 +210,13 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <h2 id="player-sheet-title" className="text-xl font-bold leading-tight text-[var(--app-text)]">{name}</h2>
-                                <p className="mt-1 text-[13px] text-[var(--app-muted)]">{subtitle}</p>
+                                <h2 id="player-sheet-title" className="text-lg font-bold leading-tight text-[var(--app-text)]">{name}</h2>
+                                <p className="mt-1 text-xs text-[var(--app-muted)]">{subtitle}</p>
                                 {statsState === 'ready' && (
                                     <button
                                         type="button"
                                         onClick={() => showComparison(true)}
-                                        className="tap-area relative mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--app-wash-strong)] px-3 text-[13px] font-semibold text-[var(--app-text)]"
+                                        className="tap-area relative mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--app-wash-strong)] px-3 text-sm font-semibold text-[var(--app-text)]"
                                     >
                                         <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden="true" />
                                         Karşılaştır
@@ -230,7 +230,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
 
                         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
                             {status && statusLabel && (
-                                <p className="mb-4 flex items-center gap-2.5 border-y border-[var(--app-border)] py-3 text-[15px] text-[var(--app-text-soft)]">
+                                <p className="mb-4 flex items-center gap-2.5 border-y border-[var(--app-border)] py-3 text-sm text-[var(--app-text-soft)]">
                                     {isUnavailable(status) && <PlayerAvailabilitySign entry={status} />}
                                     <span>
                                         <span className="font-bold text-[var(--app-text)]">{statusLabel}</span>
@@ -261,7 +261,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                         type="button"
                                         onClick={() => setShowMinutes((value) => !value)}
                                         aria-expanded={showMinutes}
-                                        className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-[15px] text-[var(--app-text-soft)]"
+                                        className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-sm text-[var(--app-text-soft)]"
                                     >
                                         Dakikalar
                                         <span className="flex items-center gap-1.5 font-bold text-[var(--app-text)]">
@@ -291,20 +291,20 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                             {seasonState === 'ready' && (
                                 <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
                                     {marketValue != null && marketValue > 0 && <Row label="Piyasa değeri">{formatMarketValue(marketValue)}</Row>}
-                                    {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-medium text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
+                                    {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-normal text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
                                     <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
                                     {cards && (
                                         <Row label="Ligde kart">
                                             {[`${cards.yellows} sarı`, cards.reds > 0 ? `${cards.reds} kırmızı` : null].filter(Boolean).join(', ')}
                                         </Row>
                                     )}
-                                    {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-medium text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
+                                    {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-normal text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
                                 </dl>
                             )}
 
                             {matches.length > 0 && (
                                 <section className="mt-4">
-                                    <h3 className="text-sm font-bold text-[var(--app-text)]">Son maçları</h3>
+                                    <h3 className="text-base font-bold text-[var(--app-text)]">Son maçları</h3>
                                     <ul className="mt-1">
                                         {visibleMatches.map((match) => <MatchRow key={match.id} match={match} />)}
                                     </ul>

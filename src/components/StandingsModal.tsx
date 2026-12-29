@@ -205,7 +205,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-bold text-white min-[380px]:text-lg">{modalTitle}</p>
                         {modalSubtitle && (
-                            <p className="mt-0.5 text-[11px] text-slate-400">{modalSubtitle}</p>
+                            <p className="mt-0.5 text-xs text-slate-400">{modalSubtitle}</p>
                         )}
                     </div>
                     <SeasonSelector
@@ -228,7 +228,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                                 className={`shrink-0 border-b-2 pb-3 pt-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${
                                     shownTab === tab.key
                                         ? 'border-yellow-400 text-white'
-                                        : 'border-transparent text-slate-500 hover:text-slate-300'
+                                        : 'border-transparent text-slate-400 hover:text-slate-300'
                                 }`}
                             >
                                 {tab.label}

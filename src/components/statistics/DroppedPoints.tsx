@@ -63,7 +63,7 @@ const DroppedPoints = () => {
                     )) : clubs.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((club) => (
                         <li key={club.id} className={`${item} ${isFenerbahce(club.id) ? 'text-yellow-400' : 'text-white'}`}>
                             <TeamButton teamId={club.id} className={row}>
-                                <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{clubs.findIndex(({ points }) => points === club.points) + 1}</span>
+                                <span className="w-5 shrink-0 text-center text-sm font-normal tabular-nums text-slate-400">{clubs.findIndex(({ points }) => points === club.points) + 1}</span>
                                 <TeamCrest team={crestOf(club.id)} className="h-7 w-7" />
                                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{club.name}</span>
                                 <span className="shrink-0 text-sm font-bold tabular-nums">{club.points} puan</span>
@@ -82,7 +82,7 @@ const DroppedPoints = () => {
                 <h3 className="text-base font-bold text-white">Kaçan Puanlar</h3>
                 <p className="shrink-0 text-base font-bold tabular-nums text-yellow-400">{sumPoints(own)} puan</p>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">{tab === 'own' ? 'Öne geçip kazanamadığımız lig maçları' : 'Öne geçip kazanılamayan maçlarda giden puan'}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{tab === 'own' ? 'Öne geçip kazanamadığımız lig maçları' : 'Öne geçip kazanılamayan maçlarda giden puan'}</p>
             <SectionTabs label="Kaçan puan listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
         </section>
     );

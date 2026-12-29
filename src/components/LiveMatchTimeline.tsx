@@ -39,7 +39,7 @@ const EventSide = ({ event, align, fallbackTeamName, opensPlayer = false }: {
     return (
         <div className={`min-w-0 ${align === 'right' ? 'text-right' : 'text-left'}`}>
             {title && (
-                <p className={`line-clamp-2 break-words leading-tight ${event.isGoal ? 'text-[15px] font-bold text-white' : 'text-[13px] font-medium text-slate-300'}`}>
+                <p className={`line-clamp-2 break-words leading-tight ${event.isGoal ? 'text-sm font-bold text-white' : 'text-sm font-semibold text-slate-300'}`}>
                     <PlayerButton
                         name={event.player}
                         club={{ teamId: event.team }}
@@ -51,7 +51,7 @@ const EventSide = ({ event, align, fallbackTeamName, opensPlayer = false }: {
                 </p>
             )}
             {detail && (
-                <p className={`mt-1 line-clamp-2 break-words text-xs leading-tight ${event.isGoal ? 'text-slate-400' : 'text-slate-500'}`}>
+                <p className={`mt-1 line-clamp-2 break-words text-xs leading-tight text-slate-400`}>
                     {detail}
                 </p>
             )}
@@ -101,7 +101,7 @@ export default function LiveMatchTimeline({
                     return (
                         <Fragment key={`${event.clock}-${event.type}-${event.player}-${index}`}>
                             {showPhase && (
-                                <li className="border-b border-white/[0.07] pb-2 pt-5 text-center text-xs font-semibold text-slate-500 first:pt-1" aria-hidden="true">
+                                <li className="border-b border-white/[0.07] pb-2 pt-5 text-center text-xs font-semibold text-slate-400 first:pt-1" aria-hidden="true">
                                     {phase}
                                 </li>
                             )}
@@ -113,7 +113,7 @@ export default function LiveMatchTimeline({
                                     {isHomeEvent && <EventSide event={event} align="right" fallbackTeamName={fallbackTeamName} opensPlayer={opensPlayers} />}
                                 </div>
                                 <div className="flex flex-col items-center justify-center gap-1">
-                                    <span className={`tabular-nums ${event.isGoal ? 'text-sm font-black text-yellow-300' : 'text-xs font-semibold text-slate-500'}`}>{formatMatchClock(event.clock)}</span>
+                                    <span className={`tabular-nums ${event.isGoal ? 'text-sm font-bold text-yellow-400' : 'text-xs font-semibold text-slate-400'}`}>{formatMatchClock(event.clock)}</span>
                                     <EventVisual event={event} />
                                     {runningScores.has(index) && <span className="text-xs font-bold tabular-nums text-white">{runningScores.get(index)}</span>}
                                 </div>

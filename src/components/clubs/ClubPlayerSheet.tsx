@@ -30,7 +30,7 @@ const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'sho
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
     <section className="mt-5" aria-label={title}>
-        <h3 className="text-sm font-bold text-[var(--app-text)]">{title}</h3>
+        <h3 className="text-base font-bold text-[var(--app-text)]">{title}</h3>
         <ul className="mt-1">{children}</ul>
     </section>
 );
@@ -44,7 +44,7 @@ const MatchRow = ({ match, plain = false }: { match: ClubPlayerMatch; plain?: bo
             <TeamButton teamId={match.opponent.id} className="flex w-full items-center gap-3 py-2.5 text-left">
                 <TeamCrest team={match.opponent} className="h-7 w-7" />
                 <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold">
+                    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
                         <span className={`truncate ${isFenerbahce(match.opponent.id) ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>{shortTeamName(match.opponent.name)}</span>
                         <PlayerBadges contribution={match} className="shrink-0" />
                         {match.yellowCards > 0 && <MatchEventIcon event={{ isYellowCard: true }} className="h-3 w-2.5 shrink-0" />}
@@ -54,7 +54,7 @@ const MatchRow = ({ match, plain = false }: { match: ClubPlayerMatch; plain?: bo
                         {[dayFormat.format(new Date(match.date)), match.competition, role].filter(Boolean).join(' · ')}
                     </span>
                 </span>
-                <span className={`shrink-0 text-[15px] font-bold tabular-nums ${tone}`}>{match.score}</span>
+                <span className={`shrink-0 text-sm font-bold tabular-nums ${tone}`}>{match.score}</span>
             </TeamButton>
         </li>
     );
@@ -74,7 +74,7 @@ const SeasonNumbers = ({ player }: { player: ClubPlayer }) => {
             <dl className="flex pb-1 pt-4">
                 {figures.map(([label, key]) => (
                     <div key={key} className="min-w-0 flex-1 text-center">
-                        <dd className="text-2xl font-black tabular-nums text-[var(--app-text)]">{columns.reduce((sum, { numbers }) => sum + numbers[key], 0)}</dd>
+                        <dd className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{columns.reduce((sum, { numbers }) => sum + numbers[key], 0)}</dd>
                         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
                     </div>
                 ))}
@@ -84,11 +84,11 @@ const SeasonNumbers = ({ player }: { player: ClubPlayer }) => {
                     {player.againstUs.map((match) => <MatchRow key={match.id} match={match} plain />)}
                 </Section>
             )}
-            <table className="mt-4 w-full border-t border-[var(--app-border)] text-[15px]">
+            <table className="mt-4 w-full border-t border-[var(--app-border)] text-sm">
                 <thead>
                     <tr className="text-xs text-[var(--app-muted)]">
                         <td />
-                        {columns.map(({ label }) => <th key={label} scope="col" className="w-[4.5rem] pb-1 pt-3 text-right font-medium">{label}</th>)}
+                        {columns.map(({ label }) => <th key={label} scope="col" className="w-[4.5rem] pb-1 pt-3 text-right font-normal">{label}</th>)}
                     </tr>
                 </thead>
                 <tbody>
@@ -156,7 +156,7 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
             <div className="px-5 pb-3">
                 <TeamButton teamId={teamId} className="flex min-h-12 w-full items-center gap-3 border-y border-[var(--app-border)] py-2.5 text-left">
                     <TeamCrest team={team} className="h-6 w-6" />
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[var(--app-text)]">{shortTeamName(teamName) || 'Kulübü'}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--app-text)]">{shortTeamName(teamName) || 'Kulübü'}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[var(--app-muted)]" aria-hidden="true" />
                 </TeamButton>
                 {!player && !failed && <div className="mt-4 h-96 animate-pulse rounded-xl bg-[var(--app-wash)]" role="status" aria-label="Oyuncu yükleniyor" />}
@@ -168,7 +168,7 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
                     </Section>
                 )}
                 {look.value !== null && (
-                    <dl className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--app-border)] py-3 text-[15px]">
+                    <dl className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--app-border)] py-3 text-sm">
                         <dt className="text-[var(--app-text-soft)]">Piyasa değeri</dt>
                         <dd className="font-bold tabular-nums text-[var(--app-text)]">{formatMarketValue(look.value)}</dd>
                     </dl>
@@ -176,10 +176,10 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
                 {formerClubs.length > 0 && (
                     <Section title="Önceki kulüpleri">
                         {formerClubs.map((club) => (
-                            <li key={club.id} className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-[15px] last:border-0">
+                            <li key={club.id} className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm last:border-0">
                                 <TeamCrest team={club} className="h-6 w-6" />
                                 <span className="min-w-0 flex-1 truncate font-semibold text-[var(--app-text)]">{localizeTeamName(club.name)}</span>
-                                <span className="shrink-0 text-[13px] tabular-nums text-[var(--app-muted)]">{club.seasons}</span>
+                                <span className="shrink-0 text-xs tabular-nums text-[var(--app-muted)]">{club.seasons}</span>
                             </li>
                         ))}
                     </Section>

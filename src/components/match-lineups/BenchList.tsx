@@ -21,9 +21,9 @@ export default function BenchList({ bench, clubId }: BenchListProps) {
                         key={index}
                         name={player.name}
                         club={{ teamId: clubId }}
-                        className="flex min-h-10 min-w-0 items-center gap-2 text-[13px]"
+                        className="flex min-h-10 min-w-0 items-center gap-2 text-sm"
                     >
-                        <span className="w-6 shrink-0 font-semibold text-slate-500 tabular-nums">{player.jersey || '-'}</span>
+                        <span className="w-6 shrink-0 font-semibold text-slate-400 tabular-nums">{player.jersey || '-'}</span>
                         <span className="min-w-0 truncate text-slate-300">{localizePlayerName(player.name)}</span>
                     </PlayerButton>
                 ))}
