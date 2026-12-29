@@ -44,8 +44,16 @@ describe('buildClubPlayer', () => {
         const nameOf = (leagueName: string) => build({ overview: { gameLog: {
             statistics: [{ names: [], events: [{ eventId: 'a', stats: [] }] }], events: { a: match('a', '2026-12-08T17:45:00Z', '97', { leagueName }) }
         } } }).lastMatches[0].competition;
-        expect(['Spanish LALIGA', 'Italian Serie A', 'UEFA Nations League', 'Turkish Super Lig'].map(nameOf))
-            .toEqual(['La Liga', 'Serie A', 'Uluslar Ligi', 'Süper Lig']);
+        expect(['Spanish LALIGA', 'Italian Serie A', 'UEFA Nations League', 'Turkish Super Lig', 'Africa Cup of Nations Qualifying', 'UEFA European Under-21 Championship Qualifying'].map(nameOf))
+            .toEqual(['La Liga', 'Serie A', 'Uluslar Ligi', 'Süper Lig', 'Afrika Uluslar Kupası elemeleri', 'U21 Avrupa Şampiyonası elemeleri']);
+    });
+
+    it('names national teams in Turkish and leaves clubs alone', () => {
+        const nameOf = (displayName: string) => build({ overview: { gameLog: {
+            statistics: [{ names: [], events: [{ eventId: 'a', stats: [] }] }], events: { a: match('a', '2026-11-15T17:45:00Z', '9', { opponent: { id: '9', displayName } }) }
+        } } }).lastMatches[0].opponent.name;
+        expect(['Latvia', 'Czechia U21', 'Ivory Coast', 'Rangers', 'Schalke 04'].map(nameOf))
+            .toEqual(['Letonya', 'Çekya U21', 'Fildişi Sahili', 'Rangers', 'Schalke 04']);
     });
 
     it('finds the matches against Fenerbahçe in the logs of shared competitions', () => {
@@ -64,7 +72,7 @@ describe('buildClubPlayer', () => {
         const club = (id: string, slug: string, displayName: string, seasons: string) => ({ id, slug, displayName, seasons });
         const { formerClubs } = build({ bio: { teamHistory: [
             club('102', 'esp.villarreal', 'Villarreal', '2025-CURRENT'), club('167', 'fra.lyon', 'Lyon', '2024-2025'),
-            club('584', 'geo', 'Georgia', '2021-2024'), club('5', 'fra.lyon_b', 'Lyon B', '2020-2021'), club('6', 'amedsfk', 'Amedspor', '2019-2020')
+            club('584', 'geo', 'Georgia', '2021-2024'), club('18272', 'fifa.kosovo', 'Kosovo', '2016-2025'), club('5', 'fra.lyon_b', 'Lyon B', '2020-2021'), club('6', 'amedsfk', 'Amedspor', '2019-2020')
         ] } });
         expect(formerClubs.map(({ name }) => name)).toEqual(['Lyon', 'Amedspor']);
     });
