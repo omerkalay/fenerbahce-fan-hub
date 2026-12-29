@@ -3,7 +3,7 @@ import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import MatchSummaryModal from './MatchSummaryModal';
-import { localizeTeamName } from '../utils/localize';
+import { localizeTeamName, localizeVenueName } from '../utils/localize';
 import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
@@ -73,7 +73,7 @@ const getDisplayVenueName = (match: FixtureMatch): string | null => {
         return 'Chobani Stadyumu Şükrü Saracoğlu Spor Kompleksi';
     }
 
-    return venueName;
+    return localizeVenueName(venueName);
 };
 
 const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed || match.status.state === 'in';
