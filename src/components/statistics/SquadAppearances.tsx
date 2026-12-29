@@ -162,9 +162,9 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
             </ul>
             <div className="mt-1 flex items-center justify-between gap-3">
                 <Legend />
-                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-slate-200">
-                    Tüm oyuncular
-                    <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 shrink-0 items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-slate-300">
+                    Daha Fazla
+                    <ChevronRight size={14} aria-hidden="true" />
                 </button>
             </div>
 
