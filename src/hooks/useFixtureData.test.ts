@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Activity, createElement, type ReactNode } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFixtureData } from './useFixtureData';
@@ -9,7 +10,7 @@ vi.mock('../services/api', () => ({ fetchFenerbahceFixtures: vi.fn(), fetchMatch
 vi.mock('../contexts/dataSourceContextDef', () => ({ useDataSource: () => ({ modes: { fixtures: 'espn' } }) }));
 vi.mock('../services/api/data-source', () => ({ readCachedFixtures: vi.fn() }));
 
-const fixture = (id: string) => ({ id, summaryAvailable: true }) as FixtureMatch;
+const fixture = (id: string) => ({ id, status: { state: 'post', completed: true }, date: '2024-09-01T17:00:00Z', summaryAvailable: true }) as FixtureMatch;
 const summary = (name: string): MatchSummaryData => ({ homeTeam: { name, score: '1' }, events: [], stats: [] });
 const deferred = <T,>() => {
     let resolve!: (value: T) => void;
@@ -58,5 +59,23 @@ describe('useFixtureData summary requests', () => {
         await act(async () => { second.resolve(summary('B')); });
         expect(result.current.activeSummaryMatch).toBeNull();
         expect(result.current.activeSummaryData).toBeNull();
+    });
+
+    it('keeps a past season on screen when it cannot be read again', async () => {
+        const list = { source: 'espn' as const, seasonStartYear: 2024, season: null, team: null, matches: [fixture('A')] };
+        vi.mocked(fetchFenerbahceFixtures).mockResolvedValue(list);
+        let mode: 'visible' | 'hidden' = 'visible';
+        const wrapper = ({ children }: { children: ReactNode }) => createElement(Activity, { mode, children });
+        const { result, rerender } = renderHook(() => useFixtureData(), { wrapper });
+        await act(async () => { result.current.setSelectedSeasonStartYear(2024); });
+        const calls = vi.mocked(fetchFenerbahceFixtures).mock.calls.length;
+        vi.mocked(fetchFenerbahceFixtures).mockResolvedValue({ ...list, matches: [], error: true });
+        mode = 'hidden';
+        rerender();
+        mode = 'visible';
+        await act(async () => { rerender(); });
+        expect(fetchFenerbahceFixtures).toHaveBeenCalledTimes(calls + 1);
+        expect(result.current.visibleMatchCount).toBe(1);
+        expect(result.current.error).toBeNull();
     });
 });

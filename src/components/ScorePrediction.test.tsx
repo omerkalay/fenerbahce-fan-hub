@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Activity } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 import type { MatchData } from '../types';
@@ -132,5 +133,26 @@ describe('ScorePrediction', () => {
         render(<ScorePrediction matchData={match()} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Nasıl oynanır?' }));
         expect(screen.getByText(/Tam skoru bilirsen 3 puan/)).toBeInTheDocument();
+    });
+
+    it('keeps a score that is not saved yet when the page is left and opened again', async () => {
+        mockUser = { uid: 'fan-1', getIdToken: vi.fn() } as unknown as User;
+        stored.set('predictions/matches/14000001/entries/fan-1', { fenerbahce: 2, opponent: 1 });
+        const page = (mode: 'visible' | 'hidden', matchData = match()) => <Activity mode={mode}><ScorePrediction matchData={matchData} /></Activity>;
+        const { rerender } = render(page('visible'));
+        expect(await screen.findByRole('button', { name: /Tahmin kaydedildi/ })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Fenerbahçe golünü artır' }));
+
+        rerender(page('hidden'));
+        rerender(page('visible'));
+        await act(async () => {});
+        expect(screen.getByRole('button', { name: 'Tahmini güncelle' })).toBeEnabled();
+        mockSubmit.mockResolvedValue({ fenerbahce: 3, opponent: 1, updatedAt: 1 });
+        fireEvent.click(screen.getByRole('button', { name: 'Tahmini güncelle' }));
+        await waitFor(() => expect(mockSubmit).toHaveBeenCalledWith('14000001', 3, 1, undefined));
+
+        // The next match starts clean.
+        rerender(page('visible', match({ id: 14000002 })));
+        expect(await screen.findByRole('button', { name: 'Tahmin et' })).toBeEnabled();
     });
 });

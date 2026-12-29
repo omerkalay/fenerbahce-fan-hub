@@ -77,13 +77,19 @@ export function useFixtureData() {
             const data = await loadFixtureList(selectedSeasonStartYear, modes.fixtures === 'cache', false);
             if (!isMounted) return;
 
-            if (!data || data.error) {
+            const failed = !data || Boolean(data.error);
+            // A past season has no saved copy, so the list on screen stays when it can't be read again.
+            if (failed && shownListRef.current === listKey) {
+                setLoading(false);
+                return;
+            }
+            if (failed) {
                 setError('Fikstür verisi alınamadı. Lütfen tekrar dene.');
             }
             setWarning(data?.warning ?? null);
 
             setFixtureData(data);
-            shownListRef.current = data && !data.error ? listKey : null;
+            shownListRef.current = failed ? null : listKey;
             setLoading(false);
         };
 

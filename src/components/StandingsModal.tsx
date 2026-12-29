@@ -6,6 +6,7 @@ import LeagueRace from './LeagueRace';
 import LeagueSquadValues from './LeagueSquadValues';
 import SeasonSelector from './SeasonSelector';
 import SwipePager from './SwipePager';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { useSquadValues } from '../hooks/useSquadValues';
 import { useCountryPoints } from '../hooks/useCountryPoints';
 import { useLiveTable, useTodaysMatches } from '../hooks/useLiveTable';
@@ -142,6 +143,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
         if (row && button) row.scrollTo?.({ left: button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' });
     }, [shownTab, hasTabs]);
 
+    useBodyScrollLock(visible);
     if (!visible) return null;
 
     const renderTab = (key: UefaTab | LeagueTab): ReactNode => {
