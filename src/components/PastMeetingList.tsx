@@ -25,6 +25,8 @@ const resultOf = (match: PastMeeting): FormResultCode => {
 
 const competitionOf = ({ league, isFriendly }: PastMeeting) => {
     if (isFriendly) return 'Hazırlık maçı';
+    if (league === 'turkiye-kupasi') return 'Türkiye Kupası';
+    if (league === 'super-kupa') return 'Süper Kupa';
     if (league.startsWith('uefa.champions')) return 'Şampiyonlar Ligi';
     if (league.startsWith('uefa.europa.conf')) return 'Konferans Ligi';
     if (league.startsWith('uefa.europa')) return 'Avrupa Ligi';

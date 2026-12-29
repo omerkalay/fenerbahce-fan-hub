@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 
 export type ClubCard =
-    | { kind: 'team'; teamId: string }
+    /** The date of our match against the club, when it was opened from one. */
+    | { kind: 'team'; teamId: string; matchDate?: number }
     /** Matches from SofaScore have no ESPN ids, so the match against us tells who the club is. */
     | { kind: 'opponent'; matchDate: number; name: string }
     | { kind: 'squad'; teamId: string; teamName: string; leagueSlug: string }
