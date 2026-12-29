@@ -1,17 +1,11 @@
+import { CUP_NIGHT_LINES as LINES } from '../theme/cupNightLines';
+
 /**
  * Europa League and Conference League night backdrop: arcs of thin lines around
  * two corners. The colours come from the match skin in index.css, so both cups
  * share one drawing.
  */
 
-const COLOURED = new Set([5, 6, 9, 14, 15, 19]);
-
-/** Uneven gaps and tones, because evenly spaced lines read as a grid. */
-const LINES = Array.from({ length: 26 }, (_, index) => ({
-    radius: 300 + index * 11 + (index % 3) * 4,
-    coloured: COLOURED.has(index),
-    tone: 0.1 + ((index * 7) % 5) * 0.045,
-}));
 const GLOWING = LINES.filter(({ coloured }) => coloured);
 
 const Arcs = ({ className, id }: { className: string; id: string }) => (

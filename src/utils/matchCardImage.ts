@@ -1,3 +1,6 @@
+import uclArtwork from '../assets/ucl-phone.webp';
+import { skinForCompetition, type MatchSkin } from '../theme/matchSkin';
+import { drawNightGround } from './matchCardNight';
 import type { MatchCardData, MatchCardPlayer, MatchCardPrediction, MatchCardTeam } from './matchCard';
 
 /**
@@ -134,10 +137,10 @@ const drawBall = (context: Context, x: number, y: number, size: number) => {
     context.restore();
 };
 
-const drawFooter = (context: Context, images: CardImages, y: number) => {
+const drawFooter = (context: Context, images: CardImages, y: number, addressColor: string) => {
     if (images.site) context.drawImage(images.site, PAD - 8, y - 48, 96, 96);
     write(context, 'Fenerbahçe Hub', PAD + 104, y + 12, { size: 34, weight: 700 });
-    write(context, SITE_ADDRESS, WIDTH - PAD, y + 11, { size: 27, weight: 500, color: MUTED, align: 'right' });
+    write(context, SITE_ADDRESS, WIDTH - PAD, y + 11, { size: 27, weight: 500, color: addressColor, align: 'right' });
 };
 
 const splitName = (context: Context, name: string, size: number, maxWidth: number) => {
@@ -196,17 +199,23 @@ const drawPredictionRow = (context: Context, prediction: MatchCardPrediction, to
     write(context, prediction.result, PAD + 148, middle + 34, { size: 44, weight: 700, color: prediction.result === 'Tutmadı' ? SOFT : GREEN });
 };
 
-/** The home screen's match card, larger. */
-const drawCard = (context: Context, card: MatchCardData, images: CardImages, height: number) => {
+const drawTopLine = (context: Context) => {
     const glow = context.createLinearGradient(0, 0, WIDTH, 0);
     glow.addColorStop(0, 'rgba(250,204,21,0)');
     glow.addColorStop(0.5, YELLOW);
     glow.addColorStop(1, 'rgba(250,204,21,0)');
     context.fillStyle = glow;
     context.fillRect(0, 0, WIDTH, 8);
+};
 
-    write(context, card.competition, PAD, 108, { size: 34, weight: 700, color: SOFT, maxWidth: 560 });
-    write(context, card.date, WIDTH - PAD, 108, { size: 30, weight: 500, color: MUTED, align: 'right' });
+/** The home screen's match card, larger. */
+const drawCard = (context: Context, card: MatchCardData, images: CardImages, height: number, skin: MatchSkin) => {
+    // The competition's own lines start in the corner of a European night.
+    const isNight = skin !== 'default';
+    if (!isNight) drawTopLine(context);
+
+    write(context, card.competition, PAD, 108, { size: 34, weight: 700, color: isNight ? WHITE : SOFT, maxWidth: 560 });
+    write(context, card.date, WIDTH - PAD, 108, { size: 30, weight: 500, color: isNight ? WHITE : MUTED, align: 'right' });
 
     const count = Math.max(card.home.lines.length, card.away.lines.length);
     const step = count > 5 ? 270 / count : 54;
@@ -258,18 +267,20 @@ const drawCard = (context: Context, card: MatchCardData, images: CardImages, hei
         drawPredictionRow(context, card.prediction, rowsTop + playerHeight, predictionHeight);
     }
     hairline(context, footerTop);
-    drawFooter(context, images, footerTop + 66);
+    drawFooter(context, images, footerTop + 66, isNight ? SOFT : MUTED);
 };
 
 export const drawMatchCard = async (card: MatchCardData): Promise<Blob> => {
     // The canvas does not wait for fonts, and Turkish letters come from a second file.
     const fonts = Promise.all([500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px Outfit`, 'Fenerbahçe ığşİ')))
         .catch(() => []);
-    const [home, away, player, site] = await Promise.all([
+    const skin = skinForCompetition(card.competition);
+    const [home, away, player, site, artwork] = await Promise.all([
         loadPicture(card.home.logo),
         loadPicture(card.away.logo),
         loadPicture(card.player?.photo ?? null),
-        loadPicture(`${import.meta.env.BASE_URL}pwa-192.png`)
+        loadPicture(`${import.meta.env.BASE_URL}pwa-192.png`),
+        loadPicture(skin === 'ucl-night' ? uclArtwork : null)
     ]);
     await fonts;
     const canvas = document.createElement('canvas');
@@ -281,7 +292,8 @@ export const drawMatchCard = async (card: MatchCardData): Promise<Blob> => {
     if (!context) throw new Error('Kart hazırlanamadı.');
     context.fillStyle = NAVY;
     context.fillRect(0, 0, WIDTH, height);
-    drawCard(context, card, { home, away, player, site }, height);
+    if (skin !== 'default') drawNightGround(context, skin, artwork, WIDTH, height);
+    drawCard(context, card, { home, away, player, site }, height, skin);
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Kart hazırlanamadı.'))), 'image/png');
     });
