@@ -18,6 +18,7 @@ import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailabili
 import { localizeTeamName } from '../utils/localize';
 import { placeLineup } from '../utils/placeLineup';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
+import useRecentStarts from '../hooks/useRecentStarts';
 import { loadPreviousLineup } from '../hooks/useLineupChanges';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { showSiteNotice } from '../utils/siteNotice';
@@ -40,6 +41,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const [formation, setFormation] = useState<FormationName>(savedDraft?.formation ?? '4-2-3-1');
     const [loading, setLoading] = useState<boolean>(squad.length === 0);
     const [showPlayerModal, setShowPlayerModal] = useState<boolean>(false);
+    const recentStarts = useRecentStarts(showPlayerModal);
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
     const [actionPosition, setActionPosition] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -512,6 +514,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 slot={selectedPosition}
                 activePitchPlayers={activePitchPlayers}
                 availability={availability}
+                recentStarts={recentStarts}
                 onSelect={handlePlayerSelect}
                 onClose={() => {
                     setShowPlayerModal(false);
