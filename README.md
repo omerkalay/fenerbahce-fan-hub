@@ -6,13 +6,20 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.62.1-blue)
+![Version](https://img.shields.io/badge/version-2.63.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.62.1
+## What's New in v2.63.0
+
+- **Lineup Card** - The Kadro Kur picture has a new design and comes out clean on every phone
+- **Player Photos** - Photos of all Süper Lig players fill in by themselves, a few every day
+- **Value History** - Player cards draw how the market value changed, month by month
+
+<details>
+<summary>Previous: v2.62.0 – v2.62.1</summary>
 
 - **Cup Predictions** - Score predictions for Süper Kupa and Türkiye Kupası matches, counted after 90 minutes
 - **Penalty Shootouts** - Every kick with its taker in the match centre
@@ -20,6 +27,8 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Goal Rows** - A ball beside every goal and the assist below it on the live card
 - **Shared Match Card** - Goals and red cards with icons, the shootout result and a European night look
 - **Steady Swipes** - Swiping to Fikstür no longer scrolls the page you are leaving
+
+</details>
 
 <details>
 <summary>Previous: v2.61.0</summary>
@@ -32,16 +41,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.60.0</summary>
+<summary>Previous: v2.5.0 – v2.60.0</summary>
 
-- **Player Cards** - Tap another club's player for season numbers, recent matches and games against Fenerbahçe
-- **Club Cards** - Tap a club on almost any screen for its form, key players, full squad and squad value
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.59.0</summary>
-
+- **v2.60.0** - Player and club cards for the other clubs
 - **v2.59.0** - Confirmed transfers, statistics in tabs, opponent's best and worst sides
 - **v2.58.0** - Place in the league, dropped points
 - **v2.57.0** - Penalty table, home, away and big clubs' tables
@@ -118,7 +120,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - Save the lineup as an İlk 11 prediction, share it or download it as a picture
 
 ### Player and Club Cards
-- Tap a player or a club on almost any screen for season numbers, recent matches, market value and squad
+- Tap a player or a club on almost any screen for season numbers, recent matches, market value over time and squad
 - Compare two Fenerbahçe players side by side
 
 ### Notifications
@@ -210,7 +212,7 @@ Base address: `https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api`
 
 ### SofaScore Requests
 
-The daily refresh needs two or three requests. Opponent and ranking photos, squad values and live cup scores share the rest of the monthly RapidAPI quota, and each stops at its own reserve. Our own squad photos and crests are renewed every 30 days, and photos and squads already stored are not requested again every day.
+The daily refresh needs two or three requests. Opponent, ranking and league photos, squad values and live cup scores share the rest of the monthly RapidAPI quota, and each stops at its own reserve. Our own squad photos and crests are renewed every 30 days, and photos and squads already stored are not requested again every day.
 
 ## Project Structure
 
@@ -349,4 +351,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.62.1** | December 2026
+**v2.63.0** | December 2026
