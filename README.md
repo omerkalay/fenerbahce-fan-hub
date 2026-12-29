@@ -17,6 +17,7 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 - **Place in the League** - Where Fenerbahçe stands in passing, goals, shots, possession and more
 - **Dropped Points** - League matches that were led and not won, for every club
 - **Steadier Lists** - Closing a list returns to where it was opened, and every tab shows the same number of rows
+- **One Look** - One name per club and stadium, and windows that share the same shape
 
 <details>
 <summary>Previous: v2.57.0</summary>
