@@ -23,6 +23,8 @@ const GLITCH_MS = 14 * DAY_MS;
 /** ESPN often adds the other club some days later. */
 const CLUB_LOOKUP_MS = 60 * DAY_MS;
 const ANNOUNCE_WITHIN_MS = 4 * DAY_MS;
+/** Someone who first counts as a first team player this long after joining came up from the academy. */
+const SIGNING_FOUND_WITHIN_MS = 14 * DAY_MS;
 const QUIET_FROM_HOUR = 22;
 const MIN_SQUAD_SIZE = 15;
 const ADULT_AGE = 21;
@@ -138,7 +140,7 @@ const refreshTransfers = async ({
             continue;
         }
         const firstSeenAt = Number(archive[player.id]?.firstSeenAt) || 0;
-        if (last || firstSeenAt <= startedAt) continue;
+        if (last || firstSeenAt <= startedAt || now - firstSeenAt > SIGNING_FOUND_WITHIN_MS) continue;
         if (isFirstTeam({ ...player, age: ages[player.id], role: roles[player.id]?.role })) add('in', player, firstSeenAt);
     }
     for (const player of archived) {

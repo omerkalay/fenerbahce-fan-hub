@@ -82,6 +82,15 @@ describe('refreshTransfers', () => {
         expect(Object.keys(data['ops/transfers'].pending)).toEqual(['in-50-2027-01-10']);
     });
 
+    it('does not call a youth player a signing once he plays for the first team', async () => {
+        const { list } = await run({
+            squad: [...regulars, youth],
+            archive: { ...base, ...archiveOf([youth], MORNING - 19 * DAY, MORNING) },
+            roles: { 51: { role: 'CM' } }
+        });
+        expect(list).toEqual([]);
+    });
+
     it('lists a departure only after two mornings and only for first team players', async () => {
         const gone = [{ id: 60, name: 'Giden Kaptan', position: 'M' }, { id: 61, name: 'Giden Genç', position: 'M' }];
         const roles = { 60: { role: 'CM' } };
