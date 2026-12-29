@@ -4,16 +4,17 @@ const TEAM_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     // Süper Lig teams
     [/\bFenerbahce\b/gi, 'Fenerbahçe'],
     [/\bBesiktas\b/gi, 'Beşiktaş'],
-    [/\bIstanbul Basaksehir\b/gi, 'İstanbul Başakşehir'],
-    [/\bBasaksehir\b/gi, 'Başakşehir'],
+    // One name per club, whichever source it comes from. \b does not work beside Turkish letters.
+    [/(?:[İI]stanbul )?Ba[sş]ak[sş]ehir(?: FK)?/gi, 'Başakşehir'],
+    [/(?:[ÇC]aykur )?Rizespor/gi, 'Rizespor'],
+    [/\bAmedspor\b/gi, 'Amed SFK'],
+    [/\bErzurum BB\b|\bErzurumspor(?: FK)?\b|^Erzurum$/gi, 'Erzurumspor'],
     [/\bTrabzonspor\b/gi, 'Trabzonspor'],
     [/\bGoztepe\b/gi, 'Göztepe'],
     [/\bKonyaspor\b/gi, 'Konyaspor'],
     [/\bKasimpasa\b/gi, 'Kasımpaşa'],
     [/\bKasimpaşa\b/gi, 'Kasımpaşa'],
     [/\bSivasspor\b/gi, 'Sivasspor'],
-    [/\bRizespor\b/gi, 'Rizespor'],
-    [/\bCaykur Rizespor\b/gi, 'Çaykur Rizespor'],
     [/\bAnkaragucu\b/gi, 'Ankaragücü'],
     [/\bMKE Ankaragucu\b/gi, 'MKE Ankaragücü'],
     [/\bGenclerbirligi\b/gi, 'Gençlerbirliği'],
@@ -35,6 +36,9 @@ const TEAM_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bKaragumruk\b/gi, 'Karagümrük'],
     [/\bFatih Karagumruk\b/gi, 'Fatih Karagümrük'],
     [/\bUmraniyespor\b/gi, 'Ümraniyespor'],
+    // European opponents
+    [/\bLASK Linz\b/gi, 'LASK'],
+    [/\bG[oó]rnik Zabrze?\b/gi, 'Gornik Zabrze'],
 ];
 
 const COMPETITION_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
@@ -115,8 +119,6 @@ export const localizeTeamName = (name: string = ''): string => {
 
 /** Longer than a table row has room for beside a running score. */
 const SHORT_TEAM_NAMES: Record<string, string> = {
-    'İstanbul Başakşehir': 'Başakşehir',
-    'Çaykur Rizespor': 'Rizespor',
     'Paris Saint-Germain': 'PSG',
     'Borussia Dortmund': 'Dortmund',
     'Borussia Mönchengladbach': 'M’gladbach',
@@ -143,6 +145,29 @@ export const shortTeamName = (name: string = ''): string => {
     const localized = localizeTeamName(name);
     return SHORT_TEAM_NAMES[localized] ?? localized;
 };
+
+/** ESPN writes stadiums without Turkish letters and keeps some old sponsor names. */
+const VENUE_NAMES: Array<[RegExp, string]> = [
+    [/vodafone|t[uü]pra[sş]/i, 'Tüpraş Stadyumu'],
+    [/ba[sş]ak[sş]ehir fatih terim/i, 'Başakşehir Fatih Terim Stadyumu'],
+    [/diyarbak[iı]r/i, 'Diyarbakır Stadyumu'],
+    [/eryaman/i, 'Eryaman Stadyumu'],
+    [/kaz[iı]m karabekir/i, 'Erzurum Kazım Karabekir Stadyumu'],
+    [/necmi kad[iı]o[gğ]lu/i, 'Esenyurt Necmi Kadıoğlu Stadyumu'],
+    [/[cç]aykur didi/i, 'Çaykur Didi Stadyumu'],
+    [/^gaziantep/i, 'Gaziantep Stadyumu'],
+    [/g[uü]rsel aksel/i, 'Isonem Park Gürsel Aksel Stadyumu'],
+    [/k[iı]rb[iı]y[iı]k|alanya oba/i, 'Alanya Oba Stadyumu'],
+    [/konya b[uü]y[uü]k[sş]ehir/i, 'Medaş Konya Büyükşehir Stadyumu'],
+    [/recep tayyip/i, 'Recep Tayyip Erdoğan Stadyumu'],
+    [/19 may[iı]s/i, 'Samsun 19 Mayıs Stadyumu'],
+    [/kocaeli/i, 'Kocaeli Stadyumu'],
+    [/[cç]orum/i, 'Çorum Şehir Stadyumu'],
+    [/tofiq bahramov/i, 'Tofik Behramov Stadyumu'],
+    [/^raiffeisen arena/i, 'Raiffeisen Arena']
+];
+
+export const localizeVenueName = (name: string): string => VENUE_NAMES.find(([pattern]) => pattern.test(name))?.[1] ?? name;
 
 export const localizeCompetitionName = (name: string = ''): string => {
     if (!name) return name;

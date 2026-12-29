@@ -3,6 +3,7 @@ import {
     localizeTeamName,
     localizeCompetitionName,
     localizeCompetitionStage,
+    localizeVenueName,
 } from './localize';
 
 describe('localizeTeamName', () => {
@@ -15,7 +16,7 @@ describe('localizeTeamName', () => {
     });
 
     it('converts Istanbul Basaksehir', () => {
-        expect(localizeTeamName('Istanbul Basaksehir')).toBe('İstanbul Başakşehir');
+        expect(localizeTeamName('Istanbul Basaksehir')).toBe('Başakşehir');
     });
 
     it('converts Kasimpasa', () => {
@@ -31,7 +32,7 @@ describe('localizeTeamName', () => {
     });
 
     it('converts Caykur Rizespor', () => {
-        expect(localizeTeamName('Caykur Rizespor')).toBe('Çaykur Rizespor');
+        expect(localizeTeamName('Caykur Rizespor')).toBe('Rizespor');
     });
 
     it('is case insensitive', () => {
@@ -51,6 +52,30 @@ describe('localizeTeamName', () => {
 
     it('localizes team name within a longer string', () => {
         expect(localizeTeamName('Fenerbahce vs Besiktas')).toBe('Fenerbahçe vs Beşiktaş');
+    });
+});
+
+describe('one name per club', () => {
+    it.each([
+        ['Amedspor', 'Amed SFK'], ['Amed SFK', 'Amed SFK'],
+        ['İstanbul Başakşehir', 'Başakşehir'], ['Başakşehir FK', 'Başakşehir'],
+        ['Çaykur Rizespor', 'Rizespor'], ['Rizespor', 'Rizespor'],
+        ['Erzurum BB', 'Erzurumspor'], ['Erzurum', 'Erzurumspor'], ['Erzurumspor FK', 'Erzurumspor'],
+        ['LASK Linz', 'LASK'], ['Gornik Zabrz', 'Gornik Zabrze'], ['Istanbulspor', 'İstanbulspor']
+    ])('%s is shown as %s', (name, expected) => {
+        expect(localizeTeamName(name)).toBe(expected);
+    });
+});
+
+describe('localizeVenueName', () => {
+    it.each([
+        ['Vodafone Park', 'Tüpraş Stadyumu'],
+        ['Estadio Caykur Didi', 'Çaykur Didi Stadyumu'],
+        ['Diyarbakir Stadyumu', 'Diyarbakır Stadyumu'],
+        ['Yildiz Entegre Kocaeli Stadyumu', 'Kocaeli Stadyumu'],
+        ['Villa Park', 'Villa Park']
+    ])('%s is shown as %s', (name, expected) => {
+        expect(localizeVenueName(name)).toBe(expected);
     });
 });
 
