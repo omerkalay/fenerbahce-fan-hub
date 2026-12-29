@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useLeagueMatches } from '../../hooks/useLeagueMatches';
 import { useShowMore } from '../../hooks/useShowMore';
@@ -11,7 +12,7 @@ import SectionTabs from '../SectionTabs';
 import ShowMoreButton from '../ShowMoreButton';
 import TeamCrest from '../TeamCrest';
 
-const COLLAPSED_COUNT = 6;
+const COLLAPSED_COUNT = 3;
 
 type Tab = 'for' | 'against';
 
@@ -83,6 +84,7 @@ const PenaltyTable = () => {
                                     ))}
                                 </span>
                                 <span className={`w-5 shrink-0 text-right text-base font-bold tabular-nums ${tone}`}>{count}</span>
+                                <ChevronRight className={`-ml-1 h-4 w-4 shrink-0 text-slate-400 ${count === 0 ? 'invisible' : ''}`} aria-hidden="true" />
                             </button>
                         </li>
                     );

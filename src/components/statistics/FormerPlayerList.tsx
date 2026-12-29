@@ -125,14 +125,15 @@ const FormerPlayerList = () => {
                     <li key={player.id} className="border-b border-white/5">
                         <button type="button" aria-haspopup="dialog" onClick={() => openSheet(player.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
                             <PlayerSummary player={player} photo={photoOf(player)} />
+                            <ChevronRight className="-ml-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                         </button>
                     </li>
                 ))}
             </ul>
             {players.length > SHOWN_ON_PAGE && (
-                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="ml-auto mt-1 flex min-h-11 items-center gap-1 text-xs font-semibold text-slate-200">
-                    Tüm eski futbolcular
-                    <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-slate-300">
+                    Daha Fazla
+                    <ChevronRight size={14} aria-hidden="true" />
                 </button>
             )}
 
