@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onValue, ref } from 'firebase/database';
-import { database } from '../firebase';
+import { onKeptValue } from '../services/keptValue';
 import type { LeagueMatches } from '../types';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 
@@ -8,7 +7,7 @@ import { getCurrentSeasonStartYear } from '../utils/seasons';
 export const useLeagueMatches = (): LeagueMatches | null => {
     const [data, setData] = useState<LeagueMatches | null>(null);
 
-    useEffect(() => onValue(ref(database, 'cache/leagueMatches'), (snapshot) => {
+    useEffect(() => onKeptValue('cache/leagueMatches', (snapshot) => {
         const value = snapshot.val() as LeagueMatches | null;
         setData(value?.seasonStartYear === getCurrentSeasonStartYear() ? value : null);
     }, () => setData(null)), []);

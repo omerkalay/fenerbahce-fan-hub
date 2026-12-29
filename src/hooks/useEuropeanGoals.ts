@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onValue, ref } from 'firebase/database';
-import { database } from '../firebase';
+import { onKeptValue } from '../services/keptValue';
 import type { EuropeanGoalMatch, EuropeanGoals } from '../types';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 
@@ -8,7 +7,7 @@ import { getCurrentSeasonStartYear } from '../utils/seasons';
 export const useEuropeanGoals = (): EuropeanGoalMatch[] => {
     const [matches, setMatches] = useState<EuropeanGoalMatch[]>([]);
 
-    useEffect(() => onValue(ref(database, 'cache/europeanGoals'), (snapshot) => {
+    useEffect(() => onKeptValue('cache/europeanGoals', (snapshot) => {
         const value = snapshot.val() as EuropeanGoals | null;
         setMatches(value?.seasonStartYear === getCurrentSeasonStartYear() && Array.isArray(value.matches) ? value.matches : []);
     }, () => setMatches([])), []);

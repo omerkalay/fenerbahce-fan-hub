@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onValue, ref } from 'firebase/database';
-import { database } from '../firebase';
+import { onKeptValue } from '../services/keptValue';
 import type { LeagueKeeper, LeagueKeepers } from '../types';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 
@@ -8,7 +7,7 @@ import { getCurrentSeasonStartYear } from '../utils/seasons';
 export const useLeagueKeepers = (): LeagueKeeper[] => {
     const [keepers, setKeepers] = useState<LeagueKeeper[]>([]);
 
-    useEffect(() => onValue(ref(database, 'cache/leagueKeepers'), (snapshot) => {
+    useEffect(() => onKeptValue('cache/leagueKeepers', (snapshot) => {
         const value = snapshot.val() as LeagueKeepers | null;
         setKeepers(value?.seasonStartYear === getCurrentSeasonStartYear() && Array.isArray(value.keepers) ? value.keepers : []);
     }, () => setKeepers([])), []);
