@@ -2,8 +2,10 @@ import { useFixtureData } from '../hooks/useFixtureData';
 import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
+import TeamButton from './clubs/TeamButton';
 import MatchSummaryModal from './MatchSummaryModal';
 import { localizeTeamName, localizeVenueName } from '../utils/localize';
+import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import { localizePlayerName } from '../utils/playerDisplay';
@@ -24,6 +26,7 @@ interface FilterItem {
 // ─── Component prop types ────────────────────────────────
 
 interface TeamInlineProps {
+    match: FixtureMatch;
     team: FixtureTeam;
     isFenerbahce?: boolean;
     align?: 'left' | 'right';
@@ -80,7 +83,13 @@ const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed |
 
 // ─── Sub-components ──────────────────────────────────────
 
-const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlineProps) => {
+/** Cup matches come from SofaScore, whose team ids belong to other clubs at ESPN. */
+const cardOf = (team: FixtureTeam, isFenerbahce: boolean, { source, date }: FixtureMatch) => {
+    if (isFenerbahce) return { teamId: FENERBAHCE_ESPN_ID };
+    return source === 'espn' ? { teamId: team.id } : { opponent: { matchDate: Date.parse(date), name: team.name } };
+};
+
+const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamInlineProps) => {
     const { theme } = useTheme();
     const teamCrest = resolveTeamCrest({
         theme,
@@ -90,7 +99,7 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
     });
 
     return (
-        <div className={`flex items-center gap-2 min-w-0 ${align === 'right' ? 'justify-end text-right' : ''}`}>
+        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full items-center gap-2 min-w-0 ${align === 'right' ? 'justify-end text-right' : 'text-left'}`}>
             {align === 'right' && (
                 <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>
                     {localizeTeamName(team.shortName || team.name)}
@@ -112,7 +121,7 @@ const TeamInline = ({ team, isFenerbahce = false, align = 'left' }: TeamInlinePr
                     {localizeTeamName(team.shortName || team.name)}
                 </span>
             )}
-        </div>
+        </TeamButton>
     );
 };
 
@@ -124,19 +133,19 @@ const describeDaysLeft = (date: string): string | null => {
     return days === 1 ? 'Yarın' : `${days} gün sonra`;
 };
 
-const NextMatchTeam = ({ team, isFenerbahce }: { team: FixtureTeam; isFenerbahce: boolean }) => {
+const NextMatchTeam = ({ match, team, isFenerbahce }: { match: FixtureMatch; team: FixtureTeam; isFenerbahce: boolean }) => {
     const { theme } = useTheme();
     const name = localizeTeamName(team.shortName || team.name);
     const crest = resolveTeamCrest({ theme, defaultSrc: team.logo, teamName: team.name, isFenerbahce });
     return (
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+        <TeamButton {...cardOf(team, isFenerbahce, match)} className="flex min-w-0 flex-1 flex-col items-center gap-2">
             <span className="flex h-12 w-12 items-center justify-center">
                 {crest
                     ? <img src={crest} alt="" className="h-full w-full object-contain" />
                     : <span className="text-sm font-bold text-slate-200" aria-hidden="true">{(team.abbreviation || name.slice(0, 2)).toUpperCase()}</span>}
             </span>
             <span className={`line-clamp-2 text-center text-sm font-semibold leading-tight ${isFenerbahce ? 'text-yellow-300' : 'text-white'}`}>{name}</span>
-        </div>
+        </TeamButton>
     );
 };
 
@@ -154,11 +163,11 @@ export const NextFixtureMatch = ({ match, cardRef = null }: { match: FixtureMatc
                 <span className="text-xs text-slate-300">{isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
             </div>
             <div className="mt-4 flex items-start">
-                <NextMatchTeam team={match.homeTeam} isFenerbahce={match.isFbHome} />
+                <NextMatchTeam match={match} team={match.homeTeam} isFenerbahce={match.isFbHome} />
                 <p className="shrink-0 px-2 text-[28px] font-extrabold leading-[48px] tracking-tight tabular-nums text-white">
                     {isLive ? `${match.homeTeam.score ?? '-'} : ${match.awayTeam.score ?? '-'}` : time}
                 </p>
-                <NextMatchTeam team={match.awayTeam} isFenerbahce={!match.isFbHome} />
+                <NextMatchTeam match={match} team={match.awayTeam} isFenerbahce={!match.isFbHome} />
             </div>
             <p className="mt-4 text-center text-xs text-slate-300">
                 {[day, !match.timeValid && 'Saat belirlenmedi', competition, match.roundLabel].filter(Boolean).join(' · ')}
@@ -198,6 +207,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <TeamInline
+                    match={match}
                     team={match.homeTeam}
                     isFenerbahce={match.homeTeam.id === match.fbTeam.id}
                     align="left"
@@ -214,6 +224,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                 </div>
 
                 <TeamInline
+                    match={match}
                     team={match.awayTeam}
                     isFenerbahce={match.awayTeam.id === match.fbTeam.id}
                     align="right"

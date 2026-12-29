@@ -5,6 +5,7 @@ import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
 import { fetchSquadWithFormer } from '../services/api';
 import { localizePlayerName } from '../utils/playerDisplay';
 import { buildSquadPhotoMaps, findPlayerPhoto, type SquadPhotoMaps } from '../utils/squadPhotoLookup';
+import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { MatchLeader, MatchLeaderRow, MatchLeaderStat } from '../types';
 
 const LABELS: Record<MatchLeaderStat, string> = {
@@ -25,10 +26,11 @@ interface LeaderProps {
     leader?: MatchLeader | null;
     side: 'home' | 'away';
     findPhoto: (name: string) => string | null;
-    hasPage: boolean;
+    /** ESPN id of the player's club; null for past squads. */
+    clubId?: string | number | null;
 }
 
-const Leader = ({ leader, side, findPhoto, hasPage }: LeaderProps) => {
+const Leader = ({ leader, side, findPhoto, clubId }: LeaderProps) => {
     const isAway = side === 'away';
     if (!leader) {
         return <span className={`text-slate-500 ${isAway ? 'text-right' : ''}`}><span aria-hidden="true">-</span><span className="sr-only">Yok</span></span>;
@@ -36,7 +38,7 @@ const Leader = ({ leader, side, findPhoto, hasPage }: LeaderProps) => {
     const name = localizePlayerName(leader.name);
 
     return (
-        <PlayerButton name={leader.name} enabled={hasPage} className={`flex min-w-0 items-center gap-1.5 ${isAway ? 'flex-row-reverse' : ''}`}>
+        <PlayerButton name={leader.name} club={{ teamId: clubId }} className={`flex min-w-0 items-center gap-1.5 ${isAway ? 'flex-row-reverse' : ''}`}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[11px] font-bold text-slate-300">
                 <PlayerImage
                     src={findPhoto(leader.name)}
@@ -63,7 +65,7 @@ const Leader = ({ leader, side, findPhoto, hasPage }: LeaderProps) => {
 
 interface MatchLeadersProps {
     leaders?: MatchLeaderRow[] | null;
-    /** Fenerbahçe's side opens player pages; null for past squads, which get no photos. */
+    /** Fenerbahçe's side; null for past squads, which get no photos and open nothing. */
     squadSide: 'home' | 'away' | null;
     opponentId?: string | number | null;
 }
@@ -87,6 +89,8 @@ export default function MatchLeaders({ leaders, squadSide, opponentId }: MatchLe
     const findSquadPhoto = (name: string) => (photos ? findPlayerPhoto(name, photos) : null);
     const photoFinderOf = (side: 'home' | 'away') => (squadSide === side ? findSquadPhoto : findOpponentPhoto);
 
+    const clubIdOf = (side: 'home' | 'away') => (squadSide === null ? null : squadSide === side ? FENERBAHCE_ESPN_ID : opponentId);
+
     if (rows.length === 0) return null;
 
     return (
@@ -95,9 +99,9 @@ export default function MatchLeaders({ leaders, squadSide, opponentId }: MatchLe
             <ul className="mt-1 divide-y divide-white/[0.07]">
                 {rows.map((row) => (
                     <li key={row.stat} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 py-3">
-                        <Leader leader={row.home} side="home" findPhoto={photoFinderOf('home')} hasPage={squadSide === 'home'} />
+                        <Leader leader={row.home} side="home" findPhoto={photoFinderOf('home')} clubId={clubIdOf('home')} />
                         <span className="w-16 text-center text-[13px] font-medium leading-tight text-slate-400">{LABELS[row.stat]}</span>
-                        <Leader leader={row.away} side="away" findPhoto={photoFinderOf('away')} hasPage={squadSide === 'away'} />
+                        <Leader leader={row.away} side="away" findPhoto={photoFinderOf('away')} clubId={clubIdOf('away')} />
                     </li>
                 ))}
             </ul>

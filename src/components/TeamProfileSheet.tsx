@@ -2,11 +2,15 @@ import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
 import TeamCrest from './TeamCrest';
 import ClockNote from './ClockNote';
+import ClubSquadSection from './clubs/ClubSquadSection';
+import TeamButton from './clubs/TeamButton';
+import { useClubCards } from '../contexts/clubCardsContextDef';
 import { useTeamProfile } from '../hooks/useTeamProfile';
 import { isFenerbahceTeamName } from '../theme/teamCrest';
 import { shortTeamName } from '../utils/localize';
-import { getGoalMargin, type TeamRecord } from '../utils/teamProfile';
-import type { LeagueMatch, StandingsRow } from '../types';
+import { getCurrentSeasonStartYear } from '../utils/seasons';
+import { describeTeam, getGoalMargin, type TeamRecord } from '../utils/teamProfile';
+import type { ClubTable, LeagueMatch, StandingsRow } from '../types';
 
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 const hourFormat = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -70,19 +74,21 @@ const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
                     const margin = getGoalMargin(match, teamId);
                     const detail = clock ?? (margin === null ? null : dayFormat.format(new Date(match.date)));
                     return (
-                        <li key={match.id} className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 last:border-0">
-                            <TeamCrest team={team} className="h-7 w-7" />
-                            <div className="min-w-0 flex-1">
-                                <p className={`truncate text-[15px] font-semibold ${isFenerbahceTeamName(opponent.name) ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
-                                    {shortTeamName(opponent.name)}
-                                </p>
-                                <p className="text-xs text-[var(--app-muted)]">
-                                    {[isHome ? 'İç saha' : 'Deplasman', detail].filter(Boolean).join(' · ')}
-                                </p>
-                            </div>
-                            {margin === null
-                                ? <Kickoff match={match} />
-                                : <span className={`shrink-0 text-[15px] font-bold tabular-nums ${scoreTone(margin)}`}>{match.homeGoals}-{match.awayGoals}</span>}
+                        <li key={match.id} className="border-b border-[var(--app-border)] last:border-0">
+                            <TeamButton teamId={opponent.id} className="flex w-full items-center gap-3 py-2.5 text-left">
+                                <TeamCrest team={team} className="h-7 w-7" />
+                                <span className="min-w-0 flex-1">
+                                    <span className={`block truncate text-[15px] font-semibold ${isFenerbahceTeamName(opponent.name) ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
+                                        {shortTeamName(opponent.name)}
+                                    </span>
+                                    <span className="block text-xs text-[var(--app-muted)]">
+                                        {[isHome ? 'İç saha' : 'Deplasman', detail].filter(Boolean).join(' · ')}
+                                    </span>
+                                </span>
+                                {margin === null
+                                    ? <Kickoff match={match} />
+                                    : <span className={`shrink-0 text-[15px] font-bold tabular-nums ${scoreTone(margin)}`}>{match.homeGoals}-{match.awayGoals}</span>}
+                            </TeamButton>
                         </li>
                     );
                 })}
@@ -91,60 +97,56 @@ const MatchList = ({ title, matches, teamId, rows, clock }: MatchListProps) => {
     );
 };
 
-interface TeamProfileSheetProps {
-    row: StandingsRow;
-    /** The whole table, for the opponents' crests. */
-    rows: StandingsRow[];
-    leagueName: string;
-    leagueSlug: string;
+interface TeamProfileProps extends ClubTable {
     seasonStartYear: number;
-    onClose: () => void;
 }
 
-/** A team's season in one league, opened from its row in the table. */
-const TeamProfileSheet = ({ row, rows, leagueName, leagueSlug, seasonStartYear, onClose }: TeamProfileSheetProps) => {
+export const TeamProfile = ({ row, rows, leagueSlug, seasonStartYear }: TeamProfileProps) => {
     const teamId = row.team.id;
     const { profile, failed } = useTeamProfile(leagueSlug, seasonStartYear, teamId);
+    const hasCards = useClubCards() !== null;
     const list = { teamId, rows };
 
     return (
-        <BottomSheet
-            title={shortTeamName(row.team.name)}
-            subtitle={`${row.rank}. sıra · ${row.points} puan · ${leagueName}`}
-            icon={<TeamCrest team={row.team} className="h-14 w-14" />}
-            onClose={onClose}
-        >
-            <div className="px-5 pb-3">
-                <dl className="flex py-2">
-                    <Figure label="Galibiyet" value={row.wins} />
-                    <Figure label="Beraberlik" value={row.draws} />
-                    <Figure label="Mağlubiyet" value={row.losses} />
-                </dl>
+        <div className="px-5 pb-3">
+            <dl className="flex py-2">
+                <Figure label="Galibiyet" value={row.wins} />
+                <Figure label="Beraberlik" value={row.draws} />
+                <Figure label="Mağlubiyet" value={row.losses} />
+            </dl>
 
+            {hasCards && seasonStartYear === getCurrentSeasonStartYear() && <ClubSquadSection team={row.team} leagueSlug={leagueSlug} />}
+
+            {profile && (
+                <>
+                    <MatchList title="Şu anki maçı" matches={profile.current ? [profile.current] : []} clock={profile.current?.clock} {...list} />
+                    <MatchList title="Son 5 maç" matches={profile.recent} {...list} />
+                    <MatchList title="Fenerbahçe ile bu sezon" matches={profile.fenerbahce} {...list} />
+                    <MatchList title="Sıradaki maçları" matches={profile.next} {...list} />
+                </>
+            )}
+            {!profile && !failed && <div className="mt-5 h-72 animate-pulse rounded-xl bg-[var(--app-wash)]" role="status" aria-label="Maçlar yükleniyor" />}
+            {failed && <p className="py-6 text-center text-sm text-[var(--app-muted)]">Maçlar şu anda yüklenemedi.</p>}
+
+            <dl className="mt-4 border-t border-[var(--app-border)]">
+                <Row label="Attığı gol">{row.goalsFor}</Row>
+                <Row label="Yediği gol">{row.goalsAgainst}</Row>
                 {profile && (
                     <>
-                        <MatchList title="Şu anki maçı" matches={profile.current ? [profile.current] : []} clock={profile.current?.clock} {...list} />
-                        <MatchList title="Son 5 maç" matches={profile.recent} {...list} />
-                        <MatchList title="Fenerbahçe ile bu sezon" matches={profile.fenerbahce} {...list} />
-                        <MatchList title="Sıradaki maçları" matches={profile.next} {...list} />
+                        <Row label="İç sahada">{formatRecord(profile.home)}</Row>
+                        <Row label="Deplasmanda">{formatRecord(profile.away)}</Row>
                     </>
                 )}
-                {!profile && !failed && <div className="mt-5 h-72 animate-pulse rounded-xl bg-[var(--app-wash)]" role="status" aria-label="Maçlar yükleniyor" />}
-                {failed && <p className="py-6 text-center text-sm text-[var(--app-muted)]">Maçlar şu anda yüklenemedi.</p>}
-
-                <dl className="mt-4 border-t border-[var(--app-border)]">
-                    <Row label="Attığı gol">{row.goalsFor}</Row>
-                    <Row label="Yediği gol">{row.goalsAgainst}</Row>
-                    {profile && (
-                        <>
-                            <Row label="İç sahada">{formatRecord(profile.home)}</Row>
-                            <Row label="Deplasmanda">{formatRecord(profile.away)}</Row>
-                        </>
-                    )}
-                </dl>
-            </div>
-        </BottomSheet>
+            </dl>
+        </div>
     );
 };
+
+/** A team's season in one league, opened from its row in the table. */
+const TeamProfileSheet = ({ onClose, ...props }: TeamProfileProps & { onClose: () => void }) => (
+    <BottomSheet {...describeTeam(props)} icon={<TeamCrest team={props.row.team} className="h-14 w-14" />} onClose={onClose}>
+        <TeamProfile {...props} />
+    </BottomSheet>
+);
 
 export default TeamProfileSheet;

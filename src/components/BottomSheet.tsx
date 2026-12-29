@@ -10,13 +10,15 @@ interface BottomSheetProps {
     /** Shown before the title. */
     icon?: ReactNode;
     onClose: () => void;
+    /** Higher than the default when it opens from inside another sheet. */
+    layer?: string;
     /** Something is typed in: a stray tap outside or a pull must not throw it away. */
     hasDraft?: boolean;
     children: ReactNode;
 }
 
 /** A panel that opens from the bottom over any screen. */
-const BottomSheet = ({ title, subtitle, icon, onClose, hasDraft = false, children }: BottomSheetProps) => {
+const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAYER, hasDraft = false, children }: BottomSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
     useBodyScrollLock(true);
 
@@ -32,7 +34,7 @@ const BottomSheet = ({ title, subtitle, icon, onClose, hasDraft = false, childre
         <ModalViewport
             onClose={onClose}
             pullToClose={!hasDraft}
-            className={`fixed inset-0 ${PLAYER_PICKER_LAYER} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
+            className={`fixed inset-0 ${layer} flex items-end justify-center bg-black/50 animate-fadeIn sm:items-center`}
             onClick={hasDraft ? undefined : onClose}
         >
             <div

@@ -8,6 +8,7 @@ import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
 import ShowMoreButton from '../ShowMoreButton';
+import TeamButton from '../clubs/TeamButton';
 import TeamCrest from '../TeamCrest';
 
 const COLLAPSED_COUNT = 3;
@@ -65,11 +66,13 @@ const LeaguePlaces = () => {
                             if (index >= SHEET_COUNT && !own) return null;
                             const team = teamOf(teamId);
                             return (
-                                <li key={teamId} className={`flex items-center gap-3 border-b border-[var(--app-border)] py-3 text-sm last:border-0 ${own ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
-                                    <span className="w-5 shrink-0 text-center tabular-nums text-[var(--app-muted)]">{place}</span>
-                                    <TeamCrest team={team} className="h-7 w-7" />
-                                    <span className="min-w-0 flex-1 truncate font-semibold">{team.name}</span>
-                                    <span className="shrink-0 font-bold tabular-nums">{text}</span>
+                                <li key={teamId} className={`border-b border-[var(--app-border)] text-sm last:border-0 ${own ? 'text-yellow-400' : 'text-[var(--app-text)]'}`}>
+                                    <TeamButton teamId={teamId} className="flex w-full items-center gap-3 py-3 text-left">
+                                        <span className="w-5 shrink-0 text-center tabular-nums text-[var(--app-muted)]">{place}</span>
+                                        <TeamCrest team={team} className="h-7 w-7" />
+                                        <span className="min-w-0 flex-1 truncate font-semibold">{team.name}</span>
+                                        <span className="shrink-0 font-bold tabular-nums">{text}</span>
+                                    </TeamButton>
                                 </li>
                             );
                         })}

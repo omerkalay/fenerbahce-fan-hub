@@ -1,4 +1,5 @@
 import MatchCountdown from './MatchCountdown';
+import TeamButton from './clubs/TeamButton';
 import TeamLogo from './TeamLogo';
 import { Maximize2, Share2 } from 'lucide-react';
 import MatchEventFeed from './MatchEventFeed';
@@ -6,6 +7,7 @@ import MatchScorers from './MatchScorers';
 import PostMatchStandouts from './PostMatchStandouts';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeCompetitionName, localizeCompetitionStage, localizeTeamName } from '../utils/localize';
+import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { LiveMatchData, LiveMatchState, MatchData } from '../types';
 
 interface DashboardMatchHeroProps {
@@ -29,8 +31,9 @@ const getTeamId = (liveId: string | number | undefined, fallbackId: number): num
     return Number.isFinite(value) ? value : fallbackId;
 };
 
-const HeroTeam = ({ teamId, name, logoUrl }: { teamId: number; name: string; logoUrl?: string }) => (
-    <div className="min-w-0 text-center">
+/** `matchDate` before kickoff only: with a score, the whole card opens the match. */
+const HeroTeam = ({ teamId, name, logoUrl, matchDate }: { teamId: number; name: string; logoUrl?: string; matchDate?: number }) => (
+    <TeamButton teamId={matchDate && teamId === FENERBAHCE_ID ? FENERBAHCE_ESPN_ID : null} opponent={matchDate ? { matchDate, name } : undefined} className="block w-full min-w-0 text-center">
         <TeamLogo
             teamId={teamId}
             name={name}
@@ -39,7 +42,7 @@ const HeroTeam = ({ teamId, name, logoUrl }: { teamId: number; name: string; log
             imageClassName="object-contain"
         />
         <p className="mx-auto line-clamp-2 max-w-32 break-words text-sm font-bold leading-tight text-white max-[374px]:text-xs max-[359px]:text-[10px]">{name}</p>
-    </div>
+    </TeamButton>
 );
 
 export default function DashboardMatchHero({
@@ -63,6 +66,7 @@ export default function DashboardMatchHero({
         qualificationOrPreliminary: matchData.tournament.qualificationOrPreliminary,
     });
     const hasLiveScore = Boolean(liveMatchData && (liveMatchState === 'in' || liveMatchState === 'post'));
+    const cardDate = hasLiveScore ? undefined : matchDate.getTime();
     const isHalftime = liveMatchState === 'in' && liveMatchData
         ? isHalftimeDisplay(liveMatchData.statusDetail, liveMatchData.displayClock)
         : false;
@@ -203,7 +207,7 @@ export default function DashboardMatchHero({
                     </div>
 
                     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 sm:gap-4" aria-live="polite">
-                        <HeroTeam teamId={homeId} name={homeName} logoUrl={liveMatchData?.homeTeam?.logo} />
+                        <HeroTeam teamId={homeId} name={homeName} logoUrl={liveMatchData?.homeTeam?.logo} matchDate={cardDate} />
 
                         <div className="min-w-[104px] px-1 text-center sm:min-w-[132px]">
                             {hasLiveScore ? (
@@ -222,7 +226,7 @@ export default function DashboardMatchHero({
                             )}
                         </div>
 
-                        <HeroTeam teamId={awayId} name={awayName} logoUrl={liveMatchData?.awayTeam?.logo} />
+                        <HeroTeam teamId={awayId} name={awayName} logoUrl={liveMatchData?.awayTeam?.logo} matchDate={cardDate} />
                     </div>
 
                     {hasLiveScore && liveMatchData && (

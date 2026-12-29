@@ -32,7 +32,7 @@ interface ValueRow {
     value: number;
     note: string | null;
     photo?: string | null;
-    /** Another club's player: no page to open, and the crest until there is a photo. */
+    /** Another club's player; the crest stands in until there is a photo. */
     team?: { id: string; name: string };
 }
 
@@ -85,7 +85,7 @@ const SquadValue = () => {
                 <ul className="mt-1">
                     {shortenList(rows, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: (row) => !row.team }).map(({ row }) => (
                         <li key={row.id} className="border-b border-white/5 last:border-0">
-                            <PlayerButton name={row.name} playerId={Number(row.id)} enabled={!row.team} className="flex w-full items-center gap-3 py-3 text-left">
+                            <PlayerButton name={row.name} playerId={Number(row.id)} club={row.team && { teamId: row.team.id, photo: row.photo }} className="flex w-full items-center gap-3 py-3 text-left">
                                 <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{row.place}</span>
                                 <PlayerAvatar name={row.name} photo={row.photo} team={row.team} />
                                 <span className="min-w-0 flex-1">

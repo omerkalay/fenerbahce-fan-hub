@@ -15,6 +15,7 @@ import {
 } from '../utils/uefaBracketLayout';
 import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import UefaRoundsView from './uefa/UefaRoundsView';
+import TeamButton from './clubs/TeamButton';
 import UefaTeamCrest from './UefaTeamCrest';
 
 const formatMatchDate = (date: string | null): string => {
@@ -46,9 +47,10 @@ const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
                 const isFener = String(team.id) === FENERBAHCE_ESPN_ID;
                 const aggregateScore = tie.aggregate?.[team.id];
                 return (
-                    <div
+                    <TeamButton
                         key={`${tie.id}-${team.id}`}
-                        className={`flex min-w-0 items-center py-0.5 gap-2 text-xs ${isFener
+                        teamId={team.id}
+                        className={`flex w-full min-w-0 text-left items-center py-0.5 gap-2 text-xs ${isFener
                             ? 'font-bold text-yellow-400'
                             : isWinner ? 'font-bold text-white' : 'text-slate-400'
                         }`}
@@ -58,7 +60,7 @@ const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
                             {localizeTeamName(team.shortName || team.name)}
                         </span>
                         <span className="shrink-0 tabular-nums">{aggregateScore ?? '–'}</span>
-                    </div>
+                    </TeamButton>
                 );
             })}
             <p className={`truncate mt-1 text-[10px] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-500'}`}>

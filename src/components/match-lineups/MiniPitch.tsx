@@ -12,7 +12,8 @@ import { contributionFor, type PlayerContribution } from '../../utils/lineupCont
 
 export interface MiniPitchProps {
     lineup: Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'>;
-    isFenerbahceTeam: boolean;
+    /** ESPN id of the club, whose players open their page or card; left out for past squads. */
+    clubId?: string | number | null;
     findPhoto: (name: string) => string | null;
     subOutByPlayer: Map<string, string>;
     contributions?: Map<string, PlayerContribution>;
@@ -22,7 +23,7 @@ export interface MiniPitchProps {
 
 export default function MiniPitch({
     lineup,
-    isFenerbahceTeam,
+    clubId,
     findPhoto,
     subOutByPlayer,
     contributions,
@@ -62,7 +63,7 @@ export default function MiniPitch({
                                 className="absolute -translate-x-1/2 -translate-y-1/2"
                                 style={{ top: `${row.y}%`, left: `${x}%` }}
                             >
-                                <PlayerButton name={player.name} enabled={isFenerbahceTeam} className="flex flex-col items-center">
+                                <PlayerButton name={player.name} club={{ teamId: clubId }} className="flex flex-col items-center">
                                     <span className="relative block">
                                         <span className="lineup-player-avatar flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white/35 bg-slate-950 text-[10px] font-bold text-white shadow-[0_8px_18px_rgba(0,0,0,0.35)] sm:h-10 sm:w-10 sm:text-xs">
                                             <PlayerImage

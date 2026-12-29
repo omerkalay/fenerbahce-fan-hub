@@ -71,6 +71,15 @@ const loadEspnStandings = async (
     }
 };
 
+/** The table of any league as ESPN has it now; of a league in groups, the group with this team. */
+export const fetchTeamStandings = async (slug: string, teamId: string): Promise<StandingsRow[]> => {
+    const response = await fetchWithSingleRetry(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`);
+    if (!response.ok) throw new Error(`ESPN standings fetch failed: ${response.status}`);
+    const { children = [] } = await response.json() as { children?: Array<{ standings?: { entries?: EspnStandingsEntry[] } }> };
+    const tables = children.map(({ standings }) => parseEspnStandingsEntries(standings?.entries));
+    return tables.find((rows) => rows.some(({ team }) => String(team.id) === teamId)) ?? [];
+};
+
 export const fetchEspnStandings = (
     leagueId: string,
     seasonStartYear = getCurrentSeasonStartYear(),

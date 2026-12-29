@@ -1257,3 +1257,67 @@ export interface OpponentAnalysisData {
   sharedPlayers?: SharedPlayer[] | null;
   updatedAt: number;
 }
+
+/** A club with its place in the league it is shown in. */
+export interface ClubTable {
+  row: StandingsRow;
+  /** The whole table. */
+  rows: StandingsRow[];
+  leagueSlug: string;
+  leagueName: string;
+}
+
+export interface ClubSquadPlayer {
+  /** ESPN id. */
+  id: string;
+  name: string;
+  jersey: string | null;
+  position: 'G' | 'D' | 'M' | 'F' | null;
+  matches: number;
+  goals: number;
+  assists: number;
+}
+
+export interface ClubPlayerNumbers {
+  starts: number;
+  goals: number;
+  assists: number;
+  shots: number;
+  shotsOnTarget: number;
+  yellowCards: number;
+  saves: number;
+  conceded: number;
+  cleanSheets: number;
+}
+
+export interface ClubPlayerMatch {
+  id: string;
+  date: string;
+  competition: string;
+  opponent: { id: string; name: string; logo: string };
+  isHome: boolean;
+  /** Home goals first. */
+  score: string;
+  result: 'W' | 'D' | 'L' | null;
+  /** Null when ESPN does not say how he took part. */
+  started: boolean | null;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+}
+
+/** One season of another club's player. */
+export interface ClubPlayer {
+  id: string;
+  jersey: string | null;
+  position: 'G' | 'D' | 'M' | 'F' | null;
+  age: number | null;
+  /** Null without a match in that kind of competition. */
+  league: ClubPlayerNumbers | null;
+  europe: ClubPlayerNumbers | null;
+  /** Newest first. */
+  lastMatches: ClubPlayerMatch[];
+  againstUs: ClubPlayerMatch[];
+  formerClubs: Array<{ id: string; name: string; logo: string; seasons: string }>;
+}

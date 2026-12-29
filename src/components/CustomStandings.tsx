@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import LiveScore from './LiveScore';
+import TeamButton from './clubs/TeamButton';
 import TeamCrest from './TeamCrest';
 import TeamProfileSheet from './TeamProfileSheet';
 import { usePlayedMatches } from '../hooks/usePlayedMatches';
@@ -68,11 +69,15 @@ const BigMatchList = ({ matches, rows }: { matches: LeagueMatch[]; rows: Standin
                     const isOurs = isFenerbahce(home.id) || isFenerbahce(away.id);
                     return (
                         <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-[13px] last:border-0 min-[360px]:gap-2 min-[360px]:text-sm ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
-                            <span className="min-w-0 flex-1 truncate text-right">{shortTeamName(home.name)}</span>
-                            <TeamCrest team={home} className="h-6 w-6" />
+                            <TeamButton teamId={home.id} className="flex min-w-0 flex-1 items-center justify-end gap-1.5 min-[360px]:gap-2">
+                                <span className="min-w-0 truncate">{shortTeamName(home.name)}</span>
+                                <TeamCrest team={home} className="h-6 w-6" />
+                            </TeamButton>
                             <span className="w-9 shrink-0 text-center font-bold tabular-nums text-white min-[360px]:w-11">{match.homeGoals}-{match.awayGoals}</span>
-                            <TeamCrest team={away} className="h-6 w-6" />
-                            <span className="min-w-0 flex-1 truncate">{shortTeamName(away.name)}</span>
+                            <TeamButton teamId={away.id} className="flex min-w-0 flex-1 items-center gap-1.5 min-[360px]:gap-2">
+                                <TeamCrest team={away} className="h-6 w-6" />
+                                <span className="min-w-0 truncate">{shortTeamName(away.name)}</span>
+                            </TeamButton>
                         </li>
                     );
                 })}

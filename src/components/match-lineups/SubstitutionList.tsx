@@ -13,10 +13,11 @@ interface SubstitutionListProps {
     /** Starters and bench, for the ratings beside the names. */
     players?: LineupPlayer[];
     contributions?: Map<string, PlayerContribution>;
-    isFenerbahceTeam?: boolean;
+    /** ESPN id of the club, whose players open their page or card; left out for past squads. */
+    clubId?: string | number | null;
 }
 
-export default function SubstitutionList({ substitutions, players = [], contributions, isFenerbahceTeam = false }: SubstitutionListProps) {
+export default function SubstitutionList({ substitutions, players = [], contributions, clubId }: SubstitutionListProps) {
     if (substitutions.length === 0) return null;
 
     const ratings = new Map(players.map((player) => [normalizeLookupKey(player.name), player.rating]));
@@ -26,7 +27,7 @@ export default function SubstitutionList({ substitutions, players = [], contribu
             <span className="sr-only">{direction === 'in' ? 'Giren' : 'Çıkan'}</span>
             <PlayerButton
                 name={name}
-                enabled={isFenerbahceTeam}
+                club={{ teamId: clubId }}
                 className={`min-w-0 truncate ${direction === 'in' ? 'text-sm font-semibold text-white' : 'text-[13px] font-medium text-slate-400'}`}
             >
                 {localizePlayerName(name)}

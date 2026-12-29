@@ -2,6 +2,7 @@ import { localizeTeamName } from '../utils/localize';
 import { localizePlayerName } from '../utils/playerDisplay';
 import type { OpponentLineup, OpponentScorer } from '../types';
 import { useOpponentPhotos } from '../hooks/useOpponentPhotos';
+import PlayerButton from './player/PlayerButton';
 import MiniPitch from './match-lineups/MiniPitch';
 
 interface OpponentSquadProps {
@@ -47,7 +48,7 @@ const OpponentSquad = ({ teamId, lineup, scorers }: OpponentSquadProps) => {
                         note={[`${localizeTeamName(lineup.opponentName)} maçı`, formatDate(lineup.date)].filter(Boolean).join(', ')}
                     />
                     <div className="mt-3">
-                        <MiniPitch lineup={lineup} isFenerbahceTeam={false} findPhoto={findPhoto} subOutByPlayer={NO_SUBSTITUTIONS} />
+                        <MiniPitch lineup={lineup} clubId={teamId} findPhoto={findPhoto} subOutByPlayer={NO_SUBSTITUTIONS} />
                     </div>
                 </div>
             )}
@@ -56,10 +57,12 @@ const OpponentSquad = ({ teamId, lineup, scorers }: OpponentSquadProps) => {
                     <Heading title="Gol yükü" note="Bu sezon ligde" />
                     <ul className="mt-1">
                         {topScorers.map((player) => (
-                            <li key={player.name} className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 last:border-0">
-                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(player.name)}</span>
-                                <Count value={player.goals} unit="gol" className="w-12" />
-                                <Count value={player.assists} unit="asist" className="w-14" />
+                            <li key={player.name} className="border-b border-[var(--app-border)] last:border-0">
+                                <PlayerButton name={player.name} club={{ teamId }} className="flex w-full items-center gap-3 py-2.5">
+                                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(player.name)}</span>
+                                    <Count value={player.goals} unit="gol" className="w-12" />
+                                    <Count value={player.assists} unit="asist" className="w-14" />
+                                </PlayerButton>
                             </li>
                         ))}
                     </ul>

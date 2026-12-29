@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ClubPlayer, ClubPlayerNumbers } from '../../types';
+
+const api = vi.hoisted(() => ({
+    fetchClubPlayer: vi.fn(),
+    fetchClubSquad: vi.fn(),
+    fetchClubTable: vi.fn(),
+    fetchEspnStandings: vi.fn(),
+    fetchLeagueFixtures: vi.fn(),
+    fetchOpponentPlayers: vi.fn(),
+    fetchPlayerDirectory: vi.fn(),
+    fetchTodaysLeagueMatches: vi.fn(),
+    findClubPlayerId: vi.fn()
+}));
+const loadFixtureList = vi.hoisted(() => vi.fn());
+vi.mock('../../firebase', () => ({ database: {} }));
+vi.mock('../../services/keptValue', () => ({ onKeptValue: () => () => undefined }));
+vi.mock('../../services/api', () => api);
+vi.mock('../../hooks/useFixtureData', () => ({ loadFixtureList }));
+vi.mock('../player/PlayerSheet', () => ({ default: ({ target }: { target: { name: string } }) => <p>Sayfa: {target.name}</p> }));
+
+import { PlayerSheetProvider } from '../../contexts/PlayerSheetContext';
+import PlayerButton from '../player/PlayerButton';
+import TeamButton from './TeamButton';
+
+const row = { team: { id: '997', name: 'Trabzonspor', logo: '' }, rank: 3, points: 34, matches: 16, wins: 11, draws: 1, losses: 4, goalsFor: 32, goalsAgainst: 12, goalDiff: 20 };
+const numbers = (goals: number): ClubPlayerNumbers => ({ starts: 9, goals, assists: 4, shots: 30, shotsOnTarget: 12, yellowCards: 2, saves: 0, conceded: 0, cleanSheets: 0 });
+const salah: ClubPlayer = {
+    id: '5', jersey: '10', position: 'F', age: 34, league: numbers(11), europe: numbers(2), lastMatches: [],
+    againstUs: [{ id: 'm', date: '2026-12-13T16:00Z', competition: 'Süper Lig', opponent: { id: '436', name: 'Fenerbahce', logo: '' }, isHome: false, score: '3-1', result: 'L', started: null, goals: 1, assists: 0, yellowCards: 0, redCards: 0 }],
+    formerClubs: []
+};
+
+describe('club cards', () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+        api.fetchClubTable.mockResolvedValue({ row, rows: [row], leagueSlug: 'tur.1', leagueName: 'Süper Lig' });
+        api.fetchClubSquad.mockResolvedValue([{ id: '5', name: 'Mohamed Salah', jersey: '10', position: 'F', matches: 16, goals: 11, assists: 4 }]);
+        api.fetchClubPlayer.mockResolvedValue(salah);
+        api.fetchLeagueFixtures.mockResolvedValue([]);
+        api.fetchTodaysLeagueMatches.mockResolvedValue([]);
+        api.fetchOpponentPlayers.mockResolvedValue([]);
+        api.fetchPlayerDirectory.mockResolvedValue([]);
+    });
+
+    it('opens the club, its player and closes one card at a time', async () => {
+        render(<PlayerSheetProvider><TeamButton teamId="997">Arma</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Arma' }));
+        const club = await screen.findByRole('dialog', { name: 'Trabzonspor' });
+        await userEvent.click(await within(club).findByRole('button', { name: /Mohamed Salah.*11 gol.*4 asist/ }));
+        const player = await screen.findByRole('dialog', { name: 'Mohamed Salah' });
+        expect(await within(player).findByText('10 numara · Forvet · 34 yaşında')).toBeInTheDocument();
+        expect(within(player).getByRole('region', { name: 'Bize karşı bu sezon' })).toHaveTextContent('3-1');
+        // 11 in the league and 2 in Europe.
+        expect(within(player).getByText('13')).toBeInTheDocument();
+        await userEvent.click(within(player).getByRole('button', { name: /kapat/i }));
+        expect(screen.queryByRole('dialog', { name: 'Mohamed Salah' })).toBeNull();
+        expect(screen.getByRole('dialog', { name: 'Trabzonspor' })).toBeInTheDocument();
+    });
+
+    it('finds a player without an ESPN id by name, and says so when nobody fits', async () => {
+        api.findClubPlayerId.mockResolvedValue(null);
+        render(<PlayerSheetProvider><PlayerButton name="M. Salah" club={{ teamId: '997' }}>Salah</PlayerButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Salah' }));
+        expect(await screen.findByText('Bu oyuncunun sezonu şu anda yok.')).toBeInTheDocument();
+        expect(api.findClubPlayerId).toHaveBeenCalledWith('997', 'M. Salah');
+        expect(api.fetchClubPlayer).not.toHaveBeenCalled();
+    });
+
+    it('keeps our own players on their page and leaves unknown clubs plain', async () => {
+        render(
+            <PlayerSheetProvider>
+                <PlayerButton name="Fred" club={{ teamId: 436 }}>Fred</PlayerButton>
+                <PlayerButton name="Biri" club={{ teamId: null }}>Biri</PlayerButton>
+            </PlayerSheetProvider>
+        );
+        expect(screen.queryByRole('button', { name: 'Biri' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Fred' }));
+        expect(screen.getByText('Sayfa: Fred')).toBeInTheDocument();
+    });
+
+    it('never takes a SofaScore id for an ESPN one: a cup opponent is looked up by name', async () => {
+        const matchDate = Date.parse('2027-01-13T17:30:00Z');
+        loadFixtureList.mockResolvedValue({ matches: [{ source: 'sofascore', date: '2027-01-13T17:30:00Z', opponentTeam: { id: '3050' } }] });
+        api.fetchEspnStandings.mockResolvedValue({ rows: [row] });
+        render(<PlayerSheetProvider><TeamButton opponent={{ matchDate, name: 'Trabzonspor' }}>Rakip</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Rakip' }));
+        await screen.findByText('3. sıra · 34 puan · Süper Lig');
+        expect(api.fetchClubTable).toHaveBeenCalledWith('997');
+    });
+});

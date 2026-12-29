@@ -1,6 +1,7 @@
 import type { CountryPoints, CountryPointsRow } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
 import { FENERBAHCE_ESPN_ID } from '../../utils/uefaTies';
+import TeamButton from '../clubs/TeamButton';
 import UefaTeamCrest from '../UefaTeamCrest';
 
 const TURKEY = 'tur';
@@ -79,11 +80,13 @@ const CountryPointsView = ({ points }: { points: CountryPoints }) => {
                             const isOwn = club.id === FENERBAHCE_ESPN_ID;
                             const name = localizeTeamName(club.name);
                             return (
-                                <li key={club.id} className={`flex min-h-11 items-center gap-3 border-t border-[var(--app-border)] text-[15px] ${isOwn ? 'font-bold text-yellow-400' : 'text-slate-200'}`}>
-                                    <UefaTeamCrest team={{ id: club.id, name, shortName: name, logo: null }} className="h-6 w-6" />
-                                    <span className="min-w-0 flex-1 truncate">{name}</span>
-                                    <span className="shrink-0 text-[13px] font-normal text-slate-400">{club.played} maç</span>
-                                    <span className={`w-14 shrink-0 text-right font-bold tabular-nums ${isOwn ? '' : 'text-white'}`}>{formatPoints(club.points, 1)}</span>
+                                <li key={club.id} className={`border-t border-[var(--app-border)] text-[15px] ${isOwn ? 'font-bold text-yellow-400' : 'text-slate-200'}`}>
+                                    <TeamButton teamId={club.id} className="flex min-h-[2.6875rem] w-full items-center gap-3 text-left">
+                                        <UefaTeamCrest team={{ id: club.id, name, shortName: name, logo: null }} className="h-6 w-6" />
+                                        <span className="min-w-0 flex-1 truncate">{name}</span>
+                                        <span className="shrink-0 text-[13px] font-normal text-slate-400">{club.played} maç</span>
+                                        <span className={`w-14 shrink-0 text-right font-bold tabular-nums ${isOwn ? '' : 'text-white'}`}>{formatPoints(club.points, 1)}</span>
+                                    </TeamButton>
                                 </li>
                             );
                         })}

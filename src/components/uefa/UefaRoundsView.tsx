@@ -5,6 +5,7 @@ import { withClock } from '../../utils/kickoffClock';
 import type { UefaBracketStageLayout } from '../../utils/uefaBracketLayout';
 import { hasFenerbahce, isFenerbahce, parseUefaDate, shootoutScore } from '../../utils/uefaTies';
 import SwipePager from '../SwipePager';
+import TeamButton from '../clubs/TeamButton';
 import UefaTeamCrest from '../UefaTeamCrest';
 
 const TAB_LABELS: Record<UefaBracketStageLayout['key'], string> = {
@@ -36,14 +37,15 @@ const teamTone = (tie: UefaBracketTie, team: UefaJourneyTeam): string => {
     return isOut ? 'text-slate-400' : 'font-semibold text-white';
 };
 
+/** `small` is the tie of the next round, one button of its own, so its teams open nothing. */
 const TieTeams = ({ tie, small = false }: { tie: UefaBracketTie; small?: boolean }) => (
     <>
         {tie.teams.slice(0, 2).map((team) => (
-            <span key={team.id} className={`flex min-w-0 items-center gap-2 ${small ? 'h-6 text-[13px]' : 'h-7 text-[15px]'} ${teamTone(tie, team)}`}>
+            <TeamButton key={team.id} teamId={small ? null : team.id} className={`flex w-full min-w-0 items-center gap-2 text-left ${small ? 'h-6 text-[13px]' : 'h-7 text-[15px]'} ${teamTone(tie, team)}`}>
                 <UefaTeamCrest team={team} className={small ? 'h-4 w-4' : 'h-5 w-5'} />
                 <span className="min-w-0 flex-1 truncate">{localizeTeamName(team.shortName || team.name)}</span>
                 <span className="shrink-0 tabular-nums">{tie.aggregate?.[team.id] ?? ''}</span>
-            </span>
+            </TeamButton>
         ))}
     </>
 );
@@ -84,10 +86,10 @@ const FinalTie = ({ tie }: { tie: UefaBracketTie }) => {
         <article className="px-4 py-8 text-center" aria-label="Final eşleşmesi">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 {[home, away].map((team, index) => team && (
-                    <div key={team.id} className={`flex min-w-0 flex-col items-center gap-2 ${index === 0 ? 'order-1' : 'order-3'}`}>
+                    <TeamButton key={team.id} teamId={team.id} className={`flex min-w-0 flex-col items-center gap-2 ${index === 0 ? 'order-1' : 'order-3'}`}>
                         <UefaTeamCrest team={team} className="h-16 w-16" />
                         <p className={`max-w-full truncate text-[15px] ${teamTone(tie, team)}`}>{localizeTeamName(team.shortName || team.name)}</p>
-                    </div>
+                    </TeamButton>
                 ))}
                 <p className="order-2 text-3xl font-black tabular-nums text-white">
                     {tie.status === 'upcoming' ? <span className="text-base font-semibold text-slate-400">Final</span> : `${score(home)}-${score(away)}`}

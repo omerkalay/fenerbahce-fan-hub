@@ -3,6 +3,7 @@ import { localizeTeamName } from '../../utils/localize';
 import { listPlayoffPairs } from '../../utils/playoffOpponents';
 import { formatChance } from '../../utils/titleChances';
 import { ChanceSection } from '../ChanceParts';
+import TeamButton from '../clubs/TeamButton';
 import UefaTeamCrest from '../UefaTeamCrest';
 
 /** Names too long for half a row on a phone, by ESPN id. */
@@ -30,9 +31,11 @@ const PlayoffOpponents = ({ rows, places }: { rows: StandingsRow[]; places: numb
                             <td className="py-2">
                                 <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5 max-[359px]:grid-cols-1">
                                     {opponents.map((team) => (
-                                        <li key={team.id} className="flex min-w-0 items-center gap-1.5">
-                                            <UefaTeamCrest team={{ ...team, shortName: team.name }} className="h-6 w-6" />
-                                            <span className="min-w-0 break-words text-[13px] leading-4">{SHORT_NAMES[team.id] ?? localizeTeamName(team.name)}</span>
+                                        <li key={team.id} className="min-w-0">
+                                            <TeamButton teamId={team.id} className="flex min-h-8 w-full min-w-0 items-center gap-1.5 text-left">
+                                                <UefaTeamCrest team={{ ...team, shortName: team.name }} className="h-6 w-6" />
+                                                <span className="min-w-0 break-words text-[13px] leading-4">{SHORT_NAMES[team.id] ?? localizeTeamName(team.name)}</span>
+                                            </TeamButton>
                                         </li>
                                     ))}
                                 </ul>

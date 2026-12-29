@@ -99,7 +99,7 @@ const getUtcDay = (now = new Date()): string => now.toISOString().slice(0, 10).r
 
 /** Knockout ties of a European cup are no part of its table. */
 const countsForTable = (event: EspnScoreboardEvent, slug: string): boolean => (
-    slug === SUPER_LIG || event.season?.slug === 'league-phase'
+    !slug.startsWith('uefa.') || event.season?.slug === 'league-phase'
 );
 
 /** Today's matches that count for the table. Every kick-off and final whistle falls on the same UTC day. */

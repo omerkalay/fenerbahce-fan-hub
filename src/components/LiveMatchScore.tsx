@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import TeamButton from './clubs/TeamButton';
 import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
 import MatchLeaders from './MatchLeaders';
@@ -72,7 +73,7 @@ export default function LiveMatchScore({
                     awayTeamName={awayName}
                     homeScore={liveData.homeTeam?.score}
                     awayScore={liveData.awayTeam?.score}
-                    playerPageSide={playerPageSide}
+                    opensPlayers={playerPageSide !== null}
                 />
             </div>
         ),
@@ -126,10 +127,10 @@ export default function LiveMatchScore({
         <div ref={areaRef} className="w-full [touch-action:pan-y_pinch-zoom]">
             <section className="px-4 pt-3 sm:px-5" aria-label="Maç skoru">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
-                    <div className="flex min-w-0 flex-col items-center text-center">
+                    <TeamButton teamId={liveData.homeTeam?.id} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={homeTeamCrest} name={homeName} />
                         <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{homeName}</p>
-                    </div>
+                    </TeamButton>
 
                     <div className="min-w-[108px] pt-3 text-center sm:min-w-[150px]">
                         <p className="whitespace-nowrap text-[42px] font-black leading-none tracking-[-0.08em] text-white sm:text-5xl">
@@ -144,10 +145,10 @@ export default function LiveMatchScore({
                         </p>
                     </div>
 
-                    <div className="flex min-w-0 flex-col items-center text-center">
+                    <TeamButton teamId={liveData.awayTeam?.id} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={awayTeamCrest} name={awayName} />
                         <p className="mt-2 line-clamp-2 max-w-28 break-words text-xs font-black leading-tight text-white sm:max-w-44 sm:text-sm">{awayName}</p>
-                    </div>
+                    </TeamButton>
                 </div>
 
                 <MatchScorers
@@ -156,6 +157,7 @@ export default function LiveMatchScore({
                     awayTeamId={liveData.awayTeam?.id}
                     homeTeamName={homeName}
                     awayTeamName={awayName}
+                    opensPlayers={playerPageSide !== null}
                 />
             </section>
 

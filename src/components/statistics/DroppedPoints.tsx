@@ -7,6 +7,7 @@ import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import SectionTabs from '../SectionTabs';
 import ShowMoreButton from '../ShowMoreButton';
+import TeamButton from '../clubs/TeamButton';
 import TeamCrest from '../TeamCrest';
 
 const COLLAPSED_COUNT = 3;
@@ -39,7 +40,8 @@ const DroppedPoints = () => {
 
     const own = data.droppedLeads.filter(({ teamId }) => isFenerbahce(teamId));
     const crestOf = (id: string) => ({ id, name: shortTeamName(data.teams[id]), logo: buildEspnTeamLogoUrl(id) ?? '' });
-    const row = 'flex box-content min-h-9 items-center gap-3 border-b border-white/5 py-3 last:border-0';
+    const item = 'border-b border-white/5 last:border-0';
+    const row = 'flex box-content min-h-9 w-full items-center gap-3 py-3 text-left';
 
     const renderList = (id: Tab) => {
         const count = id === 'own' ? own.length : clubs.length;
@@ -48,20 +50,24 @@ const DroppedPoints = () => {
                 {id === 'own' && count === 0 && <p className="py-6 text-center text-sm text-slate-400">Öne geçip puan kaçırdığımız maç yok.</p>}
                 <ul className="mt-1">
                     {id === 'own' ? own.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((match) => (
-                        <li key={match.matchId} className={row}>
-                            <TeamCrest team={crestOf(match.opponentId)} className="h-7 w-7" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-semibold text-white">{crestOf(match.opponentId).name}</span>
-                                <span className="block text-xs text-[var(--app-muted)]">{formatScore(match.lead, match.isHome)} öndeydik, {formatScore(match.score, match.isHome)} bitti</span>
-                            </span>
-                            <span className="shrink-0 text-sm font-bold tabular-nums text-white">{match.points} puan</span>
+                        <li key={match.matchId} className={item}>
+                            <TeamButton teamId={match.opponentId} className={row}>
+                                <TeamCrest team={crestOf(match.opponentId)} className="h-7 w-7" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-semibold text-white">{crestOf(match.opponentId).name}</span>
+                                    <span className="block text-xs text-[var(--app-muted)]">{formatScore(match.lead, match.isHome)} öndeydik, {formatScore(match.score, match.isHome)} bitti</span>
+                                </span>
+                                <span className="shrink-0 text-sm font-bold tabular-nums text-white">{match.points} puan</span>
+                            </TeamButton>
                         </li>
                     )) : clubs.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((club) => (
-                        <li key={club.id} className={`${row} ${isFenerbahce(club.id) ? 'text-yellow-400' : 'text-white'}`}>
-                            <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{clubs.findIndex(({ points }) => points === club.points) + 1}</span>
-                            <TeamCrest team={crestOf(club.id)} className="h-7 w-7" />
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{club.name}</span>
-                            <span className="shrink-0 text-sm font-bold tabular-nums">{club.points} puan</span>
+                        <li key={club.id} className={`${item} ${isFenerbahce(club.id) ? 'text-yellow-400' : 'text-white'}`}>
+                            <TeamButton teamId={club.id} className={row}>
+                                <span className="w-5 shrink-0 text-center text-sm font-medium tabular-nums text-slate-400">{clubs.findIndex(({ points }) => points === club.points) + 1}</span>
+                                <TeamCrest team={crestOf(club.id)} className="h-7 w-7" />
+                                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{club.name}</span>
+                                <span className="shrink-0 text-sm font-bold tabular-nums">{club.points} puan</span>
+                            </TeamButton>
                         </li>
                     ))}
                 </ul>

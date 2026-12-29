@@ -38,7 +38,7 @@ const KeeperRow = ({ keeper, place, photo }: { keeper: LeagueKeeper; place: numb
     );
     return (
         <li className="border-b border-white/5 last:border-0">
-            {own ? <PlayerButton name={keeper.name} className={ROW_CLASS}>{row}</PlayerButton> : <div className={ROW_CLASS}>{row}</div>}
+            <PlayerButton name={keeper.name} club={{ teamId: keeper.teamId, playerId: keeper.id, photo }} className={ROW_CLASS}>{row}</PlayerButton>
         </li>
     );
 };
