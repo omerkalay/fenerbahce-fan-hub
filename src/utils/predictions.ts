@@ -1,3 +1,4 @@
+import { isDomesticCup } from './liveTeam';
 import type { MatchData, PredictionLeaderboardEntry, ScorePredictionValue } from '../types';
 
 export const EXACT_SCORE_POINTS = 3;
@@ -11,14 +12,17 @@ const normalize = (value: string) => value
     .replace(/ı/g, 'i')
     .toLowerCase();
 
-/** Mirrors the backend: only league and UEFA matches with ESPN results can be predicted. */
-export const isPredictableMatch = (match: MatchData | null | undefined): boolean => {
+/** Mirrors the backend: league and UEFA matches, whose lineups come from ESPN. */
+export const isXiPredictableMatch = (match: MatchData | null | undefined): boolean => {
     if (!match) return false;
     if (Number(match.tournament?.uniqueTournament?.id) === 96) return false;
     const name = normalize(String(match.tournament?.uniqueTournament?.name ?? match.tournament?.name ?? ''));
     if (/turkiye kupasi|turkish cup|turkey cup/.test(name)) return false;
     return /champions|sampiyonlar|conference|konferans|europa|avrupa|super lig/.test(name);
 };
+
+/** The score can also be predicted for Türkiye Kupası and Süper Kupa matches. */
+export const isPredictableMatch = (match: MatchData | null | undefined): boolean => isDomesticCup(match) || isXiPredictableMatch(match);
 
 export const clampGoals = (value: number): number => Math.max(0, Math.min(MAX_PREDICTED_GOALS, Math.round(value)));
 

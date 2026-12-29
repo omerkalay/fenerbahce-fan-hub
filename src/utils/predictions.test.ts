@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAREER_BADGES, buildCareerStats, earnedBadges, formatMonthKey, getMonthKey, getRecentMonthKeys, isPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
+import { CAREER_BADGES, buildCareerStats, earnedBadges, formatMonthKey, getMonthKey, getRecentMonthKeys, isPredictableMatch, isXiPredictableMatch, predictionPoints, rankLeaderboard } from './predictions';
 import { buildContributionMap, listPostMatchStandouts } from './lineupContributions';
 import type { MatchData, TeamLineup } from '../types';
 
@@ -14,8 +14,10 @@ describe('predictions helpers', () => {
         const withTournament = (name: string, id = 1) => ({ tournament: { name, uniqueTournament: { id, name } } }) as unknown as MatchData;
         expect(isPredictableMatch(withTournament('Trendyol Süper Lig'))).toBe(true);
         expect(isPredictableMatch(withTournament('UEFA Europa League'))).toBe(true);
-        expect(isPredictableMatch(withTournament('Türkiye Kupası', 96))).toBe(false);
-        expect(isPredictableMatch(withTournament('TFF Süper Kupa'))).toBe(false);
+        expect(isPredictableMatch(withTournament('Türkiye Kupası', 96))).toBe(true);
+        expect(isXiPredictableMatch(withTournament('Türkiye Kupası', 96))).toBe(false);
+        expect(isPredictableMatch(withTournament('TFF Süper Kupa', 505))).toBe(true);
+        expect(isXiPredictableMatch(withTournament('TFF Süper Kupa', 505))).toBe(false);
     });
 
     it('ranks by points, then exact scores, sharing ranks on equal records', () => {

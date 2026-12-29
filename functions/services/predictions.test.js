@@ -6,7 +6,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { savePrediction, scoreMatchPredictions, cleanupPredictions, publishPredictionDistribution } = await import('./predictions.js');
+const { savePrediction, scoreMatchPredictions, scoreMissedCupPredictions, cleanupPredictions, publishPredictionDistribution } = await import('./predictions.js');
 const { addMatchScore, applyScoreToStanding, buildPredictionDistribution, getMonthKeyForMs, scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
 
 const createDatabase = (initial = {}) => {
@@ -57,6 +57,33 @@ describe('scorePrediction', () => {
     });
 });
 
+describe('cup matches', () => {
+    const cupMatch = (status, home, away) => ({
+        ...nextMatch, tournament: { uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } }, status, homeScore: home, awayScore: away
+    });
+    const seed = () => ({ predictions: { matches: { 14000001: { meta: { matchId: '14000001', kickoffAt: KICKOFF, seasonStartYear: 2026 }, entries: { a: { name: 'A', fenerbahce: 1, opponent: 1 } } } } } });
+
+    it('scores a missed match from the fixture list with the 90-minute score, once', async () => {
+        const database = createDatabase(seed());
+        const matches = [cupMatch({ type: 'finished', code: 120 }, { display: 2, normaltime: 1, penalties: 4 }, { display: 2, normaltime: 1, penalties: 3 })];
+        expect(await scoreMissedCupPredictions({ matches, database })).toBe(1);
+        expect(await scoreMissedCupPredictions({ matches, database })).toBe(0);
+        const { result, entries } = database.data.predictions.matches['14000001'];
+        expect(result).toMatchObject({ fenerbahce: 1, opponent: 1, extraTimeScore: { fenerbahce: 2, opponent: 2 } });
+        expect(entries.a.points).toBe(3);
+    });
+
+    it('waits while the match is open or the 90-minute score is unknown', async () => {
+        const database = createDatabase(seed());
+        const matches = [
+            cupMatch({ type: 'notstarted', code: 0 }, {}, {}),
+            cupMatch({ type: 'finished', code: 110 }, { display: 2 }, { display: 1 })
+        ];
+        expect(await scoreMissedCupPredictions({ matches, database })).toBe(0);
+        expect(database.data.predictions.matches['14000001'].result).toBeUndefined();
+    });
+});
+
 describe('savePrediction', () => {
     it('saves and replaces a prediction before kickoff, counting each fan once', async () => {
         const database = createDatabase({ cache: { nextMatch } });
@@ -69,14 +96,14 @@ describe('savePrediction', () => {
         expect(database.data.predictions.matches['14000001'].meta).toMatchObject({ opponentName: 'Konyaspor', fenerbahceIsHome: true, seasonStartYear: 2026 });
     });
 
-    it('locks at kickoff and rejects other matches, cups and bad scores', async () => {
+    it('locks at kickoff and rejects other matches and bad scores', async () => {
         const database = createDatabase({ cache: { nextMatch } });
         expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: 1, opponent: 0, database, now: KICKOFF })).status).toBe(409);
         expect((await savePrediction({ uid: 'u', matchId: '999', fenerbahce: 1, opponent: 0, database, now: KICKOFF - 1 })).status).toBe(404);
         expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: -1, opponent: 0, database, now: KICKOFF - 1 })).status).toBe(400);
 
         const cupDatabase = createDatabase({ cache: { nextMatch: { ...nextMatch, tournament: { name: 'Türkiye Kupası', uniqueTournament: { id: 96 } } } } });
-        expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: 1, opponent: 0, database: cupDatabase, now: KICKOFF - 1 })).status).toBe(409);
+        expect((await savePrediction({ uid: 'u', matchId: '14000001', fenerbahce: 1, opponent: 0, database: cupDatabase, now: KICKOFF - 1 })).status).toBe(200);
     });
 });
 

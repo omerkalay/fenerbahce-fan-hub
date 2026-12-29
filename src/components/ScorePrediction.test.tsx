@@ -75,9 +75,9 @@ describe('ScorePrediction', () => {
         expect(mockSubmit).not.toHaveBeenCalled();
     });
 
-    it('is not offered for cup matches', () => {
+    it('is offered for cup matches', () => {
         render(<ScorePrediction matchData={match({ tournament: { name: 'Türkiye Kupası', uniqueTournament: { id: 96, name: 'Türkiye Kupası' } } } as Partial<MatchData>)} />);
-        expect(screen.queryByText('Skor Tahmini')).not.toBeInTheDocument();
+        expect(screen.getByText('Skor Tahmini')).toBeInTheDocument();
     });
 
     it.each([

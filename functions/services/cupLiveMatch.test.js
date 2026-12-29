@@ -4,7 +4,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', database
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const { MAX_REQUESTS, MAX_REQUESTS_EXTRA_TIME, updateCupLiveMatch } = await import('./cupLiveMatch.js');
-const { buildCupEvents, getCupClock, readCupDetail, readCupIncidents } = await import('../utils/cupLive.js');
+const { buildCupEvents, getCupClock, getCupRegulationScore, readCupDetail, readCupIncidents } = await import('../utils/cupLive.js');
 const { planLiveAlerts } = await import('../utils/liveAlerts.js');
 
 const KICKOFF = 1_799_170_200;
@@ -39,8 +39,9 @@ describe('cup live score', () => {
     let fetchDetail;
     let fetchIncidents;
     let publishAlerts;
+    let settlePredictions;
     const run = (minute, extra = {}) => updateCupLiveMatch({
-        match, database, fetchDetail, fetchIncidents, publishAlerts, saveHealth: async () => true, now: at(minute), ...extra
+        match, database, fetchDetail, fetchIncidents, publishAlerts, settlePredictions, saveHealth: async () => true, now: at(minute), ...extra
     });
 
     beforeEach(() => {
@@ -50,6 +51,7 @@ describe('cup live score', () => {
         fetchDetail = vi.fn(async () => detail(6, 0, 0));
         fetchIncidents = vi.fn(async () => ({ incidents: [] }));
         publishAlerts = vi.fn(async () => []);
+        settlePredictions = vi.fn(async () => undefined);
     });
 
     it('asks for nothing before kickoff but records where the alerts start', async () => {
@@ -166,6 +168,15 @@ describe('cup live score', () => {
         expect(database.data['cache/liveMatch'].events[0]).toMatchObject({ isRedCard: true, player: 'C' });
     });
 
+    it('settles the predictions only once the match is over', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 0, 1));
+        await run(80);
+        expect(settlePredictions).not.toHaveBeenCalled();
+        fetchDetail.mockResolvedValue(detail(100, 0, 1));
+        await run(115);
+        expect(settlePredictions.mock.calls[0][0]).toMatchObject({ match: { id: match.id }, score: { home: 0, away: 1 } });
+    });
+
     it('shows the kicks while the shootout runs', async () => {
         const kick = (sequence, isHome, name, incidentClass) => ({ incidentType: 'penaltyShootout', sequence, isHome, player: { name }, incidentClass });
         fetchDetail.mockResolvedValue(detail(50, 0, 0, { home: { penalties: 1 }, away: { penalties: 0 } }));
@@ -207,6 +218,16 @@ describe('SofaScore cup answers', () => {
     it('keeps the shootout out of the score', () => {
         expect(readCupDetail(detail(120, 5, 4, { home: { display: 1, penalties: 4 }, away: { display: 1, penalties: 3 } })))
             .toMatchObject({ matchState: 'post', score: { home: 1, away: 1 }, shootout: { home: 4, away: 3 } });
+    });
+
+    it('finds the score after 90 minutes', () => {
+        const incidents = { incidents: [goal(90, 1, 0, 'x', { addedTime: 4, isHome: true }), goal(95, 1, 1, 'y'), goal(100, 1, 2, 'z')] };
+        const score = { home: 1, away: 2 };
+        expect(getCupRegulationScore({ event: detail(100, 1, 2), score })).toBe(score);
+        expect(getCupRegulationScore({ event: detail(110, 1, 2, { home: { normaltime: 0 }, away: { normaltime: 0 } }), score })).toEqual({ home: 0, away: 0 });
+        expect(getCupRegulationScore({ event: detail(110, 1, 2), incidents, score })).toEqual({ home: 1, away: 0 });
+        expect(getCupRegulationScore({ incidents, score })).toEqual({ home: 1, away: 0 });
+        expect(getCupRegulationScore({ event: detail(110, 1, 2), score })).toBeNull();
     });
 
     it('does not read a running match without a score', () => {

@@ -1,5 +1,6 @@
 const { db } = require('../config');
-const { buildPredictionMeta, isPredictableMatch } = require('./predictions');
+const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
+const { buildPredictionMeta } = require('./predictions');
 const { addMatchScore, getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
     XI_LOCK_BEFORE_KICKOFF_MS,
@@ -71,7 +72,8 @@ const saveXiPrediction = async ({ uid, name, matchId, playerIds, formation, data
     if (!nextMatch || String(nextMatch.id) !== String(matchId)) {
         return { status: 404, error: 'Bu maç için ilk 11 tahmini açık değil.' };
     }
-    if (!isPredictableMatch(nextMatch)) {
+    // Cup matches have no lineup to score against.
+    if (getEspnLeaguesForMatch(nextMatch).length === 0) {
         return { status: 409, error: 'Bu maç için ilk 11 tahmini yok.' };
     }
     const meta = buildPredictionMeta(nextMatch);

@@ -1,5 +1,7 @@
-const { db } = require('../config');
+const { db, FENERBAHCE_ID } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
+const { isDomesticCupMatch, isMatchCompleted } = require('../utils/cupFixtures');
+const { getCupRegulationScore, readCupDetail } = require('../utils/cupLive');
 const {
     PREDICTIONS_ROOT,
     addMatchScore,
@@ -13,7 +15,7 @@ const {
 
 const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
 
-const isPredictableMatch = (match) => getEspnLeaguesForMatch(match).length > 0;
+const isPredictableMatch = (match) => getEspnLeaguesForMatch(match).length > 0 || isDomesticCupMatch(match);
 
 const buildPredictionMeta = (match) => {
     const fenerbahceIsHome = Number(match?.homeTeam?.id) === 3052;
@@ -30,7 +32,7 @@ const buildPredictionMeta = (match) => {
 
 /**
  * Saves or replaces a fan's score prediction for the next match. Predictions
- * lock at kickoff; cups without ESPN results are not offered.
+ * lock at kickoff.
  */
 const savePrediction = async ({ uid, name, matchId, fenerbahce, opponent, database = db, now = Date.now() }) => {
     const fbGoals = toGoals(fenerbahce);
@@ -177,6 +179,38 @@ const publishPredictionDistribution = async ({ matchId, database = db, now = Dat
     return distribution;
 };
 
+/** Scores a finished Türkiye Kupası or Süper Kupa match from SofaScore's answers. */
+const scoreCupPredictions = async ({ match, event = null, incidents = null, score, database = db, now = Date.now() }) => {
+    const regulation = score && getCupRegulationScore({ event, incidents, score });
+    if (!regulation) return null;
+    const fromOurSide = ({ home, away }) => (Number(match.homeTeam?.id) === FENERBAHCE_ID
+        ? { fenerbahce: home, opponent: away }
+        : { fenerbahce: away, opponent: home });
+    return scoreMatchPredictions({
+        matchId: match.id,
+        regulationScore: fromOurSide(regulation),
+        extraTimeScore: regulation === score ? null : fromOurSide(score),
+        database,
+        now
+    });
+};
+
+/**
+ * Scores cup matches whose end was missed live, for instance when the monthly
+ * quota ran out, from the fixture list of the morning refresh.
+ */
+const scoreMissedCupPredictions = async ({ matches, database = db, now = Date.now() }) => {
+    let scored = 0;
+    for (const match of (Array.isArray(matches) ? matches : Object.values(matches || {}))) {
+        if (!isDomesticCupMatch(match) || !isMatchCompleted(match)) continue;
+        const matchPath = `${PREDICTIONS_ROOT}/matches/${match.id}`;
+        if (!(await database.ref(`${matchPath}/meta`).once('value')).val()) continue;
+        const result = await scoreCupPredictions({ match, event: match, score: readCupDetail(match)?.score, database, now });
+        if (result) scored += 1;
+    }
+    return scored;
+};
+
 /** Drops per-match prediction records other than the latest scored and upcoming ones. */
 const cleanupPredictions = async ({ keepMatchIds = [], database = db } = {}) => {
     const root = (await database.ref(PREDICTIONS_ROOT).once('value')).val() || {};
@@ -200,5 +234,7 @@ module.exports = {
     isPredictableMatch,
     publishPredictionDistribution,
     savePrediction,
-    scoreMatchPredictions
+    scoreCupPredictions,
+    scoreMatchPredictions,
+    scoreMissedCupPredictions
 };
