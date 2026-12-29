@@ -76,7 +76,15 @@ describe('refreshOpponentPlayers', () => {
         await run();
         expect(loadSquad).toHaveBeenCalledTimes(1);
         expect(storePhoto.mock.calls.map(([, id]) => id)).toEqual([1, 2, 2]);
-        expect(await listPlayersWithPhoto('997', database)).toEqual([{ id: 1, name: 'A', hasPhoto: true }]);
+        expect(await listPlayersWithPhoto('997', database)).toEqual([{ id: 1, name: 'A' }]);
+    });
+
+    it('lists stored photos of the current squad too, each player once', async () => {
+        await run();
+        await database.ref('rankingPhotos/teams').set({ 997: { squad: [{ id: '1', name: 'A' }, { id: '8', name: 'H' }, { id: '9', name: 'I' }] } });
+        await database.ref('rankingPhotos/stored').set({ 1: true, 8: true });
+        expect((await listPlayersWithPhoto('997', database)).map(({ name }) => name)).toEqual(['A', 'H']);
+        expect(await listPlayersWithPhoto('998', database)).toEqual([]);
     });
 
     it('hands on a squad it asked for', async () => {

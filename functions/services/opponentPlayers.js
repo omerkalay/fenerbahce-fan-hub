@@ -3,6 +3,8 @@ const { ensureStoredImage } = require('./imageCache');
 const { fetchSquad, getLatestQuota } = require('./sofascore');
 
 const OPPONENT_PLAYERS_ROOT = 'opponentPlayers';
+/** Squads and stored photos of the ranking and league photos. */
+const PHOTO_STATE_PATH = 'rankingPhotos';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH_WINDOW_MS = 4 * DAY_MS;
 const PHOTO_DELAY_MS = 250;
@@ -83,9 +85,22 @@ const refreshOpponentPlayers = async ({
     return { players: all.length, stored: all.filter((player) => player.hasPhoto).length };
 };
 
+/**
+ * A club's players whose photo is stored: opponents of past matches, also those
+ * who have left, and today's squad as the league and ranking photos fill it.
+ */
 const listPlayersWithPhoto = async (espnTeamId, database = db) => {
-    const players = (await database.ref(`${OPPONENT_PLAYERS_ROOT}/${espnTeamId}/players`).once('value')).val();
-    return Object.values(players || {}).filter((player) => player?.hasPhoto === true);
+    const read = async (path) => Object.values((await database.ref(path).once('value')).val() || {});
+    const [opponents, squad] = await Promise.all([
+        read(`${OPPONENT_PLAYERS_ROOT}/${espnTeamId}/players`),
+        read(`${PHOTO_STATE_PATH}/teams/${espnTeamId}/squad`)
+    ]);
+    const stored = squad.length > 0 ? (await database.ref(`${PHOTO_STATE_PATH}/stored`).once('value')).val() || {} : {};
+    const players = [
+        ...squad.filter((player) => stored[player?.id] === true),
+        ...opponents.filter((player) => player?.hasPhoto === true)
+    ].map(({ id, name }) => ({ id, name }));
+    return [...new Map(players.map((player) => [String(player.id), player])).values()];
 };
 
-module.exports = { hasSpareQuota, listPlayersWithPhoto, refreshOpponentPlayers };
+module.exports = { PHOTO_STATE_PATH, hasSpareQuota, listPlayersWithPhoto, refreshOpponentPlayers };
