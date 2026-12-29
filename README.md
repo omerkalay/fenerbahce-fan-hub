@@ -1,6 +1,6 @@
 # Fenerbahçe Fan Hub
 
-Modern, interactive fan application for Fenerbahçe SK supporters with match tracking, **live polls**, squad management, formation builder, **push notifications**, and full PWA (Progressive Web App) support.
+Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction league, a squad builder and push notifications, installable on the phone as a PWA.
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-yellow?style=for-the-badge)](https://omerkalay.com/fenerbahce-fan-hub/)
 
@@ -82,535 +82,246 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 ## Features
 
-### Dashboard
-- **Next Match Card**: Live countdown timer with team logos and match details
-- **Live Match State Flow**: Countdown → Checking → Live/Post (stable post-match fallback while preserving final data)
-- **Live Match Tracking**: Real-time score updates, match events (goals, cards), and live statistics via ESPN API → DB Cache
-- **Reliable Card Attribution**: ESPN scoreboard and summary events are reconciled to recover named recipients when safe; unattributed technical-area cards use the team name in the timeline and stay out of player card totals
-- **Post-Match Actual Lineups**: After a match ends, the detail modal shows ESPN-sourced formation, starting XI on a mini pitch, bench list, and substitution timeline. If lineup data is unavailable the section is silently hidden
-- **Verified Starting XI Banner & Modal**: Validated ESPN or administrator-published data under `cache/matchLineups/{matchId}` opens a shared two-team pitch with formations, shirt numbers, squad photos, benches, and substitutions
-- **League & Europe Center**: Süper Lig standings plus a season-aware UEFA journey that resolves Champions League, Europa League, or Conference League automatically and exposes Fener’s route, league-phase standings, and the published knockout bracket
-- **Match Poll**: Interactive "Who will win?" poll with real-time results. Votes are validated server-side via `POST /api/poll-vote` and stored atomically in Firebase Realtime Database
-- **Push Notifications**: Reliable match reminders via Firebase Cloud Functions. Requires Google sign-in to configure
-- **Upcoming Matches**: Display the next 3 fixtures in kickoff order with competition labels, including Türkiye Kupası when scheduled
-- **Automatic Data Cleanup**: Old polls and notification records cleaned up daily
-- **Selectable Visual System**: `Klasik Gece` preserves the original glassmorphic UI, while `Beyaz Forma` applies the 120th anniversary ivory, navy, and gold print style across every frontend surface. `Beyaz Forma` is available only while an admin has it switched on
-- **Local Theme Persistence**: Theme selection is available without sign-in and remains on the current browser/PWA installation; it is not stored in Firebase or synchronized between devices
+### Home Screen (Pano)
+- **Match Card**: Countdown, live score, goals, red cards and the final result of the current match
+- **Match Centre**: Events, statistics and lineups, with a shot map, substitutions, player ratings and match leaders when the data has them
+- **Full-Time Card**: The result as a picture to share
+- **Around the Match**: "Who will win?" poll, score and İlk 11 predictions, opponent analysis, changes in the lineup, ready-made reactions during the match, and a 24-hour player of the match vote
+- **League and Europe Windows**: Süper Lig table (overall, home, away and big clubs), remaining fixtures, what-if table, title and top-four chances, squad values; in Europe, Fener's route, league phase, bracket, chances and country points
+- **Live Rivals**: Scores of the title rivals and what they do to the table while they play
+- **When There Is Something to Show**: 24-hour photo and link shares, fan polls, transfers, national team matches, half-season and season reports
 
-### Fixture Explorer
-- **Dedicated Fixture Tab**: Separate bottom-nav screen for season fixtures
-- **Recent Season Picker**: Switch between the current season and the previous two seasons
-- **Season-Safe Timeline**: Current seasons prioritize remaining matches; historical seasons open on completed matches and exclude cross-season ESPN results
-- **Competition Filtering**: Filter by **Süper Lig**, **Türkiye Kupası**, or European competitions (**Champions League**, **Europa League**, and **Conference League**, including qualifying/play-off rounds)
-- **Home/Away Filter**: Quickly narrow down to home or away fixtures
-- **Always-Visible Team Search**: Search by opponent directly beside the season picker without opening advanced filters
-- **Compact Match Cards**: Horizontal team layout with score (or `VS`) and stadium name
-- **Resilient Direct ESPN Requests**: Browser requests remain the default, use bounded concurrency, retry one transient network/CORS/5xx failure through ESPN's alternate official API hostname, and keep successful competitions when another competition feed fails. Only usable responses are deduplicated for the session, so a failed attempt is retried instead of replayed
-- **Manual Refresh**: Force a fresh ESPN request (or reload the selected cache snapshot when cache mode is active)
-- **Fixture Match Summary Modal**: For completed matches, opens cached summary data (scoreline, ordered stats, key events, and actual lineups with formation/bench/substitutions when available)
+### Fixtures (Fikstür)
+- Current season and the two before it, with opponent search and home, away and competition filters
+- Süper Lig, Türkiye Kupası and Süper Kupa (from 2026/27), European matches with their qualifiers, and friendlies
+- Match centre for finished matches that ESPN covers
 
-### Push Notification System
-- **5 Notification Types**:
-  - 3 hours before match
-  - 1 hour before match
-  - 30 minutes before match
-  - 15 minutes before match
-  - **Daily Match Check**: Automatically notifies at 09:00 TR if there is a match that day
-- **Always-On Delivery**: Powered by **Firebase Cloud Functions** (Serverless)
-- **Due-Window Reads**: The scheduler reads `cache/next3Matches` every minute and loads user preferences only when a reminder is actually due
-- **Delivery Retry Window**: Each reminder remains eligible for five minutes and successful sends are deduplicated per user, match, and reminder type
-- **Cross-Platform**: Works on mobile & desktop (PWA support)
-- **Beautiful Format**: `Fenerbahçe - Opponent | 20:45 - 1 saat kaldi`
+### Statistics (İstatistikler)
+- **Oyuncular**: Goal and assist rankings for Fenerbahçe, the league and Europe, player of the match awards, appearances and player search, for three seasons
+- **Takım**: Recent form, points race, streaks and where the European goals were scored from
+- **Lig**: Fenerbahçe's place in each statistic, dropped points, penalties and goalkeepers
+- **Kadro**: Injuries, suspensions and card risk, transfers, squad value and former players
 
-### Statistics
-- **Four Tabs**: Oyuncular, Takım, Lig and Kadro; a swipe moves a section's own small tabs first, then the page's
-- **Season-Aware Rankings**: One recent-three-season picker updates everything in the Oyuncular tab using season-scoped ESPN requests
-- **Top Scorers**: Ranked list (top 5 expandable to 10), with Toplam / Süper Lig / Avrupa filters
-- **Top Assisters**: Ranked list (top 5 expandable to 10), with the same season and competition filtering
-- **Team Form**: Interactive SVG trend over the last 6 completed matches (G/B/M trajectory + expandable goal performance and possession trend)
-- **Injury, Suspension & Card Risk Status**: Reads from `admin/playerStatus` in Firebase Realtime Database. Displays injured, suspended, doubtful, and card-risk players with status label and return estimate. Card-risk entries highlight players approaching a yellow card suspension threshold
+### Prediction League (Tahmin Ligi)
+- Score and İlk 11 predictions for league and European matches, and a season-end prediction, with season and monthly tables, badges and fan profiles
+- An exact score is worth 3 points and the right result 1; only the first 90 minutes and stoppage time count
+- Individual predictions are visible only to the fan who made them
 
-#### `admin/playerStatus` Schema
+### Squad Builder (Kadro Kur)
+- Ten formations, drag and drop or tap to place, and the last starting eleven in one tap
+- Starts in the last five league and European matches, plus injury and suspension marks, while picking players
+- Save the lineup as an İlk 11 prediction, share it or download it as a picture
 
-This small public read-only node is published from the claim-protected administration panel. Administrators prepare a private draft, review the shared Statistics preview, and explicitly publish it; clients never write this path directly. Each published entry:
+### Player and Club Cards
+- Tap a player or a club on almost any screen for season numbers, recent matches, market value and squad
+- Compare two Fenerbahçe players side by side
 
-```json
-{
-  "playerId": "123456",
-  "source": "squad | manual",
-  "name": "Player Name",
-  "status": "injured | suspended | doubtful | card-risk",
-  "detail": "Right knee ligament injury",
-  "returnDate": "March 2026",
-  "updatedAt": 1709500000000
-}
-```
+### Notifications
+- Match day and reminders 3 hours, 1 hour, 30 minutes and 15 minutes before kickoff
+- Goals, disallowed goals, red cards, kickoff, half time and full time
+- Injuries and suspensions, transfers, rivals' dropped points, goals for national teams, prediction reminders and results, new shares and announcements
+- Every fan chooses their own in **Ayarlar → Bildirimler** after Google sign-in; the bell in the header lists the recent ones
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `playerId` | `string` | Provider ID for squad players or a server-generated safe ID for manual entries |
-| `source` | `"squad" \| "manual"` | Whether the player came from the cached squad or the administrator fallback |
-| `name` | `string` | Player display name |
-| `status` | `"injured" \| "suspended" \| "doubtful" \| "card-risk"` | Current active status. `card-risk` marks players near a yellow card suspension threshold. |
-| `detail` | `string` | Description of injury/suspension |
-| `returnDate` | `string` | Estimated return date (free text) |
-| `updatedAt` | `number` | Unix timestamp in milliseconds. Used to show "Last updated: X hours ago" |
+### App
+- Installable PWA with swipes between pages, pull-down windows and an unread count on the icon
+- Opens without a connection, with the last saved match, fixtures, league table and squad
+- Night look before Champions League, Europa League and Conference League matches; moving, still or plain background
+- `Beyaz Forma`, a second theme in ivory, navy and gold, is available while an administrator has it switched on
 
-### Starting XI Publishing
-- **Automatic Discovery**: The existing live scheduler checks every three minutes from T-90 to T-30 and every minute afterward for supported Süper Lig and UEFA fixtures
-- **Observable Provider Status**: Every eligible poll records a lineup observation even when ESPN returns no usable roster, while the administration panel refreshes the current status every 30 seconds
-- **Provider Identity Guard**: ESPN data is accepted only after home team, away team, kickoff time, and competition agree with the scheduled SofaScore match
-- **Publication Gate**: Both teams must contain 11 unique, named players with unique numeric shirt numbers, and the same lineup must appear in two consecutive checks
-- **Manual Fallback**: Türkiye Kupası and incomplete ESPN data can be handled from the claim-protected administration panel; a manual Fenerbahçe lock preserves the ESPN opponent lineup and blocks automatic Fenerbahçe overwrites
-- **Safe Rollout**: `autoPublishLineups` and `autoPushLineups` default to `false`. A late lineup is displayed after validation but never sends a Starting XI push after kickoff
-- **Durable Match Binding**: Published lineups remain under `cache/matchLineups/{matchId}`. The dashboard follows only the active fixture, so the previous lineup disappears at the normal 06:00 fixture transition; an administrator can also explicitly remove a publication while preserving its private draft and ESPN detection
-- **Durable Manual Layouts**: Saved player identities, pitch positions, lineup slots, and squad photos remain stable across provider refreshes and deployments
-- **Public/Private Separation**: Published sports data is public read-only cache data. Detection fingerprints, drafts, manual locks, settings, health records, notification locks, and audit records live under server-only `ops`
-- **Single Publication Path**: Verified lineups are published only under `cache/matchLineups/{matchId}`, with detection, locks, drafts, settings, and audit state isolated under private `ops`
-
-### Formation Builder
-- **6 Formations**: 4-3-3, 4-4-2, 4-2-3-1, 4-1-4-1, 3-5-2, 4-1-2-1-2 Diamond
-- **Realistic Pitch**: SVG-based football field with accurate FIFA-standard markings
-- **Drag & Drop**: Intuitive player placement from squad pool
-- **Player Photos**: Dynamic player images from SofaScore API
-- **Native Share**: Share your lineup directly to WhatsApp, Telegram, Twitter via Web Share API
-- **Download**: Export formation as PNG image
+### Administration (Yönetim)
+- **Site**: Health of the data jobs, the white theme switch, and live or saved data for fixtures, standings and statistics
+- **İlk 11**: Review, build, publish or remove the starting eleven
+- **Oyuncular**: Injuries and doubts by hand; league cards and suspensions are counted automatically and can be corrected
+- **Taraftarlar**: Usage numbers
+- Shares, fan polls and notifications start from the buttons on the home screen
 
 ## Tech Stack
 
-- **Frontend**: React 19.2 + Vite 5.4 + TypeScript 5.9
-- **Styling**: Tailwind CSS v4
-- **Auth**: Firebase Authentication (Google sign-in only for protected actions)
-- **Backend**: Firebase Cloud Functions (Serverless, JS)
-- **Database**: Firebase Realtime Database (public read-only sports cache, owner-isolated user data, and server-only operations state)
-- **APIs**: 
-  - SofaScore (via RapidAPI) - Match data, Squad
-  - ESPN (Free) - Standings, Live scores, Fixture schedules
-- **Push Notifications**: Firebase Cloud Messaging (FCM)
-- **PWA**: Installable app with offline support
-- **Deployment**: GitHub Pages (frontend) + Firebase Cloud Functions (backend)
+- **Frontend**: React 19, TypeScript 5.9, Vite 5, Tailwind CSS 4
+- **Backend**: Firebase Cloud Functions (Node.js 22, `europe-west1`)
+- **Database**: Firebase Realtime Database
+- **Auth and Push**: Firebase Authentication (Google) and Firebase Cloud Messaging
+- **PWA**: Workbox through `vite-plugin-pwa`
+- **Hosting**: GitHub Pages
 
-## Testing & Quality
+### Data Sources
 
-### Test Stack
-
-- **Vitest** — test runner (Node environment by default, happy-dom where component and hook tests need it)
-- **@testing-library/react** — component testing utilities
-- **@testing-library/jest-dom** — DOM assertion matchers
-- **happy-dom** — browser environment simulation for React component and hook tests
-- **Firebase Local Emulator Suite** — Realtime Database rules and authenticated owner-isolation tests
-
-### Quality Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm run typecheck` | Run `tsc --noEmit` (zero-error TypeScript check) |
-| `npm run lint` | Run ESLint on `src/` (TypeScript + React rules) |
-| `npm run test` | Run Vitest in watch mode |
-| `npm run test:run` | Run Vitest once (CI mode) |
-| `npm run test:rules` | Start the local RTDB emulator and verify public, owner-only, and server-only access paths |
-| `npm run build` | Production build (includes service worker generation) |
-| `npm run check` | Run lint, typecheck, all application/rules tests, and the production build |
-
-### Test Coverage
-
-| Area | File | What's tested |
-|------|------|---------------|
-| ESPN parsing | `functions/services/espn.test.js` | Event flag normalization, safe card-recipient recovery and reconciliation, anonymous-card statistics, summary event filtering, key event parsing, and ordered stat picking |
-| Formation engine | `src/components/match-lineups/formation-engine.test.ts` | Position classification, formation parsing, preset/numeric/detailed/fallback row building |
-| Dashboard helpers | `src/utils/dashboardHelpers.test.ts` | Halftime detection, goal team resolution, and goal summary formatting |
-| Notification helpers | `src/utils/notificationHelpers.test.ts` | Option creation/normalization, enabled count, match option keys |
-| Season helpers | `src/utils/seasons.test.ts` | July season rollover, recent-season options, historical detection, selected-season date boundaries |
-| ESPN request resilience | `src/services/api/request-policy.test.ts`, `src/services/api/espn-fixtures.test.ts` | Bounded concurrency, one transient retry, session deduplication of usable results only, retry after a rejected or empty attempt, and partial competition success |
-| Player statistics | `src/services/api/statistics.test.ts` | Season-scoped Süper Lig and all-European-competition requests with combined goal/assist totals |
-| Data snapshots | `functions/services/dataSnapshots.test.js` | 06:00/admin snapshot generation and last-known-good preservation after provider failures |
-| Cache refresh safety | `functions/utils/cacheRefresh.test.js` | Last known-good cache preservation on provider failure and replacement only after a successful response |
-| Match bootstrap fallback | `src/hooks/useMatchBootstrap.test.ts` | Local match preservation across empty backend responses and request failures |
-| Reminder authorization | `functions/handlers/reminder.test.js` | Authenticated preference writes, trusted token rotation, deferred FCM cleanup, and malicious old-token rejection |
-| Notification timing | `functions/utils/notificationSchedule.test.js` | Istanbul daily window and next-three-match reminder windows without early full-user scans |
-| Final-match cache | `functions/utils/finalMatchCache.test.js` | Five-minute transient cleanup with durable final-score continuity |
-| Topic reconciliation | `functions/schedulers/topicSync.test.js` | Indexed pending-sync and deferred old-token cleanup paths |
-| Lineup automation | `functions/utils/lineupAutomation.test.js`, `functions/services/lineupPublishing.test.js` | 90/30-minute polling, missing/incomplete provider observations, complete 11+11 validation, stable observations, last-minute changes, late publication, manual locks, and push deduplication |
-| Admin authorization and schemas | `functions/handlers/middleware.admin.test.js`, `functions/handlers/adminRouter.test.js` | Missing/revoked tokens, non-admin claims, shared-route gating, path manipulation, unknown fields, ESPN/cache controls, lineup/player-status draft constraints, masked recipient pages, revision-safe notification groups, verified targeted delivery, and trusted notification URLs |
-| Shared lineup UI | `src/components/MatchLineups.test.tsx`, `src/components/FormationBuilder.test.tsx` | Fenerbahçe-first home/away tabs, incomplete provider sides, and mobile touch editing |
-| Player-status UI and realtime parsing | `src/components/admin/AdminPlayerStatusManager.test.tsx`, `src/components/AdminPanel.preview.test.tsx`, `src/services/api/statistics.player-status.test.ts` | Mobile squad/manual editing, stale warnings, local-only writes, legacy/modern data parsing, and realtime updates |
-| Realtime Database rules | `rules/database.rules.spec.mjs` | Public read-only sports cache/status data, owner isolation, private `ops`, denied direct writes, and the closed legacy `admin/startingXI` path |
-
-Pure backend helpers run without Firebase side effects; the rules suite separately uses a demo-project emulator and never connects to production data.
-
-### CI Quality Gate
-
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR to `main`:
-
-**typecheck** → **lint** → **application tests** → **RTDB rules tests** → **build** → **deploy on a successful `main` push**
-
-Deployment is part of the same workflow and cannot run if any quality step fails.
-
-## Development Workflow
-
-After making changes, run the quality checks locally before pushing:
-
-```bash
-npm run check
-```
-
-To review the player-status UI without an administrator session or any Firebase write, start Vite and open:
-
-```text
-http://localhost:5173/fenerbahce-fan-hub/?adminStatusPreview=1
-```
-
-The development-only header control opens the **Durumlar** tab directly. It reads the public live status and squad data, but save and publish actions remain in memory and disappear on refresh. The production build removes the query switch and its warning marker.
-
-### Sports Data Source Controls
-
-Fixtures, Süper Lig standings, and player statistics use direct browser-to-ESPN requests by default. The frontend uses `site.web.api.espn.com` as the preferred browser endpoint, limits concurrent schedule/roster requests, retries one transient failure through the legacy `site.api.espn.com` hostname, and deduplicates identical requests for the current browser session. It does not poll these datasets every 60 seconds.
-
-`dailyDataRefresh` stores one last-known-good snapshot for each resource at 06:00 Europe/Istanbul time under `cache/dataSnapshots/{seasonStartYear}/{resource}`. In **Yönetim → Sistem**, an administrator can independently select **ESPN** or **Cache** for each resource and can refresh one snapshot or all snapshots on demand. Provider failures update snapshot health metadata but preserve the previous `data` payload. Public clients can read these nodes but cannot write them.
-
-The cache switch is an operational fallback, not an automatic failover: a transient ESPN error remains visible while ESPN mode is selected, and the administrator decides when to activate cached data. Source-mode changes are delivered through a small Realtime Database listener; the sports payloads themselves are read once and are not continuously streamed.
-
-CI runs the same quality command sequence with Node.js 22 and Java 21 for the Firebase emulator.
+| Source | Used for |
+|--------|----------|
+| ESPN (no key) | League and European fixtures, live scores, lineups, events, standings and statistics |
+| SofaScore (RapidAPI key) | Match schedule, Turkish cups including their live score, squad, ratings, photos and market values |
+| Wikidata (no key) | Players who wore both shirts, and ids for player photos |
 
 ## Architecture
 
 ```
-┌─────────────────┐     ┌──────────────────────────────────────┐
-│   GitHub Pages  │     │         Firebase Cloud Functions     │
-│    (Frontend)   │────▶│  /api/next-match     (from cache)    │
-│                 │     │  /api/standings      (legacy cache)  │
-│  React + Vite   │     │  /api/squad          (from cache)    │
-│                 │     │  /api/reminder       (save prefs)    │
-└─────────────────┘     │  /api/poll-vote      (vote write)    │
-                        │  /api/refresh        (admin-key)     │
-                        │  /api/admin/*        (admin claim)   │
-                        │  /api/live-match     (from DB cache) │
-                        │  /api/cup-fixtures   (from DB cache) │
-                        │  /api/uefa-journey   (cache-first)   │
-                        │  /api/match-summary  (cache-first)   │
-                        │  /api/player-image   (proxy)         │
-                        │  /api/team-image     (proxy)         │
-                        └──────────────────────────────────────┘
-                                        │
-                        ┌───────────────┼───────────────┐
-                        ▼               ▼               ▼
-                ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-                │   Firebase   │ │   SofaScore  │ │     ESPN     │
-                │   Realtime   │ │   (RapidAPI) │ │   (Free)     │
-                │   Database   │ │  2-3 calls/day│ │ lineup/live  │
-                │              │ └──────────────┘ └──────────────┘
-                │ cache/       │        ▲
-                │   liveMatch  │────────┘ updateLiveMatch (1/min)
-                │   lastFinishedMatch
-                │   dataSourceModes/
-                │   dataSnapshots/
-                │   cupFixtures/
-                │   uefaJourney/
-                │   squad          ← Statistics tab reads directly
-                │   matchSummaries/
-                │   matchLineups/  ← Public, server-written
-                │ ops/             ← Private server state
-                │ admin/       │
-                │   playerStatus   ← Public read-only, admin API published
-                │ match_polls/ │
-                │ notifications│
-                └──────────────┘
+GitHub Pages (React PWA)
+   │
+   ├── ESPN                   fixtures, standings and statistics, read by the browser
+   ├── Realtime Database      public sports data and the fan's own records, read-only
+   └── Cloud Functions /api   cached data, images and every write
+          │
+          ├── Realtime Database
+          └── ESPN, SofaScore, Wikidata, Firebase Cloud Messaging
 ```
 
-Note: The fixture tab normally merges client-side ESPN schedules with the cached `GET /api/cup-fixtures?seasonStartYear=YYYY` SofaScore supplement, while standings and statistics also use direct ESPN browser requests. Each of these three resources can instead read its administrator-selected 06:00 snapshot. Türkiye Kupası coverage starts with 2026/27; older selectable seasons remain ESPN-only. The Europe modal calls `GET /api/uefa-journey?seasonStartYear=YYYY`; that handler automatically refreshes stale current-season ESPN data and stores the result under `cache/uefaJourney/{seasonStartYear}`, while `summary=true` returns the compact dashboard label. Finished ESPN fixture summaries are served by `/api/match-summary/:matchId`, while SofaScore cup cards intentionally omit the unsupported summary action.
+- Browsers never write to the database. Votes, predictions, reactions and settings go through the API, which checks the Google sign-in.
+- Sports data under `cache` is public. A fan's own records are readable only by that fan, and `ops` (drafts, locks, health and audit records) only by the server.
+- A failed provider call keeps the last good data.
+
+### Scheduled Functions
+
+| Function | Schedule | What it does |
+|----------|----------|--------------|
+| `dailyDataRefreshEurope` | 06:00 Istanbul (03:00 UTC) | Refreshes fixtures, squad, statistics, photos and the other cached data, then cleans up old records |
+| `updateLiveMatchEurope` | Every minute | Lineups from 90 minutes before kickoff, the live match from 30 minutes before, and national team matches |
+| `checkMatchNotificationsEurope` | Every minute | Sends the match reminders that are due |
+| `reconcileTopicSyncEurope` | Every 5 minutes | Keeps announcement subscriptions in step, removes expired shares and polls, checks health and sends squad and rival news |
+
+### API
+
+Base address: `https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api`
+
+| Endpoint | Method | Access |
+|----------|--------|--------|
+| `/next-match`, `/next-3-matches`, `/match-status`, `/live-match` | GET | Public |
+| `/cup-fixtures?seasonStartYear=YYYY`, `/uefa-journey?seasonStartYear=YYYY` | GET | Public |
+| `/match-summary/:matchId`, `/standings` | GET | Public |
+| `/squad?include=former`, `/opponent-players/:espnTeamId` | GET | Public |
+| `/player-image/:id`, `/team-image/:id`, `/health` | GET | Public |
+| `/reminder` | GET, POST, DELETE | Signed in |
+| `/poll-vote`, `/motm-vote`, `/fan-poll-vote` | POST | Signed in |
+| `/score-prediction`, `/xi-prediction`, `/rank-prediction` | POST | Signed in |
+| `/match-reaction`, `/share-reaction` | POST | Signed in |
+| `/share-image/:id` | GET | Signed in |
+| `/refresh` | GET | `x-admin-key` header |
+| `/admin/*` | Several | Administrator claim |
+
+### Live Matches
+
+- ESPN is read every minute for Süper Lig and European matches. The scheduled match is accepted only when teams and kickoff time agree.
+- ESPN does not cover the Turkish cups, so their score, goals, cards and substitutions come from SofaScore every few minutes, within a request limit per match. These matches have no live statistics, and their lineup is published by hand.
+- An automatic starting eleven needs 11 complete players on both sides in two checks in a row, and automatic publishing stays off until an administrator turns it on. A lineup published by hand is never overwritten.
+
+### SofaScore Requests
+
+The daily refresh needs two or three requests. Photos, squad values and live cup scores share the rest of the monthly RapidAPI quota: each stops at its own reserve, and photos and squads already stored are not requested again every day.
 
 ## Project Structure
 
 ```
 fenerbahce-fan-hub/
 ├── functions/
-│   ├── index.js               # Cloud Functions re-export hub
-│   ├── config.js              # Firebase init, secrets, constants, helpers
-│   ├── services/
-│   │   ├── espn.js            # ESPN data fetching & event parsing
-│   │   ├── espn-helpers.js    # Pure ESPN helpers (zero side effects, no Firebase)
-│   │   ├── dataSnapshots.js   # 06:00 and admin-triggered ESPN fallback snapshots
-│   │   ├── lineupPublishing.js # Stable detection, publication and push locking
-│   │   ├── uefaJourney.js     # UEFA schedules, standings, bracket and cache
-│   │   └── sofascore.js       # SofaScore API calls (matches, squad, images)
-│   ├── handlers/
-│   │   ├── api.js             # HTTP endpoint routing
-│   │   ├── admin.js           # Health and protected cache refresh
-│   │   ├── adminRouter.js     # Claim-protected admin API and strict schemas
-│   │   ├── assets.js          # Cache-only public image endpoints
-│   │   ├── matches.js         # Match, fixture, UEFA and summary handlers
-│   │   ├── middleware.js      # Authentication gates and request rate limiting
-│   │   ├── polls.js           # Authenticated atomic poll writes
-│   │   ├── reminders.js       # Authenticated FCM preference writes
-│   │   └── squad.js           # Cached squad endpoint
-│   ├── schedulers/
-│   │   ├── dailyRefresh.js    # Daily data refresh (03:00 UTC)
-│   │   ├── liveMatch.js       # Live match updater (every 1 min)
-│   │   ├── notifications.js   # Match notification checker (every 1 min)
-│   │   └── topicSync.js       # all_fans topic reconciler (every 5 min)
-│   └── package.json           # Functions dependencies
+│   ├── handlers/       # HTTP endpoints, sign-in checks and rate limits
+│   ├── schedulers/     # The four scheduled functions
+│   ├── services/       # ESPN, SofaScore and Wikidata access, caches, pushes, predictions
+│   ├── utils/          # Pure helpers
+│   ├── constants/      # ESPN competitions
+│   └── scripts/        # Administrator claim script
 ├── src/
-│   ├── components/
-│   │   ├── Dashboard.tsx              # Main dashboard (orchestrator, helpers in utils/)
-│   │   ├── AdminPanel.tsx             # Private operations shell for data, lineup, status, and notifications
-│   │   ├── admin/                      # Player-status workflow and protected notification targeting UI
-│   │   ├── match-lineups/             # Post-match lineup viewer (split module)
-│   │   │   ├── formation-engine.ts    # Pure formation/row-building logic
-│   │   │   ├── MiniPitch.tsx          # SVG pitch visualization
-│   │   │   ├── BenchList.tsx          # Bench player list
-│   │   │   └── SubstitutionList.tsx   # Substitution timeline
-│   │   ├── MatchLineups.tsx           # Thin orchestrator (imports match-lineups/*)
-│   │   ├── MatchCountdown.tsx         # Countdown timer sub-component
-│   │   ├── StartingXIModal.tsx        # Matchday starting XI modal
-│   │   ├── NextMatchesPanel.tsx       # Upcoming 3 matches panel
-│   │   ├── LiveMatchModal.tsx         # Live match detail modal
-│   │   ├── StandingsModal.tsx         # Standings modal wrapper
-│   │   ├── UefaJourneyContent.tsx      # Fener path and responsive bracket views
-│   │   ├── SeasonSelector.tsx          # Shared recent-season picker
-│   │   ├── FixtureSchedule.tsx        # Fixture tab with ESPN-backed filters
-│   │   ├── MatchSummaryModal.tsx      # Match statistics modal
-│   │   ├── Statistics.tsx             # Statistics tab
-│   │   ├── FormationBuilder.tsx       # Interactive pitch & formations
-│   │   ├── PlayerSelectionModal.tsx   # Player picker modal
-│   │   ├── PlayerPool.tsx            # Draggable player grid
-│   │   ├── NotificationSettings.tsx   # Notification preferences (helpers in utils/)
-│   │   ├── Poll.tsx                   # Real-time voting component
-│   │   ├── CustomStandings.tsx        # Standings table
-│   │   ├── LiveMatchScore.tsx         # Live match tracker
-│   │   ├── MatchEventIcon.tsx         # Match event icon renderer
-│   │   ├── ErrorBoundary.tsx          # Error boundary with recovery UI
-│   │   └── TeamLogo.tsx              # Team logo with fallback
-│   ├── hooks/
-│   │   ├── useCooldown.ts             # Async action cooldown hook
-│   │   └── useFixtureData.ts          # Fixture data fetching & filtering hook
-│   ├── contexts/
-│   │   ├── AuthContext.tsx             # Firebase Auth context (Google sign-in)
-│   │   └── DataSourceContext.tsx       # Realtime ESPN/cache source-mode listener
-│   ├── services/
-│   │   ├── admin.ts                   # Authenticated administration API client
-│   │   ├── api.ts                     # Barrel re-export (preserves import surface)
-│   │   └── api/
-│   │       ├── base.ts               # BACKEND_ORIGIN, BACKEND_URL, ensureAbsolutePhoto
-│   │       ├── poll.ts               # submitPollVote
-│   │       ├── fixtures.ts           # fetchMatchStatus, fetchSquad, fetchMatchSummary
-│   │       ├── standings.ts          # fetchEspnStandings
-│   │       ├── espn-fixtures.ts      # fetchEspnFenerbahceFixtures
-│   │       ├── data-source.ts        # RTDB snapshot readers and source defaults
-│   │       ├── request-policy.ts     # Concurrency, retry and session deduplication
-│   │       ├── uefa-journey.ts       # cached UEFA journey and summary requests
-│   │       └── statistics.ts         # fetchPlayerStats, fetchFormResults, fetchPlayerStatus
-│   ├── data/
-│   │   └── formations.ts             # Formation position definitions
-│   ├── types/
-│   │   └── index.ts                   # Centralized TypeScript type definitions
-│   ├── utils/
-│   │   ├── dashboardHelpers.ts        # Pure Dashboard logic (halftime, goals, Starting XI)
-│   │   ├── notificationHelpers.ts     # FCM token, option normalization helpers
-│   │   ├── squadPhotoLookup.ts        # Squad photo matching (jersey/name/alias)
-│   │   ├── localize.ts               # Turkish localization for ESPN names
-│   │   ├── seasons.ts                # Shared season labels, options and boundaries
-│   │   └── matchClock.ts             # Match clock formatting utility
-│   ├── test/
-│   │   └── setup.ts                   # Test environment setup
-│   ├── firebase.ts                    # Firebase client init (Auth, RTDB, Messaging)
-│   ├── App.tsx                        # Main app & routing
-│   └── main.tsx                       # React entry point
-├── rules/
-│   └── database.rules.spec.mjs        # RTDB emulator authorization tests
-├── .github/workflows/
-│   └── ci.yml                         # Quality gate plus gated GitHub Pages deploy
-├── database.rules.json                # Versioned Realtime Database security rules
-├── vitest.config.ts                   # Vitest test runner configuration
-├── tsconfig.json                      # TypeScript configuration (strict mode)
-├── public/                            # Static assets & PWA icons
-└── firebase.json                      # Firebase configuration
+│   ├── components/     # Screens and windows: admin, clubs, match-lineups, player, statistics, uefa
+│   ├── contexts/       # Sign-in, theme, data source and player card state
+│   ├── data/           # Formations
+│   ├── dev/            # Live match simulator, left out of production builds
+│   ├── hooks/          # Data loading and interaction hooks
+│   ├── services/       # ESPN, backend, administration and analytics clients
+│   ├── theme/          # Themes, backgrounds and European night looks
+│   └── utils/          # Pure helpers
+├── public/             # Icons, link preview and push service worker template
+├── rules/              # Database rules tests
+├── scripts/            # Service worker generation and build checks
+├── docs/               # Region migration record
+└── database.rules.json # Realtime Database rules
 ```
+
+Tests sit next to the files they cover.
 
 ## Installation & Setup
 
 ### Prerequisites
-- Node.js 22+
-- Firebase CLI 15.28.1 (or a compatible installed `firebase` command)
-- Java 21 (required by the Firebase Database emulator)
-- RapidAPI key for SofaScore
 
-### Frontend Setup
+- Node.js 22 and npm 10 or newer
+- A Firebase project with Google sign-in, Realtime Database, Cloud Functions and Cloud Messaging
+- A RapidAPI key for SofaScore
+- Java 21 for the database rules tests
 
-1. **Clone the repository**
+### Frontend
 
 ```bash
-git clone https://github.com/yourusername/fenerbahce-fan-hub.git
+git clone https://github.com/omerkalay/fenerbahce-fan-hub.git
 cd fenerbahce-fan-hub
-```
-
-2. **Install dependencies**
-
-```bash
 npm install
 ```
 
-3. **Configure Firebase**
-   Create `.env` file:
-   ```env
-   VITE_FIREBASE_API_KEY=...
-   VITE_FIREBASE_AUTH_DOMAIN=...
-   VITE_FIREBASE_PROJECT_ID=...
-   # ... other firebase config
-   VITE_FIREBASE_VAPID_KEY=...
-   VITE_BACKEND_ORIGIN=https://europe-west1-YOUR-PROJECT.cloudfunctions.net
-   ```
+Create a `.env` file:
 
-4. **Run development server**
+```env
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+VITE_FIREBASE_MEASUREMENT_ID=...
+VITE_FIREBASE_DATABASE_URL=...
+VITE_BACKEND_ORIGIN=https://europe-west1-YOUR-PROJECT.cloudfunctions.net
+```
+
+The public Web Push key is in `src/utils/notificationHelpers.ts` and the allowed web addresses are in `functions/config.js`; change both for your own project.
 
 ```bash
 npm run dev
 ```
 
-### Firebase Cloud Functions Setup
+In development, `?mockLive=second-half` opens the live match simulator and `?adminStatusPreview=1` opens the player status editor. Neither writes to Firebase.
 
-1. **Navigate to functions directory**
+### Cloud Functions
 
 ```bash
-cd functions
-npm install
-```
-
-Functions installs omit optional Firestore and Storage transports because this project uses Realtime Database only. Picture compression therefore uses the WebAssembly build of sharp, which is a normal dependency.
-
-2. **Configure Secrets**
-   
-```bash
+npm install --prefix functions
 firebase functions:secrets:set RAPIDAPI_KEY
 firebase functions:secrets:set RAPIDAPI_HOST
 firebase functions:secrets:set ADMIN_REFRESH_KEY
+firebase deploy --only functions
+firebase deploy --only database
 ```
 
-3. **Grant the One-Time Administrator Claim**
+Optional packages are left out on purpose, so picture compression uses the WebAssembly build of sharp.
 
-Run this only from a trusted Admin SDK environment with Application Default Credentials. The target must be a verified Google account protected by two-step verification. The application intentionally exposes no endpoint that can grant claims.
+Fill the cache once after the first deploy:
+
+```bash
+curl -H "x-admin-key: YOUR_ADMIN_REFRESH_KEY" https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api/refresh
+```
+
+### Administrator
+
+No endpoint can grant administrator access. The account must be a verified Google account. Run this in `functions/` with Application Default Credentials, then sign out and back in:
 
 ```bash
 npm run admin:claim -- FIREBASE_AUTH_UID
 ```
 
-The command revokes existing refresh tokens; sign out and back in before opening **Yönetim** from the profile menu. To remove access later, run the same trusted command with `--remove`.
+Add `--remove` to take the access back.
 
-4. **Deploy Functions**
+## Testing & Quality
 
-```bash
-npx --yes firebase-tools@15.28.1 login
-npx --yes firebase-tools@15.28.1 deploy --only functions
-```
+| Command | Description |
+|---------|-------------|
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint, no warnings allowed |
+| `npm run test` | Vitest in watch mode |
+| `npm run test:run` | All frontend and functions tests once |
+| `npm run test:rules` | Database rules tests in the local emulator |
+| `npm run build` | Production build, checked for leftover development code |
+| `npm run check` | All of the above except watch mode |
 
-Deploy the versioned Realtime Database rules separately after reviewing them:
-
-```bash
-firebase deploy --only database
-```
-
-5. **Initialize Cache**
-   ```bash
-   curl -H "x-admin-key: YOUR_ADMIN_REFRESH_KEY" https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api/refresh
-   ```
-
-## How It Works
-
-### Scheduled Functions & Triggers
-
-| Function | Schedule | Description |
-|----------|----------|-------------|
-| `dailyDataRefreshEurope` | 03:00 UTC (06:00 TR) | Fetches match and squad data from SofaScore, persists Türkiye Kupası fixtures, refreshes the ESPN-backed UEFA journey cache, writes last-known-good fixture/standings/statistics snapshots, conditionally refreshes completed cup results, refreshes cached images, and cleans up old polls/notification records. Failed provider calls retain the last known-good cache. |
-| `checkMatchNotificationsEurope` | Every minute | Reads `cache/next3Matches` first (no external API call) and scans user preferences only inside a due reminder window before sending through FCM. |
-| `updateLiveMatchEurope` | Every minute | Uses the existing live task for verified ESPN lineup discovery from T-90 (three-minute cadence until T-30, then every minute) and full live tracking in Süper Lig and supported UEFA competitions. Keeps the final live payload for five minutes, archives it durably, and stores the fixture summary. |
-| `reconcileTopicSyncEurope` | Every 5 minutes | Uses indexed RTDB queries to retry only pending `all_fans` intents or deferred old-token cleanups. |
-
-### Notification System
-1. **User Preference**: User selects notification options once (applies to ALL matches)
-2. **Database**: Preferences saved to `notifications/{uid}` in Firebase (UID-keyed, requires Google sign-in)
-3. **Cloud Function**: Scheduled function checks every minute
-   - Reads all three upcoming matches from **cache** (not an external API)
-   - Returns immediately outside a due reminder window, without downloading the user preference tree
-   - Applies `defaultOptions` to all upcoming matches
-   - Retries within a five-minute window and records successful delivery to prevent duplicates
-   - Sends the push notification via FCM
-4. **Delivery**: Notification arrives on user's device via Service Worker
-
-### Live Match System
-- **Flow**: ESPN → `updateLiveMatch` (1/min) → DB `cache/liveMatch` + `cache/lastFinishedMatch` → Users read from DB
-- **Match Window**: Verified lineup checks start 90 minutes before kickoff; full live polling starts 30 minutes before kickoff and ends 3 hours after
-- **Frontend State Flow**: Countdown → Checking → Live/Post (no misleading pre fallback after kickoff)
-- **Leagues**: Süper Lig plus the main and qualifying/play-off feeds for Champions League, Europa League, and Conference League
-- **Match Identity Guard**: Live/final cache is shown only when its home team, away team, and available kickoff time match the dashboard's current fixture
-- **Card Attribution Guard**: Named card recipients are merged only when team, card type, and event time identify an unambiguous ESPN match; otherwise the event remains attributed to the team without guessing a person
-- **Cleanup**: Only the transient `liveMatch` payload is deleted five minutes after full time; repeated ESPN polling for that finished fixture then stops
-- **Post-Match Persistence**: Final match context remains accessible via `lastFinishedMatch` until the next scheduled fixture changes the dashboard identity
-
-### How to Use Starting XI
-1. Sign in with the verified Google account carrying the server-issued `admin` claim, then open **Yönetim** from the profile menu
-2. Keep both automation switches off for the first real match and confirm that ESPN detection reaches `ready` with the correct teams and formation preview
-3. Publish the detected lineup manually after review, or build exactly 11 Fenerbahçe players in the shared editor when ESPN is incomplete or the competition uses the manual fallback
-4. A manual Fenerbahçe publication creates a lock while retaining any detected opponent lineup; **ESPN otomasyonuna dön** releases that lock
-5. The lineup tab shows either the published preview or the manual editor, never two pitches at once. **Yayınlanan İlk 11’i Kaldır** removes the public cache entry, preserves the draft and detection, and keeps automation paused so the lineup is not immediately republished
-6. After one verified match, enable automatic publishing. Enable automatic Starting XI push only after a later verified match confirms publication behavior
-7. Published lineup data is never written by a browser directly. Cloud Functions writes the public cache, while private detection, draft, lock, settings, and audit data remain under `ops`
-
-### Administration Notification Center
-
-1. Prepare and preview an immediate notification in **Yönetim → Bildirim**, then choose `all_fans`, a one-time recipient selection, or a saved recipient group
-2. Load the protected user directory only when needed; it returns masked account details and eligibility status without exposing FCM device tokens
-3. Save frequently used selections as administrator-owned groups with revision-safe update and deletion controls
-4. Send the exact content and audience to the administrator's registered device; changing either invalidates the test approval
-5. Confirm the one-time delivery. Topic sends report Firebase acceptance, while targeted sends report only aggregate accepted, failed, and skipped counts
-
-The backend rechecks account state, notification preferences, current device tokens, and saved-group revision immediately before targeted delivery. Invalid current tokens are cleared with compare-and-delete semantics. Notification destinations are limited to the Fan Hub and supported official Fenerbahçe X or Instagram links.
-
-### Fixture System
-- **Default Flow**: Frontend Fixture Tab → bounded direct ESPN Team Schedule requests + cached SofaScore `cup-fixtures` supplement
-- **Operational Fallback**: Administrator-selected `cache/dataSnapshots/{seasonStartYear}/fixtures`; standings and statistics have independent switches using the same snapshot model
-- **Refresh Frequency**: No dataset-level 60-second polling; snapshots refresh at 06:00 TR or through the authenticated admin action
-- **Coverage**: Süper Lig, Türkiye Kupası from 2026/27 onward, plus the main and qualifying/play-off feeds for Champions League, Europa League, and Conference League
-- **Seasons**: Current season plus the previous two seasons, with July 1 boundaries
-- **Data Merge**: ESPN results (`schedule`) + ESPN upcoming fixtures (`schedule?fixture=true`) + persisted SofaScore cup events
-- **Historical Safety**: Past seasons default to played matches and reject events outside the selected season
-- **Filtering**: Status (All/Played/Remaining), always-visible team search, home/away, competition
-- **Summary Details**: Finished ESPN matches use `GET /api/match-summary/:matchId`; Türkiye Kupası summaries remain disabled until a live/detail provider is added
-
-### Europe Journey
-- **Flow**: ESPN team schedules + league-phase standings + competition scoreboards → `cache/uefaJourney/{seasonStartYear}` → dashboard summary and full modal
-- **Automatic Competition Resolution**: Qualifying stays under the generic `Avrupa Yolculuğu` label; confirmed league-phase participation switches to Champions League, Europa League, or Conference League
-- **Route Tracking**: Keeps same-numbered qualifier rounds separate across competition transfers, resolves two-leg aggregate outcomes, and marks direct top-eight qualification, elimination, or a move to a lower competition
-- **Knockout Bracket**: Shows only ESPN-published ties; missing future draws are never predicted
-- **Mobile PWA Layout**: Uses a full-height modal, plain underline tabs, and a compact horizontally scrollable canvas that keeps every knockout round accessible without vertical page scrolling
-
-### API Cost Optimization
-| | Before (v2.1) | After (v2.2) |
-|---|---|---|
-| SofaScore calls/day | ~1,440 | **2 normally, 3 after a cup match** |
-| SofaScore calls/month | ~43,200 | **~60-70** |
-| Savings | - | **99.9%** |
+GitHub Actions runs the type check, lint, tests, rules tests and build on every pull request and every push to `main`.
 
 ## Deployment
 
-### Frontend (GitHub Pages)
-
-Pushes and pull requests targeting `main` run the CI quality gate. A successful
-push to `main` automatically runs the gated GitHub Pages deployment job;
-feature branches do not deploy the live site.
-
-There is no local `gh-pages` deployment script. Build locally with `npm run build`, then let the reviewed `main` push use the repository's gated deployment workflow.
-
-### Functions (Firebase)
-
-Deploy Cloud Functions only when files under `functions/` or their runtime
-configuration change:
-
-```bash
-firebase deploy --only functions
-```
-
-For releases that change both layers, deploy the backward-compatible Functions backend first. Push the reviewed frontend only after backend verification; that `main` push starts the GitHub Pages deployment.
-
-The current regional cutover and rollback procedure is documented in [`docs/europe-west1-migration-runbook.md`](docs/europe-west1-migration-runbook.md).
+- **Frontend**: A push to `main` that passes every check is published to GitHub Pages.
+- **Functions and rules**: Deployed by hand with the Firebase CLI, only when `functions/` or `database.rules.json` changed. When a release changes both sides, the functions go first.
 
 ## Contributing
 
@@ -624,7 +335,7 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 ## Credits
 
-- **APIs**: SofaScore (RapidAPI), ESPN (Free)
+- **Data**: ESPN, SofaScore (RapidAPI), Wikidata
 - **Design Inspiration**: Modern sports apps
 - **Icons**: Lucide React
 - **Team**: Fenerbahçe SK
