@@ -1,8 +1,8 @@
 const { db } = require('../config');
 const { buildFinalMatchCachePlan } = require('../utils/finalMatchCache');
 const {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail, readCupIncidents,
-    wentToExtraTime
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail,
+    readCupIncidents, readCupShootout, wentToExtraTime
 } = require('../utils/cupLive');
 const { getSeasonStartYearForTimestamp } = require('../utils/cupFixtures');
 const { publishLiveAlerts } = require('./liveAlerts');
@@ -25,6 +25,8 @@ const INCIDENTS_MS = 15 * MINUTE_MS;
 const MAX_REQUESTS = 70;
 /** Extra time and a shootout last almost an hour longer. */
 const MAX_REQUESTS_EXTRA_TIME = 100;
+/** The break before the shootout and the shootout itself. */
+const SHOOTOUT_CODES = [34, 50];
 /** How often a missing scorer is asked for before the score alone has to do. */
 const MAX_MISSES = 3;
 /** Left for the morning refreshes until the quota renews; below the second one the score is asked for less often. */
@@ -141,6 +143,7 @@ const updateCupLiveMatch = async ({
     const scoreKey = current && `${current.score.home}-${current.score.away}`;
     const needsIncidents = !current || (current.matchState !== 'pre' && current.matchState !== 'off' && (
         scoreKey !== state.scoreKey
+        || SHOOTOUT_CODES.includes(current.code)
         || current.redCards > (Number(state.redCards) || 0)
         || current.matchState === 'post'
         || (current.code === HALFTIME && state.code !== HALFTIME)
@@ -174,6 +177,7 @@ const updateCupLiveMatch = async ({
     const known = String(previous?.matchId) === matchId ? previous : null;
     const hasIncidents = Array.isArray(incidents?.incidents);
     const events = hasIncidents ? buildCupEvents(incidents, { home: teams.home.id, away: teams.away.id }) : known?.events || [];
+    const shootout = hasIncidents ? readCupShootout(current.shootout, incidents) : current.shootout && { ...known?.shootout, ...current.shootout };
     const goalCount = events.filter((event) => event.isGoal).length;
     // A new goal can be in the score before its scorer is known.
     const isComplete = goalCount === current.score.home + current.score.away;
@@ -189,7 +193,7 @@ const updateCupLiveMatch = async ({
         statusDetail: getCupStatusDetail(current.code),
         homeTeam: { ...teams.home, score: String(current.score.home) },
         awayTeam: { ...teams.away, score: String(current.score.away) },
-        shootout: current.shootout,
+        shootout,
         events,
         stats: [],
         lineups,
@@ -202,7 +206,7 @@ const updateCupLiveMatch = async ({
         period: liveData.period,
         homeScore: current.score.home,
         awayScore: current.score.away,
-        shootout: current.shootout,
+        shootout,
         // Otherwise the push would name the scorer of the goal before.
         events: isComplete ? events : events.filter((event) => !event.isGoal)
     });

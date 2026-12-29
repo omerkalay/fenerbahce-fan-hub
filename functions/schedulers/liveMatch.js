@@ -18,6 +18,7 @@ const { isSameMatch } = require('../utils/matchIdentity');
 const { buildFinalMatchCachePlan, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
 const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = require('../utils/matchPhase');
 const { getRegulationScore, wentToExtraTime } = require('../utils/regulationScore');
+const { readEspnShootout } = require('../utils/shootout');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
@@ -344,6 +345,7 @@ const runUpdateLiveMatch = async (_event) => {
         let summaryLineups = null;
         let summaryCompetitors = null;
         let shots;
+        let shootout = readEspnShootout({ home: homeTeam, away: awayTeam });
         let leaders = null;
         try {
             const summaryResponse = await fetchWithTimeout(summaryUrl);
@@ -362,6 +364,7 @@ const runUpdateLiveMatch = async (_event) => {
                 summaryCompetitors = summaryJson?.header?.competitions?.[0]?.competitors;
                 summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
                 shots = extractShotsFromSummary(summaryJson);
+                shootout = readEspnShootout({ summaryJson, home: homeTeam, away: awayTeam });
                 // Only shown after the whistle; nobody has seen these numbers move during a match.
                 if (matchState === 'post') leaders = extractLeadersFromSummary(summaryJson, homeTeamId, awayTeamId);
             }
@@ -413,13 +416,15 @@ const runUpdateLiveMatch = async (_event) => {
             const isSameMatch = String(previousLive?.matchId || '') === String(fenerbahceMatch.id);
             shots = isSameMatch ? previousLive.shots || null : null;
             leaders = isSameMatch ? previousLive.leaders || null : null;
+            if (shootout && isSameMatch) shootout = { ...previousLive.shootout, ...shootout };
         }
 
         const publishedLineupSnapshot = await db.ref(`cache/matchLineups/${String(nextMatch.id)}`).once('value');
         const publishedLineup = publishedLineupSnapshot.val();
         const effectiveLineups = mergePublishedWithLiveLineups(publishedLineup?.lineups, summaryLineups);
 
-        const scoreboardEvents = rawDetails.map(buildScoreboardEvent);
+        // Kicks of a shootout come as goals in the 120th minute; they have a list of their own.
+        const scoreboardEvents = rawDetails.filter((detail) => !detail?.shootout).map(buildScoreboardEvent);
         const summaryCardEvents = summaryKeyEvents
             .map((item, index) => {
                 const event = parseSummaryKeyEvent(item);
@@ -535,6 +540,7 @@ const runUpdateLiveMatch = async (_event) => {
             lineups: effectiveLineups,
             shots,
             leaders,
+            shootout,
             lastUpdated: now
         };
 
@@ -553,6 +559,7 @@ const runUpdateLiveMatch = async (_event) => {
                     awayName: localizeAlertTeamName(liveData.awayTeam.name, nextMatch.awayTeam?.name),
                     homeScore: liveData.homeTeam.score,
                     awayScore: liveData.awayTeam.score,
+                    shootout,
                     events
                 },
                 now
@@ -651,6 +658,7 @@ const runUpdateLiveMatch = async (_event) => {
                 // ESPN still corrects its numbers in the first minutes after the whistle.
                 if (shots) await summaryRef.child('shots').set(shots);
                 if (leaders) await summaryRef.child('leaders').set(leaders);
+                if (shootout) await summaryRef.child('shootout').set(shootout);
             }
 
             try {

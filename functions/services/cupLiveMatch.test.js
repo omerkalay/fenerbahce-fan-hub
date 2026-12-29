@@ -166,6 +166,18 @@ describe('cup live score', () => {
         expect(database.data['cache/liveMatch'].events[0]).toMatchObject({ isRedCard: true, player: 'C' });
     });
 
+    it('shows the kicks while the shootout runs', async () => {
+        const kick = (sequence, isHome, name, incidentClass) => ({ incidentType: 'penaltyShootout', sequence, isHome, player: { name }, incidentClass });
+        fetchDetail.mockResolvedValue(detail(50, 0, 0, { home: { penalties: 1 }, away: { penalties: 0 } }));
+        fetchIncidents.mockResolvedValue({ incidents: [kick(2, false, 'Fred', 'missed'), kick(1, true, 'Onuachu', 'scored')] });
+        await run(160);
+        await run(163);
+        expect(fetchIncidents).toHaveBeenCalledTimes(2);
+        expect(database.data['cache/liveMatch']).toMatchObject({ events: [], shootout: { home: 1, away: 0, kicks: [
+            { side: 'home', player: 'Onuachu', scored: true }, { side: 'away', player: 'Fred', scored: false }
+        ] } });
+    });
+
     it('writes the result into the fixture list at full time', async () => {
         database.data['cache/cupFixtures/2026/matches'] = [{ id: 5 }, { id: match.id, status: { type: 'notstarted' } }];
         fetchDetail.mockResolvedValue({ ...detail(100, 0, 1), winnerCode: 2 });

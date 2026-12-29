@@ -5,6 +5,7 @@ import LiveMatchStats from './LiveMatchStats';
 import MatchLeaders from './MatchLeaders';
 import MatchLineups from './MatchLineups';
 import MatchScorers from './MatchScorers';
+import ShootoutKicks from './ShootoutKicks';
 import ShotMap from './ShotMap';
 import SwipePager from './SwipePager';
 import { describeFullTime, describeLiveClock, espnIdOf, liveTeamLogo } from '../utils/liveTeam';
@@ -71,6 +72,13 @@ export default function LiveMatchScore({
     const sections: Record<MatchCenterSection, ReactNode> = {
         events: (
             <div role="tabpanel">
+                {liveData.shootout && (
+                    <ShootoutKicks
+                        shootout={liveData.shootout}
+                        home={{ name: homeName, logo: homeTeamCrest }}
+                        away={{ name: awayName, logo: awayTeamCrest }}
+                    />
+                )}
                 <LiveMatchTimeline
                     events={liveData.events}
                     homeTeamId={liveData.homeTeam?.id}

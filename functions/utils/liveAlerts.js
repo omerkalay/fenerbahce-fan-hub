@@ -43,7 +43,8 @@ const finalVerdict = (snapshot, score) => {
     if (!fenerbahceSide) return '';
     const own = score[fenerbahceSide];
     const other = score[fenerbahceSide === 'home' ? 'away' : 'home'];
-    if (own === other && snapshot.shootout) {
+    // The second leg of a tie can be won or lost and still go to penalties.
+    if (snapshot.shootout) {
         const { [fenerbahceSide]: ownKicks, [fenerbahceSide === 'home' ? 'away' : 'home']: otherKicks } = snapshot.shootout;
         return ` · Penaltılar ${snapshot.shootout.home}-${snapshot.shootout.away}${ownKicks > otherKicks ? ', kazandık! 💛💙' : ''}`;
     }
