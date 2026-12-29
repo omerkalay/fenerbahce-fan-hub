@@ -1,4 +1,6 @@
 /** Reads SofaScore's match answers for the Turkish cups, which ESPN does not cover. */
+const { readSofascoreKicks } = require('./shootout');
+
 const FENERBAHCE_SOFASCORE_ID = 3052;
 const FENERBAHCE_ESPN_ID = '436';
 
@@ -108,6 +110,14 @@ const readCupIncidents = (answer) => {
     };
 };
 
+/** The kicks of the shootout, and the score they add up to when SofaScore does not send it. */
+const readCupShootout = (score, answer) => {
+    const kicks = readSofascoreKicks(listIncidents(answer));
+    if (kicks.length === 0) return score;
+    const count = (side) => kicks.filter((kick) => kick.side === side && kick.scored).length;
+    return { ...(score || { home: count('home'), away: count('away') }), kicks };
+};
+
 const formatMinute = (incident) => {
     const added = Number(incident.addedTime);
     // SofaScore writes 999 where there is no added time.
@@ -168,5 +178,6 @@ const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || 
 const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
 
 module.exports = {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail, readCupIncidents, wentToExtraTime
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail,
+    readCupIncidents, readCupShootout, wentToExtraTime
 };

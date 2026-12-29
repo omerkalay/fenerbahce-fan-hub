@@ -172,13 +172,26 @@ export interface MatchLeaderRow {
   away?: MatchLeader | null;
 }
 
+export interface ShootoutKick {
+  side: 'home' | 'away';
+  player: string;
+  scored: boolean;
+}
+
+export interface MatchShootout {
+  home: number;
+  away: number;
+  /** In the order they were taken. */
+  kicks?: ShootoutKick[];
+}
+
 export interface LiveMatchData {
   matchId?: string;
   startTimestamp?: number;
   /** Set for Turkish cup matches, which come without statistics. */
   source?: 'sofascore';
   /** Penalty shootout, not counted in the score. */
-  shootout?: { home: number; away: number } | null;
+  shootout?: MatchShootout | null;
   matchState: 'pre' | 'in' | 'post' | 'no-match' | 'unsupported';
   displayClock?: string;
   statusDetail?: string;
@@ -548,6 +561,7 @@ export interface MatchSummaryData {
   lineups?: MatchLineups | null;
   shots?: MatchShot[] | null;
   leaders?: MatchLeaderRow[] | null;
+  shootout?: MatchShootout | null;
 }
 
 // ─── National team matches of our players ────────────────

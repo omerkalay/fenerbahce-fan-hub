@@ -10,6 +10,7 @@ const {
 } = require('./espn-helpers');
 const { extractLeadersFromSummary } = require('./espn-leaders');
 const { extractShotsFromSummary } = require('./espn-shots');
+const { readEspnShootout } = require('../utils/shootout');
 
 const MATCH_SUMMARY_SCHEMA_VERSION = 4;
 
@@ -56,6 +57,7 @@ const buildSummaryPayloadFromLiveData = (liveData, now, source = 'live-post') =>
         lineups: liveData.lineups || null,
         shots: liveData.shots || null,
         leaders: liveData.leaders || null,
+        shootout: liveData.shootout || null,
         source,
         updatedAt: now
     };
@@ -246,6 +248,7 @@ const buildSummaryPayloadFromEspnSummary = (
     const detailEvents = (Array.isArray(scoreboardDetails)
         ? scoreboardDetails
         : (Array.isArray(competition.details) ? competition.details : []))
+        .filter((detail) => !detail?.shootout)
         .map((detail, index) => {
             const playerName = detail?.athletesInvolved?.[0]?.displayName
                 || detail?.participants?.[0]?.athlete?.displayName
@@ -324,6 +327,7 @@ const buildSummaryPayloadFromEspnSummary = (
         ...(hasEventsToTheEnd(summaryJson?.keyEvents) ? {} : { eventsIncomplete: true }),
         shots: extractShotsFromSummary(summaryJson),
         leaders: extractLeadersFromSummary(summaryJson, homeTeamId, awayTeamId),
+        shootout: readEspnShootout({ summaryJson, home: homeCompetitor, away: awayCompetitor }),
         source,
         updatedAt: now
     };
