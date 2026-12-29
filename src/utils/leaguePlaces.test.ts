@@ -21,3 +21,11 @@ it('says nothing in the first weeks', () => {
     expect(rankLeaguePlaces({ 436: team({ matches: 2 }) })).toEqual([]);
     expect(rankLeaguePlaces()).toEqual([]);
 });
+
+it('ranks the club it is asked about', () => {
+    const totals = { 436: team({}), 997: team({ conceded: 2, shotsAgainst: 60 }), 789: team({ shotsAgainst: 50 }) };
+    const places = rankLeaguePlaces(totals, '997');
+    expect(places[places.length - 1]).toMatchObject({ id: 'shotsAgainst', place: 3 });
+    expect(places.find(({ id }) => id === 'conceded')?.place).toBe(1);
+    expect(rankLeaguePlaces(totals, '1929')).toEqual([]);
+});

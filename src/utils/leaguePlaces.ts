@@ -35,9 +35,9 @@ const formatValue = (value: number, isPercent = false): string => (isPercent
     ? `%${value.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
     : String(value));
 
-/** Where Fenerbahçe stands among the league's clubs in each statistic, our best place first. */
-export const rankLeaguePlaces = (totals: Record<string, LeagueTeamTotals> = {}): LeaguePlace[] => {
-    if (!((totals[FENERBAHCE_ESPN_ID]?.matches ?? 0) >= MIN_MATCHES)) return [];
+/** Where a club, Fenerbahçe unless told otherwise, stands in the league in each statistic, its best place first. */
+export const rankLeaguePlaces = (totals: Record<string, LeagueTeamTotals> = {}, clubId: string = FENERBAHCE_ESPN_ID): LeaguePlace[] => {
+    if (!((totals[clubId]?.matches ?? 0) >= MIN_MATCHES)) return [];
     return KINDS.map(({ id, label, valueOf, isPercent, isLowBest }) => {
         const sorted = Object.entries(totals)
             .map(([teamId, team]) => ({ teamId, value: valueOf(team) }))
@@ -47,6 +47,6 @@ export const rankLeaguePlaces = (totals: Record<string, LeagueTeamTotals> = {}):
             place: sorted.findIndex((club) => club.value === value) + 1,
             text: formatValue(value, isPercent)
         }));
-        return { id, label, clubs, place: clubs.find(({ teamId }) => teamId === FENERBAHCE_ESPN_ID)!.place };
+        return { id, label, clubs, place: clubs.find(({ teamId }) => teamId === clubId)!.place };
     }).sort((a, b) => a.place - b.place);
 };

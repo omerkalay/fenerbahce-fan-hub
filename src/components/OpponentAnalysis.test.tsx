@@ -49,7 +49,8 @@ describe('OpponentAnalysis', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
         const sheet = within(screen.getByRole('dialog', { name: 'Rakip Analizi' }));
-        expect(sheet.getByText('5. sıra · 30 puan')).toBeInTheDocument();
+        expect(sheet.getByText('Konyaspor · 12. sıra · 18 puan')).toBeInTheDocument();
+        expect(sheet.queryByText(/30 puan/)).not.toBeInTheDocument();
         expect(sheet.getByText(/Alanyaspor/)).toHaveTextContent('Alanyaspor deplasman');
         expect(sheet.getByText('2-1')).toBeInTheDocument();
         expect(screen.queryByText(/^[GBM]$/)).not.toBeInTheDocument();
