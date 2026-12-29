@@ -226,7 +226,7 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
         <ModalViewport
             onClose={onClose}
             pullToClose={!hasDraft}
-            className="settings-backdrop fixed inset-0 flex items-center justify-center z-[100] p-4 animate-fadeIn"
+            className="settings-backdrop fixed inset-0 flex items-end justify-center z-[100] animate-fadeIn sm:items-center"
             onMouseDown={hasDraft ? undefined : onClose}
         >
             <div
@@ -245,7 +245,7 @@ const NotificationComposer = ({ onClose, onSent }: NotificationComposerProps) =>
                         )}
                         <h2 id="notification-composer-title">{heading}</h2>
                     </div>
-                    <CloseButton onClick={onClose} label="Bildirim ekranını kapat" className="-mr-3 -mt-2" />
+                    <CloseButton onClick={onClose} label="Bildirim ekranını kapat" className="-my-2 -mr-3" />
                 </div>
 
                 {view.name === 'write' && (

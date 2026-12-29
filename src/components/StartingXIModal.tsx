@@ -29,19 +29,19 @@ const StartingXIModal = ({
     return (
         <ModalViewport
             onClose={onClose}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm animate-fadeIn"
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 backdrop-blur-sm animate-fadeIn sm:items-center"
             onClick={onClose}
         >
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="İlk 11"
-                className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--app-surface)] animate-slideUp"
+                className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--app-surface)] animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-between border-b border-white/10 p-4">
                     <div>
-                        <p className="text-base font-black text-white">
+                        <p className="text-lg font-bold text-white">
                             {isSimulation ? 'Simülasyon İlk 11’i' : singleManualLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-400">
