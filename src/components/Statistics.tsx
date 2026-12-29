@@ -15,6 +15,7 @@ import FormerPlayerList from './statistics/FormerPlayerList';
 import MotmLeaderboard from './statistics/MotmLeaderboard';
 import SquadAppearances from './statistics/SquadAppearances';
 import RecentForm from './statistics/RecentForm';
+import PenaltyTable from './statistics/PenaltyTable';
 import PointsRace from './statistics/PointsRace';
 import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
@@ -160,6 +161,8 @@ const Statistics: React.FC = () => {
             <EuropeanGoalMap />
 
             <PointsRace />
+
+            <PenaltyTable />
 
             <StreakList />
 

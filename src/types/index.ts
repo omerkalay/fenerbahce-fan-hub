@@ -1157,6 +1157,28 @@ export interface EuropeanGoals {
   matches?: EuropeanGoalMatch[];
 }
 
+export interface LeaguePenalty {
+  matchId: string;
+  date: string;
+  /** The club that took it. */
+  teamId: string;
+  opponentId: string;
+  player: string;
+  clock: string;
+  scored: boolean;
+}
+
+export interface LeaguePenalties {
+  seasonStartYear: number;
+  updatedAt: number;
+  /** Club names by ESPN id. */
+  teams: Record<string, string>;
+  /** The matches read so far. */
+  matchIds?: string[];
+  /** Newest first. */
+  penalties?: LeaguePenalty[];
+}
+
 /** The opponent's starting eleven in its last official match. */
 export interface OpponentLineup extends Pick<TeamLineup, 'formation' | 'formationSource' | 'starters'> {
   date: string | null;
