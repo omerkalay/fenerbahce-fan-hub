@@ -118,6 +118,25 @@ const readCupShootout = (score, answer) => {
     return { ...(score || { home: count('home'), away: count('away') }), kicks };
 };
 
+/**
+ * The score after 90 minutes plus stoppage time of a finished match, for the
+ * predictions. Null while the answers cannot tell.
+ */
+const getCupRegulationScore = ({ event = null, incidents = null, score }) => {
+    const goals = listGoals(listIncidents(incidents));
+    const isLate = ({ incident }) => minuteOf(incident) > 90;
+    const hasExtraTime = wentToExtraTime(event?.status?.code)
+        || [event?.homeScore, event?.awayScore].some((side) => toCount(side?.extra1) !== null || toCount(side?.penalties) !== null)
+        || goals.some(isLate)
+        || readSofascoreKicks(listIncidents(incidents)).length > 0;
+    if (!hasExtraTime) return score;
+    const normal = { home: toCount(event?.homeScore?.normaltime), away: toCount(event?.awayScore?.normaltime) };
+    if (normal.home !== null && normal.away !== null && normal.home <= score.home && normal.away <= score.away) return normal;
+    if (goals.length !== score.home + score.away) return null;
+    const count = (side) => goals.filter((goal) => goal.side === side && !isLate(goal)).length;
+    return { home: count('home'), away: count('away') };
+};
+
 const formatMinute = (incident) => {
     const added = Number(incident.addedTime);
     // SofaScore writes 999 where there is no added time.
@@ -178,6 +197,6 @@ const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || 
 const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
 
 module.exports = {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, readCupDetail,
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, getCupRegulationScore, readCupDetail,
     readCupIncidents, readCupShootout, wentToExtraTime
 };

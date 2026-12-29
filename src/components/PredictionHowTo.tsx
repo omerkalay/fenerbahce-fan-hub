@@ -5,7 +5,7 @@ const SECTIONS = [
     {
         title: 'Skor Tahmini',
         rules: [
-            'Skor Tahmini kartından (ana ekranda ve Tahmin Ligi\'nde) Fenerbahçe\'nin Süper Lig ve Avrupa maçlarının skorunu tahmin et.',
+            'Skor Tahmini kartından (ana ekranda ve Tahmin Ligi\'nde) Fenerbahçe\'nin Süper Lig, Avrupa, Türkiye Kupası ve Süper Kupa maçlarının skorunu tahmin et.',
             'Maç başlayana kadar istediğin kadar değiştirebilirsin, ilk düdükle tahminler kilitlenir.',
             '90 dakika ve duraklamalar sayılır. Uzatma golleri ve penaltı atışları tahminini etkilemez.',
             'Tam skoru bilirsen 3 puan, sadece sonucu (galibiyet, beraberlik ya da mağlubiyet) bilirsen 1 puan alırsın.'
@@ -14,7 +14,7 @@ const SECTIONS = [
     {
         title: 'İlk 11 Tahmini',
         rules: [
-            'Kadro Kur sekmesinde 11 oyuncuyu sahaya diz ve "İlk 11 tahmini olarak kaydet"e bas.',
+            'Kadro Kur sekmesinde 11 oyuncuyu sahaya diz ve "İlk 11 tahmini olarak kaydet"e bas. Süper Lig ve Avrupa maçlarında açılır.',
             'Tahminler maçtan 75 dakika önce, ilk 11 daha erken açıklanırsa o anda kilitlenir.',
             'İlk 11\'de olan her oyuncu 1 puan. Mevki önemli değil. 9 ya da 10 doğruya +2, 11\'de 11\'e +5 bonus.'
         ]

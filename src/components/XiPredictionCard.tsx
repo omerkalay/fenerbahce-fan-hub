@@ -3,7 +3,7 @@ import { get, onValue, ref } from 'firebase/database';
 import { ChevronRight, ClipboardList } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
-import { PREDICTION_RESULT_VISIBLE_MS, isPredictableMatch } from '../utils/predictions';
+import { PREDICTION_RESULT_VISIBLE_MS, isXiPredictableMatch } from '../utils/predictions';
 import { XI_LOCK_BEFORE_KICKOFF_MS, XI_SIZE } from '../utils/xiPredictions';
 import { localizeTeamName } from '../utils/localize';
 import type { MatchData, XiPredictionEntry, XiPredictionMeta, XiPredictionResult } from '../types';
@@ -28,7 +28,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
     const [latest, setLatest] = useState<{ meta: XiPredictionMeta; result: XiPredictionResult; entry: XiPredictionEntry } | null>(null);
 
     const matchId = matchData?.id != null ? String(matchData.id) : null;
-    const predictable = isPredictableMatch(matchData);
+    const predictable = isXiPredictableMatch(matchData);
 
     useEffect(() => {
         setNow(Date.now());

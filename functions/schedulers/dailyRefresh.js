@@ -27,7 +27,7 @@ const { refreshLeagueMatches } = require('../services/leagueMatches');
 const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { refreshSquadValues, saveSquadValue } = require('../services/squadValues');
-const { cleanupPredictions } = require('../services/predictions');
+const { cleanupPredictions, scoreMissedCupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
@@ -307,6 +307,8 @@ const runDailyDataRefresh = async (_event) => {
         }
 
         try {
+            const scored = await scoreMissedCupPredictions({ matches: cache.cupFixtures?.[cache.season.startYear]?.matches });
+            if (scored > 0) console.log(`🎯 Score predictions: scored ${scored} cup matches from the fixture list`);
             const removed = await cleanupPredictions({ keepMatchIds: [cache.nextMatch?.id] });
             console.log(`🎯 Score predictions: removed ${removed} old match records`);
         } catch (predictionError) {

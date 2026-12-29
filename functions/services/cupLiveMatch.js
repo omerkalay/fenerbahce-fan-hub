@@ -6,7 +6,10 @@ const {
 } = require('../utils/cupLive');
 const { getSeasonStartYearForTimestamp } = require('../utils/cupFixtures');
 const { publishLiveAlerts } = require('./liveAlerts');
+const { publishMatchPredictor } = require('./matchPredictor');
 const { hasSpareQuota } = require('./opponentPlayers');
+const { publishPredictionResults } = require('./predictionResults');
+const { scoreCupPredictions } = require('./predictions');
 const { fetchMatchDetail, fetchMatchIncidents, flushSofascoreHealth, getLatestQuota } = require('./sofascore');
 
 const CUP_LIVE_STATE_PATH = 'ops/cupLive';
@@ -59,6 +62,13 @@ const saveFixtureResult = async (database, match, event) => {
     });
 };
 
+/** Puts the points of the score predictions into the tables, tells the fans and shows the best predictor. */
+const settleCupPredictions = async ({ match, event, incidents, score, database, now }) => {
+    await scoreCupPredictions({ match, event, incidents, score, database, now });
+    await publishPredictionResults({ matchId: match.id, database, now });
+    await publishMatchPredictor({ matchId: match.id, database, now });
+};
+
 /**
  * Keeps `cache/liveMatch` up to date during a Türkiye Kupası or Süper Kupa
  * match. It is called every minute but asks SofaScore only every few minutes;
@@ -72,6 +82,7 @@ const updateCupLiveMatch = async ({
     fetchIncidents = fetchMatchIncidents,
     publishAlerts = publishLiveAlerts,
     saveHealth = flushSofascoreHealth,
+    settlePredictions = settleCupPredictions,
     now = Date.now()
 }) => {
     const matchId = String(match.id);
@@ -219,6 +230,8 @@ const updateCupLiveMatch = async ({
             await saveFixtureResult(database, match, event)
                 .catch((error) => console.error('Cup fixture result failed:', error?.message || error));
         }
+        await settlePredictions({ match, event, incidents, score: current.score, database, now })
+            .catch((error) => console.error('Cup prediction scoring failed:', error?.message || error));
         // One more look: the last goal's scorer can come after the whistle.
         nextState.done = state.matchState === 'post';
     } else {

@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/authContextDef';
 import { submitXiPrediction } from '../services/api';
 import { withClock } from '../utils/kickoffClock';
 import { getSignInErrorMessage } from '../utils/authHelpers';
-import { isPredictableMatch } from '../utils/predictions';
+import { isXiPredictableMatch } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
 import { getAvailability, isLeagueMatch, type AvailabilityMap } from '../utils/playerAvailability';
 import { XI_LOCK_BEFORE_KICKOFF_MS, XI_SIZE } from '../utils/xiPredictions';
@@ -73,7 +73,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
         };
     }, [matchId, user]);
 
-    if (!match || !matchId || !isPredictableMatch(match)) return null;
+    if (!match || !matchId || !isXiPredictableMatch(match)) return null;
 
     const lockAt = match.startTimestamp * 1000 - XI_LOCK_BEFORE_KICKOFF_MS;
     const locked = now >= lockAt;
