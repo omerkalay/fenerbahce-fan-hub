@@ -1,6 +1,6 @@
 import { useShowMore } from '../hooks/useShowMore';
 import { localizeTeamName } from '../utils/localize';
-import { listScorerLines } from '../utils/matchScorers';
+import { listScorerLines, mergeScorerLines } from '../utils/matchScorers';
 import type { FormResultCode, PastMeeting, PastMeetings } from '../types';
 import ShowMoreButton from './ShowMoreButton';
 
@@ -40,9 +40,9 @@ const formatDate = (value: string) => (
 const TeamSide = ({ match, teamId, name, align }: { match: PastMeeting; teamId: string; name: string; align: string }) => (
     <div className={`min-w-0 ${align}`}>
         <p className="truncate text-sm font-semibold text-[var(--app-text)]">{name}</p>
-        {listScorerLines(match.goals ?? [], teamId, name).map((line) => (
+        {mergeScorerLines(listScorerLines(match.goals ?? [], teamId, name)).map((line) => (
             <p key={line.key} className="mt-0.5 break-words text-xs leading-snug text-[var(--app-muted)]">
-                {line.name} <span className="tabular-nums">{line.minutes.join(', ')}</span>
+                {line.name} <span className="tabular-nums">{line.minute}</span>
             </p>
         ))}
     </div>

@@ -151,7 +151,7 @@ const drawScorers = (context: Context, team: MatchCardTeam, side: 'home' | 'away
     const maxWidth = WIDTH / 2 - 52 - PAD;
     team.lines.forEach((line, index) => {
         const y = top + index * step + size;
-        const minutes = line.minutes.join(', ');
+        const minutes = line.minute;
         const gap = size * 0.3;
         const card = line.isRedCard ? size * 0.56 + gap : 0;
         setFont(context, size, 700);
