@@ -7,7 +7,7 @@ const functionsPackage = require('./package.json');
 
 describe('release version metadata', () => {
     it('keeps frontend and Cloud Functions versions synchronized', () => {
-        expect(rootPackage.version).toBe('2.58.0');
+        expect(rootPackage.version).toBe('2.59.0');
         expect(functionsPackage.version).toBe(rootPackage.version);
     });
 });
