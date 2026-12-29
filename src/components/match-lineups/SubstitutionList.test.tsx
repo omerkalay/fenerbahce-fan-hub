@@ -35,8 +35,8 @@ describe('SubstitutionList', () => {
             />
         );
 
-        expect(screen.getByLabelText('Puan 7.7')).toBeInTheDocument();
-        expect(screen.getByLabelText('Puan 6.4')).toBeInTheDocument();
+        expect(screen.getByLabelText('Puan 7,7')).toBeInTheDocument();
+        expect(screen.getByLabelText('Puan 6,4')).toBeInTheDocument();
         expect(screen.getByLabelText('1 gol')).toBeInTheDocument();
     });
 

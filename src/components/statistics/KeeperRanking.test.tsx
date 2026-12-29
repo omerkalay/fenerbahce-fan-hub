@@ -28,10 +28,11 @@ it('shows nothing before the first count or for a past season', () => {
     expect(show(getCurrentSeasonStartYear() - 1).container).toBeEmptyDOMElement();
 });
 
-it('lists the first three and Fenerbahçe’s keeper with his real place, then ten', async () => {
+it('lists three keepers, then ten with Fenerbahçe’s at his real place', async () => {
     show(getCurrentSeasonStartYear());
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getAllByRole('listitem')[3]).toHaveTextContent('5EEderson%78Team, 36 kurtarış, 10 gol yedi');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByText('Ederson')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(10);
+    expect(screen.getAllByRole('listitem')[4]).toHaveTextContent('5EEderson%78Team, 36 kurtarış, 10 gol yedi');
 });

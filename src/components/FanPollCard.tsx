@@ -131,7 +131,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
                         <span className="block break-words text-base font-bold text-white">{poll.question}</span>
                         <span className="block text-xs text-slate-400">
                             {formatPollTimeLeft(poll.closesAt, now)}
-                            <span className="ml-2 text-slate-500">· Toplam: {totalVotes} oy</span>
+                            <span className="text-slate-500"> · Toplam: {totalVotes} oy</span>
                         </span>
                     </span>
                 </span>

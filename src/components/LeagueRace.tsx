@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import TitleChances from './TitleChances';
+import ShowMoreButton from './ShowMoreButton';
 import { fetchEspnStandings, fetchLeagueFixtures } from '../services/api';
 import { readCachedStandings } from '../services/api/data-source';
 import { useDataSource } from '../contexts/dataSourceContextDef';
+import { useShowMore } from '../hooks/useShowMore';
 import { useTheme } from '../contexts/themeContextDef';
 import { isFenerbahceTeamName, resolveTeamCrest } from '../theme/teamCrest';
 import { clampGoals } from '../utils/predictions';
@@ -148,11 +150,11 @@ const RaceFixtures = ({ race, rows, weeks, logos }: {
         const rival = sorted.find((row) => row !== own) ?? own;
         return [own.team.id, rival.team.id];
     });
-    const [showAll, setShowAll] = useState(false);
+    const showMore = useShowMore();
     const raceIds = new Set(race.map((row) => row.team.id));
     const [left, right] = pair.map((id) => sorted.find((row) => row.team.id === id) ?? sorted[0]);
     const pairWeeks = weeks.filter((week) => pair.some((id) => getTeamMatches(week, id).length > 0));
-    const visibleWeeks = showAll ? pairWeeks : pairWeeks.slice(0, VISIBLE_WEEKS);
+    const visibleWeeks = showMore.expanded ? pairWeeks : pairWeeks.slice(0, VISIBLE_WEEKS);
 
     // Picking the team from the other side swaps the two instead of showing it twice.
     const pick = (side: 0 | 1, teamId: string) => setPair((current) => {
@@ -178,11 +180,7 @@ const RaceFixtures = ({ race, rows, weeks, logos }: {
                     </li>
                 ))}
             </ul>
-            {pairWeeks.length > VISIBLE_WEEKS && (
-                <button type="button" onClick={() => setShowAll((value) => !value)} className="min-h-11 w-full text-xs font-semibold text-slate-300">
-                    {showAll ? 'İlk haftaları göster' : `Kalan ${pairWeeks.length} haftanın tamamını göster`}
-                </button>
-            )}
+            {pairWeeks.length > VISIBLE_WEEKS && <ShowMoreButton {...showMore} />}
         </div>
     );
 };

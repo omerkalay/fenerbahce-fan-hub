@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useShowMore } from '../hooks/useShowMore';
 import type { SharedPlayer } from '../types';
 import { localizePlayerName } from '../utils/playerDisplay';
+import ShowMoreButton from './ShowMoreButton';
 
 const COLLAPSED_COUNT = 8;
 
 /** Players who wore both Fenerbahçe's and the next opponent's shirt. */
 const SharedPlayerList = ({ players, opponentName }: { players: SharedPlayer[]; opponentName: string }) => {
-    const [showAll, setShowAll] = useState(false);
+    const showMore = useShowMore();
     const hasPlaying = players.some((player) => player.playsFor);
-    const visible = showAll ? players : players.slice(0, COLLAPSED_COUNT);
+    const visible = showMore.expanded ? players : players.slice(0, COLLAPSED_COUNT);
 
     return (
         <div>
@@ -34,11 +35,7 @@ const SharedPlayerList = ({ players, opponentName }: { players: SharedPlayer[]; 
                     </li>
                 ))}
             </ul>
-            {!showAll && players.length > COLLAPSED_COUNT && (
-                <button type="button" onClick={() => setShowAll(true)} className="min-h-11 w-full text-sm font-bold text-yellow-400">
-                    Tümünü göster
-                </button>
-            )}
+            {players.length > COLLAPSED_COUNT && <ShowMoreButton {...showMore} className="w-full justify-center border-t border-[var(--app-border)]" />}
         </div>
     );
 };

@@ -5,8 +5,10 @@ import BottomSheet from './BottomSheet';
 import ClockNote from './ClockNote';
 import MatchEventIcon, { AssistBootIcon } from './MatchEventIcon';
 import PlayerImage from './PlayerImage';
+import ShowMoreButton from './ShowMoreButton';
 import PlayerButton from './player/PlayerButton';
 import { database } from '../firebase';
+import { useShowMore } from '../hooks/useShowMore';
 import { fetchSquad } from '../services/api';
 import type { NationalMatch } from '../types';
 import {
@@ -155,7 +157,7 @@ const NationalMatches = () => {
     const [stored, setStored] = useState<unknown>(null);
     const [now, setNow] = useState(() => Date.now());
     const [open, setOpen] = useState(false);
-    const [showAll, setShowAll] = useState(false);
+    const showMore = useShowMore();
     const [photos, setPhotos] = useState<SquadPhotoMaps | null>(null);
     const matches = useMemo(() => listNationalMatches(stored, now), [stored, now]);
     const inBreak = matches.length > 0;
@@ -185,7 +187,8 @@ const NationalMatches = () => {
     if (matches.length === 0) return null;
     const shown = pickFocusDay(matches, now);
     const rows = listNationalRows(shown);
-    const visible = showAll || rows.length <= SHORT_LIST + 1 ? rows : rows.slice(0, SHORT_LIST);
+    const hasMore = rows.length > SHORT_LIST + 1;
+    const visible = showMore.expanded || !hasMore ? rows : rows.slice(0, SHORT_LIST);
     const live = shown.some((match) => match.state === 'in');
 
     return (
@@ -211,15 +214,7 @@ const NationalMatches = () => {
             <ul className="mt-1.5">
                 {visible.map((row) => <PlayerRow key={row.key} row={row} photos={photos} />)}
             </ul>
-            {visible.length < rows.length && (
-                <button
-                    type="button"
-                    onClick={() => setShowAll(true)}
-                    className="mt-1 min-h-11 w-full text-sm font-semibold text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400"
-                >
-                    {rows.length - visible.length} oyuncu daha
-                </button>
-            )}
+            {hasMore && <ShowMoreButton {...showMore} />}
             {open && <BreakSheet matches={matches} photos={photos} onClose={() => setOpen(false)} />}
         </section>
     );

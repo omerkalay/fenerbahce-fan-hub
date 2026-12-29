@@ -56,7 +56,7 @@ describe('PlayerRankingSection', () => {
         expect(container.querySelector('img')).toBeNull();
     });
 
-    it('lists the whole league with our first player below the top three', async () => {
+    it('lists three players of the league, and ours once the list is open', async () => {
         api.fetchPlayerDirectory.mockResolvedValue([]);
         api.fetchLeagueLeaders.mockResolvedValue({
             goals: [leader('11', 9, 1), leader('12', 8, 2), leader('13', 8, 2), leader('14', 7, 4), leader('15', 6, 5, '436'), leader('16', 5, 6, '436')],
@@ -65,14 +65,17 @@ describe('PlayerRankingSection', () => {
         const { container } = renderGoals(champions);
         fireEvent.click(screen.getByRole('button', { name: 'Süper Lig' }));
 
-        expect(await screen.findByText('Oyuncu 15')).toHaveClass('text-yellow-400');
+        expect(await screen.findByText('Oyuncu 13')).toBeTruthy();
         expect(api.fetchLeagueLeaders).toHaveBeenCalledWith('tur.1', 2026);
         expect(screen.queryByText('Oyuncu 14')).toBeNull();
-        expect(screen.queryByText('Oyuncu 16')).toBeNull();
-        expect(screen.getAllByText('Beşiktaş')).toHaveLength(4);
+        expect(screen.queryByText('Oyuncu 15')).toBeNull();
+        expect(screen.getAllByText('Beşiktaş')).toHaveLength(3);
         const images = [...container.querySelectorAll('img')].map((image) => image.src);
         expect(images[0]).toMatch(/\/player-image\/777$/);
         expect(images[1]).toContain('/soccer/500/1.png');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
+        expect(screen.getByText('Oyuncu 15')).toHaveClass('text-yellow-400');
     });
 
     it('offers the European list only when there was a European cup, and says when a list fails', async () => {

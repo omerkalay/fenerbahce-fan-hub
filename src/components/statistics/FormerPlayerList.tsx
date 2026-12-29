@@ -4,6 +4,7 @@ import { useFormerPlayers } from '../../hooks/useFormerPlayers';
 import { useRankingPhotos } from '../../hooks/useRankingPhotos';
 import { fetchPlayerDirectory } from '../../services/api';
 import type { FormerPlayer, FormerPlayerMatch, Player } from '../../types';
+import { changeInPlace } from '../../utils/keepInPlace';
 import { localizeTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { findByPlayerName } from '../../utils/playerIdentity';
@@ -142,7 +143,7 @@ const FormerPlayerList = () => {
                             const expanded = openPlayer === player.id;
                             return (
                                 <li key={player.id} className="border-b border-[var(--app-border)] last:border-0">
-                                    <button type="button" aria-expanded={expanded} onClick={() => setOpenPlayer(expanded ? null : player.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                                    <button type="button" aria-expanded={expanded} onClick={({ currentTarget }) => changeInPlace(currentTarget, () => setOpenPlayer(expanded ? null : player.id))} className="flex w-full items-center gap-3 py-2.5 text-left">
                                         <PlayerSummary player={player} photo={photoOf(player)} />
                                         <ChevronDown className={`-ml-1 h-4 w-4 shrink-0 text-[var(--app-muted)] transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
                                     </button>

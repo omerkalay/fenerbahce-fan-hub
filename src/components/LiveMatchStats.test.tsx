@@ -17,7 +17,7 @@ describe('LiveMatchStats', () => {
     it('uses split possession and one consistent mirrored comparison layout', () => {
         const { container } = render(<LiveMatchStats stats={fullStats} />);
 
-        expect(screen.getByLabelText('Topla Oynama: 56% - 44%')).toHaveAttribute('data-stat-kind', 'possession');
+        expect(screen.getByLabelText('Topla Oynama: %56 - %44')).toHaveAttribute('data-stat-kind', 'possession');
         expect(screen.getByLabelText('Toplam Şut: 14 - 10')).toHaveAttribute('data-stat-kind', 'comparison');
         expect(screen.getByLabelText('Sarı Kart: 1 - 1')).toHaveAttribute('data-stat-kind', 'comparison');
         expect(screen.getByLabelText('Kırmızı Kart: 0 - 1')).toHaveAttribute('data-stat-kind', 'comparison');
@@ -29,7 +29,7 @@ describe('LiveMatchStats', () => {
         render(<LiveMatchStats stats={[fullStats[0]]} />);
 
         expect(screen.getByText(/Bazı istatistikler henüz eksik/)).toBeInTheDocument();
-        expect(screen.getByLabelText('Topla Oynama: 56% - 44%')).toBeInTheDocument();
+        expect(screen.getByLabelText('Topla Oynama: %56 - %44')).toBeInTheDocument();
     });
 
     it('explains ESPN zero placeholders while retaining independently available cards', () => {

@@ -4,6 +4,7 @@ import { useDataSource } from '../../contexts/dataSourceContextDef';
 import { loadFixtureList } from '../../hooks/useFixtureData';
 import { fetchPlayerDirectory, fetchSeasonPlayerData } from '../../services/api';
 import { buildSeasonAppearances, type PlayerAppearances, type SeasonAppearances, type SeasonMatch } from '../../utils/appearances';
+import { changeInPlace } from '../../utils/keepInPlace';
 import { localizeTeamName } from '../../utils/localize';
 import { findByPlayerName } from '../../utils/playerIdentity';
 import type { Player } from '../../types';
@@ -176,7 +177,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
                                 const expanded = openPlayer === key;
                                 return (
                                     <li key={key} className="border-b border-[var(--app-border)] last:border-0">
-                                        <button type="button" aria-expanded={expanded} onClick={() => setOpenPlayer(expanded ? null : key)} className="flex w-full items-center gap-3 py-3 text-left">
+                                        <button type="button" aria-expanded={expanded} onClick={({ currentTarget }) => changeInPlace(currentTarget, () => setOpenPlayer(expanded ? null : key))} className="flex w-full items-center gap-3 py-3 text-left">
                                             <PlayerSummary player={player} photo={photo} total={matches.length} />
                                             <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--app-muted)] transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
                                         </button>

@@ -58,7 +58,7 @@ describe('OpponentAnalysis', () => {
         expect(screen.getByText(/^Talisca/)).toBeInTheDocument();
         expect(screen.queryByText(/Aradaki son/)).not.toBeInTheDocument();
         expect(screen.getAllByText(/Süper Lig/)).toHaveLength(5);
-        await userEvent.click(screen.getByRole('button', { name: 'Daha eski maçlar' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
         expect(screen.getAllByText(/Süper Lig/)).toHaveLength(6);
     });
 
@@ -70,7 +70,7 @@ describe('OpponentAnalysis', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Konyaspor analizini büyüt' }));
         expect(screen.getByText('9 oyuncu, en tanınanlar üstte')).toBeInTheDocument();
         expect(screen.queryByText('Oyuncu 9')).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Tümünü göster' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
         expect(screen.getByText('Oyuncu 9')).toBeInTheDocument();
     });
 
