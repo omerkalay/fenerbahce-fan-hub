@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useLeaguePenalties } from '../../hooks/useLeaguePenalties';
+import { useLeagueMatches } from '../../hooks/useLeagueMatches';
 import type { LeaguePenalty } from '../../types';
 import { shortTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
@@ -48,7 +48,7 @@ const formatDay = (date: string) => new Date(date).toLocaleDateString('tr-TR', {
 
 /** How many penalties each league club was given and gave away, and whether they went in. */
 const PenaltyTable = () => {
-    const data = useLeaguePenalties();
+    const data = useLeagueMatches();
     const sectionRef = useRef<HTMLElement>(null);
     const [tab, setTab] = useState<Tab>('for');
     const [expanded, setExpanded] = useState(false);
