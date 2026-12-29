@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
 import ModalViewport from '../ModalViewport';
+import MarketValue from './MarketValue';
 import PlayerComparison from './PlayerComparison';
 import PlayerImage from '../PlayerImage';
 import ShowMoreButton from '../ShowMoreButton';
@@ -14,7 +15,6 @@ import { formatRating, ratingTone } from '../../utils/lineupContributions';
 import { localizeTeamName } from '../../utils/localize';
 import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
 import { isUnavailable } from '../../utils/playerAvailability';
-import { formatMarketValue } from '../../utils/marketValue';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { describePosition } from '../../utils/playerPosition';
 import { formatSeasonLabel } from '../../utils/seasons';
@@ -288,9 +288,14 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 </section>
                             )}
 
+                            {seasonState === 'ready' && marketValue != null && marketValue > 0 && (
+                                <div className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
+                                    <MarketValue playerId={player?.id} value={marketValue} />
+                                </div>
+                            )}
+
                             {seasonState === 'ready' && (
-                                <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
-                                    {marketValue != null && marketValue > 0 && <Row label="Piyasa değeri">{formatMarketValue(marketValue)}</Row>}
+                                <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 || marketValue ? '' : 'mt-4'}`}>
                                     {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-normal text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
                                     <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
                                     {cards && (

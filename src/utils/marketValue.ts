@@ -46,3 +46,26 @@ export const rankLeaguePlayers = (values: SquadValues | null) => {
     // Players of the same value share their place.
     return players.map((player) => ({ ...player, place: players.findIndex(({ value }) => value === player.value) + 1 }));
 };
+
+export interface MonthlyValue {
+    /** Months since year 0, so that neighbouring months are one apart. */
+    month: number;
+    value: number;
+}
+
+/** The stored months ("2026-12") in order, whatever the season. */
+export const listMonthlyValues = (stored: Record<string, number> | null | undefined): MonthlyValue[] => (
+    Object.entries(stored ?? {}).flatMap(([key, value]) => {
+        const [year, month] = key.split('-').map(Number);
+        return year && month && Number(value) > 0 ? [{ month: year * 12 + month - 1, value: Number(value) }] : [];
+    }).sort((a, b) => a.month - b.month)
+);
+
+export const formatMonth = (month: number, length: 'long' | 'short' = 'long'): string => (
+    new Date(Date.UTC(Math.floor(month / 12), month % 12, 15)).toLocaleDateString('tr-TR', { month: length, year: 'numeric', timeZone: 'UTC' })
+);
+
+/** "+1,4 milyon €", "-825 bin €" or "Değişmedi". */
+export const formatValueChange = (euros: number): string => (
+    euros === 0 ? 'Değişmedi' : `${euros > 0 ? '+' : '-'}${formatMarketValue(Math.abs(euros))}`
+);

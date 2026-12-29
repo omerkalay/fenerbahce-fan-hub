@@ -5,13 +5,13 @@ import { useClubPlayerLook } from '../../hooks/useClubPlayerLook';
 import { fetchClubPlayer, fetchClubTable, findClubPlayerId } from '../../services/api';
 import type { ClubPlayer, ClubPlayerMatch, ClubPlayerNumbers } from '../../types';
 import { localizeTeamName, shortTeamName } from '../../utils/localize';
-import { formatMarketValue } from '../../utils/marketValue';
 import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
 import MatchEventIcon from '../MatchEventIcon';
 import PlayerBadges from '../match-lineups/PlayerBadges';
 import { CLUB_CARD_LAYER } from '../modalLayers';
+import MarketValue from '../player/MarketValue';
 import PlayerImage from '../PlayerImage';
 import TeamCrest from '../TeamCrest';
 import TeamButton from './TeamButton';
@@ -168,10 +168,9 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
                     </Section>
                 )}
                 {look.value !== null && (
-                    <dl className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--app-border)] py-3 text-sm">
-                        <dt className="text-[var(--app-text-soft)]">Piyasa değeri</dt>
-                        <dd className="font-bold tabular-nums text-[var(--app-text)]">{formatMarketValue(look.value)}</dd>
-                    </dl>
+                    <div className="mt-4 border-t border-[var(--app-border)]">
+                        <MarketValue playerId={look.valueId} value={look.value} />
+                    </div>
                 )}
                 {formerClubs.length > 0 && (
                     <Section title="Önceki kulüpleri">

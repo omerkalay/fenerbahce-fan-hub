@@ -10,7 +10,7 @@ import { useOpponentPhotos } from './useOpponentPhotos';
 import { useRankingPhotos } from './useRankingPhotos';
 import { useSquadValues } from './useSquadValues';
 
-/** The photo, the name with its own letters and the value of a club's players, as far as we have them. */
+/** The photo, the name with its own letters, the value and the SofaScore id it is kept under, of a club's players, as far as we have them. */
 export const useClubPlayerLook = (teamId: string) => {
     const values = useSquadValues();
     const findRankingPhoto = useRankingPhotos();
@@ -35,7 +35,8 @@ export const useClubPlayerLook = (teamId: string) => {
         return {
             name: localizePlayerName(valued?.name ?? name),
             photo: ownPhoto ?? (playerId ? findRankingPhoto(playerId) : null) ?? storedPhoto ?? findOpponentPhoto(name),
-            value: valued?.value ?? null
+            value: valued?.value ?? null,
+            valueId: valued?.id ?? null
         };
     }, [club, findOpponentPhoto, findRankingPhoto, ownPlayers, values]);
 

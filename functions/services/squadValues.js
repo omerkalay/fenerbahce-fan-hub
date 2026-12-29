@@ -7,6 +7,12 @@ const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
 
 /** What the site reads: every club with a known squad value, by ESPN team id. */
 const SQUAD_VALUES_PATH = 'cache/squadValues';
+/**
+ * Every valued player's past, by SofaScore player id and month. It belongs to
+ * the player, not to a club or a season, so neither a transfer nor a new season
+ * ends it.
+ */
+const VALUE_HISTORY_PATH = 'cache/valueHistory';
 const LEAGUE = 'tur.1';
 const FENERBAHCE_ESPN_ID = '436';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,12 +23,15 @@ const RETRY_MS = 3 * DAY_MS;
 const LISTED_PLAYERS = 10;
 const REQUEST_DELAY_MS = 250;
 
+/** The players with a known value, the most valuable first. */
+const listValuedPlayers = (squad) => (Array.isArray(squad) ? squad : [])
+    .map(({ id, name, marketValue }) => ({ id: String(id), name: String(name || ''), value: Number(marketValue) || 0 }))
+    .filter(({ value }) => value > 0)
+    .sort((left, right) => right.value - left.value);
+
 /** A squad's total and its most valuable players; null when no player has a value. */
 const summarizeSquad = (squad) => {
-    const valued = (Array.isArray(squad) ? squad : [])
-        .map(({ id, name, marketValue }) => ({ id: String(id), name: String(name || ''), value: Number(marketValue) || 0 }))
-        .filter(({ value }) => value > 0)
-        .sort((left, right) => right.value - left.value);
+    const valued = listValuedPlayers(squad);
     if (valued.length === 0) return null;
     return {
         total: valued.reduce((sum, { value }) => sum + value, 0),
@@ -30,10 +39,30 @@ const summarizeSquad = (squad) => {
     };
 };
 
+/** A month keeps the last value seen in it. */
+const saveValueHistory = async (players, time, database) => {
+    const month = new Date(time).toISOString().slice(0, 7);
+    const values = Object.fromEntries(players.map(({ id, value }) => [`players/${id}/${month}`, value]));
+    if (players.length > 0) await database.ref(VALUE_HISTORY_PATH).update(values);
+};
+
+/** The values stored before the history existed are its first month. */
+const startValueHistory = async ({ database, now }) => {
+    const startedAt = database.ref(`${VALUE_HISTORY_PATH}/startedAt`);
+    if ((await startedAt.once('value')).val()) return;
+    const clubs = (await database.ref(`${SQUAD_VALUES_PATH}/clubs`).once('value')).val() || {};
+    for (const { players, updatedAt } of Object.values(clubs)) {
+        if (updatedAt) await saveValueHistory(players || [], updatedAt, database);
+    }
+    await startedAt.set(now);
+};
+
 /** Keeps the value of a squad that was asked for anyway. */
 const saveSquadValue = async ({ teamId, teamName, squad, database = db, now = Date.now() }) => {
     const summary = summarizeSquad(squad);
     if (!teamId || !summary) return false;
+    await startValueHistory({ database, now });
+    await saveValueHistory(listValuedPlayers(squad), now, database);
     await database.ref(`${SQUAD_VALUES_PATH}/clubs/${teamId}`).set({ name: String(teamName || ''), updatedAt: now, checkedAt: now, ...summary });
     return true;
 };
@@ -119,4 +148,4 @@ const refreshSquadValues = async ({
     return { clubs: teams.length, known: league.length };
 };
 
-module.exports = { SQUAD_VALUES_PATH, pickLeaguePlayers, refreshSquadValues, saveSquadValue, summarizeSquad };
+module.exports = { SQUAD_VALUES_PATH, VALUE_HISTORY_PATH, pickLeaguePlayers, refreshSquadValues, saveSquadValue, summarizeSquad };
