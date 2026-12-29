@@ -1168,7 +1168,33 @@ export interface LeaguePenalty {
   scored: boolean;
 }
 
-export interface LeaguePenalties {
+/** A league match a club led and did not win. */
+export interface DroppedLead {
+  matchId: string;
+  date: string;
+  teamId: string;
+  opponentId: string;
+  isHome: boolean;
+  lead: { own: number; other: number };
+  score: { own: number; other: number };
+  points: number;
+}
+
+/** A club's league season added up; possession is the sum of its shares. */
+export interface LeagueTeamTotals {
+  matches: number;
+  goals: number;
+  conceded: number;
+  shots: number;
+  shotsOnTarget: number;
+  shotsAgainst: number;
+  possession: number;
+  corners: number;
+  passes: number;
+  accuratePasses: number;
+}
+
+export interface LeagueMatches {
   seasonStartYear: number;
   updatedAt: number;
   /** Club names by ESPN id. */
@@ -1177,6 +1203,10 @@ export interface LeaguePenalties {
   matchIds?: string[];
   /** Newest first. */
   penalties?: LeaguePenalty[];
+  /** Newest first. */
+  droppedLeads?: DroppedLead[];
+  /** By ESPN team id. */
+  totals?: Record<string, LeagueTeamTotals>;
 }
 
 /** The opponent's starting eleven in its last official match. */

@@ -23,7 +23,7 @@ const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
 const { refreshEuropeanGoals } = require('../services/europeanGoals');
-const { refreshLeaguePenalties } = require('../services/leaguePenalties');
+const { refreshLeagueMatches } = require('../services/leagueMatches');
 const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { refreshSquadValues, saveSquadValue } = require('../services/squadValues');
@@ -176,10 +176,10 @@ const runDailyDataRefresh = async (_event) => {
             console.error(`❌ European goal refresh failed: ${error.message}`);
         }
         try {
-            const { matchIds, penalties } = await refreshLeaguePenalties({ seasonStartYear: cache.season.startYear, now });
-            console.log(`🎯 League penalties: ${penalties.length} in ${matchIds.length} matches`);
+            const { matchIds } = await refreshLeagueMatches({ seasonStartYear: cache.season.startYear, now });
+            console.log(`📊 League matches: ${matchIds.length} read`);
         } catch (error) {
-            console.error(`❌ League penalty refresh failed: ${error.message}`);
+            console.error(`❌ League match refresh failed: ${error.message}`);
         }
         try {
             const cards = await refreshCardTracking({ seasonStartYear: cache.season.startYear, now });
