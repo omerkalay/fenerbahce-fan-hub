@@ -86,7 +86,7 @@ const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed |
 /** Cup matches come from SofaScore, whose team ids belong to other clubs at ESPN. */
 const cardOf = (team: FixtureTeam, isFenerbahce: boolean, { source, date }: FixtureMatch) => {
     if (isFenerbahce) return { teamId: FENERBAHCE_ESPN_ID };
-    return source === 'espn' ? { teamId: team.id } : { opponent: { matchDate: Date.parse(date), name: team.name } };
+    return source === 'espn' ? { teamId: team.id, matchDate: Date.parse(date) } : { opponent: { matchDate: Date.parse(date), name: team.name } };
 };
 
 const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamInlineProps) => {

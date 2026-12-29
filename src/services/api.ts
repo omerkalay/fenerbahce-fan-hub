@@ -19,6 +19,7 @@ export type { SeasonPlayerData } from './api/player-profile';
 export { fetchLeagueLeaders } from './api/league-leaders';
 export { fetchEspnStandings } from './api/standings';
 export { fetchClubPlayer, fetchClubSquad, fetchClubTable, findClubPlayerId } from './api/clubs';
+export { fetchPastResults } from './api/past-results';
 export { fetchLeagueFixtures, fetchTodaysLeagueMatches } from './api/league-fixtures';
 export { fetchEspnFenerbahceFixtures } from './api/espn-fixtures';
 export { fetchCupFixtures, normalizeCupFixtureMatch } from './api/cup-fixtures';

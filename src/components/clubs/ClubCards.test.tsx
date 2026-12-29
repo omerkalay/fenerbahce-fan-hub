@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
     fetchEspnStandings: vi.fn(),
     fetchLeagueFixtures: vi.fn(),
     fetchOpponentPlayers: vi.fn(),
+    fetchPastResults: vi.fn(),
     fetchPlayerDirectory: vi.fn(),
     fetchTodaysLeagueMatches: vi.fn(),
     findClubPlayerId: vi.fn()
@@ -44,6 +45,7 @@ describe('club cards', () => {
         api.fetchTodaysLeagueMatches.mockResolvedValue([]);
         api.fetchOpponentPlayers.mockResolvedValue([]);
         api.fetchPlayerDirectory.mockResolvedValue([]);
+        api.fetchPastResults.mockResolvedValue([]);
     });
 
     it('opens the club, its player and closes one card at a time', async () => {
@@ -90,5 +92,46 @@ describe('club cards', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Rakip' }));
         await screen.findByText('3. sıra · 34 puan · Süper Lig');
         expect(api.fetchClubTable).toHaveBeenCalledWith('997');
+    });
+
+    const fixture = (over: object) => ({
+        id: '1', source: 'espn', date: '2026-07-21T18:00Z', timeValid: true, competitionKey: 'uefa.champions_qual', competitionGroup: 'europe',
+        competitionLabel: 'UEFA Şampiyonlar Ligi Elemeleri', status: { state: 'post', completed: true }, isFbHome: true,
+        fbTeam: { id: '436', name: 'Fenerbahce', score: '1' }, opponentTeam: { id: '8180', name: 'Gornik Zabrze', logo: null, score: '0' }, ...over
+    });
+
+    it('shows our meetings with a club that has no table', async () => {
+        api.fetchClubTable.mockResolvedValue(null);
+        loadFixtureList.mockResolvedValue({ matches: [fixture({}), fixture({ id: '9', opponentTeam: { id: '5', name: 'Biri', score: '4' } })] });
+        api.fetchPastResults.mockResolvedValue([
+            { id: '0', date: '2018-08-01T18:00Z', league: 'uefa.europa_qual', opponentId: '8180', opponentName: 'Gornik Zabrze', isHome: false, fenerbahceScore: 0, opponentScore: 2 },
+            { id: '3', date: '2018-08-09T18:00Z', league: 'tur.1', opponentId: '77', opponentName: 'Biri', isHome: false, fenerbahceScore: 0, opponentScore: 2 }
+        ]);
+        render(<PlayerSheetProvider><TeamButton teamId="8180" matchDate={Date.parse('2026-07-21T18:00Z')}>Arma</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Arma' }));
+        expect(await screen.findByText(/2 maç: 1 galibiyet, 0 beraberlik, 1 mağlubiyet/)).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+        expect(screen.queryByText('Bu takımın bilgisi şu anda yok.')).toBeNull();
+    });
+
+    it('finds a lower league cup opponent by name, with the match still to come', async () => {
+        loadFixtureList.mockResolvedValue({ matches: [fixture({
+            source: 'sofascore', date: '2026-12-22T17:30:00Z', competitionLabel: 'Türkiye Kupası', status: { state: 'pre', completed: false },
+            opponentTeam: { id: '3050', name: 'Erzincanspor', logo: null, score: null }
+        })] });
+        api.fetchEspnStandings.mockResolvedValue({ rows: [row] });
+        render(<PlayerSheetProvider><TeamButton opponent={{ matchDate: Date.parse('2026-12-22T17:30:00Z'), name: 'Erzincanspor' }}>Rakip</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Rakip' }));
+        expect(await screen.findByText('Sıradaki maçımız')).toBeInTheDocument();
+        expect(screen.getByText('Türkiye Kupası · İç saha')).toBeInTheDocument();
+        expect(api.fetchClubTable).not.toHaveBeenCalled();
+    });
+
+    it('says so when nothing is known about a club', async () => {
+        api.fetchClubTable.mockRejectedValue(new Error('ESPN club fetch failed: 500'));
+        loadFixtureList.mockResolvedValue(null);
+        render(<PlayerSheetProvider><TeamButton teamId="1">Arma</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Arma' }));
+        expect(await screen.findByText('Bu takımın bilgisi şu anda yok.')).toBeInTheDocument();
     });
 });
