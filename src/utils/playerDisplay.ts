@@ -1,3 +1,5 @@
+import { decodeNameEntities } from './nameEntities';
+
 const PLAYER_NAME_OVERRIDES: Record<string, string> = {
     'munir mercan': 'Levent Mercan',
     'oguz aydin': 'O\u011fuz Ayd\u0131n',
@@ -52,7 +54,7 @@ const decodeUnicodeEscapes = (value: string): string =>
     value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 
 export const localizePlayerName = (name = ''): string => {
-    const raw = String(name || '').trim();
+    const raw = decodeNameEntities(String(name || '')).trim();
     if (!raw) return raw;
 
     const localized = PLAYER_NAME_OVERRIDES[normalizePlayerKey(raw)] || raw;
