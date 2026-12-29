@@ -6,13 +6,13 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.64.0-blue)
+![Version](https://img.shields.io/badge/version-2.64.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.64.0
+## What's New in v2.64.1
 
 - **Fan List** - Administrators see registered fans with their notifications, votes and predictions
 - **Steady Pages** - A score you have not saved, open tabs and shares stay as they were when you come back to a page
@@ -350,4 +350,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.64.0** | December 2026
+**v2.64.1** | December 2026

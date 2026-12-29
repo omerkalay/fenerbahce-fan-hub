@@ -155,4 +155,15 @@ describe('ScorePrediction', () => {
         rerender(page('visible', match({ id: 14000002 })));
         expect(await screen.findByRole('button', { name: 'Tahmin et' })).toBeEnabled();
     });
+
+    it('has nothing to update once the saved score is picked again', async () => {
+        mockUser = { uid: 'fan-1', getIdToken: vi.fn() } as unknown as User;
+        stored.set('predictions/matches/14000001/entries/fan-1', { fenerbahce: 3, opponent: 1 });
+        render(<ScorePrediction matchData={match()} />);
+        await screen.findByRole('button', { name: /Tahmin kaydedildi/ });
+        fireEvent.click(screen.getByRole('button', { name: 'Fenerbahçe golünü artır' }));
+        expect(screen.getByRole('button', { name: 'Tahmini güncelle' })).toBeEnabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Fenerbahçe golünü azalt' }));
+        expect(screen.getByRole('button', { name: /Tahmin kaydedildi/ })).toBeDisabled();
+    });
 });

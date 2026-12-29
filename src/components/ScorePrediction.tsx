@@ -36,6 +36,10 @@ const formatScore = (value: ScorePredictionValue, fenerbahceIsHome: boolean) => 
     fenerbahceIsHome ? `${value.fenerbahce}-${value.opponent}` : `${value.opponent}-${value.fenerbahce}`
 );
 
+const isSameScore = (left: ScorePredictionValue, right: ScorePredictionValue | null) => (
+    right !== null && left.fenerbahce === right.fenerbahce && left.opponent === right.opponent
+);
+
 const toEntry = (value: unknown): ScorePredictionEntry | null => {
     if (!value || typeof value !== 'object') return null;
     const entry = value as Partial<ScorePredictionEntry>;
@@ -175,7 +179,6 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const [count, setCount] = useState(0);
     const [distribution, setDistribution] = useState<ScorePredictionDistribution | null>(null);
     const [draft, setDraft] = useState<ScorePredictionValue>({ fenerbahce: 1, opponent: 0 });
-    const [dirty, setDirty] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showSignIn, setShowSignIn] = useState(false);
@@ -237,17 +240,12 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const uid = user?.uid;
     const draftKeyRef = useRef<string | null>(null);
     const dirtyRef = useRef(false);
-    const markDirty = (value: boolean) => {
-        dirtyRef.current = value;
-        setDirty(value);
-    };
 
     useEffect(() => {
         const draftKey = `${matchId}/${uid ?? ''}`;
         if (draftKeyRef.current !== draftKey) {
             draftKeyRef.current = draftKey;
             dirtyRef.current = false;
-            setDirty(false);
         }
         setError(null);
         if (!matchId || !predictable || !uid) {
@@ -320,7 +318,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         try {
             const saved = await submitScorePrediction(matchId, draft.fenerbahce, draft.opponent, await user.getIdToken());
             setEntry(saved);
-            markDirty(false);
+            dirtyRef.current = false;
         } catch (submitError) {
             setError(submitError instanceof Error ? submitError.message : 'Tahmin kaydedilemedi.');
         } finally {
@@ -363,9 +361,12 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const awayValue = fenerbahceIsHome ? draft.opponent : draft.fenerbahce;
     const setSide = (side: 'home' | 'away', value: number) => {
         const isFenerbahce = (side === 'home') === fenerbahceIsHome;
-        setDraft((current) => (isFenerbahce ? { ...current, fenerbahce: value } : { ...current, opponent: value }));
-        markDirty(true);
+        const next = isFenerbahce ? { ...draft, fenerbahce: value } : { ...draft, opponent: value };
+        setDraft(next);
+        dirtyRef.current = !isSameScore(next, entry);
     };
+    // Going back to the saved score leaves nothing to save.
+    const unchanged = isSameScore(draft, entry);
     const savedLine = entry ? `Tahminin ${formatScore(entry, fenerbahceIsHome)}` : null;
     const subtitle = isLocked
         ? `${savedLine ?? 'Tahminler kilitlendi'} · Maç sonunda puanlanacak`
@@ -389,11 +390,11 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                     <button
                         type="button"
                         onClick={() => void handleSubmit()}
-                        disabled={submitting || authLoading || (Boolean(entry) && !dirty)}
+                        disabled={submitting || authLoading || unchanged}
                         className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                     >
-                        {entry && !dirty && <CheckCircle className="h-4 w-4" />}
-                        {submitting ? 'Kaydediliyor...' : entry ? (dirty ? 'Tahmini güncelle' : 'Tahmin kaydedildi') : 'Tahmin et'}
+                        {unchanged && <CheckCircle className="h-4 w-4" />}
+                        {submitting ? 'Kaydediliyor...' : unchanged ? 'Tahmin kaydedildi' : entry ? 'Tahmini güncelle' : 'Tahmin et'}
                     </button>
                     {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
                 </>
