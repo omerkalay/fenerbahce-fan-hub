@@ -282,7 +282,7 @@ describe('admin route validation', () => {
             cache: { nextMatch: { id: 14025001, homeTeam: { name: 'Fenerbahçe' }, awayTeam: { name: 'Rakip' } } },
             notifications: {
                 a: { fcmToken: 'token-a', generalNotifications: true },
-                b: { fcmToken: 'token-b', generalNotifications: false, defaultOptions: { liveGoals: true } },
+                b: { fcmToken: 'token-b', generalNotifications: false, dailyCheck: true, defaultOptions: { liveGoals: true } },
                 c: { generalNotifications: true }
             },
             predictions: {
@@ -314,6 +314,7 @@ describe('admin route validation', () => {
         expect(res.body.users).toEqual({ total: 3, active7d: 1, active30d: 2, new30d: 1, truncated: false });
         expect(res.body.notifications).toMatchObject({ withDevice: 2, generalOn: 1 });
         expect(res.body.notifications.options.liveGoals).toBe(2);
+        expect(res.body.notifications.options.dailyCheck).toBe(1);
         expect(res.body.nextMatch).toMatchObject({ id: '14025001', scorePredictions: 7, xiPredictions: 3, pollVotes: 5 });
         expect(res.body.motm).toEqual({ matchId: '401888314', votes: 7 });
         expect(JSON.stringify(res.body)).not.toContain('token-a');

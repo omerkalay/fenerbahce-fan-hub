@@ -45,4 +45,9 @@ describe('notification defaults', () => {
         expect(buildNotificationOptions(activeFan)).toMatchObject({ liveGoals: true, predictionReminder: true, liveMatchEvents: false });
         expect(buildNotificationOptions({ ...activeFan, defaultOptions: { liveGoals: false } }).liveGoals).toBe(false);
     });
+
+    it('reads the morning check from its own place in the record', () => {
+        expect(isNotificationOptionOn({ dailyCheck: true }, 'dailyCheck')).toBe(true);
+        expect(isNotificationOptionOn({ dailyCheck: false, generalNotifications: true }, 'dailyCheck')).toBe(false);
+    });
 });
