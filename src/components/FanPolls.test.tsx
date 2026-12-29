@@ -4,13 +4,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { FanPoll } from '../types';
 
 let isAdmin = false;
+let authLoading = false;
 let user: { uid: string; getIdToken: () => Promise<string> } | null = null;
 let ownVote: string | null = null;
 const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
 const submitVote = vi.fn();
 const deletePoll = vi.fn();
 
-vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, signInWithGoogle: vi.fn() }) }));
+vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, loading: authLoading, signInWithGoogle: vi.fn() }) }));
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
@@ -36,6 +37,8 @@ const optionButton = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('FanPolls', () => {
     beforeEach(() => {
+        localStorage.clear();
+        authLoading = false;
         isAdmin = false;
         user = { uid: 'fan', getIdToken: async () => 'token' };
         ownVote = null;
@@ -48,6 +51,27 @@ describe('FanPolls', () => {
         const { container } = render(<FanPolls />);
         publish(poll('old', { closesAt: Date.now() - 3 * DAY }));
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it('draws the last polls and the own vote before the answers arrive', async () => {
+        ownVote = 'o1';
+        const first = render(<FanPolls />);
+        publish(poll('a'));
+        await waitFor(() => expect(screen.queryByRole('button', { name: /^Sol bek/ })).not.toBeInTheDocument());
+        first.unmount();
+
+        authLoading = true;
+        user = null;
+        render(<FanPolls />);
+        expect(screen.getByText('Soru a')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Sol bek/ })).not.toBeInTheDocument();
+    });
+
+    it('does not show the vote of another account on the same device', () => {
+        localStorage.setItem('fb_copy_pollVotes', JSON.stringify([{ pollId: 'a', uid: 'other', option: 'o1' }]));
+        render(<FanPolls />);
+        publish(poll('a'));
+        expect(optionButton(/^Sol bek/)).toBeEnabled();
     });
 
     it('hides the result until the fan votes', async () => {

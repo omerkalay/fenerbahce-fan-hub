@@ -9,6 +9,7 @@ import SquadValueComparison from './SquadValueComparison';
 import SharedPlayerList from './SharedPlayerList';
 import TeamLogo from './TeamLogo';
 import { FENERBAHCE_CREST_URL } from '../theme/teamCrest';
+import { readDeviceCopy, saveDeviceCopy } from '../utils/deviceCopy';
 import { localizeTeamName } from '../utils/localize';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
 import type { FormResultCode, OpponentAnalysisData, OpponentFormGame, OpponentStanding } from '../types';
@@ -26,6 +27,8 @@ const RESULT_CLASS: Record<FormResultCode, string> = {
     D: 'bg-slate-400',
     L: 'bg-rose-400'
 };
+
+const COPY_NAME = 'opponentAnalysis';
 
 const formatDate = (value: string | null) => {
     if (!value) return '';
@@ -62,7 +65,9 @@ const GameRow = ({ result, date, crest, score, children }: { result: FormResultC
 );
 
 const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps) => {
-    const [analysis, setAnalysis] = useState<OpponentAnalysisData | null>(preview ?? null);
+    const [analysis, setAnalysis] = useState<OpponentAnalysisData | null>(
+        () => (preview === undefined ? readDeviceCopy(COPY_NAME) : preview),
+    );
     const [expanded, setExpanded] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -78,7 +83,9 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
             return;
         }
         return onValue(ref(database, 'cache/opponentAnalysis'), (snapshot) => {
-            setAnalysis(snapshot.val() as OpponentAnalysisData | null);
+            const value = snapshot.val() as OpponentAnalysisData | null;
+            setAnalysis(value);
+            saveDeviceCopy(COPY_NAME, value);
         }, () => setAnalysis(null));
     }, [preview]);
 

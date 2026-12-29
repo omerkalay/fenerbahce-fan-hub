@@ -272,8 +272,6 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         }, () => setDistribution(null));
     }, [matchId, predictable, kickoffPassed]);
 
-    if (authLoading) return null;
-
     const showLatest = Boolean(
         latestMeta
         && latestResult
@@ -297,7 +295,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         : 'Rakip';
 
     const handleSubmit = async () => {
-        if (!matchId || isLocked || submitting) return;
+        if (!matchId || isLocked || submitting || authLoading) return;
         if (!user) {
             setAuthError(null);
             setShowSignIn(true);
@@ -359,7 +357,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         ? `${savedLine ?? 'Tahminler kilitlendi'} · Maç sonunda puanlanacak`
         : entry
             ? `${savedLine} · Maç başına kadar değiştirebilirsin`
-            : !user ? 'Tahmin için giriş yap' : 'Maç başlayınca kilitlenir';
+            : !user && !authLoading ? 'Tahmin için giriş yap' : 'Maç başlayınca kilitlenir';
 
     const currentCard = showCurrent && matchData ? (
         <CardShell subtitle={subtitle}>
@@ -377,7 +375,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
                     <button
                         type="button"
                         onClick={() => void handleSubmit()}
-                        disabled={submitting || (Boolean(entry) && !dirty)}
+                        disabled={submitting || authLoading || (Boolean(entry) && !dirty)}
                         className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-yellow-400 px-4 text-sm font-bold text-black transition-colors hover:bg-yellow-300 disabled:bg-white/10 disabled:text-slate-400"
                     >
                         {entry && !dirty && <CheckCircle className="h-4 w-4" />}
