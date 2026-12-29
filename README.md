@@ -6,16 +6,24 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.57.0-blue)
+![Version](https://img.shields.io/badge/version-2.58.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.57.0
+## What's New in v2.58.0
+
+- **Place in the League** - Where Fenerbahçe stands in passing, goals, shots, possession and more
+- **Dropped Points** - League matches that were led and not won, for every club
+
+<details>
+<summary>Previous: v2.57.0</summary>
 
 - **Penalty Table** - Penalties given to and against every league club, scored and missed
 - **League Table Views** - Home, away and the big clubs' own table
+
+</details>
 
 <details>
 <summary>Previous: v2.56.0</summary>
@@ -26,19 +34,9 @@ Modern, interactive fan application for Fenerbahçe SK supporters with match tra
 </details>
 
 <details>
-<summary>Previous: v2.55.0</summary>
+<summary>Previous: v2.5.0 – v2.55.0</summary>
 
-- **Market Values** - What the squad and every player are worth, a comparison with the next opponent, and the league's clubs and players by value
-- **App-like Feel on Phones** - Windows close with a pull down or the back button, and tabs follow the finger
-- **Player Page** - Saves, shots and fouls, in the league and in Europe
-- **Recent Form** - Goals for and against as columns, with possession in a second tab
-- **European Nights** - The Europa League and the Conference League get their own night look
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.54.1</summary>
-
+- **v2.55.0** - Market values, app-like windows and tabs, European nights
 - **v2.54.0** - Season report on the home screen
 - **v2.53.0** - Former players and European goals in İstatistikler
 - **v2.52.0** - Next match and Süper Kupa in Fikstür
@@ -629,4 +627,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.57.0** | December 2026
+**v2.58.0** | December 2026
