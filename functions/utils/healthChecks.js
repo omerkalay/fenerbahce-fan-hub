@@ -43,6 +43,7 @@ const REFRESH_PARTS = Object.freeze({
     opponentPhotos: { label: 'Rakip fotoğrafları' },
     squadValues: { label: 'Kadro Değeri' },
     rankingPhotos: { label: 'Sıralama fotoğrafları' },
+    leaguePhotos: { label: 'Süper Lig fotoğrafları' },
     motm: { label: 'Maçın Oyuncusu' },
     xiPredictions: { label: 'İlk 11 tahminleri' },
     rankPredictions: { label: 'Sezon sonu tahmini' },

@@ -3,19 +3,13 @@ const { ensureStoredImage } = require('./imageCache');
 const { fetchEspnJson, toTeamKey } = require('./opponentAnalysis');
 const { FORMER_PLAYERS_PATH } = require('./formerPlayers');
 const { LEAGUE_KEEPERS_PATH } = require('./leagueKeepers');
-const { hasSpareQuota } = require('./opponentPlayers');
+const { PHOTO_STATE_PATH: STATE_PATH, hasSpareQuota } = require('./opponentPlayers');
 const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { findUniquePlayer } = require('../utils/playerNameMatch');
 
 /** What the site reads: ESPN player id to the id of a stored photo. */
 const RANKING_PHOTOS_PATH = 'cache/rankingPhotos';
-/**
- * Known SofaScore ids, squads and stored photos, so nothing is asked for twice.
- * Until `fillUntil`, a time set by hand, spare quota also goes to players the
- * rankings do not list yet.
- */
-const STATE_PATH = 'rankingPhotos';
 const WIKIDATA_URL = 'https://query.wikidata.org/sparql';
 const FENERBAHCE_ESPN_ID = '436';
 const LEAGUE = 'tur.1';
@@ -119,6 +113,8 @@ const refreshRankingPhotos = async ({
 }) => {
     const stateRef = database.ref(STATE_PATH);
     const photosRef = database.ref(RANKING_PHOTOS_PATH);
+    // Known SofaScore ids, squads and stored photos, so nothing is asked for twice. Until `fillUntil`,
+    // a time set by hand, spare quota also goes to players the rankings do not list yet.
     const state = (await stateRef.once('value')).val() || {};
     const filling = now < Number(state.fillUntil);
     const wanted = await collectPlayers({ seasonStartYear, europeSlug, all: filling, database, fetchJson });

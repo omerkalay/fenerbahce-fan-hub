@@ -26,6 +26,7 @@ const { refreshEuropeanGoals } = require('../services/europeanGoals');
 const { refreshLeagueMatches } = require('../services/leagueMatches');
 const { refreshFormerPlayers } = require('../services/formerPlayers');
 const { refreshRankingPhotos } = require('../services/rankingPhotos');
+const { refreshLeaguePhotos } = require('../services/leaguePhotos');
 const { refreshSquadValues, saveSquadValue } = require('../services/squadValues');
 const { cleanupPredictions, scoreMissedCupPredictions } = require('../services/predictions');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
@@ -276,6 +277,17 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             failedParts.rankingPhotos = error;
             console.error(`❌ Ranking photo refresh failed: ${error.message}`);
+        }
+        // Last of all RapidAPI calls: only what is left over fills the rest of the league.
+        try {
+            const photos = await refreshLeaguePhotos({
+                matches: [...events, ...(cache.cupFixtures?.[cache.season.startYear]?.matches || [])],
+                now
+            });
+            if (photos) console.log(`📸 League photos: ${photos.stored} of ${photos.players} players, ${photos.missing} without one, ${photos.quotaLeft} requests left`);
+        } catch (error) {
+            failedParts.leaguePhotos = error;
+            console.error(`❌ League photo refresh failed: ${error.message}`);
         }
         console.log(`✨ Cache updated at ${new Date().toISOString()}`);
 
