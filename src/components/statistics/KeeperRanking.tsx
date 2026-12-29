@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { useLeagueKeepers } from '../../hooks/useLeagueKeepers';
 import { useRankingPhotos } from '../../hooks/useRankingPhotos';
+import { useShowMore } from '../../hooks/useShowMore';
 import { fetchPlayerDirectory } from '../../services/api';
 import type { LeagueKeeper, Player } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
 import { localizePlayerName } from '../../utils/playerDisplay';
 import { findByPlayerName } from '../../utils/playerIdentity';
+import { shortenList } from '../../utils/shortList';
 import { isFenerbahce } from '../../utils/uefaTies';
+import ShowMoreButton from '../ShowMoreButton';
 import PlayerButton from '../player/PlayerButton';
 import PlayerAvatar from './PlayerAvatar';
 
@@ -41,11 +43,11 @@ const KeeperRow = ({ keeper, place, photo }: { keeper: LeagueKeeper; place: numb
     );
 };
 
-/** The league's keepers by the share of shots on target they saved. Fenerbahçe's own is always listed. */
+/** The league's keepers by the share of shots on target they saved. Fenerbahçe's own is always in the open list. */
 const KeeperRanking = () => {
     const keepers = useLeagueKeepers();
     const findPhoto = useRankingPhotos();
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
     const [directory, setDirectory] = useState<Player[]>([]);
 
     useEffect(() => {
@@ -58,31 +60,22 @@ const KeeperRanking = () => {
 
     if (keepers.length === 0) return null;
 
-    const count = expanded ? EXPANDED_COUNT : COLLAPSED_COUNT;
     return (
         <section className="page-section" aria-label="Kaleciler">
             <h3 className="text-base font-bold text-white">Kaleciler</h3>
             <p className="mt-0.5 text-xs text-slate-500">Süper Lig, kaleyi bulan şutların kaçını kurtardı</p>
             <ul className="mt-1">
-                {keepers.map((keeper, index) => (index < count || isFenerbahce(keeper.teamId))
-                    && (
-                        <KeeperRow
-                            key={keeper.id}
-                            keeper={keeper}
-                            place={index + 1}
-                            photo={isFenerbahce(keeper.teamId) ? findByPlayerName(directory, keeper.name)?.photo : findPhoto(keeper.id)}
-                        />
-                    ))}
+                {shortenList(keepers, { expanded: showMore.expanded, closedCount: COLLAPSED_COUNT, openCount: EXPANDED_COUNT, isOwn: ({ teamId }) => isFenerbahce(teamId) }).map(({ row: keeper, index }) => (
+                    <KeeperRow
+                        key={keeper.id}
+                        keeper={keeper}
+                        place={index + 1}
+                        photo={isFenerbahce(keeper.teamId) ? findByPlayerName(directory, keeper.name)?.photo : findPhoto(keeper.id)}
+                    />
+                ))}
             </ul>
             {keepers.length > COLLAPSED_COUNT && (
-                <button
-                    type="button"
-                    onClick={() => setExpanded((value) => !value)}
-                    className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                >
-                    <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                    <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                <ShowMoreButton {...showMore} />
             )}
         </section>
     );

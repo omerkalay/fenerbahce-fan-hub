@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRankingPhotos } from '../../hooks/useRankingPhotos';
+import { useShowMore, type ShowMore } from '../../hooks/useShowMore';
 import { fetchLeagueLeaders } from '../../services/api';
 import type { LeagueLeaders, PlayerStat, UefaCompetition } from '../../types';
 import { localizeTeamName } from '../../utils/localize';
@@ -36,7 +37,7 @@ const toOwnRow = (player: PlayerStat, metric: RankingMetric): PlayerRankingRow =
 };
 
 /** Scorers or assisters of a whole competition. */
-const LeagueRanking = ({ slug, seasonStartYear, metric }: { slug: string; seasonStartYear: number; metric: RankingMetric }) => {
+const LeagueRanking = ({ slug, seasonStartYear, metric, showMore }: { slug: string; seasonStartYear: number; metric: RankingMetric; showMore: ShowMore }) => {
     const [leaders, setLeaders] = useState<LeagueLeaders | null>(null);
     const [failed, setFailed] = useState(false);
     const findPhoto = useRankingPhotos();
@@ -53,7 +54,8 @@ const LeagueRanking = ({ slug, seasonStartYear, metric }: { slug: string; season
     }, [slug, seasonStartYear]);
 
     if (failed) return <p className="text-xs text-rose-300">Sıralama şu anda yüklenemedi.</p>;
-    if (!leaders) return <p className="py-6 text-center text-xs text-slate-400" role="status">Yükleniyor</p>;
+    // As tall as the closed list, so that nothing below moves when it arrives.
+    if (!leaders) return <p className="flex min-h-[14.2rem] items-center justify-center text-xs text-slate-400" role="status">Yükleniyor</p>;
     if (leaders[metric].length === 0) return <p className="text-xs text-slate-400">Bu sıralama henüz oluşmadı.</p>;
 
     const rows = leaders[metric].map(({ id, name, teamId, teamName, value, place }): PlayerRankingRow => ({
@@ -64,11 +66,12 @@ const LeagueRanking = ({ slug, seasonStartYear, metric }: { slug: string; season
         note: localizeTeamName(teamName),
         ...(isFenerbahce(teamId) ? {} : { other: { teamId, teamName, photo: findPhoto(id) } })
     }));
-    return <PlayerRankingList rows={rows} seasonStartYear={seasonStartYear} mixed />;
+    return <PlayerRankingList rows={rows} showMore={showMore} seasonStartYear={seasonStartYear} mixed />;
 };
 
 const PlayerRankingSection = ({ title, players, loading, error, metric, europe, emptyMessage, seasonStartYear }: PlayerRankingSectionProps) => {
     const [selectedTab, setSelectedTab] = useState(OWN_TAB);
+    const showMore = useShowMore();
     const sectionRef = useRef<HTMLElement>(null);
 
     if (loading) {
@@ -88,10 +91,10 @@ const PlayerRankingSection = ({ title, players, loading, error, metric, europe, 
         .map((player) => toOwnRow(player, metric));
 
     const renderList = (key: string) => {
-        if (key !== OWN_TAB) return <LeagueRanking key={`${key}-${seasonStartYear}`} slug={key} seasonStartYear={seasonStartYear} metric={metric} />;
+        if (key !== OWN_TAB) return <LeagueRanking key={`${key}-${seasonStartYear}`} slug={key} seasonStartYear={seasonStartYear} metric={metric} showMore={showMore} />;
         if (error) return <p className="text-xs text-rose-300">{error}</p>;
         if (ownRows.length === 0) return <p className="text-xs text-slate-400">{emptyMessage}</p>;
-        return <PlayerRankingList rows={ownRows} seasonStartYear={seasonStartYear} />;
+        return <PlayerRankingList rows={ownRows} showMore={showMore} seasonStartYear={seasonStartYear} />;
     };
 
     return (

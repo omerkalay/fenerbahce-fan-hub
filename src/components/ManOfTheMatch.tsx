@@ -295,7 +295,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
                             <h3 className="text-base font-bold text-white">Maçın Oyuncusu</h3>
                             <p className="truncate text-xs text-slate-400">
                                 {subtitle}
-                                <span className="ml-2 text-slate-500">· Toplam: {totalVotes} oy</span>
+                                <span className="text-slate-500"> · Toplam: {totalVotes} oy</span>
                             </p>
                         </div>
                     </div>

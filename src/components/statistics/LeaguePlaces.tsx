@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useLeagueMatches } from '../../hooks/useLeagueMatches';
+import { useShowMore } from '../../hooks/useShowMore';
 import { shortTeamName } from '../../utils/localize';
 import { rankLeaguePlaces, type LeaguePlace } from '../../utils/leaguePlaces';
 import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
+import ShowMoreButton from '../ShowMoreButton';
 import TeamCrest from '../TeamCrest';
-import ShowMoreButton from './ShowMoreButton';
 
 const COLLAPSED_COUNT = 3;
 const SHEET_COUNT = 5;
@@ -16,7 +17,7 @@ const SHEET_COUNT = 5;
 const LeaguePlaces = () => {
     const data = useLeagueMatches();
     const places = useMemo(() => rankLeaguePlaces(data?.totals), [data]);
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
     const [open, setOpen] = useState<LeaguePlace | null>(null);
     if (!data || places.length === 0) return null;
 
@@ -30,7 +31,7 @@ const LeaguePlaces = () => {
             <h3 className="text-base font-bold text-white">Ligde Kaçıncıyız?</h3>
             <p className="mt-0.5 text-xs text-slate-500">Süper Lig, bu sezon</p>
             <ul className="mt-1">
-                {places.slice(0, expanded ? undefined : COLLAPSED_COUNT).map((item) => {
+                {places.slice(0, showMore.expanded ? undefined : COLLAPSED_COUNT).map((item) => {
                     const own = item.clubs.find(({ teamId }) => isFenerbahce(teamId))!;
                     // The club to beat, or the one closest behind when that is us.
                     const other = item.clubs.find(({ teamId }) => !isFenerbahce(teamId))!;
@@ -55,7 +56,7 @@ const LeaguePlaces = () => {
                     );
                 })}
             </ul>
-            <ShowMoreButton expanded={expanded} onToggle={() => setExpanded((value) => !value)} />
+            {places.length > COLLAPSED_COUNT && <ShowMoreButton {...showMore} />}
             {open && (
                 <BottomSheet title={open.label} subtitle="Süper Lig, bu sezon" onClose={() => setOpen(null)}>
                     <ol className="px-5">

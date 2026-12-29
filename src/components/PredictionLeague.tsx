@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onValue, ref } from 'firebase/database';
-import { Award, ChevronDown, ChevronRight, History, Trophy } from 'lucide-react';
+import { Award, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
+import { useShowMore } from '../hooks/useShowMore';
 import SectionTabs from './SectionTabs';
 import SeasonSelector from './SeasonSelector';
+import ShowMoreButton from './ShowMoreButton';
 import SkeletonCard from './statistics/SkeletonCard';
 import PredictionHowTo from './PredictionHowTo';
 import ScorePrediction from './ScorePrediction';
@@ -138,7 +140,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
     const [scoreItems, setScoreItems] = useState<HistoryItem[] | null>(null);
     const [xiItems, setXiItems] = useState<HistoryItem[]>([]);
     const [rankItems, setRankItems] = useState<HistoryItem[]>([]);
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
 
     useEffect(() => onValue(
         ref(database, `predictions/history/${uid}`),
@@ -160,7 +162,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
 
     if (scoreItems === null) return null;
     const items = [...scoreItems, ...xiItems, ...rankItems].sort((left, right) => (right.kickoffAt ?? 0) - (left.kickoffAt ?? 0));
-    const visible = expanded ? items : items.slice(0, HISTORY_PREVIEW_COUNT);
+    const visible = showMore.expanded ? items : items.slice(0, HISTORY_PREVIEW_COUNT);
 
     return (
         <section className="page-section" aria-label="Tahminlerim">
@@ -193,15 +195,7 @@ const PredictionHistory = ({ uid }: { uid: string }) => {
                 </ul>
             )}
             {items.length > HISTORY_PREVIEW_COUNT && (
-                <button
-                    type="button"
-                    onClick={() => setExpanded((value) => !value)}
-                    aria-expanded={expanded}
-                    className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                >
-                    <span>{expanded ? 'Daha Az' : `Daha Fazla (${items.length})`}</span>
-                    <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                <ShowMoreButton {...showMore} />
             )}
         </section>
     );
@@ -346,7 +340,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const monthKeys = useMemo(() => getRecentMonthKeys(), []);
     const [game, setGame] = useState<GameTab>('overall');
     const [tab, setTab] = useState<string>(SEASON_TAB);
-    const [expanded, setExpanded] = useState(false);
+    const showMore = useShowMore();
     const [profile, setProfile] = useState<TableRow | null>(null);
     const tableRef = useRef<HTMLElement>(null);
     const isSeason = tab === SEASON_TAB;
@@ -398,7 +392,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const renderTable = (id: GameTab) => {
         const list = tables[id];
         if (!list && !errors[id]) return <SkeletonCard lines={4} />;
-        const top = (list ?? []).slice(0, expanded ? EXPANDED_COUNT : COLLAPSED_COUNT);
+        const top = (list ?? []).slice(0, showMore.expanded ? EXPANDED_COUNT : COLLAPSED_COUNT);
         const ownRow = user ? list?.find((row) => row.uid === user.uid) : undefined;
         const ownOutsideTop = ownRow && !top.includes(ownRow);
         return (
@@ -420,15 +414,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                     </ol>
                 )}
                 {!errors[id] && (list ?? []).length > COLLAPSED_COUNT && (
-                    <button
-                        type="button"
-                        onClick={() => setExpanded((value) => !value)}
-                        aria-expanded={expanded}
-                        className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300"
-                    >
-                        <span>{expanded ? 'Daha Az' : 'Daha Fazla'}</span>
-                        <ChevronDown size={14} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                    </button>
+                    <ShowMoreButton {...showMore} />
                 )}
             </>
         );

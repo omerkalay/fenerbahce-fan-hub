@@ -79,12 +79,12 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                     <div
                         className="space-y-2"
                         data-stat-kind="possession"
-                        aria-label={`${possessionStat.displayLabel}: ${possessionStat.homeValue} - ${possessionStat.awayValue}`}
+                        aria-label={`${possessionStat.displayLabel}: %${Math.round(homeValue)} - %${Math.round(awayValue)}`}
                     >
                         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
-                            <span className="font-black tabular-nums text-white">{possessionStat.homeValue}</span>
+                            <span className="font-black tabular-nums text-white">%{Math.round(homeValue)}</span>
                             <span className="truncate text-center text-[13px] font-medium text-slate-400">{possessionStat.displayLabel}</span>
-                            <span className="text-right font-black tabular-nums text-white">{possessionStat.awayValue}</span>
+                            <span className="text-right font-black tabular-nums text-white">%{Math.round(awayValue)}</span>
                         </div>
                         <div className="live-stat-track flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                             <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
