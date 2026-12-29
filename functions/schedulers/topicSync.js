@@ -5,6 +5,7 @@ const { runScheduledHealthCheck } = require('../services/healthAlerts');
 const { cleanupExpiredShares } = require('../services/shares');
 const { announceRivalDrops } = require('../services/rivalDrops');
 const { announceSquadNews } = require('../services/squadNews');
+const { announceTransfers } = require('../services/transfers');
 const { cleanupFanPolls } = require('../services/fanPolls');
 const { buildGoneDeviceUpdates, syncAccountTopic, unsubscribeLeftDevice } = require('../services/topicSubscription');
 const { listDeviceTokens } = require('../utils/deviceTokens');
@@ -107,6 +108,9 @@ const reconcileTopicSyncEurope = onSchedule(
         });
         await announceSquadNews().catch((error) => {
             console.error('Squad news failed:', error?.code || error?.message || 'unknown');
+        });
+        await announceTransfers().catch((error) => {
+            console.error('Transfer news failed:', error?.code || error?.message || 'unknown');
         });
         await announceRivalDrops().catch((error) => {
             console.error('Rival results failed:', error?.code || error?.message || 'unknown');

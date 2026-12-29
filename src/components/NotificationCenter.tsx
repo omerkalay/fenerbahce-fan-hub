@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-    BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, TrendingDown, Trophy, UserX, Users, type LucideIcon,
+    ArrowLeftRight, BarChart3, Bell, CalendarDays, CircleX, Flag, Image, Megaphone, Star, Target, TrendingDown, Trophy, UserX, Users, type LucideIcon,
 } from 'lucide-react';
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
@@ -25,6 +25,7 @@ const ICONS: Record<Exclude<FeedKind, 'goal' | 'nationalGoal' | 'redcard'>, Luci
     announcement: Megaphone,
     rival: TrendingDown,
     squad: UserX,
+    transfer: ArrowLeftRight,
 };
 
 /** Goals and rivals' results carry the team's crest; everything else a plain icon. */

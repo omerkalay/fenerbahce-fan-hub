@@ -13,6 +13,7 @@ const DEFAULT_ON_OPTIONS = new Set([
     'predictionReminder',
     'predictionResult',
     'squadNews',
+    'transfers',
     'rivalDrops',
     'nationalGoals'
 ]);

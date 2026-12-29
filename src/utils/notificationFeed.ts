@@ -1,5 +1,5 @@
 export type FeedKind = 'goal' | 'disallowed' | 'fulltime' | 'lineup' | 'motm' | 'poll' | 'share'
-    | 'predictor' | 'prediction' | 'matchday' | 'announcement' | 'redcard' | 'rival' | 'squad' | 'nationalGoal';
+    | 'predictor' | 'prediction' | 'matchday' | 'announcement' | 'redcard' | 'rival' | 'squad' | 'transfer' | 'nationalGoal';
 
 export interface FeedItem {
     id: string;

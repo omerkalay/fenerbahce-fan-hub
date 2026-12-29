@@ -17,6 +17,7 @@ const buildNotificationOptions = (data = {}) => ({
     redCards: isNotificationOptionOn(data, 'redCards'),
     predictionResult: isNotificationOptionOn(data, 'predictionResult'),
     squadNews: isNotificationOptionOn(data, 'squadNews'),
+    transfers: isNotificationOptionOn(data, 'transfers'),
     rivalDrops: isNotificationOptionOn(data, 'rivalDrops'),
     shares: isNotificationOptionOn(data, 'shares'),
     nationalGoals: isNotificationOptionOn(data, 'nationalGoals'),
@@ -32,7 +33,7 @@ const isDisablingAll = (options) => (
     !options.generalNotifications && !options.dailyCheck &&
     !options.threeHours && !options.oneHour && !options.thirtyMinutes && !options.fifteenMinutes &&
     !options.predictionReminder && !options.liveGoals && !options.liveMatchEvents &&
-    !options.redCards && !options.predictionResult && !options.squadNews && !options.rivalDrops &&
+    !options.redCards && !options.predictionResult && !options.squadNews && !options.transfers && !options.rivalDrops &&
     !options.shares && !options.nationalGoals
 );
 
@@ -82,6 +83,7 @@ const buildSavedOptions = (options, updatedAt) => ({
     redCards: !!options.redCards,
     predictionResult: !!options.predictionResult,
     squadNews: !!options.squadNews,
+    transfers: !!options.transfers,
     rivalDrops: !!options.rivalDrops,
     shares: !!options.shares,
     nationalGoals: !!options.nationalGoals,

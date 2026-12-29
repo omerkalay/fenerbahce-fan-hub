@@ -68,6 +68,7 @@ export type AdminUsageNotificationOption =
     | 'redCards'
     | 'predictionResult'
     | 'squadNews'
+    | 'transfers'
     | 'rivalDrops'
     | 'shares'
     | 'nationalGoals';

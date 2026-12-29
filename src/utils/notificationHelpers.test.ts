@@ -113,6 +113,7 @@ describe('normalizeOptions — edge cases', () => {
             redCards: true,
             predictionResult: true,
             squadNews: true,
+            transfers: true,
             rivalDrops: true,
             shares: true,
             nationalGoals: true,
@@ -156,8 +157,8 @@ describe('countMatchOptions — edge cases', () => {
 });
 
 describe('MATCH_OPTION_KEYS', () => {
-    it('contains 13 entries, including live and prediction options', () => {
-        expect(MATCH_OPTION_KEYS).toHaveLength(13);
+    it('contains 14 entries, including live and prediction options', () => {
+        expect(MATCH_OPTION_KEYS).toHaveLength(14);
         expect(MATCH_OPTION_KEYS).toEqual(expect.arrayContaining(['liveGoals', 'liveMatchEvents', 'predictionReminder']));
     });
 

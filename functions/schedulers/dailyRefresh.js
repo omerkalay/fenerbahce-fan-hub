@@ -36,6 +36,7 @@ const { syncPlayerMatches } = require('../services/playerMatches');
 const { syncCupPlayerMatches } = require('../services/cupPlayerMatches');
 const { refreshNationalMatches } = require('../services/nationalMatches');
 const { refreshPlayerRoles } = require('../services/playerRoles');
+const { refreshTransfers } = require('../services/transfers');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
@@ -208,6 +209,12 @@ const runDailyDataRefresh = async (_event) => {
             console.log(`🧭 Player roles: ${checked} players checked`);
         } catch (error) {
             console.error(`❌ Player role refresh failed: ${error.message}`);
+        }
+        try {
+            const moves = await refreshTransfers({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });
+            console.log(`🔁 Transfers: ${moves?.length ?? 0} listed`);
+        } catch (error) {
+            console.error(`❌ Transfer refresh failed: ${error.message}`);
         }
         try {
             const listed = await refreshNationalMatches({ squad: cache.squad });

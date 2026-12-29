@@ -16,6 +16,7 @@ const NOTIFICATION_OPTION_LABELS: Record<AdminUsageNotificationOption, string> =
     redCards: 'Kırmızı kart',
     predictionResult: 'Tahmin sonucu',
     squadNews: 'Ceza ve sakatlık',
+    transfers: 'Transferler',
     rivalDrops: 'Rakip puan kaybı',
     shares: 'Paylaşımlar',
     nationalGoals: 'Milli maçta golümüz'

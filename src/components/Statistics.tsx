@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPlayerStats, fetchUefaJourney, subscribePlayerStatus } from '../services/api';
-import type { PlayerStat, PlayerStatusEntry, UefaCompetition } from '../types';
+import type { PlayerStat, PlayerStatusEntry, SeasonState, UefaCompetition } from '../types';
 import PlayerRankingSection from './statistics/PlayerRankingSection';
 import SkeletonCard from './statistics/SkeletonCard';
 import PlayerStatusSection from './statistics/PlayerStatusSection';
@@ -22,6 +22,7 @@ import PenaltyTable from './statistics/PenaltyTable';
 import PointsRace from './statistics/PointsRace';
 import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
+import Transfers from './Transfers';
 
 type StatisticsTab = 'players' | 'team' | 'league' | 'squad';
 
@@ -32,7 +33,7 @@ const TABS: Array<{ id: StatisticsTab; label: string }> = [
     { id: 'squad', label: 'Kadro' },
 ];
 
-const Statistics: React.FC = () => {
+const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'unknown' }) => {
     const [tab, setTab] = useState<StatisticsTab>('players');
     // While a swiped tab is still arriving, the bar already shows where it goes.
     const [arrivingTab, setArrivingTab] = useState<StatisticsTab | null>(null);
@@ -196,6 +197,7 @@ const Statistics: React.FC = () => {
                         <p className="text-xs text-rose-300">{statusError}</p>
                     </section>
                 ) : <PlayerStatusSection entries={playerStatus} />}
+                <Transfers seasonState={seasonState} place="season" />
                 <SquadValue />
                 <FormerPlayerList />
             </>

@@ -313,7 +313,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
     ),
     statistics: (
       <ErrorBoundary fallbackTitle="İstatistikler">
-        <Statistics />
+        <Statistics seasonState={seasonState} />
       </ErrorBoundary>
     ),
     predictions: (

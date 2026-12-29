@@ -527,14 +527,14 @@ describe('handleReminderPreferences', () => {
         const body = res._json;
         expect(body.uid).toBe('uid-1');
         expect(body.fcmToken).toBe('tok-stored');
-        expect(body.activeNotifications).toBe(11);
+        expect(body.activeNotifications).toBe(12);
         expect(body.topicSyncPending).toBe(true);
         expect(body.options).toEqual({
             generalNotifications: true,
             threeHours: true, oneHour: false,
             thirtyMinutes: false, fifteenMinutes: false,
             predictionReminder: true, liveGoals: true, liveMatchEvents: false, shares: true, nationalGoals: true,
-            redCards: true, predictionResult: true, squadNews: true, rivalDrops: true,
+            redCards: true, predictionResult: true, squadNews: true, transfers: true, rivalDrops: true,
             dailyCheck: true, updatedAt: 12345,
         });
     });

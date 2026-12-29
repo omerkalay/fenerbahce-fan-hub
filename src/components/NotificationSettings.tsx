@@ -394,6 +394,11 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
                         'Bir oyuncumuz cezalı duruma düşünce veya sakatlanınca haber alırsın',
                       )}
                       {renderNotificationOption(
+                        'transfers',
+                        'Transferler',
+                        'Kadromuza biri katılınca veya ayrılınca haber alırsın',
+                      )}
+                      {renderNotificationOption(
                         'rivalDrops',
                         'Rakip puan kaybedince',
                         'Galatasaray, Beşiktaş ve Trabzonspor’un ligde işimize yarayan sonuçları',
