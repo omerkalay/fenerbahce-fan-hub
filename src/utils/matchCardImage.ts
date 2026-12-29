@@ -249,7 +249,7 @@ const drawCard = (context: Context, card: MatchCardData, images: CardImages, hei
     write(context, card.away.score, WIDTH / 2 + 42, middle + 66, { size: 190, weight: 800, maxWidth: 170 });
     context.fillStyle = '#475569';
     context.fillRect(WIDTH / 2 - 20, middle - 4, 40, 9);
-    write(context, 'Maç Sonu', WIDTH / 2, middle + 130, { size: 32, weight: 600, color: MUTED, align: 'center' });
+    write(context, card.ending, WIDTH / 2, middle + 130, { size: 32, weight: 600, color: card.decidedOnPenalties ? WHITE : MUTED, align: 'center', maxWidth: 250 });
 
     if (count) {
         const scorersTop = top + 330 + 40;

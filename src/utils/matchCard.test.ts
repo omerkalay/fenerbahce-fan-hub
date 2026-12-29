@@ -23,6 +23,11 @@ describe('match card', () => {
         expect(card.away.lines.filter((line) => line.isRedCard)).toHaveLength(1);
     });
 
+    it('says how a match without a winner after extra time was decided', () => {
+        expect(buildMatchCard(source()).ending).toBe('Maç Sonu');
+        expect(buildMatchCard(source({ match: { ...match, shootout: { home: 3, away: 5 } } })).ending).toBe('Penaltılar 3-5');
+    });
+
     it('shows the best rated player, also once a vote winner is known', () => {
         expect(buildMatchCard(source({ winner })).player)
             .toMatchObject({ label: "Fenerbahçe'nin en iyisi", name: 'Kerem Aktürkoğlu', value: '8,6', note: '1 gol, 1 asist' });

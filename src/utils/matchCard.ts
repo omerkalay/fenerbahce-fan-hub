@@ -1,7 +1,7 @@
 import { isFenerbahceTeamName } from '../theme/teamCrest';
 import { contributionFor, buildContributionMap, formatRating, listPostMatchStandouts } from './lineupContributions';
 import { normalizeMatchLineups } from './lineupData';
-import { liveTeamLogo } from './liveTeam';
+import { describeFullTime, liveTeamLogo } from './liveTeam';
 import { localizeTeamName } from './localize';
 import { listScorerLines, type ScorerLine } from './matchScorers';
 import { localizePlayerName } from './playerDisplay';
@@ -35,6 +35,9 @@ export interface MatchCardTeam {
 export interface MatchCardData {
     competition: string;
     date: string;
+    /** "Maç Sonu", or the shootout that decided the match. */
+    ending: string;
+    decidedOnPenalties: boolean;
     home: MatchCardTeam;
     away: MatchCardTeam;
     player: MatchCardPlayer | null;
@@ -113,6 +116,8 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
     return {
         competition,
         date: new Date(kickoffAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }),
+        ending: describeFullTime(match),
+        decidedOnPenalties: Boolean(match.shootout),
         home: team('homeTeam', 'Ev Sahibi'),
         away: team('awayTeam', 'Deplasman'),
         player: pickPlayer(source),
