@@ -6,16 +6,26 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.60.0-blue)
+![Version](https://img.shields.io/badge/version-2.61.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.60.0
+## What's New in v2.61.0
+
+- **Live Cup Scores** - Score, goals and cards during Türkiye Kupası and Süper Kupa matches, with the usual notifications
+- **Recent Starts** - Kadro Kur shows how many of the last five matches each player started
+- **Clearer Text** - One small set of text sizes and weights on every screen
+- **Club Cards** - Past matches against Fenerbahçe for clubs without a league table
+
+<details>
+<summary>Previous: v2.60.0</summary>
 
 - **Player Cards** - Tap another club's player for season numbers, recent matches and games against Fenerbahçe
 - **Club Cards** - Tap a club on almost any screen for its form, key players, full squad and squad value
+
+</details>
 
 <details>
 <summary>Previous: v2.59.0</summary>
@@ -29,16 +39,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.58.0</summary>
+<summary>Previous: v2.5.0 – v2.58.0</summary>
 
-- **Place in the League** - Where Fenerbahçe stands in passing, goals, shots, possession and more
-- **Dropped Points** - League matches that were led and not won, for every club
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.57.0</summary>
-
+- **v2.58.0** - Place in the league, dropped points
 - **v2.57.0** - Penalty table, home, away and big clubs' tables
 - **v2.56.0** - Swipes inside sections, steadier windows
 - **v2.55.0** - Market values, app-like windows and tabs, European nights
@@ -205,7 +208,7 @@ Base address: `https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api`
 
 ### SofaScore Requests
 
-The daily refresh needs two or three requests. Photos, squad values and live cup scores share the rest of the monthly RapidAPI quota: each stops at its own reserve, and photos and squads already stored are not requested again every day.
+The daily refresh needs two or three requests. Opponent and ranking photos, squad values and live cup scores share the rest of the monthly RapidAPI quota, and each stops at its own reserve. Our own squad photos and crests are renewed every 30 days, and photos and squads already stored are not requested again every day.
 
 ## Project Structure
 
@@ -344,4 +347,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.60.0** | December 2026
+**v2.61.0** | December 2026
