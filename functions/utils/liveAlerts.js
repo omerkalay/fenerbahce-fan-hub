@@ -43,6 +43,10 @@ const finalVerdict = (snapshot, score) => {
     if (!fenerbahceSide) return '';
     const own = score[fenerbahceSide];
     const other = score[fenerbahceSide === 'home' ? 'away' : 'home'];
+    if (own === other && snapshot.shootout) {
+        const { [fenerbahceSide]: ownKicks, [fenerbahceSide === 'home' ? 'away' : 'home']: otherKicks } = snapshot.shootout;
+        return ` · Penaltılar ${snapshot.shootout.home}-${snapshot.shootout.away}${ownKicks > otherKicks ? ', kazandık! 💛💙' : ''}`;
+    }
     if (own > other) return ' · Kazandık! 💛💙';
     if (own === other) return ' · Berabere';
     return '';

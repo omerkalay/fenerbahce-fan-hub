@@ -31,6 +31,8 @@ const { savePlayerMatch } = require('../services/playerMatches');
 const { updateNationalMatches } = require('../services/nationalMatches');
 const { getSeasonStartYear } = require('../utils/seasonState');
 const { refreshCardTracking } = require('../services/cardTracking');
+const { updateCupLiveMatch } = require('../services/cupLiveMatch');
+const { isDomesticCupMatch } = require('../utils/cupFixtures');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
 
@@ -156,6 +158,17 @@ const runUpdateLiveMatch = async (_event) => {
             formatEspnDate(new Date(matchTime + dayOffset * 24 * 60 * 60 * 1000))
         ))));
         const leagues = getEspnLeaguesForMatch(nextMatch);
+        if (leagues.length === 0 && isDomesticCupMatch(nextMatch)) {
+            const status = await updateCupLiveMatch({ match: nextMatch, existingFinal: existingFinalMatch, now });
+            await db.ref('ops/health/liveMatchScheduler').update({
+                lastRunAt: now,
+                completedAt: Date.now(),
+                status,
+                matchId: String(nextMatch.id || ''),
+                lineupsAvailable: false
+            });
+            return;
+        }
         if (leagues.length === 0) {
             const liveSnapshot = await db.ref('cache/liveMatch').once('value');
             if (liveSnapshot.val()) {

@@ -210,6 +210,10 @@ const fetchMatchData = async (route, eventId, endpoint) => {
 };
 
 const fetchMatchLineups = (eventId) => fetchMatchData('get-lineups', eventId, 'lineups');
+const fetchMatchDetail = async (eventId) => {
+    const data = await fetchMatchData('detail', eventId, 'detail');
+    return data?.event || data;
+};
 const fetchMatchIncidents = (eventId) => fetchMatchData('get-incidents', eventId, 'incidents');
 
 /**
@@ -230,6 +234,7 @@ const fetchFenerbahceRatings = async (eventId, fenerbahceSide) => {
 
 module.exports = {
     fetchFenerbahceRatings,
+    fetchMatchDetail,
     fetchMatchLineups,
     fetchMatchIncidents,
     fetchNextMatches,

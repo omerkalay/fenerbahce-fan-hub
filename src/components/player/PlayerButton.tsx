@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useClubCards } from '../../contexts/clubCardsContextDef';
 import { usePlayerSheet, type PlayerSheetTarget } from '../../contexts/playerSheetContextDef';
+import { espnIdOf } from '../../utils/liveTeam';
 import { isFenerbahce } from '../../utils/uefaTies';
 
 interface PlayerButtonProps extends PlayerSheetTarget {
@@ -17,7 +18,7 @@ const PlayerButton = ({ name, playerId, seasonStartYear, club, className = '', e
     const openPlayer = usePlayerSheet();
     const openCard = useClubCards();
     const isOther = club !== undefined && !isFenerbahce(String(club.teamId ?? ''));
-    const canOpen = isOther ? openCard && club.teamId : openPlayer;
+    const canOpen = isOther ? openCard && espnIdOf(club.teamId) : openPlayer;
     if (!canOpen || !enabled || !name) return <span className={className}>{children}</span>;
 
     return (

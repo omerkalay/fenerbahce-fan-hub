@@ -119,8 +119,8 @@ const collectPlayerIds = (squad = []) => squad
 const refreshCachedImagesForCache = async (cache, options = {}) => {
     const matchList = [
         cache.nextMatch,
-        ...(cache.next3Matches || []),
-        cache.lastFinishedMatch
+        // Not the last match: its ids are ESPN's, which are other clubs at SofaScore.
+        ...(cache.next3Matches || [])
     ].filter(Boolean);
 
     const teamIds = collectTeamIds(matchList);

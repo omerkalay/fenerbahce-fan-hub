@@ -1,0 +1,199 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', databaseURL: 'https://test-dummy.firebaseio.com' });
+process.env.GCLOUD_PROJECT = 'test-dummy';
+
+const { MAX_REQUESTS, updateCupLiveMatch } = await import('./cupLiveMatch.js');
+const { buildCupEvents, getCupClock, readCupDetail, readCupIncidents } = await import('../utils/cupLive.js');
+const { planLiveAlerts } = await import('../utils/liveAlerts.js');
+
+const KICKOFF = 1_799_170_200;
+const at = (minute) => (KICKOFF + minute * 60) * 1000;
+const match = {
+    id: 17755001, startTimestamp: KICKOFF,
+    homeTeam: { id: 3051, name: 'Trabzonspor' }, awayTeam: { id: 3052, name: 'Fenerbahçe' },
+    tournament: { uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } }
+};
+const detail = (code, home, away, extra = {}) => ({
+    status: { code, type: { 0: 'notstarted', 100: 'finished', 120: 'finished', 60: 'postponed' }[code] || 'inprogress' },
+    homeScore: { current: home, display: home, ...extra.home },
+    awayScore: { current: away, display: away, ...extra.away },
+    time: { currentPeriodStartTimestamp: KICKOFF + (code === 7 ? 62 * 60 : 0) }
+});
+const goal = (time, homeScore, awayScore, name, extra = {}) => ({
+    incidentType: 'goal', incidentClass: 'regular', time, homeScore, awayScore, isHome: false, player: { name }, ...extra
+});
+
+const makeDatabase = (data = {}) => ({
+    data,
+    ref: (path) => ({
+        once: async () => ({ val: () => data[path] ?? null }),
+        set: async (value) => { data[path] = JSON.parse(JSON.stringify(value)); },
+        update: async (value) => { data[path] = { ...data[path], ...value }; },
+        remove: async () => { delete data[path]; }
+    })
+});
+
+describe('cup live score', () => {
+    let database;
+    let fetchDetail;
+    let fetchIncidents;
+    let publishAlerts;
+    const run = (minute, extra = {}) => updateCupLiveMatch({
+        match, database, fetchDetail, fetchIncidents, publishAlerts, saveHealth: async () => true, now: at(minute), ...extra
+    });
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        database = makeDatabase({ 'cache/opponentAnalysis': { matchId: '17755001', opponent: { id: '997' } } });
+        fetchDetail = vi.fn(async () => detail(6, 0, 0));
+        fetchIncidents = vi.fn(async () => ({ incidents: [] }));
+        publishAlerts = vi.fn(async () => []);
+    });
+
+    it('asks for nothing before kickoff but records where the alerts start', async () => {
+        await run(-5);
+        expect(fetchDetail).not.toHaveBeenCalled();
+        expect(publishAlerts.mock.calls[0][0].snapshot).toMatchObject({ matchState: 'pre', homeScore: 0 });
+    });
+
+    it('asks every three minutes and only moves the minute in between', async () => {
+        for (const minute of [0, 1, 2, 3, 4]) await run(minute);
+        expect(fetchDetail).toHaveBeenCalledTimes(2);
+        expect(fetchIncidents).toHaveBeenCalledTimes(1);
+        expect(database.data['cache/liveMatch']).toMatchObject({ displayClock: "5'", homeTeam: { id: '997' }, awayTeam: { id: '436', score: '0' } });
+    });
+
+    it('fetches the scorer when the score changes', async () => {
+        await run(0);
+        fetchDetail.mockResolvedValue(detail(6, 0, 1));
+        fetchIncidents.mockResolvedValue({ incidents: [goal(2, 0, 1, 'Vedat Muriqi')] });
+        await run(3);
+        expect(database.data['cache/liveMatch'].events).toEqual([expect.objectContaining({ player: 'Vedat Muriqi', team: '436', clock: "2'", isGoal: true })]);
+        await run(6);
+        expect(fetchIncidents).toHaveBeenCalledTimes(2);
+    });
+
+    it('never names the earlier scorer for a goal whose scorer is still missing', async () => {
+        fetchDetail.mockResolvedValue(detail(6, 0, 2));
+        fetchIncidents.mockResolvedValue({ incidents: [goal(2, 0, 1, 'Vedat Muriqi')] });
+        await run(3);
+        expect(publishAlerts.mock.calls.at(-1)[0].snapshot.events).toEqual([]);
+        for (const minute of [6, 9, 12, 15]) await run(minute);
+        expect(fetchIncidents).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops after the match with one last look', async () => {
+        fetchDetail.mockResolvedValue(detail(100, 0, 1));
+        fetchIncidents.mockResolvedValue({ incidents: [goal(2, 0, 1, 'Vedat Muriqi')] });
+        await run(115);
+        await run(118);
+        await run(121);
+        expect(fetchDetail).toHaveBeenCalledTimes(2);
+        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ matchState: 'post', matchId: '17755001', finalizedAt: at(118) });
+    });
+
+    it('stops at once for a postponed match', async () => {
+        fetchDetail.mockResolvedValue({ status: { code: 60, type: 'postponed' } });
+        expect(await run(0)).toBe('not-played');
+        expect(await run(3)).toBe('cup-done');
+        expect(database.data['cache/liveMatch']).toBeUndefined();
+    });
+
+    it('goes on with the incidents when the match answer fails', async () => {
+        fetchDetail.mockRejectedValue(new Error('404'));
+        fetchIncidents.mockResolvedValue({ incidents: [goal(70, 0, 1, 'Vedat Muriqi'), { incidentType: 'period', text: 'HT', time: 45 }] });
+        await run(72);
+        expect(database.data['cache/liveMatch']).toMatchObject({ matchState: 'in', awayTeam: { score: '1' } });
+    });
+
+    it('keeps the last record when SofaScore says nothing', async () => {
+        await run(0);
+        const before = database.data['cache/liveMatch'];
+        fetchDetail.mockRejectedValue(new Error('500'));
+        fetchIncidents.mockRejectedValue(new Error('500'));
+        expect(await run(3)).toBe('cup-no-answer');
+        expect(database.data['cache/liveMatch']).toEqual(before);
+    });
+
+    it('never goes past its share of the monthly quota', async () => {
+        fetchDetail.mockRejectedValue(new Error('500'));
+        fetchIncidents.mockRejectedValue(new Error('500'));
+        for (let minute = 0; minute < 300; minute += 1) await run(minute);
+        expect(fetchDetail.mock.calls.length + fetchIncidents.mock.calls.length).toBeLessThanOrEqual(MAX_REQUESTS + 1);
+    });
+
+    it.each([[12, 0], [90, 2]])('asks less often or stops when %i requests are left', async (remaining, expected) => {
+        database.data['ops/health/sofascore/quota'] = { remaining, resetSeconds: 10 * 86400, updatedAt: at(-60) };
+        for (let minute = 0; minute < 6; minute += 1) await run(minute);
+        expect(fetchDetail).toHaveBeenCalledTimes(expected);
+    });
+
+    it('uses about forty requests for a normal match', async () => {
+        fetchDetail.mockImplementation(async () => null);
+        let minute = 0;
+        fetchDetail.mockImplementation(async () => (
+            minute < 47 ? detail(6, 0, 0) : minute < 62 ? detail(31, 0, 0) : minute < 112 ? detail(7, 0, 0) : detail(100, 0, 0)
+        ));
+        for (; minute < 130; minute += 1) await run(minute);
+        const total = fetchDetail.mock.calls.length + fetchIncidents.mock.calls.length;
+        expect(total).toBeGreaterThan(30);
+        expect(total).toBeLessThan(50);
+    });
+});
+
+describe('SofaScore cup answers', () => {
+    const ids = { home: { id: '997' }, away: { id: '436' } };
+    const teamIds = { home: ids.home.id, away: ids.away.id };
+
+    it('keeps the shootout out of the score', () => {
+        expect(readCupDetail(detail(120, 5, 4, { home: { display: 1, penalties: 4 }, away: { display: 1, penalties: 3 } })))
+            .toMatchObject({ matchState: 'post', score: { home: 1, away: 1 }, shootout: { home: 4, away: 3 } });
+    });
+
+    it('does not read a running match without a score', () => {
+        expect(readCupDetail({ status: { code: 7, type: 'inprogress' }, homeScore: {}, awayScore: {} })).toBeNull();
+        expect(readCupDetail(null)).toBeNull();
+    });
+
+    it('writes stoppage time and breaks', () => {
+        const start = at(0);
+        expect(getCupClock({ code: 6, periodStartedAt: start }, at(47))).toBe("45'+3'");
+        expect(getCupClock({ code: 7, periodStartedAt: start }, at(10))).toBe("56'");
+        expect(getCupClock({ code: 31 }, start)).toBe('HT');
+        expect(getCupClock({ code: 99 }, start)).toBe('');
+    });
+
+    it('orders events and gives an own goal to the side it counts for', () => {
+        const events = buildCupEvents({ incidents: [
+            { incidentType: 'substitution', time: 80, isHome: false, playerIn: { name: 'A' }, playerOut: { name: 'B' } },
+            goal(60, 1, 1, 'Savunmacı', { incidentClass: 'ownGoal', isHome: false }),
+            { incidentType: 'card', incidentClass: 'yellowRed', time: 45, addedTime: 2, isHome: true, player: { name: 'C' } },
+            { incidentType: 'card', incidentClass: 'yellow', time: 30, isHome: true, player: { name: 'D' }, rescinded: true },
+            goal(20, 0, 1, 'Vedat Muriqi', { incidentClass: 'penalty', addedTime: 999 }),
+            { incidentType: 'injuryTime', time: 45 }
+        ] }, teamIds);
+        expect(events.map(({ clock, team, player }) => [clock, team, player])).toEqual([
+            ["20'", '436', 'Vedat Muriqi'], ["45'+2'", '997', 'C'], ["60'", '997', 'Savunmacı'], ["80'", '436', 'A']
+        ]);
+        expect(events[2]).toMatchObject({ isOwnGoal: true, isGoal: true });
+        expect(events[1]).toMatchObject({ isRedCard: true, isYellowCard: false });
+    });
+
+    it('does not end a level match on incidents alone', () => {
+        const period = (text) => ({ incidentType: 'period', text });
+        expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x'), goal(9, 1, 1, 'y')] })).toMatchObject({ matchState: 'in' });
+        expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x')] })).toMatchObject({ matchState: 'post' });
+    });
+
+    it('tells who won the shootout in the full-time push', () => {
+        const previous = { score: { home: 1, away: 1 }, reds: { home: 0, away: 0 }, phases: { kickoff: true, halftime: true } };
+        const snapshot = {
+            matchState: 'post', homeName: 'Trabzonspor', awayName: 'Fenerbahçe', homeScore: 1, awayScore: 1, events: [],
+            shootout: { home: 3, away: 4 }
+        };
+        expect(planLiveAlerts({ previous, snapshot, now: 1 }).alerts[0].body)
+            .toBe('Trabzonspor 1-1 Fenerbahçe · Penaltılar 3-4, kazandık! 💛💙');
+    });
+});
