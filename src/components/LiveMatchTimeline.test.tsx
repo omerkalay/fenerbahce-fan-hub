@@ -25,6 +25,21 @@ describe('LiveMatchTimeline', () => {
         expect(screen.getByLabelText(/Olympique Lyonnais, Rakip Oyuncu/)).toBeInTheDocument();
     });
 
+    it('lists extra time under its own heading', () => {
+        render(
+            <LiveMatchTimeline
+                homeTeamId="home"
+                awayTeamId="away"
+                events={[
+                    { clock: "90+3'", player: 'Birinci', team: 'home', type: 'Goal', isGoal: true },
+                    { clock: "104'", player: 'İkinci', team: 'away', type: 'Goal', isGoal: true },
+                ]}
+            />
+        );
+        expect(screen.getByText('İkinci Yarı')).toBeInTheDocument();
+        expect(screen.getByText('Uzatmalar')).toBeInTheDocument();
+    });
+
     it('renders a clear empty state when event data is unavailable', () => {
         render(<LiveMatchTimeline events={[]} />);
         expect(screen.getByText(/Maç olayı henüz paylaşılmadı/)).toBeInTheDocument();

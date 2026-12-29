@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { BACKEND_URL } from '../services/api';
+import { isDomesticCup } from '../utils/liveTeam';
 import { isLiveMatchForScheduledMatch } from '../utils/matchIdentity';
 import type { MatchData, LiveMatchState, LiveMatchData, CachedMatchPayload } from '../types';
 
@@ -67,7 +68,7 @@ export function useLiveMatchState(
           setLiveMatchData(null);
           setLiveMatchState('unsupported');
           setLiveMatchError(null);
-          stopped = true;
+          stopped = !isDomesticCup(match);
         } else if (data.matchState === 'no-match' || !isLiveMatchForScheduledMatch(data, match)) {
           hasLiveData = false;
           setLiveMatchData(null);

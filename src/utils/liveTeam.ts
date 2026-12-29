@@ -1,5 +1,6 @@
 import { BACKEND_URL } from '../services/api/base';
-import type { LiveMatchData, LiveMatchTeam } from '../types';
+import { isHalftimeDisplay } from './dashboardHelpers';
+import type { LiveMatchData, LiveMatchTeam, MatchData } from '../types';
 
 const SOFASCORE_ID = /^sofascore-(\d+)$/;
 
@@ -16,4 +17,20 @@ export const liveTeamLogo = (team: LiveMatchTeam | undefined): string | null => 
 /** "Maç Sonu", with the shootout when there was one. */
 export const describeFullTime = ({ shootout }: Pick<LiveMatchData, 'shootout'>): string => (
     shootout ? `Penaltılar ${shootout.home}-${shootout.away}` : 'Maç Sonu'
+);
+
+/** The line under the score of a running match; breaks and the shootout have no minute. */
+export const describeLiveClock = ({ shootout, statusDetail, displayClock }: Pick<LiveMatchData, 'shootout' | 'statusDetail' | 'displayClock'>): string => {
+    if (isHalftimeDisplay(statusDetail, displayClock)) return 'Devre Arası';
+    if (shootout) return `Penaltılar ${shootout.home}-${shootout.away}`;
+    if (statusDetail === 'Penalties') return 'Penaltılar';
+    if (statusDetail === 'Extra Time Break') return 'Uzatma Arası';
+    return displayClock || '';
+};
+
+const DOMESTIC_CUP_IDS = new Set([96, 505]);
+
+/** Türkiye Kupası and Süper Kupa, whose live score can stay away for a while and come back. */
+export const isDomesticCup = (match: MatchData | null | undefined): boolean => (
+    DOMESTIC_CUP_IDS.has(Number(match?.tournament?.uniqueTournament?.id))
 );
