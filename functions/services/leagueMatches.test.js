@@ -58,6 +58,10 @@ describe('refreshLeagueMatches', () => {
             { ...drop, teamId: '995', opponentId: '436', isHome: true, lead: { own: 2, other: 1 } },
             { ...drop, teamId: '436', opponentId: '995', isHome: false }
         ]);
+        expect(saved.comebacks).toEqual([
+            { ...drop, teamId: '995', opponentId: '436', isHome: true, lead: { own: 0, other: 1 }, points: 1 },
+            { ...drop, teamId: '436', opponentId: '995', isHome: false, lead: { own: 1, other: 2 }, points: 1 }
+        ]);
         expect(saved.totals['436']).toEqual({
             matches: 2, goals: 3, conceded: 2, shots: 19, shotsOnTarget: 8, shotsAgainst: 19, possession: 100.4, corners: 10, passes: 800, accuratePasses: 600
         });

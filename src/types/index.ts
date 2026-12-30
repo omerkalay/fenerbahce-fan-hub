@@ -1223,13 +1223,14 @@ export interface LeaguePenalty {
   scored: boolean;
 }
 
-/** A league match a club led and did not win. */
-export interface DroppedLead {
+/** A lead that did not become a win, or a deficit that did not become a defeat. */
+export interface MatchTurn {
   matchId: string;
   date: string;
   teamId: string;
   opponentId: string;
   isHome: boolean;
+  /** The widest gap, from the club's side. */
   lead: { own: number; other: number };
   score: { own: number; other: number };
   points: number;
@@ -1259,7 +1260,8 @@ export interface LeagueMatches {
   /** Newest first. */
   penalties?: LeaguePenalty[];
   /** Newest first. */
-  droppedLeads?: DroppedLead[];
+  droppedLeads?: MatchTurn[];
+  comebacks?: MatchTurn[];
   /** By ESPN team id. */
   totals?: Record<string, LeagueTeamTotals>;
 }

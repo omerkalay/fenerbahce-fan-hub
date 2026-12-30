@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { DroppedLead, LeagueMatches, LeagueTeamTotals } from '../../types';
+import type { MatchTurn, LeagueMatches, LeagueTeamTotals } from '../../types';
 import { getCurrentSeasonStartYear } from '../../utils/seasons';
 import DroppedPoints from './DroppedPoints';
 import LeaguePlaces from './LeaguePlaces';
@@ -17,7 +17,7 @@ vi.mock('firebase/database', () => ({
 const totals = (goals: number): LeagueTeamTotals => ({
     matches: 16, goals, conceded: 15, shots: 200 + goals, shotsOnTarget: 90 + goals, shotsAgainst: 200, possession: 800 + goals, corners: 80, passes: 8000, accuratePasses: 7000 + goals
 });
-const drop = (teamId: string, opponentId: string, isHome: boolean, points: number): DroppedLead => ({
+const drop = (teamId: string, opponentId: string, isHome: boolean, points: number): MatchTurn => ({
     matchId: `${teamId}-${opponentId}`, date: '2026-11-21T16:00Z', teamId, opponentId, isHome, points,
     lead: { own: 1, other: 0 }, score: points === 2 ? { own: 2, other: 2 } : { own: 1, other: 2 }
 });
@@ -50,4 +50,17 @@ it('lists our dropped leads home side first, then every club', async () => {
     expect(screen.getByText('0-1 öndeydik, 2-2 bitti')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Süper Lig' }));
     expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['1Göztepe3 puan', '2Fenerbahçe2 puan', '3Beşiktaş0 puan']);
+});
+
+it('switches to the points saved after trailing and keeps the buttons away without any', async () => {
+    render(<DroppedPoints />);
+    expect(screen.queryByRole('button', { name: 'Kurtarılan' })).not.toBeInTheDocument();
+    cleanup();
+    stored.value = { ...season, comebacks: [{ ...drop('436', '995', true, 3), lead: { own: 0, other: 1 }, score: { own: 3, other: 1 } }] };
+    render(<DroppedPoints />);
+    await userEvent.click(screen.getByRole('button', { name: 'Kurtarılan' }));
+    expect(screen.getByRole('heading', { name: 'Kurtarılan Puanlar' })).toBeInTheDocument();
+    expect(screen.getByText('0-1 gerideydik, 3-1 bitti')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Süper Lig' }));
+    expect(screen.getByText('1. sıradayız')).toBeInTheDocument();
 });
