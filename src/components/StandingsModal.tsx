@@ -17,6 +17,7 @@ import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seas
 import OfflineNotice from './OfflineNotice';
 import EmptyState from './uefa/EmptyState';
 import EuropeChances from './uefa/EuropeChances';
+import WeekMatches from './WeekMatches';
 import UefaPathView from './uefa/UefaPathView';
 import UefaPointsView from './uefa/UefaPointsView';
 import { UefaBracketView } from './UefaJourneyContent';
@@ -24,10 +25,11 @@ import type { ScoreEntries } from '../utils/leagueRace';
 
 type StandingsLeague = 'superlig' | 'uefa';
 type UefaTab = 'path' | 'standings' | 'chances' | 'bracket' | 'country';
-type LeagueTab = 'standings' | 'fixtures' | 'whatIf' | 'chances' | 'values';
+export type LeagueTab = 'standings' | 'week' | 'fixtures' | 'whatIf' | 'chances' | 'values';
 
 const LEAGUE_TABS: Array<{ key: LeagueTab; label: string }> = [
     { key: 'standings', label: 'Puan Durumu' },
+    { key: 'week', label: 'Haftanın Maçları' },
     { key: 'fixtures', label: 'Kalan Maçlar' },
     { key: 'whatIf', label: 'Ne Olursa' },
     { key: 'chances', label: 'Şansımız' },
@@ -40,12 +42,14 @@ interface StandingsModalProps {
     visible: boolean;
     league: StandingsLeague | string;
     initialSeasonStartYear?: number;
+    /** The Süper Lig tab to open with; the one used last stays without it. */
+    initialLeagueTab?: LeagueTab;
     /** This season's Süper Lig table with today's running scores, while league matches are on. */
     liveStandings?: LiveStandings | null;
     onClose: () => void;
 }
 
-const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initialSeasonStartYear, liveStandings = null, onClose }) => {
+const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initialSeasonStartYear, initialLeagueTab, liveStandings = null, onClose }) => {
     const [selectedSeasonStartYear, setSelectedSeasonStartYear] = useState<number>(
         () => initialSeasonStartYear ?? getCurrentSeasonStartYear()
     );
@@ -62,6 +66,10 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             setSelectedSeasonStartYear(initialSeasonStartYear ?? getCurrentSeasonStartYear());
         }
     }, [initialSeasonStartYear, visible]);
+
+    useEffect(() => {
+        if (visible && initialLeagueTab) setActiveLeagueTab(initialLeagueTab);
+    }, [initialLeagueTab, visible]);
 
     useEffect(() => {
         if (!visible || league !== 'uefa') return;
@@ -149,6 +157,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
     const renderTab = (key: UefaTab | LeagueTab): ReactNode => {
         if (!isUefa) {
             if (key === 'values') return <LeagueSquadValues clubs={valuedClubs} seasonStartYear={selectedSeasonStartYear} liveRows={shownLive?.rows} />;
+            if (key === 'week') return <WeekMatches seasonStartYear={selectedSeasonStartYear} />;
             return key === 'standings' ? (
                 <CustomStandings
                     league="superlig"
@@ -160,7 +169,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
                 />
             ) : (
                 <LeagueRace
-                    view={key as Exclude<LeagueTab, 'standings' | 'values'>}
+                    view={key as Exclude<LeagueTab, 'standings' | 'week' | 'values'>}
                     seasonStartYear={selectedSeasonStartYear}
                     entries={raceEntries}
                     onEntriesChange={setRaceEntries}
