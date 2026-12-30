@@ -1,5 +1,6 @@
 import { BACKEND_URL } from '../services/api/base';
 import { isHalftimeDisplay } from './dashboardHelpers';
+import type { MatchVenue } from './matchChances';
 import type { LiveMatchData, LiveMatchTeam, MatchData } from '../types';
 
 const SOFASCORE_ID = /^sofascore-(\d+)$/;
@@ -28,9 +29,18 @@ export const describeLiveClock = ({ shootout, statusDetail, displayClock }: Pick
     return displayClock || '';
 };
 
-const DOMESTIC_CUP_IDS = new Set([96, 505]);
+const FENERBAHCE_ID = 3052;
+const SUPER_CUP_ID = 505;
+const DOMESTIC_CUP_IDS = new Set([96, SUPER_CUP_ID]);
 
 /** Türkiye Kupası and Süper Kupa, whose live score can stay away for a while and come back. */
 export const isDomesticCup = (match: MatchData | null | undefined): boolean => (
     DOMESTIC_CUP_IDS.has(Number(match?.tournament?.uniqueTournament?.id))
 );
+
+/** Where Fenerbahçe play; Süper Kupa and every cup final are on neutral ground. */
+export const findVenue = (match: MatchData): MatchVenue => {
+    const isSuperCup = Number(match.tournament?.uniqueTournament?.id) === SUPER_CUP_ID;
+    if (isSuperCup || match.roundInfo?.name === 'Final') return 'neutral';
+    return match.homeTeam.id === FENERBAHCE_ID ? 'home' : 'away';
+};

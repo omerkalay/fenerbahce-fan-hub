@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database';
 import { Maximize2, ScanSearch } from 'lucide-react';
 import { database } from '../firebase';
 import BottomSheet from './BottomSheet';
+import MatchChances from './MatchChances';
 import OpponentLeaguePlaces from './OpponentLeaguePlaces';
 import OpponentSquad from './OpponentSquad';
 import PastMeetingList from './PastMeetingList';
@@ -13,12 +14,14 @@ import TeamLogo from './TeamLogo';
 import { readDeviceCopy, saveDeviceCopy } from '../utils/deviceCopy';
 import { localizeTeamName } from '../utils/localize';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
+import type { MatchVenue } from '../utils/matchChances';
 import type { FormResultCode, OpponentAnalysisData, OpponentFormGame, OpponentStanding } from '../types';
 
 interface OpponentAnalysisProps {
     matchId: string | number | null;
     /** The card is for the build-up only and hides once the match starts. */
     kickoffMs: number | null;
+    venue?: MatchVenue;
     preview?: OpponentAnalysisData | null;
 }
 
@@ -87,7 +90,7 @@ const MeetingLine = ({ result, date, children }: { result: FormResultCode; date:
     </li>
 );
 
-const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps) => {
+const OpponentAnalysis = ({ matchId, kickoffMs, venue = 'neutral', preview }: OpponentAnalysisProps) => {
     const [analysis, setAnalysis] = useState<OpponentAnalysisData | null>(
         () => (preview === undefined ? readDeviceCopy(COPY_NAME) : preview),
     );
@@ -161,6 +164,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, preview }: OpponentAnalysisProps
             {expanded && (
                 <BottomSheet title="Rakip Analizi" subtitle={[opponentName, opponentStanding].filter(Boolean).join(' · ')} onClose={() => setExpanded(false)}>
                     <div className="space-y-6 px-5 pb-3 pt-1">
+                        <MatchChances league={analysis.league} opponentId={analysis.opponent?.id} opponentName={opponentName} venue={venue} />
                         <SquadValueComparison opponentId={analysis.opponent?.id} opponentLogo={analysis.opponent?.logo} />
                         <OpponentLeaguePlaces opponentId={analysis.opponent?.id} opponentName={opponentName} />
                         <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />
