@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPlayerStats, fetchUefaJourney, subscribePlayerStatus } from '../services/api';
 import type { PlayerStat, PlayerStatusEntry, SeasonState, UefaCompetition } from '../types';
 import PlayerRankingSection from './statistics/PlayerRankingSection';
+import EuropeanTripMap from './statistics/EuropeanTripMap';
 import SkeletonCard from './statistics/SkeletonCard';
 import PlayerStatusSection from './statistics/PlayerStatusSection';
 import SeasonSelector from './SeasonSelector';
@@ -183,6 +184,7 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
                 <CoachRecords />
                 <StreakList />
                 <EuropeanGoalMap />
+                <EuropeanTripMap />
             </>
         ),
         league: (
