@@ -163,7 +163,7 @@ describe('StandingsModal UEFA journey', () => {
         } satisfies CountryPoints;
         const { rerender } = render(<StandingsModal visible league="uefa" initialSeasonStartYear={2026} onClose={vi.fn()} />);
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Ülke Puanı' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'UEFA Puanı' }));
         expect(screen.getByText('Türkiye 2. sırada')).toBeInTheDocument();
         expect(screen.getByText(/Hollanda 3,112 puan önde, Yunanistan 7,563 puan geride/)).toBeInTheDocument();
         expect(screen.getByText('Bir galibiyet 0,4, bir beraberlik 0,2 puan.')).toBeInTheDocument();
@@ -171,6 +171,6 @@ describe('StandingsModal UEFA journey', () => {
         expect(screen.getByText('18,0')).toBeInTheDocument();
 
         rerender(<StandingsModal visible league="uefa" initialSeasonStartYear={2025} onClose={vi.fn()} />);
-        await waitFor(() => expect(screen.queryByRole('button', { name: 'Ülke Puanı' })).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'UEFA Puanı' })).not.toBeInTheDocument());
     });
 });

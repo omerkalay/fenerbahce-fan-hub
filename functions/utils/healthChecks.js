@@ -26,7 +26,7 @@ const REFRESH_PARTS = Object.freeze({
     playerArchive: { label: 'Oyuncu arşivi' },
     dataSnapshots: { label: 'Kayıtlı maç bilgileri', isSeasonal: true },
     uefaJourney: { label: 'Avrupa Yolculuğu' },
-    countryPoints: { label: 'Ülke Puanı' },
+    countryPoints: { label: 'UEFA Puanı' },
     formerPlayers: { label: 'Eski Futbolcularımız' },
     opponentAnalysis: { label: 'Rakip Analizi' },
     streaks: { label: 'Seriler' },

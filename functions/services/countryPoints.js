@@ -7,10 +7,12 @@ const {
     calculateSeason,
     buildCountryRanking
 } = require('../utils/countryPoints');
+const { calculateClubSeason, buildClubRanking, pickShownClubs } = require('../utils/clubPoints');
 
 const COUNTRY_POINTS_PATH = 'cache/countryPoints';
 // Finished seasons stay here, because next season's five-year totals need them.
 const COUNTRY_SEASONS_PATH = 'countryPointSeasons';
+const CLUB_SEASONS_PATH = 'clubPointSeasons';
 const RANKING_SIZE = 20;
 
 /** One scoreboard at a time: each answer is about 2 MB and only a few fields are kept. */
@@ -47,7 +49,17 @@ const refreshCountryPoints = async ({ seasonStartYear, database = db, fetchImpl,
     await database.ref(`${COUNTRY_SEASONS_PATH}/${seasonStartYear}`).set(
         Object.fromEntries(Object.entries(season).map(([code, { value }]) => [code, value]))
     );
+    const clubSeason = calculateClubSeason(matches);
+    const storedClubSeasons = (await database.ref(CLUB_SEASONS_PATH).once('value')).val() || {};
+    await database.ref(`${CLUB_SEASONS_PATH}/${seasonStartYear}`).set(clubSeason);
     if (!ranking) return null;
+
+    const clubRanking = pickShownClubs(buildClubRanking({
+        season: clubSeason,
+        seasonStartYear,
+        storedSeasons: storedClubSeasons,
+        countryTotals: Object.fromEntries(ranking.map(({ code, total }) => [code, total]))
+    }), clubSeason);
 
     const turkey = ranking.findIndex((row) => row.code === 'tur');
     const payload = {
@@ -58,10 +70,11 @@ const refreshCountryPoints = async ({ seasonStartYear, database = db, fetchImpl,
         clubs: clubs
             .filter((club) => club.country === 'tur')
             .map(({ id, name, points, played }) => ({ id, name, points, played }))
-            .sort((left, right) => right.points - left.points)
+            .sort((left, right) => right.points - left.points),
+        clubRanking
     };
     await database.ref(COUNTRY_POINTS_PATH).set(payload);
     return payload;
 };
 
-module.exports = { COUNTRY_POINTS_PATH, COUNTRY_SEASONS_PATH, refreshCountryPoints };
+module.exports = { COUNTRY_POINTS_PATH, COUNTRY_SEASONS_PATH, CLUB_SEASONS_PATH, refreshCountryPoints };

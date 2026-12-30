@@ -475,11 +475,22 @@ export interface CountryPointsRow {
   total: number;
 }
 
+export interface ClubPointsRow {
+  id: string;
+  name: string;
+  rank: number;
+  season: number;
+  /** Five seasons together. */
+  total: number;
+}
+
 export interface CountryPoints {
   seasonStartYear: number;
   updatedAt: number;
   ranking: CountryPointsRow[];
   clubs?: Array<{ id: string; name: string; points: number; played: number }>;
+  /** Fenerbahçe with its neighbours in the club ranking, and the other Turkish clubs. */
+  clubRanking?: { around: ClubPointsRow[]; turkish?: ClubPointsRow[] } | null;
 }
 
 export interface UefaJourneySummary {
