@@ -22,6 +22,7 @@ import PenaltyTable from './statistics/PenaltyTable';
 import PointsRace from './statistics/PointsRace';
 import Contracts from './statistics/Contracts';
 import SquadValue from './statistics/SquadValue';
+import CoachRecords from './statistics/CoachRecords';
 import StreakList from './statistics/StreakList';
 import Transfers from './Transfers';
 
@@ -177,6 +178,7 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
             <>
                 <RecentForm />
                 <PointsRace />
+                <CoachRecords />
                 <StreakList />
                 <EuropeanGoalMap />
             </>

@@ -1072,6 +1072,20 @@ export interface Streaks {
   streaks: Streak[];
 }
 
+/** A coach's time at Fenerbahçe with its league and European matches. */
+export interface CoachRecord {
+  name: string;
+  start: string;
+  /** Missing for the coach of today. */
+  end?: string;
+  isInterim?: boolean;
+  wins: number;
+  draws: number;
+  losses: number;
+  /** Newest first. */
+  matches: PastMeeting[];
+}
+
 /** A player in the scorer or assist list of a whole competition. */
 export interface LeagueLeader {
   id: string;
