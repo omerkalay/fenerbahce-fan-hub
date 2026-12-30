@@ -1086,6 +1086,20 @@ export interface CoachRecord {
   matches: PastMeeting[];
 }
 
+/** A city of our European away matches, with its matches newest first. */
+export interface EuropeanTripCity {
+  name: string;
+  lat: number;
+  lon: number;
+  matches: PastMeeting[];
+}
+
+export interface EuropeanTrips {
+  sinceYear: number;
+  updatedAt: number;
+  cities: EuropeanTripCity[];
+}
+
 /** A player in the scorer or assist list of a whole competition. */
 export interface LeagueLeader {
   id: string;
