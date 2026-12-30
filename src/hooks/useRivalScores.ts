@@ -5,6 +5,8 @@ import { useLiveTable, useTodaysMatches } from './useLiveTable';
 import { useStandings } from './useStandings';
 
 export interface RivalScoresState {
+    /** Every league match of today, rivals or not. */
+    today: LiveLeagueMatch[];
     matches: LiveLeagueMatch[];
     /** What the scores do to our place; null while the season's matches are missing. */
     place: PlaceText | null;
@@ -18,6 +20,7 @@ export const useRivalScores = (seasonStartYear: number, enabled = true): RivalSc
     const { table, standings } = useLiveTable('tur.1', seasonStartYear, today, rows);
 
     return useMemo(() => ({
+        today,
         matches: pickRivalMatches(today),
         place: table ? describePlace(table, standings?.live === true) : null,
         standings
