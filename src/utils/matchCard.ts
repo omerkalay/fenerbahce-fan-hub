@@ -6,6 +6,7 @@ import { localizeTeamName } from './localize';
 import { listScorerLines, mergeScorerLines, type ScorerLine } from './matchScorers';
 import { localizePlayerName } from './playerDisplay';
 import { CORRECT_OUTCOME_POINTS, EXACT_SCORE_POINTS, predictionPoints } from './predictions';
+import { resolveTeamCrest } from '../theme/teamCrest';
 import type { LiveMatchData, MotmResultSummary, ScorePredictionValue } from '../types';
 
 const SAME_MATCH_WINDOW_MS = 12 * 60 * 60 * 1000;
@@ -122,7 +123,7 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
         const name = localizeTeamName(value?.name || fallback);
         return {
             name,
-            logo: liveTeamLogo(value),
+            logo: resolveTeamCrest({ theme: 'classic', defaultSrc: liveTeamLogo(value), teamName: name }),
             score: String(value?.score ?? '0'),
             rows: toRows(listScorerLines(match.events ?? [], String(value?.id ?? ''), name))
         };

@@ -1,5 +1,6 @@
 import {
   FENERBAHCE_ANNIVERSARY_CREST_URL,
+  FENERBAHCE_CREST_URL,
   isFenerbahceTeamName,
   resolveTeamCrest,
 } from './teamCrest';
@@ -20,12 +21,18 @@ describe('team crest theming', () => {
     })).toBe(FENERBAHCE_ANNIVERSARY_CREST_URL);
   });
 
-  it('keeps the classic crest in classic theme', () => {
-    expect(resolveTeamCrest({
+  it('shows the 120th year crest until the season ends, then the normal one', () => {
+    const crest = () => resolveTeamCrest({
       theme: 'classic',
       defaultSrc: 'https://example.com/classic.png',
       teamName: 'Fenerbahçe',
-    })).toBe('https://example.com/classic.png');
+    });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-06-30T12:00:00Z'));
+    expect(crest()).toBe(FENERBAHCE_ANNIVERSARY_CREST_URL);
+    vi.setSystemTime(new Date('2027-07-01T12:00:00Z'));
+    expect(crest()).toBe(FENERBAHCE_CREST_URL);
+    vi.useRealTimers();
   });
 
   it('does not replace an opponent crest', () => {
