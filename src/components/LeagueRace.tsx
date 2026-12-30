@@ -16,6 +16,7 @@ import {
     groupByWeek,
     pickRaceTeams,
     projectStandings,
+    rankFixtureDifficulty,
     type ScoreEntries,
     type ScoreEntry
 } from '../utils/leagueRace';
@@ -182,6 +183,38 @@ const RaceFixtures = ({ race, rows, weeks, logos }: {
             </ul>
             {pairWeeks.length > VISIBLE_WEEKS && <ShowMoreButton {...showMore} />}
         </div>
+    );
+};
+
+/** The race teams by how strong their remaining opponents are, the hardest run first. */
+const FixtureDifficulty = ({ race, rows, matches, logos }: {
+    race: StandingsRow[];
+    rows: StandingsRow[];
+    matches: LeagueMatch[];
+    logos: Map<string, string>;
+}) => {
+    const runs = rankFixtureDifficulty(race, rows, matches);
+    if (runs.length < 2) return null;
+    return (
+        <section className="border-b border-white/10 px-4 pb-2 pt-5" aria-label="Kimin fikstürü daha zor?">
+            <h3 className="text-base font-bold text-white">Kimin fikstürü daha zor?</h3>
+            <p className="mt-0.5 text-xs text-slate-400">Kalan rakiplerin maç başına puan ortalaması</p>
+            <ol className="mt-1">
+                {runs.map(({ team, average, topSix, home }, index) => (
+                    <li key={team.id} className={`flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 ${isFenerbahceTeamName(team.name) ? 'text-yellow-400' : 'text-white'}`}>
+                        <span className="w-5 shrink-0 text-center text-sm tabular-nums text-slate-400">{index + 1}</span>
+                        <Crest team={team} logo={logos.get(team.id)} className="h-7 w-7" />
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{localizeTeamName(team.name)}</span>
+                            <span className="block text-xs text-slate-400">İlk 6’yla {topSix} maç, {home} iç saha</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-bold tabular-nums">
+                            {average.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
 };
 
@@ -405,7 +438,12 @@ const LeagueRace = ({ view, seasonStartYear, entries, onEntriesChange }: LeagueR
     const race = pickRaceTeams(data.rows);
     const logos = new Map(data.rows.map((row) => [row.team.id, row.team.logo]));
     return view === 'fixtures'
-        ? <RaceFixtures race={race} rows={data.rows} weeks={weeks} logos={logos} />
+        ? (
+            <>
+                <FixtureDifficulty race={race} rows={data.rows} matches={data.matches} logos={logos} />
+                <RaceFixtures race={race} rows={data.rows} weeks={weeks} logos={logos} />
+            </>
+        )
         : (
             <WhatIf
                 race={race}

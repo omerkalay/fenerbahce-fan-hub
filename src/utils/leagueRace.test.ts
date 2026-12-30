@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeagueMatch, StandingsRow } from '../types';
-import { getPendingMatches, groupByWeek, pickRaceTeams, projectStandings } from './leagueRace';
+import { getPendingMatches, groupByWeek, pickRaceTeams, projectStandings, rankFixtureDifficulty } from './leagueRace';
 
 const row = (id: string, rank: number, points: number, goalDiff = 0, name = `Team ${id}`): StandingsRow => ({
     team: { id, name, logo: '' },
@@ -82,5 +82,27 @@ describe('projectStandings', () => {
         );
         expect(afterDraw.map((item) => item.points)).toEqual([21, 21, 1]);
         expect(order(afterDraw)).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('rankFixtureDifficulty', () => {
+    const rows = [row('a', 1, 25), row('b', 2, 20), row('c', 7, 10), row('d', 8, 5)];
+    const matches = [
+        match('1', 'a', 'c', '2027-01-15T17:00Z'),
+        match('2', 'd', 'a', '2027-01-22T17:00Z'),
+        match('3', 'b', 'a', '2026-12-01T17:00Z', [0, 1]),
+        match('4', 'b', 'a', '2027-01-29T17:00Z')
+    ];
+
+    it('sorts by the points per match of the opponents left', () => {
+        const runs = rankFixtureDifficulty(rows.slice(0, 2), rows, matches);
+        expect(runs.map(({ team, topSix, home }) => [team.id, topSix, home])).toEqual([['b', 1, 1], ['a', 1, 1]]);
+        expect(runs[0].average).toBeCloseTo(2.5);
+        expect(runs[1].average).toBeCloseTo((1 + 0.5 + 2) / 3);
+    });
+
+    it('stays away early in the season and once nothing is left', () => {
+        expect(rankFixtureDifficulty(rows, rows.map((item) => ({ ...item, matches: 4 })), matches)).toEqual([]);
+        expect(rankFixtureDifficulty(rows, rows, [matches[2]])).toEqual([]);
     });
 });
