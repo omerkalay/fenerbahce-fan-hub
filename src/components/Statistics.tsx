@@ -20,6 +20,7 @@ import SquadAppearances from './statistics/SquadAppearances';
 import RecentForm from './statistics/RecentForm';
 import PenaltyTable from './statistics/PenaltyTable';
 import PointsRace from './statistics/PointsRace';
+import Contracts from './statistics/Contracts';
 import SquadValue from './statistics/SquadValue';
 import StreakList from './statistics/StreakList';
 import Transfers from './Transfers';
@@ -199,6 +200,7 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
                     </section>
                 ) : <PlayerStatusSection entries={playerStatus} />}
                 <Transfers seasonState={seasonState} place="season" />
+                <Contracts />
                 <SquadValue />
                 <FormerPlayerList />
             </>

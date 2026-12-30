@@ -99,6 +99,8 @@ export interface Player {
   photo?: string;
   /** SofaScore's estimate in euros, missing for some players. */
   marketValue?: number | null;
+  /** When the contract ends, missing for some players. */
+  contractUntil?: number | null;
   former?: boolean;
 }
 

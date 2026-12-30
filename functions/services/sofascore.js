@@ -100,7 +100,8 @@ const fetchSquad = async (teamId = FENERBAHCE_ID) => {
         position: item.player.position || null,
         number: item.player.jerseyNumber || null,
         country: item.player.country?.name || null,
-        marketValue: item.player.proposedMarketValue || null
+        marketValue: item.player.proposedMarketValue || null,
+        contractUntil: Number(item.player.contractUntilTimestamp) * 1000 || null
     }));
 };
 
