@@ -33,7 +33,7 @@ const NEWCOMER: Strength = { attack: 0.95, defence: 1.05 };
 const STRENGTH_ROUNDS = 3;
 
 /** Goals per team in this league phase, weighed by who they played and pulled towards last season's one. */
-const buildEuropeModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: string[]): Model => {
+export const buildEuropeModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: string[]): Model => {
     const last = collectGoals(previous);
     const current = collectGoals(played);
     const lastGoals = (last.home + last.away) / last.matches / 2;
