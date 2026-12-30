@@ -6,13 +6,21 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.65.3-blue)
+![Version](https://img.shields.io/badge/version-2.66.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.65.3
+## What's New in v2.66.0
+
+- **The Year in Review** - A ring on the home screen around New Year: matches, best month, top scorers and the widest win of the year
+- **Coaches** - Points per match of every coach since 2022, each opening their matches
+- **Match Odds** - How likely a win, a draw or a defeat is in the next match, in the opponent analysis
+- **Points for the Title** - How many points are likely to be enough, beside the title chances
+
+<details>
+<summary>Previous: v2.65.0 – v2.65.3</summary>
 
 - **Club Ranking** - Fenerbahçe's place among Europe's clubs, with the clubs around it and the other Turkish teams
 - **Contracts** - When each player's contract ends, this season's first
@@ -20,6 +28,8 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Fixture Difficulty** - Who has the hardest run left in the league race
 - **Birthdays** - A row on the home screen on a player's birthday
 - **Safer Match Nights** - A gap in the data no longer ends a cup match, takes a goal back or empties the fixture list
+
+</details>
 
 <details>
 <summary>Previous: v2.64.0 – v2.64.2</summary>
@@ -31,17 +41,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.63.0</summary>
+<summary>Previous: v2.5.0 – v2.63.0</summary>
 
-- **Lineup Card** - The Kadro Kur picture has a new design and comes out clean on every phone
-- **Player Photos** - Photos of all Süper Lig players fill in by themselves, a few every day
-- **Value History** - Player cards draw how the market value changed, month by month
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.62.1</summary>
-
+- **v2.63.0** - New lineup card, photos of all Süper Lig players, market value history
 - **v2.62.0** - Cup predictions, penalty shootouts
 - **v2.61.0** - Live cup scores, recent starts in Kadro Kur, clearer text
 - **v2.60.0** - Player and club cards for the other clubs
@@ -94,10 +96,10 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Match Card**: Countdown, live score, goals, red cards and the final result of the current match
 - **Match Centre**: Events, statistics and lineups, with a shot map, substitutions, player ratings and match leaders when the data has them
 - **Full-Time Card**: The result as a picture to share
-- **Around the Match**: "Who will win?" poll, score and İlk 11 predictions, opponent analysis, changes in the lineup, ready-made reactions during the match, and a 24-hour player of the match vote
-- **League and Europe Windows**: Süper Lig table (overall, home, away and big clubs), remaining fixtures with their difficulty, what-if table, title and top-four chances, squad values; in Europe, Fener's route, league phase, bracket, chances, club and country ranking
+- **Around the Match**: "Who will win?" poll, score and İlk 11 predictions, opponent analysis with match odds, changes in the lineup, ready-made reactions during the match, and a 24-hour player of the match vote
+- **League and Europe Windows**: Süper Lig table (overall, home, away and big clubs), remaining fixtures with their difficulty, what-if table, title and top-four chances with the points needed, squad values; in Europe, Fener's route, league phase, bracket, chances, club and country ranking
 - **Live Rivals**: Scores of the title rivals and what they do to the table while they play
-- **When There Is Something to Show**: 24-hour photo and link shares, fan polls, transfers, birthdays, national team matches, half-season and season reports
+- **When There Is Something to Show**: 24-hour photo and link shares, fan polls, transfers, birthdays, national team matches, half-season, season and year reports
 
 ### Fixtures (Fikstür)
 - Current season and the two before it, with opponent search and home, away and competition filters
@@ -106,7 +108,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 ### Statistics (İstatistikler)
 - **Oyuncular**: Goal and assist rankings for Fenerbahçe, the league and Europe, player of the match awards, appearances and player search, for three seasons
-- **Takım**: Recent form, points race, streaks and where the European goals were scored from
+- **Takım**: Recent form, points race, coaches' records, streaks and where the European goals were scored from
 - **Lig**: Fenerbahçe's place in each statistic, dropped and saved points, penalties and goalkeepers
 - **Kadro**: Injuries, suspensions and card risk, transfers, contracts, squad value and former players
 
@@ -158,7 +160,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 |--------|----------|
 | ESPN (no key) | League and European fixtures, live scores, lineups, events, standings and statistics |
 | SofaScore (RapidAPI key) | Match schedule, Turkish cups including their live score, squad, ratings, photos and market values |
-| Wikidata (no key) | Players who wore both shirts, and ids for player photos |
+| Wikidata (no key) | Players who wore both shirts, new coaches, and ids for player photos |
 
 ## Architecture
 
@@ -352,4 +354,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.65.3** | December 2026
+**v2.66.0** | December 2026
