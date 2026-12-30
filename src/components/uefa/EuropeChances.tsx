@@ -3,27 +3,9 @@ import { fetchLeagueFixtures } from '../../services/api';
 import type { StandingsRow } from '../../types';
 import { calculateEuropeChances, type EuropeChances as Chances, type EuropePair } from '../../utils/europeChances';
 import { localizeTeamName } from '../../utils/localize';
-import { formatChance } from '../../utils/titleChances';
-import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, NextMatchTable, Places } from '../ChanceParts';
+import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, EnoughPoints, NextMatchTable, Places } from '../ChanceParts';
 import EmptyState from './EmptyState';
 import PlayoffOpponents from './PlayoffOpponents';
-
-const Enough = ({ chances }: { chances: Chances }) => (
-    <ChanceSection title="İlk 24 için kaç puan yeter?" note={`Şu an ${chances.points} puandayız, ${chances.ownRemaining} maç kaldı`}>
-        <ul className="mt-3 space-y-2">
-            {chances.enough.map(({ points, top24 }) => {
-                const safe = top24 > 0.99;
-                return (
-                    <li key={points} className={`grid grid-cols-[3.5rem_1fr_2.75rem] items-center gap-2 text-sm tabular-nums ${safe ? 'font-bold text-yellow-400' : 'text-slate-300'}`}>
-                        <span>{points} puan</span>
-                        <span aria-hidden="true" className={`block h-1.5 rounded-full ${safe ? 'bg-yellow-400' : 'bg-slate-500'}`} style={{ width: `${top24 * 100}%` }} />
-                        <span className="text-right">{formatChance(top24)}</span>
-                    </li>
-                );
-            })}
-        </ul>
-    </ChanceSection>
-);
 
 interface EuropeChancesProps {
     slug: string;
@@ -75,7 +57,14 @@ const EuropeChances = ({ slug, rows, tableRows = rows, seasonStartYear }: Europe
                     results={[toRow(next.win), toRow(next.draw), toRow(next.loss)]}
                 />
             )}
-            {chances.ownRemaining > 0 && chances.enough.length > 0 && <Enough chances={chances} />}
+            {chances.ownRemaining > 0 && chances.enough.length > 0 && (
+                <EnoughPoints
+                    title="İlk 24 için kaç puan yeter?"
+                    points={chances.points}
+                    ownRemaining={chances.ownRemaining}
+                    totals={chances.enough.map(({ points, top24 }) => ({ points, chance: top24, isTop: top24 > 0.99 }))}
+                />
+            )}
             <PlayoffOpponents rows={tableRows} places={chances.places} />
             <Places places={chances.places} />
             <p className="mt-5 text-xs leading-5 text-slate-400">
