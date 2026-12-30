@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchLeagueFixtures } from '../services/api';
 import type { LeagueMatch, StandingsRow } from '../types';
 import { calculateTitleChances, calculateTitleHistory, formatChance, type ChancePair, type TitleChances as Chances } from '../utils/titleChances';
-import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, NextMatchTable, Places } from './ChanceParts';
+import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, EnoughPoints, NextMatchTable, Places } from './ChanceParts';
 
 const W = 350;
 const H = 142;
@@ -94,6 +94,14 @@ const TitleChances = ({ rows, matches, seasonStartYear }: { rows: StandingsRow[]
                     isHome={next.isHome}
                     columns={['Şampiyonluk', 'İlk 4']}
                     results={[toRow(next.win), toRow(next.draw), toRow(next.loss)]}
+                />
+            )}
+            {chances.ownRemaining > 0 && chances.enough.length > 1 && (
+                <EnoughPoints
+                    title="Şampiyonluk kaç puana gelir?"
+                    points={chances.points}
+                    ownRemaining={chances.ownRemaining}
+                    totals={chances.enough.map(({ points, title }, index) => ({ points, chance: title, isTop: index === chances.enough.length - 1 }))}
                 />
             )}
             <Places places={chances.places} />

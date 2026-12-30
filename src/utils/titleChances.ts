@@ -20,7 +20,12 @@ export interface TitleChances {
     /** Chance of each final place, the title first. */
     places: number[];
     next: NextMatchChances | null;
+    /** Fenerbahçe's points today and matches left. */
+    points: number;
+    ownRemaining: number;
     remaining: number;
+    /** How often each final points total was enough for the title. */
+    enough: Array<{ points: number; title: number }>;
 }
 
 export interface Strength {
@@ -39,6 +44,9 @@ const HISTORY_RUNS = 1_200;
 /** Short steps, so the page keeps answering touches while it counts. */
 const RUNS_PER_STEP = 200;
 const EUROPE_PLACES = 4;
+/** Points totals seen less often than this say too little. */
+const MIN_RUNS_PER_TOTAL = 40;
+const SHOWN_TOTALS = 6;
 /** Stands for what never happened in the played seasons but still can. */
 const DOUBT = 1e-6;
 
@@ -77,7 +85,7 @@ export const collectGoals = (played: LeagueMatch[]) => {
 };
 
 /** Goals per team from this season, pulled towards last season while few matches are played. */
-const buildModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: string[]): Model => {
+export const buildModel = (played: LeagueMatch[], previous: LeagueMatch[], teamIds: string[]): Model => {
     const current = collectGoals(played);
     const last = collectGoals(previous.filter((match) => match.completed));
     const lastGoals = (last.home + last.away) / last.matches / 2;
@@ -275,6 +283,25 @@ const toPair = (counts: number[], reach: Reach | null): ChancePair => ({
     topFour: keepDoubt(toShares(counts).slice(0, EUROPE_PLACES).reduce((sum, share) => sum + share, 0), reach, 0, EUROPE_PLACES - 1)
 });
 
+/**
+ * Totals from one that rarely wins the title up to the first one that nearly
+ * always does, or to the highest one reached. At most SHOWN_TOTALS of them.
+ */
+export const listEnoughForTitle = (byPoints: Map<number, number[]>, runs: number): TitleChances['enough'] => {
+    const least = Math.min(MIN_RUNS_PER_TOTAL, runs / 300);
+    const totals = [...byPoints]
+        .filter(([, counts]) => counts.reduce((sum, count) => sum + count, 0) >= least)
+        .map(([points, counts]) => ({ points, title: Math.min(1 - DOUBT, toShares(counts)[0]) }))
+        .sort((left, right) => left.points - right.points);
+    const first = totals.findIndex(({ title }) => title >= 0.05);
+    if (first < 0) return [];
+    const safe = totals.findIndex(({ title }) => title > 0.95);
+    const open = totals.slice(first, safe < 0 ? undefined : safe + 1);
+    const step = Math.max(1, Math.ceil((open.length - 1) / (SHOWN_TOTALS - 1)));
+    // Counted from the top, so the total that is as good as enough is always there.
+    return open.filter((_, index) => (open.length - 1 - index) % step === 0);
+};
+
 /** The league's own table minus the points from results, once both know the same matches. */
 export const getCorrections = (rows: StandingsRow[], played: LeagueMatch[]): Map<string, number> => {
     const corrections = new Map<string, number>();
@@ -324,7 +351,13 @@ export const calculateTitleChances = async (
         now: toPair(counts.places, counts.reach),
         places: toPlaces(counts.places, counts.reach),
         next: nextMatch && { match: nextMatch, isHome: nextMatch.home.id === shared.ownId, win, draw, loss },
-        remaining: pending.length
+        points: (shared.corrections.get(shared.ownId) ?? 0) + played.filter(isOwn).reduce((sum, match) => {
+            const difference = (match.homeGoals! - match.awayGoals!) * (match.home.id === shared.ownId ? 1 : -1);
+            return sum + (difference > 0 ? 3 : difference === 0 ? 1 : 0);
+        }, 0),
+        ownRemaining: pending.filter(isOwn).length,
+        remaining: pending.length,
+        enough: counts.reach?.[0] === 0 ? listEnoughForTitle(counts.byPoints, runs) : []
     };
 };
 

@@ -61,6 +61,26 @@ export const NextMatchTable = ({ match, isHome, opponent, columns, results }: Ne
     );
 };
 
+/** How likely each final points total is to be enough. */
+export const EnoughPoints = ({ title, points, ownRemaining, totals }: {
+    title: string;
+    points: number;
+    ownRemaining: number;
+    totals: Array<{ points: number; chance: number; isTop: boolean }>;
+}) => (
+    <ChanceSection title={title} note={`Şu an ${points} puandayız, ${ownRemaining} maç kaldı`}>
+        <ul className="mt-3 space-y-2">
+            {totals.map(({ points: total, chance, isTop }) => (
+                <li key={total} className={`grid grid-cols-[3.5rem_1fr_2.75rem] items-center gap-2 text-sm tabular-nums ${isTop ? 'font-bold text-yellow-400' : 'text-slate-300'}`}>
+                    <span>{total} puan</span>
+                    <span aria-hidden="true" className={`block h-1.5 rounded-full ${isTop ? 'bg-yellow-400' : 'bg-slate-500'}`} style={{ width: `${chance * 100}%` }} />
+                    <span className="text-right">{formatChance(chance)}</span>
+                </li>
+            ))}
+        </ul>
+    </ChanceSection>
+);
+
 export const Places = ({ places }: { places: number[] }) => {
     const highest = Math.max(...places);
     const likeliest = places.indexOf(highest);

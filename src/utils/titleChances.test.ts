@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeagueMatch, StandingsRow } from '../types';
-import { calculateTitleChances, calculateTitleHistory, formatChance } from './titleChances';
+import { calculateTitleChances, calculateTitleHistory, formatChance, listEnoughForTitle } from './titleChances';
 
 const TEAMS = ['Fenerbahce', 'Galatasaray', 'Besiktas', 'Goztepe', 'Konyaspor', 'Rizespor'];
 const DAY = 86_400_000;
@@ -82,4 +82,21 @@ describe('calculateTitleChances', () => {
 
 it('writes chances without a false zero or hundred', () => {
     expect([0, 0.004, 0.07, 0.995, 1].map(formatChance)).toEqual(['%0', '<%1', '%7', '>%99', '%100']);
+});
+
+describe('listEnoughForTitle', () => {
+    it('lists a few totals up to the one that is nearly always enough', () => {
+        const byPoints = new Map(Array.from({ length: 21 }, (_, index): [number, number[]] => [60 + index, [index * 5, 100 - index * 5]]));
+        const enough = listEnoughForTitle(byPoints, 2100);
+        expect(enough.map(({ points }) => points)).toEqual([64, 68, 72, 76, 80]);
+        expect(enough[4].title).toBeGreaterThan(0.99);
+        expect(listEnoughForTitle(new Map([[40, [0, 500]]]), 2100)).toEqual([]);
+    });
+
+    it('comes with the points and matches of today', async () => {
+        const result = (await run(season('2026-08-01', 7, 4)))!;
+        expect(result.points).toBe(18);
+        expect(result.ownRemaining).toBe(4);
+        expect(result.enough.length).toBeGreaterThan(0);
+    });
 });
