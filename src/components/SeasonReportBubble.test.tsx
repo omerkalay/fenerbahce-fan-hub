@@ -91,6 +91,23 @@ describe('SeasonReportBubble', () => {
         expect(localStorage.getItem('fb_seen_season_report')).toBe('2026-full');
     });
 
+    it('tells the year without the predictions of a season and remembers it on its own', async () => {
+        user = { uid: 'fan' };
+        if (result.state !== 'ready') throw new Error('No report.');
+        const best = { month: 10, wins: 4, draws: 1, losses: 0 };
+        result = { ...result, report: { ...result.report, months: { all: [{ month: 9, wins: 2, draws: 1, losses: 3 }, best], best } } };
+        render(<SeasonReportBubble kind="year" seasonStartYear={2026} />);
+        fireEvent.click(screen.getByRole('button', { name: '2026 Özeti' }));
+        await screen.findByRole('dialog', { name: '2026 Özeti' });
+        for (const text of ['2026 yılında', '5 maçta 4 galibiyet', 'Mason Greenwood', 'Eyüpspor', 'Milan Škriniar']) {
+            expect(screen.getByText(text)).toBeTruthy();
+            fireEvent.keyDown(document, { key: 'ArrowRight' });
+        }
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(localStorage.getItem('fb_seen_season_report_year')).toBe('2026');
+        expect(localStorage.getItem('fb_seen_season_report')).toBeNull();
+    });
+
     it('says so when the data cannot be loaded', async () => {
         result = { state: 'error' };
         await open();

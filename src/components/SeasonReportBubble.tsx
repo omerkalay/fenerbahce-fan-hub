@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '../contexts/authContextDef';
-import { SEASON_REPORT_TITLES, type SeasonReportKind } from '../utils/seasonReport';
+import { getReportTitle, type SeasonReportKind } from '../utils/seasonReport';
 import ErrorBoundary from './ErrorBoundary';
 import SeasonReportIcon from './SeasonReportIcon';
 
@@ -8,9 +8,12 @@ const SeasonReportViewer = lazy(() => import('./SeasonReportViewer'));
 
 const SEEN_STORAGE_KEY = 'fb_seen_season_report';
 
-const readSeenReport = (): string | null => {
+/** The year's report can be out together with Devre Arası Karnesi, so it is remembered on its own. */
+const storageKeyOf = (kind: SeasonReportKind) => (kind === 'year' ? `${SEEN_STORAGE_KEY}_year` : SEEN_STORAGE_KEY);
+
+const readSeenReport = (kind: SeasonReportKind): string | null => {
     try {
-        return localStorage.getItem(SEEN_STORAGE_KEY);
+        return localStorage.getItem(storageKeyOf(kind));
     } catch {
         return null;
     }
@@ -18,24 +21,24 @@ const readSeenReport = (): string | null => {
 
 /** The round "Karne" button beside the shares. */
 const SeasonReportBubble = ({ kind, seasonStartYear }: { kind: SeasonReportKind; seasonStartYear: number }) => {
-    const reportId = kind === 'half' ? String(seasonStartYear) : `${seasonStartYear}-${kind}`;
+    const reportId = kind === 'full' ? `${seasonStartYear}-full` : String(seasonStartYear);
     const { user } = useAuth();
     const [open, setOpen] = useState(false);
-    const [seen, setSeen] = useState(() => readSeenReport() === reportId);
+    const [seen, setSeen] = useState(() => readSeenReport(kind) === reportId);
 
     const handleOpen = () => {
         setOpen(true);
         setSeen(true);
         try {
-            localStorage.setItem(SEEN_STORAGE_KEY, reportId);
+            localStorage.setItem(storageKeyOf(kind), reportId);
         } catch { /* private mode: the ring simply stays lit */ }
     };
 
     return (
         <>
-            <button type="button" className="share-bubble" onClick={handleOpen} aria-label={SEASON_REPORT_TITLES[kind]}>
-                <span className={`share-ring ${seen ? 'is-seen' : ''}`}><SeasonReportIcon className="h-full w-full" /></span>
-                <span className="share-bubble-label">Karne</span>
+            <button type="button" className="share-bubble" onClick={handleOpen} aria-label={getReportTitle(kind, seasonStartYear)}>
+                <span className={`share-ring ${seen ? 'is-seen' : ''}`}><SeasonReportIcon year={kind === 'year' ? seasonStartYear : undefined} className="h-full w-full" /></span>
+                <span className="share-bubble-label">{kind === 'year' ? 'Özet' : 'Karne'}</span>
             </button>
             {open && (
                 <ErrorBoundary fallbackTitle="Karne">

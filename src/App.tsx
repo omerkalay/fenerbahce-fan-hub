@@ -36,7 +36,7 @@ import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
 import { useLinkParam } from './utils/appLinks';
 import { trackScreen } from './services/analytics';
 import { lazyWithPreload } from './utils/lazyWithPreload';
-import { findSeasonReport } from './utils/seasonReport';
+import { findSeasonReport, isYearReportTime } from './utils/seasonReport';
 import { getCurrentSeasonStartYear } from './utils/seasons';
 import { warmOfflineData } from './utils/warmOfflineData';
 import { getSavedAt, type SavedResource } from './utils/savedData';
@@ -269,7 +269,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
   );
 
   const nextKickoff = next3Matches[0]?.startTimestamp ?? matchData?.startTimestamp;
-  const seasonReport = findSeasonReport(nextKickoff ? nextKickoff * 1000 : null, seasonState, season?.startYear ?? getCurrentSeasonStartYear());
+  const nextKickoffMs = nextKickoff ? nextKickoff * 1000 : null;
+  const seasonStartYear = season?.startYear ?? getCurrentSeasonStartYear();
+  const seasonReport = findSeasonReport(nextKickoffMs, seasonState, seasonStartYear);
+  const showYearReport = isYearReportTime(nextKickoffMs, seasonStartYear);
 
   const tabContent: Record<TabId, ReactNode> = {
     dashboard: (
@@ -280,7 +283,12 @@ function AppContent({ runtimeOverrides }: AppProps) {
           <ErrorBoundary fallbackTitle="Paylaşımlar">
             <ShareStrip
               onOpenAdmin={openAdminPanel}
-              report={seasonReport ? <SeasonReportBubble key={seasonReport.kind} {...seasonReport} /> : null}
+              report={seasonReport || showYearReport ? (
+                <>
+                  {showYearReport && <SeasonReportBubble kind="year" seasonStartYear={seasonStartYear} />}
+                  {seasonReport && <SeasonReportBubble key={seasonReport.kind} {...seasonReport} />}
+                </>
+              ) : null}
             />
           </ErrorBoundary>
         )}

@@ -1,5 +1,6 @@
 import { localizeCompetitionName } from './localize';
 import { localizePlayerName } from './playerDisplay';
+import { EARLY_2026 } from '../data/earlyYear2026';
 import type { FixtureMatch, PlayerMatchRecord, PlayerStat, SeasonState, StandingsRow, UefaJourneySummary } from '../types';
 
 const FENERBAHCE_ESPN_ID = '436';
@@ -7,16 +8,23 @@ const FENERBAHCE_ESPN_ID = '436';
 /** Before this day of December a next match in January would be a gap in the data, not the break. */
 const BREAK_FIRST_DAY = 10;
 const REPORT_LAST_JANUARY_DAY = 10;
+/** Before this day of December nobody looks back at the year yet. */
+const YEAR_REPORT_FIRST_DAY = 26;
 /** Before this day of May an empty match list would be a gap in the data. */
 const SEASON_END_FIRST_DAY = 15;
 const MIN_MATCHES = 8;
+/** A month with fewer matches cannot be the best one. */
+const MIN_MONTH_MATCHES = 3;
 /** Tied players beyond this are only counted. */
 const MAX_TIED_NAMES = 2;
 
-/** `half` is Devre Arası Karnesi, `full` is Sezon Karnesi. */
-export type SeasonReportKind = 'half' | 'full';
+/** `half` is Devre Arası Karnesi, `full` is Sezon Karnesi, `year` looks back at a calendar year. */
+export type SeasonReportKind = 'half' | 'full' | 'year';
 
-export const SEASON_REPORT_TITLES: Record<SeasonReportKind, string> = { half: 'Devre Arası Karnesi', full: 'Sezon Karnesi' };
+/** The year of a `year` report is the one in which the season started. */
+export const getReportTitle = (kind: SeasonReportKind, seasonStartYear: number): string => (
+    kind === 'year' ? `${seasonStartYear} Özeti` : kind === 'half' ? 'Devre Arası Karnesi' : 'Sezon Karnesi'
+);
 
 /** The first moment of the year in which the season ends. */
 const getHalfSeasonEnd = (seasonStartYear: number): number => new Date(seasonStartYear + 1, 0, 1).getTime();
@@ -50,9 +58,23 @@ export const findSeasonReport = (
     return isHalfSeasonReportTime(nextKickoffMs, seasonStartYear, now) ? { kind: 'half', seasonStartYear } : null;
 };
 
+/** The look back at the year, from its last match and 26 December until 10 January. */
+export const isYearReportTime = (nextKickoffMs: number | null, seasonStartYear: number, now = Date.now()): boolean => (
+    now >= new Date(seasonStartYear, 11, YEAR_REPORT_FIRST_DAY).getTime()
+    && isHalfSeasonReportTime(nextKickoffMs, seasonStartYear, now)
+);
+
 export interface NamedCount {
     count: number;
     names: string[];
+}
+
+export interface MonthResults {
+    /** 0 is January. */
+    month: number;
+    wins: number;
+    draws: number;
+    losses: number;
 }
 
 export interface SeasonReport {
@@ -70,6 +92,8 @@ export interface SeasonReport {
     biggestWin: { score: string; opponentName: string; date: string; competition: string; scorers: NamedCount[] } | null;
     /** Null unless every match has its lineup, otherwise the count would be too low. */
     mostStarts: (NamedCount & { goals: number }) | null;
+    /** Only in the report of a calendar year, together with the month that brought the most points per match. */
+    months?: { all: MonthResults[]; best: MonthResults | null };
 }
 
 /** Süper Kupa has no filter of its own in Fikstür, so only its key tells it apart. */
@@ -99,7 +123,29 @@ const competitionName = (match: FixtureMatch): string => (
         : String(match.competitionLabel || '').replace(/^UEFA /, '').replace(/ Elemeleri$/, ' elemesi')
 );
 
-/** Sums up the league and European matches, for the half-season report only those before the new year. */
+export const pointsPerMatch = ({ wins, draws, losses }: MonthResults): number => (3 * wins + draws) / Math.max(1, wins + draws + losses);
+
+const buildMonths = (played: FixtureMatch[]): NonNullable<SeasonReport['months']> => {
+    const months = new Map<number, MonthResults>();
+    for (const match of played) {
+        const month = new Date(match.date).getMonth();
+        const results = months.get(month) ?? { month, wins: 0, draws: 0, losses: 0 };
+        if (match.resultCode === 'G') results.wins += 1;
+        else if (match.resultCode === 'B') results.draws += 1;
+        else results.losses += 1;
+        months.set(month, results);
+    }
+    const all = [...months.values()].sort((left, right) => left.month - right.month);
+    const [best] = all
+        .filter(({ wins, draws, losses }) => wins + draws + losses >= MIN_MONTH_MATCHES)
+        .sort((left, right) => pointsPerMatch(right) - pointsPerMatch(left) || right.wins - left.wins);
+    return { all, best: best ?? null };
+};
+
+/**
+ * Sums up the league and European matches: for the half-season report only those
+ * before the new year, for a year's report those of that year, from both its seasons.
+ */
 export const buildSeasonReport = (
     matches: FixtureMatch[],
     records: Record<string, PlayerMatchRecord>,
@@ -107,11 +153,14 @@ export const buildSeasonReport = (
     seasonStartYear: number,
     kind: SeasonReportKind = 'half'
 ): SeasonReport | null => {
-    const end = kind === 'half' ? getHalfSeasonEnd(seasonStartYear) : Infinity;
+    const isYear = kind === 'year';
+    const start = isYear ? new Date(seasonStartYear, 0, 1).getTime() : -Infinity;
+    const end = kind === 'full' ? Infinity : getHalfSeasonEnd(seasonStartYear);
     const played = matches.filter((match) => (
         (match.competitionGroup === 'superlig' || match.competitionGroup === 'europe')
         && match.status.completed
         && match.resultCode
+        && new Date(match.date).getTime() >= start
         && new Date(match.date).getTime() < end
     ));
     if (played.length < MIN_MATCHES) return null;
@@ -119,7 +168,15 @@ export const buildSeasonReport = (
     const goals = new Map<string, number>();
     const starts = new Map<string, number>();
     let complete = true;
+    const early = new Set(isYear && seasonStartYear === 2026 ? EARLY_2026.matchIds : []);
+    if (early.size > 0) {
+        for (const [player, [scored, started]] of Object.entries(EARLY_2026.players)) {
+            goals.set(localizePlayerName(player), scored);
+            starts.set(localizePlayerName(player), started);
+        }
+    }
     for (const match of played) {
+        if (early.has(match.id)) continue;
         const rows = Object.values(records[match.id]?.players ?? {});
         if (rows.length === 0) complete = false;
         for (const row of rows) {
@@ -141,6 +198,7 @@ export const buildSeasonReport = (
                 || b.scored - a.scored
                 || new Date(right.date).getTime() - new Date(left.date).getTime();
         })[0];
+    const seasonGoals = isYear ? [] : stats.map((entry): [string, number] => [localizePlayerName(entry.name), entry.goals]);
     const [mostStarts] = complete ? groupByCount(starts) : [];
     const countResults = (code: string) => played.filter((match) => match.resultCode === code).length;
     const sum = (key: 'scored' | 'conceded') => played.reduce((total, match) => total + goalsOf(match)[key], 0);
@@ -153,7 +211,7 @@ export const buildSeasonReport = (
         goalsFor: sum('scored'),
         goalsAgainst: sum('conceded'),
         cleanSheets: played.filter((match) => goalsOf(match).conceded === 0).length,
-        scorers: groupByCount(complete ? goals : stats.map((entry): [string, number] => [localizePlayerName(entry.name), entry.goals])),
+        scorers: groupByCount(complete ? goals : seasonGoals),
         assists: groupByCount(stats.map((entry): [string, number] => [localizePlayerName(entry.name), entry.assists])),
         biggestWin: biggest ? {
             score: `${goalsOf(biggest).scored}-${goalsOf(biggest).conceded}`,
@@ -165,7 +223,8 @@ export const buildSeasonReport = (
         } : null,
         mostStarts: mostStarts
             ? { ...mostStarts, goals: mostStarts.names.length === 1 ? goals.get(mostStarts.names[0]) ?? 0 : 0 }
-            : null
+            : null,
+        ...(isYear ? { months: buildMonths(played) } : {})
     };
 };
 

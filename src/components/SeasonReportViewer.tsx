@@ -8,7 +8,7 @@ import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
 import { localizeTeamName } from '../utils/localize';
 import { findByPlayerName } from '../utils/playerIdentity';
 import { formatMonthKey } from '../utils/predictions';
-import { SEASON_REPORT_TITLES, formatGoals, joinNames, type NamedCount, type SeasonReportKind } from '../utils/seasonReport';
+import { formatGoals, getReportTitle, joinNames, pointsPerMatch, type MonthResults, type NamedCount, type SeasonReportKind } from '../utils/seasonReport';
 import { formatPoints } from '../utils/xiPredictions';
 import type { RankRoundId } from '../utils/rankPredictions';
 import type { Player } from '../types';
@@ -66,6 +66,34 @@ const PlayerCount = ({ group, squad, lead, unit, note, children }: {
     </>
 );
 
+const formatMonth = (month: number) => new Date(2026, month, 1).toLocaleDateString('tr-TR', { month: 'long' });
+
+/** Every month of the year by its points per match, the best one in yellow. */
+const Months = ({ all, best }: { all: MonthResults[]; best: MonthResults }) => (
+    <>
+        <Lead>En iyi ayımız</Lead>
+        <p className="mt-1 text-5xl font-extrabold leading-none tracking-tight text-yellow-400">{formatMonth(best.month)}</p>
+        <h2 className="mt-3 text-xl font-bold text-white">{best.wins + best.draws + best.losses} maçta {best.wins} galibiyet</h2>
+        <ul className="mt-7 w-full space-y-3">
+            {all.map((results) => {
+                const { month, wins, draws, losses } = results;
+                const isBest = month === best.month;
+                return (
+                    <li key={month} className="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3 text-sm">
+                        <span className={`text-left ${isBest ? 'font-bold text-yellow-400' : 'text-slate-300'}`}>{formatMonth(month)}</span>
+                        <span aria-hidden="true" className={`block h-1.5 rounded-full ${isBest ? 'bg-yellow-400' : 'bg-slate-500'}`} style={{ width: `${pointsPerMatch(results) / 3 * 100}%` }} />
+                        <span className="text-right text-xs tabular-nums text-slate-400">
+                            <span aria-hidden="true">{wins}G {draws}B {losses}M</span>
+                            <span className="sr-only">{wins} galibiyet, {draws} beraberlik, {losses} mağlubiyet</span>
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+        <Note>Çubuk, maç başına puanı gösterir</Note>
+    </>
+);
+
 interface Fan extends Pick<FanProfileState, 'profile' | 'bestMonth'> {
     rankGuesses: Array<{ round: RankRoundId; rank: number }>;
 }
@@ -75,8 +103,8 @@ const PLAYER_SCOPE = 'Süper Lig ve Avrupa maçları';
 
 const formatDay = (date: string) => new Date(date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
 
-const listPages = ({ report, squad, summary, awards }: Extract<SeasonReportState, { state: 'ready' }>, fan: Fan | null): ReactNode[] => {
-    const { biggestWin, mostStarts, played, scorers: [top, ...others], assists: [topAssists, ...otherAssists] } = report;
+const listPages = ({ report, squad, summary, awards }: Extract<SeasonReportState, { state: 'ready' }>, fan: Fan | null, year: number | null): ReactNode[] => {
+    const { biggestWin, months, mostStarts, played, scorers: [top, ...others], assists: [topAssists, ...otherAssists] } = report;
     const pages: ReactNode[] = [];
     const league = summary?.league;
     // The season's own total also holds the cups, so the player pages say what they count.
@@ -99,7 +127,7 @@ const listPages = ({ report, squad, summary, awards }: Extract<SeasonReportState
     );
     pages.push(
         <>
-            <Lead>{summary ? 'Sezon boyunca' : 'Devre arasına kadar'}</Lead>
+            <Lead>{year ? `${year} yılında` : summary ? 'Sezon boyunca' : 'Devre arasına kadar'}</Lead>
             <Big>{summary?.played ?? played}</Big>
             <h2 className="mt-1 text-2xl font-bold text-white">maç oynadık</h2>
             <Rows>
@@ -118,6 +146,7 @@ const listPages = ({ report, squad, summary, awards }: Extract<SeasonReportState
             <Note>{summary?.competitions ?? PLAYER_SCOPE}</Note>
         </>
     );
+    if (months?.best) pages.push(<Months all={months.all} best={months.best} />);
     if (top) pages.push(
         <PlayerCount group={top} squad={squad} lead={top.names.length > 1 ? 'En golcülerimiz' : 'En golcümüz'} unit="gol" note={note}>
             <CountRows groups={others.slice(0, 2)} />
@@ -206,10 +235,11 @@ interface SeasonReportViewerProps {
 
 const Viewer = ({ kind, seasonStartYear, fan, onClose }: SeasonReportViewerProps & { fan: Fan | null }) => {
     const result = useSeasonReport(seasonStartYear, kind);
+    const title = getReportTitle(kind, seasonStartYear);
     const [index, setIndex] = useState(0);
     const viewerRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
-    const pages = result.state === 'ready' ? listPages(result, fan) : [];
+    const pages = result.state === 'ready' ? listPages(result, fan, kind === 'year' ? seasonStartYear : null) : [];
 
     useBodyScrollLock(true);
     useSwipeDownToClose(viewerRef, onClose);
@@ -233,7 +263,7 @@ const Viewer = ({ kind, seasonStartYear, fan, onClose }: SeasonReportViewerProps
 
     return (
         <ModalViewport onClose={onClose} pullToClose={false} className="share-viewer-backdrop fixed inset-0 flex items-stretch justify-center z-[100] animate-fadeIn">
-            <div ref={viewerRef} className="share-viewer is-report" role="dialog" aria-modal="true" aria-label={SEASON_REPORT_TITLES[kind]}>
+            <div ref={viewerRef} className="share-viewer is-report" role="dialog" aria-modal="true" aria-label={title}>
                 <div className="share-viewer-stage">
                     <div className="share-viewer-top">
                         {pages.length > 0 && (
@@ -242,8 +272,8 @@ const Viewer = ({ kind, seasonStartYear, fan, onClose }: SeasonReportViewerProps
                             </div>
                         )}
                         <div className="share-viewer-bar">
-                            <SeasonReportIcon className="h-9 w-9 shrink-0" />
-                            <span className="share-viewer-meta"><strong>{SEASON_REPORT_TITLES[kind]}</strong></span>
+                            <SeasonReportIcon year={kind === 'year' ? seasonStartYear : undefined} className="h-9 w-9 shrink-0" />
+                            <span className="share-viewer-meta"><strong>{title}</strong></span>
                             <button ref={closeRef} type="button" className="share-viewer-icon" onClick={onClose} aria-label="Karneyi kapat">
                                 <X className="h-[26px] w-[26px]" strokeWidth={2.2} aria-hidden="true" />
                             </button>
@@ -274,7 +304,8 @@ const ViewerWithFan = ({ uid, ...props }: SeasonReportViewerProps & { uid: strin
 
 /** The season so far or the finished one, read like a story. Signed-in fans get their own predictions at the end. */
 const SeasonReportViewer = ({ uid, ...props }: SeasonReportViewerProps & { uid?: string }) => (
-    uid ? <ViewerWithFan {...props} uid={uid} /> : <Viewer {...props} fan={null} />
+    // A year holds the halves of two seasons, a fan's predictions are counted by season.
+    uid && props.kind !== 'year' ? <ViewerWithFan {...props} uid={uid} /> : <Viewer {...props} fan={null} />
 );
 
 export default SeasonReportViewer;
