@@ -37,7 +37,7 @@ const ClubPointsView = ({ ranking }: { ranking: NonNullable<CountryPoints['clubR
     return (
         <div className="pb-4">
             <section className="px-4 pt-5" aria-label="Kulüp sıralaması">
-                <h3 className="text-lg font-bold text-white">Fenerbahçe {own.rank}. sırada</h3>
+                <h3 className="text-base font-bold text-white">Fenerbahçe {own.rank}. sırada</h3>
                 <p className="mt-1 text-xs leading-5 text-slate-400">
                     {describeGaps(own, around[index - 1], around[index + 1])}.
                     <span className="block">Bir galibiyet 2, bir beraberlik 1 puan.</span>
