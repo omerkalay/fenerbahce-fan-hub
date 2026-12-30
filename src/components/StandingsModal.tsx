@@ -15,10 +15,10 @@ import type { LiveStandings, StandingsRow, UefaJourneyPayload } from '../types';
 import { rankLeagueClubs } from '../utils/marketValue';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import OfflineNotice from './OfflineNotice';
-import CountryPointsView from './uefa/CountryPointsView';
 import EmptyState from './uefa/EmptyState';
 import EuropeChances from './uefa/EuropeChances';
 import UefaPathView from './uefa/UefaPathView';
+import UefaPointsView from './uefa/UefaPointsView';
 import { UefaBracketView } from './UefaJourneyContent';
 import type { ScoreEntries } from '../utils/leagueRace';
 
@@ -115,7 +115,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
         if (uefaData?.standings) tabs.push({ key: 'standings', label: 'Puan Durumu' });
         if (hasEuropeChances) tabs.push({ key: 'chances', label: 'Şansımız' });
         if (uefaData?.participation.competition) tabs.push({ key: 'bracket', label: 'Turnuva Ağacı' });
-        if (countryPoints) tabs.push({ key: 'country', label: 'Ülke Puanı' });
+        if (countryPoints) tabs.push({ key: 'country', label: 'UEFA Puanı' });
         return tabs;
     }, [uefaData, countryPoints, hasEuropeChances]);
     // Finished seasons have nothing left to play, so they keep the plain table.
@@ -168,7 +168,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             );
         }
         if (!uefaData) return null;
-        if (key === 'country') return countryPoints && <CountryPointsView points={countryPoints} />;
+        if (key === 'country') return countryPoints && <UefaPointsView points={countryPoints} />;
         if (uefaData.participation.state === 'not_participating') {
             return <EmptyState text="Bu sezonda Fenerbahçe’nin Avrupa maçı bulunamadı." />;
         }

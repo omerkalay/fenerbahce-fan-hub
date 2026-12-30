@@ -197,6 +197,7 @@ module.exports = {
     placeBonus,
     toCountryPointsMatch,
     calculateClubPoints,
+    findClubCountries,
     calculateSeason,
     buildCountryRanking
 };
