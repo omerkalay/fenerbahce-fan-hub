@@ -54,7 +54,7 @@ const CountryPointsView = ({ points }: { points: CountryPoints }) => {
     return (
         <div className="pb-4">
             <section className="px-4 pt-5" aria-label="Ülke sıralaması">
-                <h3 className="text-lg font-bold text-white">Türkiye {own.rank}. sırada</h3>
+                <h3 className="text-base font-bold text-white">Türkiye {own.rank}. sırada</h3>
                 <p className="mt-1 text-xs leading-5 text-slate-400">
                     {describeGaps(own, ranking[index - 1], ranking[index + 1])}.
                     {own.clubs > 0 && (
