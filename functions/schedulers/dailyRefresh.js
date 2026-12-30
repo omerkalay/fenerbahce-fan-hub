@@ -430,6 +430,8 @@ const dailyDataRefreshOptions = {
     schedule: "0 3 * * *",
     // Photos, ESPN data and the cleanup steps can outlast the default minute.
     timeoutSeconds: 540,
+    // The day's data and the picture tool together no longer fit in the default 256 MiB.
+    memory: '512MiB',
     secrets: [rapidApiKey, rapidApiHost]
 };
 
