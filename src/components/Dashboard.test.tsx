@@ -20,6 +20,7 @@ vi.mock('../hooks/useLineupChanges', () => ({ useLineupChanges: () => null }));
 vi.mock('./DashboardMatchHero', empty);
 vi.mock('./RivalScores', () => ({ default: () => <p>below the match card</p> }));
 vi.mock('./MatchReactions', empty);
+vi.mock('./Birthdays', empty);
 vi.mock('./NationalMatches', empty);
 vi.mock('./Transfers', empty);
 vi.mock('./FanPolls', empty);
