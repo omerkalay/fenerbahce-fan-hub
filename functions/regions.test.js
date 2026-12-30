@@ -45,6 +45,7 @@ describe('regional function deployment', () => {
             expect(region(fn)).toEqual(['europe-west1']);
             expect(schedule(fn)).toBe(expectedSchedule);
         }
+        expect(dailyDataRefreshEurope.__endpoint.availableMemoryMb).toBe(512);
         expect(checkMatchNotificationsEurope.__endpoint.maxInstances).toBe(1);
         expect(reconcileTopicSyncEurope.__endpoint.maxInstances).toBe(1);
     });
