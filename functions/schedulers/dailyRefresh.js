@@ -19,6 +19,7 @@ const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
 const { refreshOpponentPlayers } = require('../services/opponentPlayers');
 const { refreshSharedPlayers } = require('../services/sharedPlayers');
+const { refreshBirthdays } = require('../services/birthdays');
 const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
@@ -228,6 +229,13 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             failedParts.playerRoles = error;
             console.error(`❌ Player role refresh failed: ${error.message}`);
+        }
+        try {
+            const listed = await refreshBirthdays({ squad: cache.squad });
+            console.log(`🎂 Birthdays: ${listed} listed`);
+        } catch (error) {
+            failedParts.birthdays = error;
+            console.error(`❌ Birthday refresh failed: ${error.message}`);
         }
         try {
             const moves = await refreshTransfers({ squad: cache.squad, seasonStartYear: cache.season.startYear, now });

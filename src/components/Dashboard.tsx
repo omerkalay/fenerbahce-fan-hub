@@ -7,6 +7,7 @@ import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LineupChangeList from './LineupChangeList';
 import LiveMatchModal from './LiveMatchModal';
 import MatchCardSheet from './MatchCardSheet';
+import Birthdays from './Birthdays';
 import NationalMatches from './NationalMatches';
 import NextMatchesPanel from './NextMatchesPanel';
 import Poll from './Poll';
@@ -277,6 +278,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     />
                 </div>
             )}
+
+            {!safeMode && <Birthdays />}
 
             {!safeMode && <NationalMatches />}
 
