@@ -41,6 +41,38 @@ export const getPendingMatches = (matches: LeagueMatch[]): LeagueMatch[] => matc
 export const getTeamMatches = (matches: LeagueMatch[], teamId: string): LeagueMatch[] =>
     matches.filter((match) => match.home.id === teamId || match.away.id === teamId);
 
+const TOP_TEAMS = 6;
+/** Before this many matches a points average says little about a team. */
+const MIN_MATCHES_FOR_AVERAGE = 5;
+
+export interface RemainingRun {
+    team: StandingsRow['team'];
+    /** Points per match of the opponents still to come; one met twice counts twice. */
+    average: number;
+    topSix: number;
+    home: number;
+}
+
+/** The given teams by the strength of their remaining opponents, the hardest first. */
+export const rankFixtureDifficulty = (race: StandingsRow[], rows: StandingsRow[], matches: LeagueMatch[]): RemainingRun[] => {
+    if (rows.some((row) => row.matches < MIN_MATCHES_FOR_AVERAGE)) return [];
+    const averages = new Map(rows.map((row) => [row.team.id, row.points / row.matches]));
+    const topSix = new Set(rows.filter((row) => row.rank <= TOP_TEAMS).map((row) => row.team.id));
+    const pending = getPendingMatches(matches);
+    return race.flatMap(({ team }) => {
+        const left = getTeamMatches(pending, team.id);
+        const home = left.filter((match) => match.home.id === team.id).length;
+        const opponents = left.map((match) => (match.home.id === team.id ? match.away.id : match.home.id));
+        if (opponents.length === 0) return [];
+        return [{
+            team,
+            average: opponents.reduce((sum, id) => sum + (averages.get(id) ?? 0), 0) / opponents.length,
+            topSix: opponents.filter((id) => topSix.has(id)).length,
+            home
+        }];
+    }).sort((a, b) => b.average - a.average);
+};
+
 /**
  * ESPN gives no week number, so a week is a run of matches in which nobody plays twice
  * and no two neighbours are more than two days apart. Postponed matches come last.
