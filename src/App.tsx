@@ -14,7 +14,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
 import { DataSourceProvider } from './contexts/DataSourceContext';
 import { useTheme } from './contexts/themeContextDef';
-import { FENERBAHCE_CREST_URL, resolveTeamCrest } from './theme/teamCrest';
+import { FENERBAHCE_ANNIVERSARY_CREST_URL, FENERBAHCE_CREST_URL } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
 import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
 import useBackdrop from './hooks/useBackdrop';
@@ -125,11 +125,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
   };
   const { theme } = useTheme();
   const isWhiteKit = theme === 'white-kit';
-  const headerCrest = resolveTeamCrest({
-    theme,
-    defaultSrc: FENERBAHCE_CREST_URL,
-    isFenerbahce: true,
-  });
+  // The fbhub logo, not a team crest: it does not follow the club's 120th year one.
+  const headerCrest = isWhiteKit ? FENERBAHCE_ANNIVERSARY_CREST_URL : FENERBAHCE_CREST_URL;
 
   const {
     cachedData,
@@ -260,7 +257,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
     <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
       <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
         <img
-          src={headerCrest || undefined}
+          src={headerCrest}
           alt={isWhiteKit ? 'Fenerbahçe 120. yıl logosu' : 'Fenerbahçe logosu'}
           className={isWhiteKit ? 'anniversary-logo' : 'w-8 h-8 object-contain'}
         />

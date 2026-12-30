@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
         devOptions: {
           enabled: true
         },
-        includeAssets: ['pwa-192.png', 'icons/fenerbahce.png'],
+        includeAssets: ['pwa-192.png', 'icons/fenerbahce.png', 'icons/fenerbahce-120.png'],
         // The system fetches these once, when the app is installed.
         includeManifestIcons: false,
         manifest: {
@@ -127,7 +127,7 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              // Still backdrops and the white kit crest, for the fans who use them.
+              // Still backdrops for the fans who use them.
               urlPattern: new RegExp(`${APP_BASE}(assets|icons)/.*\\.(png|jpg|webp)$`),
               handler: 'CacheFirst',
               options: {
