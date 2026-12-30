@@ -212,6 +212,32 @@ const Dashboard: React.FC<DashboardProps> = ({
         && lineupSides[0].source === 'manual'
         && Number(lineupSides[0].matchTeam.id) === 3052;
 
+    // Under the match card until the match ends, then further down with the rest of the match.
+    const lineupCard = resolvedStartingXI && (
+        <button
+            type="button"
+            onClick={() => setShowStartingXIModal(true)}
+            className="page-section block text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+        >
+            <span className="flex items-center justify-between gap-3">
+                <span className="text-base font-bold text-white">
+                    {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
+                    <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
+                    <span className="sr-only">{safeMode ? 'Yerel' : 'Yeni'}</span>
+                </span>
+                <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
+            </span>
+            {lineupSides.map(({ side, lineup, team, matchTeam }) => (
+                <span key={side} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 last:pb-0">
+                    <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{team.name}</span>
+                    <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
+                </span>
+            ))}
+            {lineupChanges && <LineupChangeList changes={lineupChanges} className="border-t border-white/5 pt-3" />}
+        </button>
+    );
+
     return (
         <div className="min-h-screen pb-20">
             <DashboardMatchHero
@@ -235,6 +261,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     {liveMatchError || errorMessage}
                 </p>
             )}
+
+            {liveMatchState !== 'post' && lineupCard}
 
             <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
 
@@ -282,30 +310,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             )}
 
-            {resolvedStartingXI && (
-                <button
-                    type="button"
-                    onClick={() => setShowStartingXIModal(true)}
-                    className="page-section block text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
-                >
-                    <span className="flex items-center justify-between gap-3">
-                        <span className="text-base font-bold text-white">
-                            {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
-                            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
-                            <span className="sr-only">{safeMode ? 'Yerel' : 'Yeni'}</span>
-                        </span>
-                        <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
-                    </span>
-                    {lineupSides.map(({ side, lineup, team, matchTeam }) => (
-                        <span key={side} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 last:pb-0">
-                            <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{team.name}</span>
-                            <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
-                        </span>
-                    ))}
-                    {lineupChanges && <LineupChangeList changes={lineupChanges} className="border-t border-white/5 pt-3" />}
-                </button>
-            )}
+            {liveMatchState === 'post' && lineupCard}
 
             <NextMatchesPanel next3Matches={next3Matches} currentMatch={matchData} />
             <DashboardStandingsPanel
