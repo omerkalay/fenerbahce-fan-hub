@@ -29,7 +29,8 @@ export const useSeasonReport = (seasonStartYear: number, kind: SeasonReportKind)
         setResult({ state: 'loading' });
         const load = async (): Promise<SeasonReportState> => {
             const full = kind === 'full';
-            const [fixtures, season, stats, squad, table, journey] = await Promise.all([
+            const isYear = kind === 'year';
+            const [fixtures, season, stats, squad, table, journey, earlierFixtures, earlierSeason] = await Promise.all([
                 loadFixtureList(seasonStartYear, modes.fixtures === 'cache', false),
                 // Without these only the pages about players are missing.
                 fetchSeasonPlayerData(seasonStartYear).catch(() => null),
@@ -38,11 +39,21 @@ export const useSeasonReport = (seasonStartYear: number, kind: SeasonReportKind)
                 full
                     ? (modes.standings === 'cache' ? readCachedStandings(seasonStartYear) : fetchEspnStandings('super-lig', seasonStartYear)).catch(() => null)
                     : null,
-                full ? fetchUefaJourneySummary(seasonStartYear) : null
+                full ? fetchUefaJourneySummary(seasonStartYear) : null,
+                // A year begins with the second half of the season before.
+                isYear ? loadFixtureList(seasonStartYear - 1, modes.fixtures === 'cache', false) : null,
+                isYear ? fetchSeasonPlayerData(seasonStartYear - 1).catch(() => null) : null
             ]);
             // A list with a missing competition would show wrong totals.
             if (!fixtures || !isCompleteFixtureList(fixtures)) return { state: 'error' };
-            const report = buildSeasonReport(fixtures.matches, season?.matches ?? {}, stats, seasonStartYear, kind);
+            if (isYear && (!earlierFixtures || !isCompleteFixtureList(earlierFixtures))) return { state: 'error' };
+            const report = buildSeasonReport(
+                [...(earlierFixtures?.matches ?? []), ...fixtures.matches],
+                { ...earlierSeason?.matches, ...season?.matches },
+                stats,
+                seasonStartYear,
+                kind
+            );
             if (!report) return { state: 'error' };
             return {
                 state: 'ready',

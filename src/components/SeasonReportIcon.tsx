@@ -1,5 +1,9 @@
-/** A small school report card, for the round button and the report's own header. */
-const SeasonReportIcon = ({ className = '' }: { className?: string }) => (
+/** A small school report card, or the year itself, for the round button and the report's own header. */
+const SeasonReportIcon = ({ year, className = '' }: { year?: number; className?: string }) => (year ? (
+    <svg viewBox="0 0 56 56" className={`block rounded-full bg-[#14204a] ${className}`} aria-hidden="true">
+        <text x="28" y="34" textAnchor="middle" fontSize="17" fontWeight="800" fill="#fff">{year}</text>
+    </svg>
+) : (
     <svg viewBox="0 0 56 56" className={`block rounded-full bg-[#14204a] ${className}`} aria-hidden="true">
         <g transform="rotate(-7 28 28)" fill="none" strokeLinecap="round" strokeLinejoin="round">
             <rect x="15" y="9" width="27" height="37" rx="2.5" fill="#fbfaf5" />
@@ -10,6 +14,6 @@ const SeasonReportIcon = ({ className = '' }: { className?: string }) => (
             <path d="M25 41l2.5 2.3 5-5" stroke="#dc2626" strokeWidth="2.2" />
         </g>
     </svg>
-);
+));
 
 export default SeasonReportIcon;

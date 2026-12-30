@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSeasonReport, buildSeasonSummary, findSeasonReport, formatGoals, groupAwards, joinNames } from './seasonReport';
+import { buildSeasonReport, buildSeasonSummary, findSeasonReport, formatGoals, getReportTitle, groupAwards, isYearReportTime, joinNames } from './seasonReport';
+import { EARLY_2026 } from '../data/earlyYear2026';
 import type { FixtureMatch, PlayerMatchRecord, PlayerStat, StandingsRow, UefaJourneySummary } from '../types';
 
 const match = (id: number, scored: number, conceded: number, extra: Partial<FixtureMatch> = {}) => ({
@@ -58,6 +59,34 @@ describe('half-season report', () => {
 
     it('stays away with too few matches', () => {
         expect(buildSeasonReport(matches.slice(0, 7), records, [], 2026)).toBeNull();
+    });
+
+    it('sums up a calendar year from both its seasons, month by month', () => {
+        const spring = [1, 2, 3].map((day) => match(20 + day, 1, 0, { id: `s${day}`, date: `2027-03-0${day}T17:00Z` }));
+        const autumn = matches.slice(0, 8).map((item) => ({ ...item, id: `a${item.id}`, date: item.date.replace('2026', '2027') }));
+        const rows = Object.fromEntries([...spring, ...autumn].map(({ id }) => [id, record(['Fred', 1])]));
+        const year = buildSeasonReport([...matches.slice(0, 8), ...spring, ...autumn], { ...records, ...rows }, [], 2027, 'year');
+        expect(year).toMatchObject({ played: 11, wins: 8, scorers: [{ count: 11, names: ['Fred'] }] });
+        expect(year?.months?.all.map(({ month, wins }) => [month, wins])).toEqual([[2, 3], [9, 5]]);
+        expect(year?.months?.best?.month).toBe(2);
+        // Without every lineup the season statistics would count the wrong months.
+        const { s1: _missing, ...some } = rows;
+        expect(buildSeasonReport([...spring, ...autumn], some, [{ name: 'Fred', goals: 9, assists: 0 } as PlayerStat], 2027, 'year')?.scorers).toEqual([]);
+    });
+
+    it('adds the first months of 2026, whose player rows were never stored', () => {
+        const early = EARLY_2026.matchIds.slice(0, 1).map((id) => match(1, 1, 0, { id, date: '2026-01-18T17:00Z' }));
+        const report = buildSeasonReport([...early, ...matches], records, [], 2026, 'year');
+        expect(report?.played).toBe(9);
+        expect(report?.scorers[0]).toEqual({ count: 10, names: ['Fred', 'Talisca'] });
+    });
+
+    it('looks back at the year from 26 December until 10 January', () => {
+        const next = new Date(2027, 0, 5).getTime();
+        const at = (year: number, month: number, day: number) => isYearReportTime(next, 2026, new Date(year, month, day, 12).getTime());
+        expect([at(2026, 11, 25), at(2026, 11, 26), at(2027, 0, 10), at(2027, 0, 11)]).toEqual([false, true, true, false]);
+        expect(isYearReportTime(new Date(2026, 11, 30).getTime(), 2026, new Date(2026, 11, 28).getTime())).toBe(false);
+        expect(getReportTitle('year', 2026)).toBe('2026 Özeti');
     });
 
     it('is out from the last match of the year until 10 January', () => {
