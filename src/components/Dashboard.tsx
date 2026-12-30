@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import { Maximize2 } from 'lucide-react';
 import DashboardMatchHero from './DashboardMatchHero';
+import HomeWeekMatches from './HomeWeekMatches';
 import RivalScores from './RivalScores';
 import DashboardStandingsPanel from './DashboardStandingsPanel';
 import LineupChangeList from './LineupChangeList';
@@ -17,7 +18,7 @@ import MatchReactions, { type MatchReactionsPreview } from './MatchReactions';
 import ScorePrediction from './ScorePrediction';
 import XiPredictionCard from './XiPredictionCard';
 import OpponentAnalysis from './OpponentAnalysis';
-import StandingsModal from './StandingsModal';
+import StandingsModal, { type LeagueTab } from './StandingsModal';
 import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
 import Transfers from './Transfers';
@@ -76,6 +77,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     const [showMatchCard, setShowMatchCard] = useState(false);
     const [showStandingsModal, setShowStandingsModal] = useState(false);
     const [standingsLeague, setStandingsLeague] = useState('');
+    const [standingsTab, setStandingsTab] = useState<LeagueTab>('standings');
     const [standingsSeasonStartYear, setStandingsSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
     const [showStartingXIModal, setShowStartingXIModal] = useState(false);
     const [startingXI, setStartingXI] = useState<PublishedMatchLineups | null>(null);
@@ -134,7 +136,8 @@ const Dashboard: React.FC<DashboardProps> = ({
         setShowStartingXIModal(false);
     }
 
-    const openStandingsModal = (league: 'superlig' | 'uefa', seasonStartYear?: number) => {
+    const openStandingsModal = (league: 'superlig' | 'uefa', seasonStartYear?: number, tab: LeagueTab = 'standings') => {
+        setStandingsTab(tab);
         setStandingsLeague(league);
         setStandingsSeasonStartYear(seasonStartYear ?? season?.startYear ?? getCurrentSeasonStartYear());
         setShowStandingsModal(true);
@@ -145,6 +148,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             visible={showStandingsModal}
             league={standingsLeague}
             initialSeasonStartYear={standingsSeasonStartYear}
+            initialLeagueTab={standingsTab}
             liveStandings={rivals.standings}
             onClose={() => setShowStandingsModal(false)}
         />
@@ -318,6 +322,13 @@ const Dashboard: React.FC<DashboardProps> = ({
             {liveMatchState === 'post' && lineupCard}
 
             <NextMatchesPanel next3Matches={next3Matches} currentMatch={matchData} />
+            {!safeMode && (
+                <HomeWeekMatches
+                    seasonStartYear={currentSeason}
+                    today={rivals.today}
+                    onOpen={() => openStandingsModal('superlig', currentSeason, 'week')}
+                />
+            )}
             <DashboardStandingsPanel
                 onOpen={openStandingsModal}
                 seasonStartYear={currentSeason}

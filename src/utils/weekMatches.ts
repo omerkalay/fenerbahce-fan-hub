@@ -1,5 +1,7 @@
 import type { LeagueMatch } from '../types';
 
+const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' });
+
 export interface MatchWeek {
     /** The round everyone is at, left out when moved matches make it unsure. */
     number: number | null;
@@ -50,4 +52,23 @@ export const listMatchWeeks = (matches: LeagueMatch[]): MatchWeek[] => {
 export const findCurrentWeek = (weeks: MatchWeek[]): number => {
     const index = weeks.findIndex(({ matches }) => matches.some((match) => !match.completed && !match.postponed));
     return index === -1 ? weeks.length - 1 : index;
+};
+
+/** "15-18 Ocak", in the device's own clock. */
+export const formatWeekRange = (matches: LeagueMatch[]): string => {
+    const first = dayFormat.format(new Date(matches[0].date));
+    const last = dayFormat.format(new Date(matches[matches.length - 1].date));
+    // ESPN parks a week on one placeholder day until the league announces its kickoffs.
+    if (matches.some((match) => !match.timeValid)) return `${first} haftası`;
+    if (first === last) return first;
+    const [firstDay, firstMonth] = first.split(' ');
+    return last.endsWith(firstMonth) ? `${firstDay}-${last}` : `${first} - ${last}`;
+};
+
+/** The next matches of a week, topped up with the latest results once fewer are left. */
+export const pickNextMatches = (matches: LeagueMatch[], count: number): LeagueMatch[] => {
+    const next = matches.findIndex((match) => !match.completed && !match.postponed);
+    const last = Math.max(0, matches.length - count);
+    const start = next === -1 ? last : Math.min(next, last);
+    return matches.slice(start, start + count);
 };

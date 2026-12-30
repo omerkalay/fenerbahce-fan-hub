@@ -42,7 +42,7 @@ interface StandingsModalProps {
     visible: boolean;
     league: StandingsLeague | string;
     initialSeasonStartYear?: number;
-    /** The Süper Lig tab to open with; the one used last stays without it. */
+    /** The Süper Lig tab to open with; without it the one used last stays. */
     initialLeagueTab?: LeagueTab;
     /** This season's Süper Lig table with today's running scores, while league matches are on. */
     liveStandings?: LiveStandings | null;

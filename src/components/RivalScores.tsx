@@ -6,7 +6,7 @@ import type { LiveLeagueMatch } from '../types';
 import { localizeTeamName } from '../utils/localize';
 import { resolveTeamCrest } from '../theme/teamCrest';
 
-interface RivalScoresProps extends RivalScoresState {
+interface RivalScoresProps extends Omit<RivalScoresState, 'today'> {
     onOpenTable: () => void;
 }
 
