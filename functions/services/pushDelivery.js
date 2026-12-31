@@ -18,17 +18,17 @@ const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifi
     .filter(([, data]) => isNotificationOptionOn(data, optionKey))
     .flatMap(([userId, data]) => listAccountRecipients(userId, data));
 
-/** How many fans have a device but turned the option off, so nothing was sent to them. */
-const countFansOff = (allNotifications, optionKey) => Object.entries(allNotifications || {})
+/** Fans who have a device but turned the option off, so nothing was sent to them. */
+const listFansOff = (allNotifications, optionKey) => Object.entries(allNotifications || {})
     .filter(([userId, data]) => !isNotificationOptionOn(data, optionKey) && listAccountRecipients(userId, data).length > 0)
-    .length;
+    .map(([userId]) => userId);
 
 /**
  * Sends one data payload to each recipient's device and clears tokens that
  * FCM reports as gone, the same way the reminder scheduler does. `sent` and
- * `failed` count devices; `reached` and `missed` count people, reached when
- * any of their devices accepted. `onRefused` gets the recipients whose push
- * surely never left, so it can be sent again.
+ * `failed` count devices; `reached` and `missed` list people by account id,
+ * reached when any of their devices accepted. `onRefused` gets the recipients
+ * whose push surely never left, so it can be sent again.
  */
 const sendToRecipients = async ({
     recipients, data, database = db, messaging = admin.messaging(), now = Date.now(), onRefused = () => {}
@@ -67,8 +67,8 @@ const sendToRecipients = async ({
     if (Object.keys(invalid).length > 0) {
         await database.ref().update(invalid);
     }
-    const people = new Set(recipients.map(({ userId }) => userId)).size;
-    return { sent, failed, reached: reached.size, missed: people - reached.size };
+    const people = [...new Set(recipients.map(({ userId }) => userId))];
+    return { sent, failed, reached: [...reached], missed: people.filter((userId) => !reached.has(userId)) };
 };
 
-module.exports = { countFansOff, findRecipients, sendToRecipients };
+module.exports = { listFansOff, findRecipients, sendToRecipients };

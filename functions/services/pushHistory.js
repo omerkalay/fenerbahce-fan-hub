@@ -4,26 +4,32 @@ const { db } = require('../config');
 const LOG_ROWS = 500;
 const MAX_PUSHES = 50;
 
-/** What the admin log keeps about a share's or poll's push: its text and how many people, never who. */
+/** What the admin log keeps about a share's or poll's push: its text and who got it, by account id. */
 const summarizePush = (notification, text) => {
     if (!notification) return null;
     const { reached, missed, off } = notification;
-    // Without counts the send itself broke off.
+    // Without lists the send itself broke off.
     if (reached === undefined) return { text, failed: true };
     return { text, reached, missed, off };
 };
+
+/** The database drops empty lists. */
+const readPeople = (stored) => ({ reached: stored.reached || [], missed: stored.missed || [], off: stored.off || [] });
+
+const countPeople = ({ reached, missed, off }) => ({ reached: reached.length, missed: missed.length, off: off.length });
 
 const fromPublished = (kind, { details }) => {
     // Published without the notification box.
     if (typeof details.notified !== 'number') return null;
     const push = details.push || null;
-    const counted = push && !push.failed;
+    const people = push && !push.failed ? readPeople(push) : null;
     return {
         kind,
         title: null,
         body: push?.text || null,
         failed: Boolean(push?.failed),
-        delivery: counted ? { reached: push.reached, missed: push.missed, off: push.off } : null,
+        delivery: people ? countPeople(people) : null,
+        people,
         devices: push ? null : details.notified
     };
 };
@@ -37,6 +43,8 @@ const fromComposer = async ({ action, details }, database) => {
         body: send?.payload?.body || null,
         failed: action === 'notification.send.failed',
         delivery: delivery ? { reached: delivery.accepted, missed: delivery.failed, off: delivery.skipped } : null,
+        // Sends from before names were kept only have the counts.
+        people: send?.people ? readPeople(send.people) : null,
         devices: null
     };
 };

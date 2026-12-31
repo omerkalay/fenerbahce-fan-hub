@@ -21,7 +21,7 @@ export const FanFace = ({ fan }: { fan: Pick<AdminFan, 'name' | 'photoURL'> }) =
     </span>
 );
 
-const Block = ({ title, count, children }: { title: string; count?: number; children: ReactNode }) => (
+export const Block = ({ title, count, children }: { title: string; count?: number; children: ReactNode }) => (
     <section className="border-t border-[var(--app-border)] px-5 py-4 first:border-t-0 first:pt-1">
         <h3 className="flex items-baseline justify-between gap-3 text-base font-bold text-[var(--app-text)]">
             <span className="min-w-0">{title}</span>
@@ -33,7 +33,8 @@ const Block = ({ title, count, children }: { title: string; count?: number; chil
 
 const Muted = ({ children }: { children: ReactNode }) => <p className="mt-1 text-sm text-[var(--app-muted)]">{children}</p>;
 
-const Person = ({ fan, note, children }: { fan: Pick<AdminFan, 'name' | 'photoURL'>; note?: string; children?: ReactNode }) => (
+/** One row of a list; without a fan it stands for a closed account. */
+export const Person = ({ fan = GONE_FAN, note, children }: { fan?: Pick<AdminFan, 'name' | 'photoURL'>; note?: string; children?: ReactNode }) => (
     <li className="flex items-center gap-3 py-1.5">
         <FanFace fan={fan} />
         <span className="min-w-0 flex-1">

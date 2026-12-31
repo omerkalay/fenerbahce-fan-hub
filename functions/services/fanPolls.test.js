@@ -90,7 +90,7 @@ describe('createFanPoll', () => {
         } });
         const messaging = createMessaging();
         const { poll, notification } = await createFanPoll({ body: request({ notify: true }), database, messaging, now: NOW });
-        expect(notification).toMatchObject({ sent: 1, failed: 0, reached: 1, missed: 0, off: 1 });
+        expect(notification).toMatchObject({ sent: 1, failed: 0, missed: [] });
         const [message] = messaging.sendEach.mock.calls[0][0];
         expect(message.token).toBe('tok-on');
         expect(message.data).toMatchObject({ body: poll.question, type: 'fanPoll' });

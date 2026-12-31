@@ -141,7 +141,7 @@ export interface AdminFanDirectory {
     questions: AdminFanQuestion[];
 }
 
-/** One push the admin sent. Counts only, never who. */
+/** One push the admin sent. */
 export interface AdminPush {
     id: string;
     kind: 'share' | 'poll' | 'everyone' | 'chosen';
@@ -152,6 +152,8 @@ export interface AdminPush {
     failed: boolean;
     /** People; null when nobody counted them. */
     delivery: { reached: number; missed: number; off: number } | null;
+    /** Account ids, matched with the fan list; null for sends from before they were kept. */
+    people: { reached: string[]; missed: string[]; off: string[] } | null;
     /** Older shares and polls only counted devices. */
     devices: number | null;
 }

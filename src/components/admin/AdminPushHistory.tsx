@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { fetchAdminPushHistory, type AdminPush } from '../../services/admin';
+import { fetchAdminPushHistory, type AdminFan, type AdminPush } from '../../services/admin';
 import { useShowMore } from '../../hooks/useShowMore';
 import { formatAdminTime } from '../../utils/adminTime';
 import BottomSheet from '../BottomSheet';
 import ShowMoreButton from '../ShowMoreButton';
+import { Block, Person } from './AdminFanSheets';
 import { AdminSection } from './AdminUi';
 
 const SHORT_LIST = 3;
@@ -34,32 +35,36 @@ const explain = ({ failed, delivery, devices }: AdminPush): string => {
     return 'Herkese giden bildirimlerde Google kişi sayısı vermiyor.';
 };
 
-const PushSheet = ({ push, onClose }: { push: AdminPush; onClose: () => void }) => {
-    const rows: Array<[string, number]> = push.delivery
-        ? [['Gitti', push.delivery.reached], ['Gitmedi', push.delivery.missed], ['Bildirimi kapalı', push.delivery.off]]
-        : push.devices !== null ? [['Giden cihaz', push.devices]] : [];
-    return (
-        <BottomSheet title={push.title || KIND_LABELS[push.kind]} subtitle={push.title ? describePush(push) : formatAdminTime(push.at) ?? undefined} onClose={onClose}>
-            <div className="px-5 pb-5">
-                {push.body && <p className="break-words pb-3 text-sm text-[var(--app-text-soft)]">{push.body}</p>}
-                {rows.length > 0 && (
-                    <dl className="divide-y divide-white/5">
-                        {rows.map(([label, count]) => (
-                            <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                                <dt className="font-semibold text-[var(--app-text)]">{label}</dt>
-                                <dd className="font-bold tabular-nums text-[var(--app-text)]">{count}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
-                <p className="mt-2 text-xs text-[var(--app-muted)]">{explain(push)}</p>
-            </div>
-        </BottomSheet>
-    );
-};
+const GROUPS = [['Gitti', 'reached'], ['Gitmedi', 'missed'], ['Bildirimi kapalı', 'off']] as const;
 
-/** Shares, polls and messages the admin sent as a push, and how many people each one went to. */
-const AdminPushHistory = () => {
+const PushSheet = ({ push, fans, onClose }: { push: AdminPush; fans: AdminFan[] | null; onClose: () => void }) => (
+    <BottomSheet
+        title={push.title || KIND_LABELS[push.kind]}
+        subtitle={push.title ? describePush(push) : formatAdminTime(push.at) ?? undefined}
+        onClose={onClose}
+    >
+        <div className="px-5 pb-4 text-sm text-[var(--app-text-soft)]">
+            {push.body && <p className="break-words">{push.body}</p>}
+            <p className="mt-2 text-xs text-[var(--app-muted)]">{explain(push)}</p>
+        </div>
+        {push.delivery && GROUPS.map(([title, key]) => {
+            const people = fans && push.people ? push.people[key] : [];
+            return (
+                <Block key={key} title={title} count={push.delivery?.[key]}>
+                    {people.length > 0 && (
+                        <ul className="mt-2">
+                            {people.map((id) => <Person key={id} fan={fans?.find((fan) => fan.id === id)} />)}
+                        </ul>
+                    )}
+                </Block>
+            );
+        })}
+        {push.devices !== null && <Block title="Giden cihaz" count={push.devices}>{null}</Block>}
+    </BottomSheet>
+);
+
+/** Shares, polls and messages the admin sent as a push, and who each one went to. */
+const AdminPushHistory = ({ fans }: { fans: AdminFan[] | null }) => {
     const [pushes, setPushes] = useState<AdminPush[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [open, setOpen] = useState<AdminPush | null>(null);
@@ -74,7 +79,7 @@ const AdminPushHistory = () => {
     }, []);
 
     return (
-        <AdminSection title="Geçmiş bildirimler" hint={pushes?.length === 0 ? 'Henüz bildirim göndermedin.' : 'Senin gönderdiklerin. Dokununca ayrıntısı açılır.'}>
+        <AdminSection title="Geçmiş bildirimler" hint={pushes?.length === 0 ? 'Henüz bildirim göndermedin.' : 'Senin gönderdiklerin. Dokununca kime gittiği açılır.'}>
             {error && <p role="alert" className="text-sm text-[var(--app-muted)]">Liste yüklenemedi. {error}</p>}
             {pushes && (
                 <ul>
@@ -103,7 +108,7 @@ const AdminPushHistory = () => {
                 </ul>
             )}
             {pushes && pushes.length > SHORT_LIST && <ShowMoreButton {...list} />}
-            {open && <PushSheet push={open} onClose={() => setOpen(null)} />}
+            {open && <PushSheet push={open} fans={fans} onClose={() => setOpen(null)} />}
         </AdminSection>
     );
 };

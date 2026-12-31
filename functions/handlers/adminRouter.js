@@ -1130,6 +1130,9 @@ const handleSharePreview = async (req, res, previewLink) => {
     return res.json({ link: { ...preview.link, image: preview.image ? toImageDataUrl(preview.image) : null } });
 };
 
+/** The composer only needs the device counts, not who got the push. */
+const countDevices = (notification) => notification && { sent: notification.sent, failed: notification.failed };
+
 const handleShareCreate = async (req, res, claims, database, messaging, previewLink) => {
     const result = await createShare({ body: req.body, database, messaging, previewLink });
     if (result.error) {
@@ -1141,7 +1144,7 @@ const handleShareCreate = async (req, res, claims, database, messaging, previewL
         notified: result.notification?.sent ?? null,
         push: summarizePush(result.notification, result.share.caption)
     }, database);
-    return res.json({ success: true, ...result });
+    return res.json({ success: true, ...result, notification: countDevices(result.notification) });
 };
 
 const handleShareDelete = async (_req, res, claims, shareId, database) => {
@@ -1167,7 +1170,7 @@ const handleFanPollCreate = async (req, res, claims, database, messaging) => {
         notified: result.notification?.sent ?? null,
         push: summarizePush(result.notification, result.poll.question)
     }, database);
-    return res.json({ success: true, ...result });
+    return res.json({ success: true, ...result, notification: countDevices(result.notification) });
 };
 
 const handleFanPollDelete = async (_req, res, claims, pollId, database) => {
@@ -1261,7 +1264,7 @@ const loadEligibleRecipients = async (userUids, database, authService) => {
     const usersByUid = new Map(authResult.users.map((user) => [user.uid, user]));
     const seenTokens = new Set();
     const recipients = [];
-    let eligible = 0;
+    const reachable = new Set();
 
     for (const uid of userUids) {
         const user = usersByUid.get(uid);
@@ -1273,13 +1276,14 @@ const loadEligibleRecipients = async (userUids, database, authService) => {
         if (!eligibility.eligible || devices.length === 0) continue;
         devices.forEach(({ token }) => seenTokens.add(token));
         recipients.push(...devices);
-        eligible += 1;
+        reachable.add(uid);
     }
 
     return {
         requested: userUids.length,
-        eligible,
-        skipped: userUids.length - eligible,
+        eligible: reachable.size,
+        skipped: userUids.length - reachable.size,
+        off: userUids.filter((uid) => !reachable.has(uid)),
         recipients
     };
 };
@@ -1407,9 +1411,9 @@ const clearInvalidNotificationToken = async (database, recipient, errorCode) => 
     });
 };
 
-/** Sends to every device; the counts are people, reached when any of their devices accepted. */
+/** Sends to every device; counts and lists are people, reached when any of their devices accepted. */
 const sendToDevices = async ({ recipients, data, database, messaging }) => {
-    if (recipients.length === 0) return { accepted: 0, failed: 0 };
+    if (recipients.length === 0) return { accepted: 0, failed: 0, reached: [], missed: [] };
     const result = await messaging.sendEachForMulticast({ tokens: recipients.map(({ token }) => token), data });
     const reached = new Set();
     await Promise.all((result.responses || []).map(async (response, index) => {
@@ -1421,8 +1425,8 @@ const sendToDevices = async ({ recipients, data, database, messaging }) => {
         }
         await clearInvalidNotificationToken(database, recipient, response.error?.code || 'messaging/unknown');
     }));
-    const people = new Set(recipients.map(({ userId }) => userId)).size;
-    return { accepted: reached.size, failed: people - reached.size };
+    const missed = [...new Set(recipients.map(({ userId }) => userId))].filter((userId) => !reached.has(userId));
+    return { accepted: reached.size, failed: missed.length, reached: [...reached], missed };
 };
 
 const handleNotificationTest = async (req, res, claims, database = db, messaging = admin.messaging()) => {
@@ -1525,7 +1529,7 @@ const handleNotificationSend = async (
             ? audienceState.group.userUids
             : payload.audience.userUids;
         const resolved = await loadEligibleRecipients(userUids, database, authService);
-        const { accepted, failed } = await sendToDevices({
+        const { accepted, failed, reached, missed } = await sendToDevices({
             recipients: resolved.recipients,
             data: notificationData(payload, 'adminTargeted'),
             database,
@@ -1538,7 +1542,7 @@ const handleNotificationSend = async (
             failed,
             skipped: resolved.skipped
         };
-        await sendRef.update({ status: 'accepted', acceptedAt: Date.now(), delivery });
+        await sendRef.update({ status: 'accepted', acceptedAt: Date.now(), delivery, people: { reached, missed, off: resolved.off } });
         await writeAudit(claims.uid, 'notification.targeted.accepted', {
             testId: payload.testId,
             audience: summarizeNotificationAudience(payload.audience),

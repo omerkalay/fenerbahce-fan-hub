@@ -3,7 +3,7 @@ const { admin, db } = require('../config');
 const { parseImageDataUrl, toImageDataUrl } = require('../utils/shareImage');
 const { buildLinkPreview } = require('./linkPreview');
 const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
-const { countFansOff, findRecipients, sendToRecipients } = require('./pushDelivery');
+const { listFansOff, findRecipients, sendToRecipients } = require('./pushDelivery');
 const { getFanNames } = require('./fanNumbers');
 const { APP_URL } = require('../constants/site');
 
@@ -70,8 +70,8 @@ const sendShareNotification = async ({ share, database, messaging, now }) => {
     try {
         const records = (await database.ref('notifications').once('value')).val() || {};
         const recipients = findRecipients(records, 'shares');
-        const off = countFansOff(records, 'shares');
-        if (recipients.length === 0) return { sent: 0, failed: 0, reached: 0, missed: 0, off };
+        const off = listFansOff(records, 'shares');
+        if (recipients.length === 0) return { sent: 0, failed: 0, reached: [], missed: [], off };
         return { ...await sendToRecipients({ recipients, data: buildShareNotification(share), database, messaging, now }), off };
     } catch (error) {
         console.error('Share push failed:', error?.code || error?.message || 'unknown');
