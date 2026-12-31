@@ -2,7 +2,7 @@
 import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
-import { toNumberedName } from '../utils/fanName';
+import { fetchFanName } from '../services/api';
 import BottomSheet from './BottomSheet';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 
@@ -22,6 +22,16 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAv
   const [showModal, setShowModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  // A fan without a name finds their own number here, as the tables show it.
+  const [tableName, setTableName] = useState<{ uid: string; name: string } | null>(null);
+  const openMenu = () => {
+    setShowMenu(!showMenu);
+    if (!user || user.displayName?.trim() || tableName?.uid === user.uid) return;
+    void fetchFanName(user)
+      .then((name) => setTableName({ uid: user.uid, name }))
+      .catch((error) => console.error('Fan name could not be loaded:', error));
+  };
 
   const closeModal = () => {
     setShowModal(false);
@@ -82,14 +92,13 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAv
     );
   }
 
-  // A fan without a name finds their own number here, as the tables show it.
-  const accountName = user.displayName?.trim() || toNumberedName(user.uid);
+  const accountName = user.displayName?.trim() || (tableName?.uid === user.uid ? tableName.name : 'Hesap');
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() => setShowMenu(!showMenu)}
+        onClick={openMenu}
         className={BUTTON_CLASS}
         title={accountName}
         aria-label="Hesap menüsü"

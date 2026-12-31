@@ -340,3 +340,13 @@ test('starting XI predictions keep entries and history private and tables public
   await assertSucceeds(get(ref(publicDatabase, 'playerArchive')));
   await assertFails(set(ref(ownerDatabase, 'playerArchive/1/name'), 'X'));
 });
+
+test('fan numbers stay closed, also to the fan they belong to', async () => {
+  const publicDatabase = testEnvironment.unauthenticatedContext().database();
+  const ownerDatabase = testEnvironment.authenticatedContext('uid-a').database();
+
+  await assertFails(get(ref(publicDatabase, 'fanNumbers')));
+  await assertFails(get(ref(ownerDatabase, 'fanNumbers')));
+  await assertFails(get(ref(ownerDatabase, 'fanNumbers/uid-a')));
+  await assertFails(set(ref(ownerDatabase, 'fanNumbers/uid-a'), 1907));
+});

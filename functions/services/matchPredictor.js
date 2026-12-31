@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
-const { toScoredName } = require('../utils/fanName');
 const { db } = require('../config');
 const { APP_URL } = require('../constants/site');
+const { nameEntries } = require('./fanNumbers');
 const { addFeedItem } = require('./notificationFeed');
 const { SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
 const { EXACT_SCORE_POINTS, PREDICTIONS_ROOT, toGoals } = require('../utils/scorePredictions');
@@ -31,7 +31,7 @@ const pickMatchPredictors = (scoreEntries, xiEntries) => {
         const scorePoints = Number(score?.points) || 0;
         const xiPoints = (Number(xi?.points) || 0) * XI_OVERALL_WEIGHT;
         return {
-            name: toScoredName(score?.name || xi?.name, uid),
+            name: score?.name || xi?.name,
             points: scorePoints + xiPoints,
             scorePoints: score ? scorePoints : null,
             xiPoints: xi ? xiPoints : null,
@@ -68,7 +68,10 @@ const publishMatchPredictor = async ({ matchId, finalScore, force = false, datab
     const isPending = (match) => Object.keys(entriesOf(match)).length > 0 && !match.result;
     if (!force && (isPending(score) || isPending(xi))) return null;
 
-    const { winners, participants } = pickMatchPredictors(entriesOf(score), entriesOf(xi));
+    const { winners, participants } = pickMatchPredictors(
+        await nameEntries(entriesOf(score), { database }),
+        await nameEntries(entriesOf(xi), { database })
+    );
     if (winners.length === 0) return null;
 
     const id = buildPredictorShareId(matchId);

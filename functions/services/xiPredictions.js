@@ -1,7 +1,7 @@
 const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { buildPredictionMeta } = require('./predictions');
-const { toScoredName } = require('../utils/fanName');
+const { nameEntries } = require('./fanNumbers');
 const { addMatchScore, getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
     XI_LOCK_BEFORE_KICKOFF_MS,
@@ -140,7 +140,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
         const meta = snapshot.meta;
         const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
-        const entries = snapshot.entries && typeof snapshot.entries === 'object' ? snapshot.entries : {};
+        const entries = await nameEntries(snapshot.entries, { database });
         const squad = Object.values((await database.ref('cache/squad').once('value')).val() || {}).filter(Boolean);
         const updates = {};
         let perfect = 0;
@@ -161,7 +161,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
                 kickoffAt: Number(meta.kickoffAt) || null,
                 seasonStartYear: seasonStartYear ?? null
             };
-            const name = toScoredName(entry?.name, uid);
+            const name = entry?.name;
             if (seasonStartYear != null) {
                 await database.ref(`predictions/xiLeaderboard/${seasonStartYear}/${uid}`)
                     .transaction((current) => addMatchScore(current, matchId, applyXiScoreToStanding, { name, scored, now }));

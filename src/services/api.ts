@@ -9,6 +9,7 @@ export { submitPollVote } from './api/poll';
 export { submitMotmVote } from './api/motm';
 export { fetchShareImage, submitShareReaction } from './api/shares';
 export { submitFanPollVote } from './api/fanPolls';
+export { fetchFanName } from './api/fanName';
 export { submitMatchReaction } from './api/matchReactions';
 export { submitRankPrediction, submitScorePrediction, submitXiPrediction } from './api/predictions';
 export { fetchMatchStatus, fetchSquad, fetchSquadWithFormer, fetchOpponentPlayers, fetchMatchSummary } from './api/fixtures';

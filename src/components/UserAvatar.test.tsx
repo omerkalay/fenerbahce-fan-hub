@@ -9,6 +9,8 @@ const auth = vi.hoisted(() => ({
     signOut: vi.fn(async () => undefined),
 }));
 vi.mock('../contexts/authContextDef', () => ({ useAuth: () => auth }));
+const fetchFanName = vi.hoisted(() => vi.fn(async () => 'Taraftar 3448'));
+vi.mock('../services/api', () => ({ fetchFanName }));
 
 import UserAvatar from './UserAvatar';
 
@@ -41,12 +43,13 @@ describe('the logo as the way into the account', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Hesap menüsü' }));
         fireEvent.click(screen.getByRole('button', { name: 'Çıkış Yap' }));
         expect(auth.signOut).toHaveBeenCalledTimes(1);
+        expect(fetchFanName).not.toHaveBeenCalled();
     });
 
-    it('shows a fan without a name the number the tables use', () => {
+    it('shows a fan without a name the number the tables use', async () => {
         Object.assign(auth, { user: { uid: 'ornek-1', displayName: null, email: 'a@b.c' } });
         setup();
         fireEvent.click(screen.getByRole('button', { name: 'Hesap menüsü' }));
-        expect(screen.getByRole('dialog', { name: 'Taraftar 3448' })).toBeTruthy();
+        expect(await screen.findByRole('dialog', { name: 'Taraftar 3448' })).toBeTruthy();
     });
 });

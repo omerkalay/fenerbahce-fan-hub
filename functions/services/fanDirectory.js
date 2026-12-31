@@ -4,7 +4,8 @@
  * database rules keep every one of these records closed to other fans.
  */
 const { listDeviceTokens } = require('../utils/deviceTokens');
-const { toFanName } = require('../utils/fanName');
+const { isUnnamed } = require('../utils/fanName');
+const { getFanNames } = require('./fanNumbers');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { getSeasonStartYearForMs } = require('../utils/manOfTheMatch');
 const { RANK_ROOT, RANK_ROUNDS, getRankRoundWindow } = require('../utils/rankPredictions');
@@ -20,18 +21,19 @@ const entriesOf = (value) => Object.entries(isRecord(value) ? value : {});
 const listOf = (value) => Object.values(isRecord(value) ? value : {}).filter(Boolean);
 const toTime = (value) => Date.parse(String(value || '')) || 0;
 
-const listFans = async (authService, records, optionKeys, history) => {
+const listFans = async (database, authService, records, optionKeys, history) => {
     const fans = [];
     let pageToken;
     for (let page = 0; page < MAX_USER_PAGES; page += 1) {
         const result = await authService.listUsers(USER_PAGE_SIZE, pageToken);
-        for (const user of result.users) {
-            if (user.disabled) continue;
+        const users = result.users.filter((user) => !user.disabled);
+        const names = await getFanNames(users, { database });
+        for (const user of users) {
             const record = records?.[user.uid];
             fans.push({
                 id: user.uid,
-                name: toFanName(user.displayName, user.uid),
-                unnamed: !String(user.displayName || '').trim(),
+                name: names[user.uid],
+                unnamed: isUnnamed(user.displayName),
                 photoURL: user.photoURL || null,
                 joinedAt: toTime(user.metadata?.creationTime) || null,
                 lastSeenAt: Math.max(toTime(user.metadata?.lastRefreshTime), toTime(user.metadata?.lastSignInTime)) || null,
@@ -220,7 +222,7 @@ const loadFanDirectory = async ({ database, authService, optionKeys, now = Date.
         .filter((question) => question.kind === 'poll' || question.total > 0);
     const listedMatchIds = new Set(questions.filter(({ kind }) => kind === 'score' || kind === 'xi').map(({ matchId }) => matchId));
 
-    const { fans, truncated } = await listFans(authService, records, optionKeys, (uid) => (
+    const { fans, truncated } = await listFans(database, authService, records, optionKeys, (uid) => (
         buildHistory(scoreHistory?.[uid], xiHistory?.[uid], listedMatchIds)
     ));
     return { fans, truncated, questions };
