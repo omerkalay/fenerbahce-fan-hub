@@ -43,7 +43,7 @@ export default defineConfig([
 
   // Node / CommonJS — functions, scripts, config files
   {
-    files: ['functions/**/*.js', 'scripts/**/*.js', 'vite.config.js', 'postcss.config.js', 'tailwind.config.js'],
+    files: ['functions/**/*.js', 'scripts/**/*.js', 'vite.config.js', 'postcss.config.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,

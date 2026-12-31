@@ -5,7 +5,7 @@ import { formatAdminTime } from '../../utils/adminTime';
 import { DATA_RESOURCE_LABELS } from '../../utils/dataResources';
 import type { SeasonOption } from '../../utils/seasons';
 import SeasonSelector from '../SeasonSelector';
-import { ADMIN_BUTTON, AdminSection, AdminSwitch } from './AdminUi';
+import { ADMIN_BUTTON, AdminSection } from './AdminUi';
 
 interface AdminSitePanelProps {
     overview: AdminOverview | null;
