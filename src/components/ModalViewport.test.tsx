@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ModalViewport from './ModalViewport';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -74,5 +74,73 @@ describe('ModalViewport', () => {
         pull(row, 200);
         expect(close).toHaveBeenCalledOnce();
         vi.useRealTimers();
+    });
+
+    describe('stray moves', () => {
+        const close = vi.fn();
+        const at = (y: number) => [{ clientX: 100, clientY: y }];
+        /** Finger positions, 16 ms apart. */
+        const drag = (target: HTMLElement, path: number[]) => {
+            fireEvent.touchStart(target, { touches: at(path[0]) });
+            path.slice(1).forEach((y) => {
+                act(() => { vi.advanceTimersByTime(16); });
+                fireEvent.touchMove(target, { touches: at(y), cancelable: true });
+            });
+            fireEvent.touchEnd(target, { touches: [], changedTouches: at(path[path.length - 1]) });
+            act(() => { vi.advanceTimersByTime(400); });
+        };
+        const open = () => {
+            render(
+                <ModalViewport role="dialog" onClose={close} onClick={close}>
+                    <div onClick={(event) => event.stopPropagation()}>
+                        <h2>Başlık</h2>
+                        <div style={{ overflowY: 'auto' }}><p>Satır</p></div>
+                    </div>
+                </ModalViewport>,
+            );
+            const list = screen.getByText('Satır').parentElement!;
+            Object.defineProperties(list, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
+            return list;
+        };
+
+        beforeEach(() => { vi.useFakeTimers(); close.mockClear(); });
+        afterEach(() => vi.useRealTimers());
+
+        it('closes on a flick of the header but not of the list', () => {
+            open();
+            drag(screen.getByText('Satır'), [100, 130, 160, 190]);
+            expect(close).not.toHaveBeenCalled();
+            drag(screen.getByText('Başlık'), [100, 130, 160, 190]);
+            expect(close).toHaveBeenCalledOnce();
+        });
+
+        it('leaves the window open right after its list has scrolled back to the top', () => {
+            const list = open();
+            fireEvent.scroll(list);
+            drag(screen.getByText('Satır'), [100, 200, 300, 400]);
+            expect(close).not.toHaveBeenCalled();
+            act(() => { vi.advanceTimersByTime(500); });
+            drag(screen.getByText('Satır'), [100, 200, 300, 400]);
+            expect(close).toHaveBeenCalledOnce();
+        });
+
+        it('stays open when the finger goes back up', () => {
+            open();
+            drag(screen.getByText('Başlık'), [100, 250, 400, 380, 340, 300]);
+            expect(close).not.toHaveBeenCalled();
+        });
+
+        it('ignores a tap outside while it opens or right at its edge', () => {
+            open();
+            const backdrop = screen.getByRole('dialog');
+            vi.spyOn(screen.getByText('Başlık').parentElement!, 'getBoundingClientRect')
+                .mockReturnValue(new DOMRect(0, 300, 390, 500));
+            fireEvent.click(backdrop, { detail: 1, clientX: 100, clientY: 100 });
+            act(() => { vi.advanceTimersByTime(500); });
+            fireEvent.click(backdrop, { detail: 1, clientX: 100, clientY: 285 });
+            expect(close).not.toHaveBeenCalled();
+            fireEvent.click(backdrop, { detail: 1, clientX: 100, clientY: 100 });
+            expect(close).toHaveBeenCalledOnce();
+        });
     });
 });
