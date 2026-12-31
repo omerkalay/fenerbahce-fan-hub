@@ -34,6 +34,8 @@ const { refreshRankingPhotos } = require('../services/rankingPhotos');
 const { refreshLeaguePhotos } = require('../services/leaguePhotos');
 const { refreshSquadValues, saveSquadValue } = require('../services/squadValues');
 const { cleanupPredictions, scoreMissedCupPredictions } = require('../services/predictions');
+const { scoreMissedEspnPredictions } = require('../services/missedResults');
+const { resetMovedMatches } = require('../services/movedMatches');
 const { cleanupLiveAlerts } = require('../services/liveAlerts');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const { refreshCardTracking } = require('../services/cardTracking');
@@ -69,9 +71,12 @@ const cleanupPolls = async ({ nextMatch, matchFetchStatus }, previousMatch = nul
         .map((matchId) => `match_polls/${matchId}`));
 };
 
-/** Drops the records of reminders already sent for matches that are over. */
-const cleanupSentNotifications = async ({ next3Matches, matchFetchStatus }) => {
-    const activeMatchIds = new Set(next3Matches.map((match) => String(match.id)));
+/** Drops the records of reminders already sent for matches that are over or have a new kickoff. */
+const cleanupSentNotifications = async ({ next3Matches, matchFetchStatus }, previousMatches) => {
+    const oldKickoffs = new Map(Object.values(previousMatches || {}).map((match) => [String(match?.id), match?.startTimestamp]));
+    const activeMatchIds = new Set(next3Matches
+        .filter(({ id, startTimestamp }) => (oldKickoffs.get(String(id)) ?? startTimestamp) === startTimestamp)
+        .map((match) => String(match.id)));
     const today = formatDateKey(Date.now());
     const accounts = (await db.ref('notifications').once('value')).val() || {};
     return deletePaths(Object.entries(accounts).flatMap(([accountId, account]) => [
@@ -160,6 +165,13 @@ const runDailyDataRefresh = async (_event) => {
         const cacheUpdates = { ...cache };
         delete cacheUpdates.uefaJourney;
         await db.ref('cache').update(cacheUpdates);
+        try {
+            const moved = await resetMovedMatches({ matches: cache.next3Matches, now });
+            if (moved > 0) console.log(`📆 Matches with a new kickoff: ${moved} started over`);
+        } catch (moveError) {
+            failedParts.cleanup = moveError;
+            console.error('Reset of moved matches failed:', moveError);
+        }
         try {
             const snapshotResults = await refreshDataSnapshots({
                 resources: 'all',
@@ -319,6 +331,8 @@ const runDailyDataRefresh = async (_event) => {
         try {
             const scored = await scoreMissedCupPredictions({ matches: cache.cupFixtures?.[cache.season.startYear]?.matches });
             if (scored > 0) console.log(`🎯 Score predictions: scored ${scored} cup matches from the fixture list`);
+            const missed = await scoreMissedEspnPredictions({ now });
+            if (missed > 0) console.log(`🎯 Predictions: scored ${missed} matches whose end was missed live`);
             const removed = await cleanupPredictions({ keepMatchIds: [cache.nextMatch?.id] });
             console.log(`🎯 Score predictions: removed ${removed} old match records`);
         } catch (predictionError) {
@@ -424,7 +438,7 @@ const runDailyDataRefresh = async (_event) => {
         // 6. Remove sent-notification records for matches outside the active window.
         console.log('6️⃣ Cleaning up old notification records...');
         try {
-            const removed = await cleanupSentNotifications(cache);
+            const removed = await cleanupSentNotifications(cache, existingCache.next3Matches);
             console.log(`🗑️ Sent notifications: removed ${removed} old records`);
         } catch (notificationError) {
             failedParts.cleanup = notificationError;
