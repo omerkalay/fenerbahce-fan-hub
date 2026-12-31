@@ -98,7 +98,7 @@ const AdminUsagePanel = () => {
                                         <span className="min-w-0 flex-1">
                                             <strong className="block truncate text-sm font-semibold">{fan.name}</strong>
                                             <span className="block text-xs text-[var(--app-muted)]">
-                                                {[formatAdminTime(fan.lastSeenAt), fan.hasDevice ? null : 'bildirim almıyor'].filter(Boolean).join(' · ')}
+                                                {[formatAdminTime(fan.lastSeenAt), fan.unnamed ? 'Google adı yok' : null, fan.hasDevice ? null : 'bildirim almıyor'].filter(Boolean).join(' · ')}
                                             </span>
                                         </span>
                                         <ChevronRight className="h-4 w-4 shrink-0 text-[var(--app-muted)]" aria-hidden="true" />

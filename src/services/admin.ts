@@ -105,6 +105,8 @@ export type AdminFanNotification = AdminUsageNotificationOption | 'generalNotifi
 export interface AdminFan {
     id: string;
     name: string;
+    /** The Google account has no name, so `name` is a numbered one. */
+    unnamed?: boolean;
     photoURL: string | null;
     joinedAt: number | null;
     lastSeenAt: number | null;

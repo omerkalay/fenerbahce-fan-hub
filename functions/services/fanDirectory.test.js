@@ -49,7 +49,8 @@ const load = (state = data) => loadFanDirectory({ database: makeDatabase(state),
 describe('fan directory', () => {
     it('lists fans by last visit with the notifications they have on', async () => {
         const { fans } = await load();
-        expect(fans.map(({ name }) => name)).toEqual(['İsimsiz kullanıcı', 'Deneme Bir']);
+        expect(fans.map(({ name }) => name)).toEqual([expect.stringMatching(/^Taraftar \d{4}$/), 'Deneme Bir']);
+        expect(fans.map(({ unnamed }) => unnamed)).toEqual([true, false]);
         expect(fans[1]).toMatchObject({ hasDevice: true, notifications: ['generalNotifications', 'dailyCheck', 'liveGoals'] });
         expect(fans[0].hasDevice).toBe(false);
     });

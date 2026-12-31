@@ -12,6 +12,7 @@ const {
     scorePrediction,
     toGoals
 } = require('../utils/scorePredictions');
+const { toScoredName } = require('../utils/fanName');
 const { fetchMatchDetail, fetchMatchIncidents } = require('./sofascore');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -115,7 +116,7 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
             const scored = scorePrediction(entry, actual);
             if (scored.exact) exact += 1;
             if (scored.outcome) outcome += 1;
-            const name = entry?.name;
+            const name = toScoredName(entry?.name, uid);
             updates[`${PREDICTIONS_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
             updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = {
                 fenerbahce: toGoals(entry?.fenerbahce),

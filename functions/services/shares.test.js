@@ -202,7 +202,7 @@ describe('admin share routes', () => {
             { id: 'c', displayName: 'Çınar', photoURL: null, reaction: 'fire' },
             { id: 'a', displayName: 'Zeki', photoURL: 'https://img.example/z.png', reaction: 'fire' }
         ]);
-        expect(res.body.people).toContainEqual({ id: 'b', displayName: 'İsimsiz kullanıcı', photoURL: null, reaction: '🐤' });
+        expect(res.body.people).toContainEqual({ id: 'b', displayName: expect.stringMatching(/^Taraftar \d{4}$/), photoURL: null, reaction: '🐤' });
         expect(res.body.people).toContainEqual({ id: 'gone', displayName: 'Silinmiş hesap', photoURL: null, reaction: 'laugh' });
 
         authService.getUsers.mockClear();

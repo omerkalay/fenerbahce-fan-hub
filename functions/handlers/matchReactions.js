@@ -1,6 +1,6 @@
 const { requireAuthenticatedUser } = require('./middleware');
 const { addMatchReaction } = require('../services/matchReactions');
-const { toPublicName } = require('../utils/scorePredictions');
+const { toPublicName } = require('../utils/fanName');
 
 const MATCH_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -18,7 +18,7 @@ async function handleMatchReaction(req, res) {
     try {
         const outcome = await addMatchReaction({
             uid: user.uid,
-            name: toPublicName(user.name),
+            name: toPublicName(user.name, user.uid),
             matchId,
             reaction: req.body?.reaction
         });

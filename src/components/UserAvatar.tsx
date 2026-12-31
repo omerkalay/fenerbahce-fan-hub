@@ -2,6 +2,7 @@
 import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
+import { toNumberedName } from '../utils/fanName';
 import BottomSheet from './BottomSheet';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 
@@ -81,20 +82,23 @@ const UserAvatar = ({ onOpenAdmin, localAdminPreview = false, children }: UserAv
     );
   }
 
+  // A fan without a name finds their own number here, as the tables show it.
+  const accountName = user.displayName?.trim() || toNumberedName(user.uid);
+
   return (
     <div className="relative">
       <button
         type="button"
         onClick={() => setShowMenu(!showMenu)}
         className={BUTTON_CLASS}
-        title={user.displayName || 'Hesap'}
+        title={accountName}
         aria-label="Hesap menüsü"
         aria-expanded={showMenu}
       >
         {children}
       </button>
       {showMenu && (
-        <BottomSheet title={user.displayName || 'Hesap'} subtitle={user.email ?? undefined} onClose={() => setShowMenu(false)}>
+        <BottomSheet title={accountName} subtitle={user.email ?? undefined} onClose={() => setShowMenu(false)}>
           {isAdmin && onOpenAdmin && (
             <button
               type="button"

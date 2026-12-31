@@ -35,6 +35,7 @@ const { parsePublicUrl } = require('../utils/publicFetch');
 const { toImageDataUrl } = require('../utils/shareImage');
 const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
+const { toFanName } = require('../utils/fanName');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const { APP_URL } = require('../constants/site');
 
@@ -1182,7 +1183,7 @@ const sanitizeAdminUser = (user, notificationRecord) => {
     const eligibility = getNotificationEligibility(user, notificationRecord);
     return {
         id: user.uid,
-        displayName: String(user.displayName || '').trim() || 'İsimsiz kullanıcı',
+        displayName: toFanName(user.displayName, user.uid),
         maskedEmail: maskEmail(user.email),
         photoURL: sanitizePhotoUrl(user.photoURL),
         disabled: user.disabled === true,
@@ -1210,7 +1211,7 @@ const handleNotificationUsersList = async (req, res, database, authService) => {
         if (!NOTIFICATION_USER_ID_PATTERN.test(user.uid)) {
             return {
                 id: user.uid,
-                displayName: String(user.displayName || '').trim() || 'İsimsiz kullanıcı',
+                displayName: toFanName(user.displayName, user.uid),
                 maskedEmail: maskEmail(user.email),
                 photoURL: sanitizePhotoUrl(user.photoURL),
                 disabled: user.disabled === true,

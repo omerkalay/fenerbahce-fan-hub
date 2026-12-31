@@ -7,7 +7,8 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const { savePrediction, scoreMatchPredictions, scoreMissedCupPredictions, cleanupPredictions, publishPredictionDistribution } = await import('./predictions.js');
-const { addMatchScore, applyScoreToStanding, buildPredictionDistribution, getMonthKeyForMs, scorePrediction, toPublicName } = await import('../utils/scorePredictions.js');
+const { addMatchScore, applyScoreToStanding, buildPredictionDistribution, getMonthKeyForMs, scorePrediction } = await import('../utils/scorePredictions.js');
+const { toFanName, toPublicName, toScoredName } = await import('../utils/fanName.js');
 
 const createDatabase = (initial = {}) => {
     const data = JSON.parse(JSON.stringify(initial));
@@ -53,7 +54,16 @@ describe('scorePrediction', () => {
 
     it('shortens display names for the public table', () => {
         expect(toPublicName('Ömer Kalay')).toBe('Ömer K.');
-        expect(toPublicName('')).toBe('Taraftar');
+    });
+
+    it('numbers a fan without a name, the same way everywhere', () => {
+        const name = toPublicName('', 'uid-a');
+        expect(name).toMatch(/^Taraftar \d{4}$/);
+        expect(toFanName(' ', 'uid-a')).toBe(name);
+        expect(toScoredName('Taraftar', 'uid-a')).toBe(name);
+        expect(toScoredName(name, 'uid-a')).toBe(name);
+        expect(toPublicName(undefined, 'uid-b')).not.toBe(name);
+        expect(toScoredName('Deneme B.', 'uid-a')).toBe('Deneme B.');
     });
 });
 
