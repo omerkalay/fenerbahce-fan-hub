@@ -35,6 +35,14 @@ describe('extractLeadersFromSummary', () => {
         expect(assists).toEqual({ stat: 'goalAssists', home: { name: 'Vedat Muriqi', value: 1, others: 2 }, away: null });
     });
 
+    it('names both players when two share the lead', () => {
+        const [shots] = extractLeadersFromSummary(summary([
+            player('Fred', { totalShots: 3 }),
+            player('Vedat Muriqi', { totalShots: 3, totalGoals: 1 })
+        ], []), '436', '997');
+        expect(shots.home).toEqual({ name: 'Vedat Muriqi', value: 3, others: 1, sharedWith: 'Fred' });
+    });
+
     it('returns null without player numbers', () => {
         expect(extractLeadersFromSummary(summary([player('Fred', { totalShots: 0 })], [player('Muçi', {})]), '436', '997')).toBeNull();
         expect(extractLeadersFromSummary({}, '436', '997')).toBeNull();

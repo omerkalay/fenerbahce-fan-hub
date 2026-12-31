@@ -44,8 +44,9 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
     // Require the impossible 0–0 possession pair; legitimate zero counts stay visible.
     const missingPossession = Boolean(possession && isZeroPair(possession));
     const missingCoreStats = missingPossession && availableStats.filter((stat) => !isCardStat(stat)).every(isZeroPair);
+    const isRedCard = (stat: MatchStat) => ['redCards', 'redCard'].includes(stat.name);
     const orderedStats = availableStats.filter((stat) => (
-        !(missingPossession && stat.kind === 'possession') && !(missingCoreStats && !isCardStat(stat))
+        !(isRedCard(stat) && isZeroPair(stat)) && !(missingPossession && stat.kind === 'possession') && !(missingCoreStats && !isCardStat(stat))
     ));
 
     if (orderedStats.length === 0) {
