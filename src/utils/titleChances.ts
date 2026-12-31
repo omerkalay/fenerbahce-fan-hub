@@ -106,9 +106,10 @@ export const buildModel = (played: LeagueMatch[], previous: LeagueMatch[], teamI
 /** The best and the worst place the points still allow, both from 0. */
 type Reach = [best: number, worst: number];
 
-/** Null once no match is left: the places counted are then the final ones. */
+/** Null once no match left can move the own team: the places counted are then the final ones. */
 const getReach = (points: ArrayLike<number>, left: number[], own: number): Reach | null => {
-    if (left.every((matches) => matches === 0)) return null;
+    const canMeet = (team: number) => points[team] <= points[own] + 3 * left[own] && points[team] + 3 * left[team] >= points[own];
+    if (left.every((matches, team) => matches === 0 || !canMeet(team))) return null;
     let best = 0;
     let worst = 0;
     for (let team = 0; team < left.length; team += 1) {
@@ -131,32 +132,39 @@ interface Simulation {
     corrections: Map<string, number>;
     runs: number;
     nextId?: string;
-    /** UEFA looks at the goals scored when points and goal difference are level. */
-    scoredBreaksTies?: boolean;
+    /** The Süper Lig looks at the matches between level teams before the goal difference; UEFA does not. */
+    mutualBreaksTies?: boolean;
     isCancelled: () => boolean;
 }
 
 /** Plays the pending matches many times and counts Fenerbahçe's final places, also for each result of the next match. */
-export const simulate = async ({ played, pending, model, teamIds, ownId, corrections, runs, nextId, scoredBreaksTies = false, isCancelled }: Simulation) => {
+export const simulate = async ({ played, pending, model, teamIds, ownId, corrections, runs, nextId, mutualBreaksTies = false, isCancelled }: Simulation) => {
     const index = new Map(teamIds.map((id, position) => [id, position]));
     const size = teamIds.length;
     const own = index.get(ownId)!;
     const points = Float64Array.from(teamIds, (id) => corrections.get(id) ?? 0);
     const goalDiff = new Float64Array(size);
     const scored = new Float64Array(size);
-    const addResult = (p: Float64Array, d: Float64Array, s: Float64Array, home: number, away: number, homeGoals: number, awayGoals: number) => {
+    // Points and goal difference against each other team; row by row, one per team.
+    const mutualPoints = new Float64Array(size * size);
+    const mutualDiff = new Float64Array(size * size);
+    const addResult = ([p, d, s, mp, md]: Float64Array[], home: number, away: number, homeGoals: number, awayGoals: number) => {
         const difference = homeGoals - awayGoals;
         d[home] += difference;
         d[away] -= difference;
         s[home] += homeGoals;
         s[away] += awayGoals;
-        if (difference === 0) {
-            p[home] += 1;
-            p[away] += 1;
-        } else p[difference > 0 ? home : away] += 3;
+        const homePoints = difference > 0 ? 3 : difference === 0 ? 1 : 0;
+        const awayPoints = difference < 0 ? 3 : difference === 0 ? 1 : 0;
+        p[home] += homePoints;
+        p[away] += awayPoints;
+        mp[home * size + away] += homePoints;
+        mp[away * size + home] += awayPoints;
+        md[home * size + away] += difference;
+        md[away * size + home] -= difference;
     };
     for (const match of played) {
-        addResult(points, goalDiff, scored, index.get(match.home.id)!, index.get(match.away.id)!, match.homeGoals!, match.awayGoals!);
+        addResult([points, goalDiff, scored, mutualPoints, mutualDiff], index.get(match.home.id)!, index.get(match.away.id)!, match.homeGoals!, match.awayGoals!);
     }
     const games = pending.map((match) => {
         const home = model.strengths.get(match.home.id)!;
@@ -204,6 +212,9 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
     const p = new Float64Array(size);
     const d = new Float64Array(size);
     const s = new Float64Array(size);
+    const mp = new Float64Array(size * size);
+    const md = new Float64Array(size * size);
+    const table = [p, d, s, mp, md];
     const attack = new Float64Array(size);
     const defence = new Float64Array(size);
     for (let run = 0; run < runs; run += 1) {
@@ -214,15 +225,24 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
         p.set(points);
         d.set(goalDiff);
         s.set(scored);
+        mp.set(mutualPoints);
+        md.set(mutualDiff);
         for (let team = 0; team < size; team += 1) {
             attack[team] = drawForm();
             defence[team] = drawForm();
         }
         const getPlace = () => {
             let place = 0;
+            const level: number[] = [];
             for (let team = 0; team < size; team += 1) {
+                if (p[team] === p[own]) level.push(team);
+                else if (p[team] > p[own]) place += 1;
+            }
+            const against = (values: Float64Array, team: number) => level.reduce((sum, other) => sum + values[team * size + other], 0);
+            for (const team of level) {
                 if (team === own) continue;
-                const lead = p[team] - p[own] || d[team] - d[own] || (scoredBreaksTies ? s[team] - s[own] : 0);
+                const mutual = mutualBreaksTies ? against(mp, team) - against(mp, own) || against(md, team) - against(md, own) : 0;
+                const lead = mutual || d[team] - d[own] || s[team] - s[own];
                 if (lead > 0 || (lead === 0 && random() < 0.5)) place += 1;
             }
             return place;
@@ -239,7 +259,7 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
             const homeGoals = drawGoals(game.homeGoals * attack[game.home] * defence[game.away]);
             const awayGoals = drawGoals(game.awayGoals * attack[game.away] * defence[game.home]);
             if (game === next) [nextScored, nextConceded] = game.home === own ? [homeGoals, awayGoals] : [awayGoals, homeGoals];
-            else addResult(p, d, s, game.home, game.away, homeGoals, awayGoals);
+            else addResult(table, game.home, game.away, homeGoals, awayGoals);
         }
         if (!next) {
             count(getPlace());
@@ -247,12 +267,13 @@ export const simulate = async ({ played, pending, model, teamIds, ownId, correct
         }
         // The rest of the season stays the same while the next match ends in each of the three ways.
         const rival = next.home === own ? next.away : next.home;
-        const before = [p, d, s].map((values) => [values[own], values[rival]]);
+        const cells = [[own, rival], [own, rival], [own, rival], [own * size + rival, rival * size + own], [own * size + rival, rival * size + own]];
+        const before = table.map((values, index) => cells[index].map((cell) => values[cell]));
         for (let result = 0; result < 3; result += 1) {
             const happened = Math.sign(nextScored - nextConceded) === result - 1;
-            [p, d, s].forEach((values, index) => { [values[own], values[rival]] = before[index]; });
-            if (happened) addResult(p, d, s, own, rival, nextScored, nextConceded);
-            else addResult(p, d, s, own, rival, result === 2 ? 1 : 0, result === 0 ? 1 : 0);
+            table.forEach((values, index) => { cells[index].forEach((cell, side) => { values[cell] = before[index][side]; }); });
+            if (happened) addResult(table, own, rival, nextScored, nextConceded);
+            else addResult(table, own, rival, result === 2 ? 1 : 0, result === 0 ? 1 : 0);
             const place = getPlace();
             byResult[result][place] += 1;
             if (happened) count(place);
@@ -343,7 +364,7 @@ export const calculateTitleChances = async (
     const { played, isOwn, shared } = setup;
     const pending = getPendingMatches(matches);
     const nextMatch = pending.find((match) => isOwn(match) && !match.postponed) ?? null;
-    const counts = await simulate({ ...shared, model: buildModel(played, previous, shared.teamIds), played, pending, runs, nextId: nextMatch?.id, isCancelled });
+    const counts = await simulate({ ...shared, model: buildModel(played, previous, shared.teamIds), played, pending, runs, nextId: nextMatch?.id, mutualBreaksTies: true, isCancelled });
     if (!counts) return null;
 
     const [loss, draw, win] = counts.byResult.map((result, index) => toPair(result, counts.reachByResult[index]));
@@ -388,6 +409,7 @@ export const calculateTitleHistory = async (
             played: playedThen,
             pending: matches.filter((match) => !stop.has(match.id)),
             runs,
+            mutualBreaksTies: true,
             isCancelled
         });
         if (!past) return null;

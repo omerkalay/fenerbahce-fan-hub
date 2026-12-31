@@ -121,7 +121,6 @@ export const calculateEuropeChances = async (
         corrections,
         runs,
         nextId: nextMatch?.id,
-        scoredBreaksTies: true,
         isCancelled
     });
     if (!counts) return null;
