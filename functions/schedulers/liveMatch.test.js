@@ -82,4 +82,14 @@ describe('odd ESPN answers during a match', () => {
         expect(health.at(-1)).toBe('espn-gap');
         expect(writes).toEqual([]);
     });
+
+    it.each([
+        ['a full time at the 60th minute', 'post', '1'],
+        ['a goal less', 'in', '0']
+    ])('waits for a second answer before it believes %s', async (_label, state, home) => {
+        liveMatch.matchId = '401888360';
+        await run({ ok: true, json: async () => ({ events: [eventWithScores(state, home, '0')] }) });
+        expect(health.at(-1)).toBe('confirming');
+        expect(writes).toEqual(['ops/liveClaim']);
+    });
 });

@@ -13,6 +13,19 @@ const isScoreMissing = ({ matchState, homeScore, awayScore }) => (
 );
 
 /**
+ * ESPN's words for the breaks around extra time and for the shootout, in the
+ * form the site knows from cup matches. Empty for every other moment.
+ */
+const describeEspnBreak = (status) => {
+    if (status?.type?.state !== 'in') return {};
+    if (Number(status.period) >= 5) return { statusDetail: 'Penalties', displayClock: "120'" };
+    const name = String(status.type.name || '');
+    if (/END_OF_REGULATION/.test(name)) return { statusDetail: 'Extra Time Break', displayClock: "90'" };
+    const isBreak = /END_OF_EXTRA/.test(name) || (Number(status.period) > 2 && /HALF_?TIME/.test(name));
+    return isBreak ? { statusDetail: 'Extra Time Break', displayClock: /END_OF/.test(name) ? "120'" : "105'" } : {};
+};
+
+/**
  * A match that kicked off late can still be running after the normal polling
  * window. Its live record then keeps the polling alive until it is finalised.
  */
@@ -23,4 +36,4 @@ const isLateMatchStillOpen = ({ liveMatch, scheduledMatch, matchTime, now }) => 
     && isSameMatch(liveMatch, scheduledMatch)
 );
 
-module.exports = { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch };
+module.exports = { LATE_MATCH_LIMIT_MS, describeEspnBreak, isLateMatchStillOpen, isScoreMissing, isUnplayedMatch };
