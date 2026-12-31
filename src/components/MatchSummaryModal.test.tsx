@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import MatchSummaryModal from './MatchSummaryModal';
-import type { FixtureMatch, MatchSummaryData } from '../types';
+import type { FixtureMatch, MatchSummaryData, MotmResultSummary } from '../types';
 
 vi.mock('../firebase', () => ({ database: {}, auth: {}, getFirebaseMessaging: vi.fn() }));
 vi.mock('./MatchLineups', () => ({ default: () => <div>Ortak kadro görünümü</div> }));
@@ -123,6 +123,42 @@ describe('MatchSummaryModal', () => {
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('dialog', { name: 'Maç Merkezi' })).not.toBeInTheDocument();
         await waitFor(() => expect(trigger).toHaveFocus());
+    });
+
+    it('names the day and the stadium of the match', () => {
+        render(
+            <MatchSummaryModal
+                activeSummaryMatch={{ ...finishedMatch, isFbHome: true, venueName: 'Ülker Stadyumu' }}
+                activeSummaryData={null}
+                summaryLoading={false}
+                summaryError={null}
+                summaryHomeLogo={null}
+                summaryAwayLogo={null}
+                onClose={() => undefined}
+            />
+        );
+
+        const venue = screen.getByText('Chobani Stadyumu Şükrü Saracoğlu Spor Kompleksi');
+        expect(venue.parentElement).toHaveTextContent(String(new Date(finishedMatch.date).getFullYear()));
+    });
+
+    it('names the player the fans voted for, without the vote count', () => {
+        render(
+            <MatchSummaryModal
+                activeSummaryMatch={finishedMatch}
+                activeSummaryData={null}
+                summaryLoading={false}
+                summaryError={null}
+                summaryHomeLogo={null}
+                summaryAwayLogo={null}
+                motmResult={{ winnerName: 'Kerem Aktürkoğlu', votes: 2, totalVotes: 4 } as MotmResultSummary}
+                onClose={() => undefined}
+            />
+        );
+
+        expect(screen.getByText('Kerem Aktürkoğlu')).toBeInTheDocument();
+        expect(screen.getByText('fbhub taraftarlarının oylarıyla')).toBeInTheDocument();
+        expect(screen.queryByText(/2\/4/)).not.toBeInTheDocument();
     });
 
     it('opens the match card of a finished match', async () => {

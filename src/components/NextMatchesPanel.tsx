@@ -34,27 +34,27 @@ const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches, curre
 
                     return (
                         <div key={match.id || idx} className="flex items-center justify-between border-b border-white/5 py-3 last:border-0 last:pb-0">
-                            <TeamButton {...cardOf(homeTeam)} className="flex items-center gap-2 flex-1 min-w-0">
+                            <TeamButton {...cardOf(homeTeam)} className="flex min-w-0 flex-1 flex-row-reverse items-center gap-2 max-[359px]:gap-1.5">
                                 <TeamLogo
                                     teamId={isFbHome ? FENERBAHCE_ID : homeTeam.id}
                                     name={homeTeam.name}
-                                    wrapperClassName="w-8 h-8 rounded-full bg-white/5 p-1 flex-shrink-0 border border-white/10"
+                                    wrapperClassName="h-7 w-7 shrink-0 max-[359px]:h-6 max-[359px]:w-6"
                                     imageClassName="object-contain"
                                 />
                                 <span className="text-sm max-[359px]:text-xs font-semibold truncate">{localizeTeamName(homeTeam.name)}</span>
                             </TeamButton>
-                            <div className="flex flex-col items-center px-3 shrink-0">
+                            <div className="flex flex-col w-[4.25rem] shrink-0 items-center max-[359px]:w-12">
                                 <span className="text-xs text-slate-400">{date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
                                 <span className="text-sm font-bold">{date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
-                            <TeamButton {...cardOf(awayTeam)} className="flex items-center gap-2 flex-1 min-w-0 justify-end">
-                                <span className="text-sm max-[359px]:text-xs font-semibold truncate text-right">{localizeTeamName(awayTeam.name)}</span>
+                            <TeamButton {...cardOf(awayTeam)} className="flex min-w-0 flex-1 items-center gap-2 max-[359px]:gap-1.5">
                                 <TeamLogo
                                     teamId={!isFbHome ? FENERBAHCE_ID : awayTeam.id}
                                     name={awayTeam.name}
-                                    wrapperClassName="w-8 h-8 rounded-full bg-white/5 p-1 flex-shrink-0 border border-white/10"
+                                    wrapperClassName="h-7 w-7 shrink-0 max-[359px]:h-6 max-[359px]:w-6"
                                     imageClassName="object-contain"
                                 />
+                                <span className="text-sm max-[359px]:text-xs font-semibold truncate">{localizeTeamName(awayTeam.name)}</span>
                             </TeamButton>
                         </div>
                     );

@@ -84,6 +84,15 @@ describe('FixtureSchedule competition UI', () => {
         expect(screen.getByText(/Saat belirlenmedi/)).toBeInTheDocument();
     });
 
+    it('puts the hour between the teams and leaves the stadium to the match details', () => {
+        const upcoming = { ...cupFixture, venueName: 'Kasimpasa Stadium', status: { ...cupFixture.status, state: 'pre', completed: false } };
+        render(<FixtureMatchCard match={upcoming} />);
+
+        expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+        expect(screen.queryByText('VS')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Stad/)).not.toBeInTheDocument();
+    });
+
     it('opens a finished match summary from a plain text link', () => {
         const onOpenSummary = vi.fn();
         const finishedMatch: FixtureMatch = {

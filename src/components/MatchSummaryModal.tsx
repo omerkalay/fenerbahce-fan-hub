@@ -7,6 +7,7 @@ import PlayerButton from './player/PlayerButton';
 import LiveMatchScore from './LiveMatchScore';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import { Award } from 'lucide-react';
+import { matchVenueName } from '../utils/matchVenue';
 import { localizePlayerName } from '../utils/playerDisplay';
 import type { EspnFixtureMatch, LiveMatchData, MatchSummaryData, MotmResultSummary } from '../types';
 
@@ -116,6 +117,13 @@ function MatchSummaryModal({
 
     if (!activeSummaryMatch) return null;
 
+    const venueName = matchVenueName(activeSummaryMatch);
+    const kickoffDate = new Date(activeSummaryMatch.date);
+    const kickoff = [
+        kickoffDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        activeSummaryMatch.timeValid && kickoffDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+    ].filter(Boolean).join(', ');
+
     return (
         <ModalViewport
             onClose={onClose}
@@ -152,6 +160,13 @@ function MatchSummaryModal({
                         </div>
                     )}
 
+                    {!summaryLoading && (
+                        <p className="px-4 pb-3 text-center text-xs text-slate-400">
+                            {kickoff}
+                            {venueName && <span className="block">{venueName}</span>}
+                        </p>
+                    )}
+
                     {!summaryLoading && motmResult?.winnerName && (
                         <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
                             <Award className="h-5 w-5 shrink-0 text-yellow-400" aria-hidden="true" />
@@ -159,8 +174,8 @@ function MatchSummaryModal({
                                 <p className="text-xs font-semibold text-slate-400">Maçın Oyuncusu</p>
                                 <p className="truncate text-sm font-bold text-white">
                                     <PlayerButton name={motmResult.winnerName} seasonStartYear={seasonStartYear}>{localizePlayerName(motmResult.winnerName)}</PlayerButton>
-                                    {motmResult.totalVotes ? <span className="ml-1.5 text-xs font-semibold text-slate-300">· {motmResult.votes ?? 0}/{motmResult.totalVotes} oy</span> : null}
                                 </p>
+                                <p className="mt-0.5 text-xs text-slate-400">fbhub taraftarlarının oylarıyla</p>
                             </div>
                         </div>
                     )}
