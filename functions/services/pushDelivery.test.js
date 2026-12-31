@@ -35,7 +35,7 @@ describe('push delivery to several devices', () => {
         });
 
         expect(sendEach.mock.calls[0][0].map(({ token }) => token)).toEqual(['phone', 'laptop']);
-        expect(result).toEqual({ sent: 1, failed: 1 });
+        expect(result).toEqual({ sent: 1, failed: 1, reached: 1, missed: 0 });
         expect(update).toHaveBeenCalledWith({ [`notifications/fan/devices/${getDeviceKey('laptop')}`]: null });
     });
 
