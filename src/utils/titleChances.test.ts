@@ -66,6 +66,26 @@ describe('calculateTitleChances', () => {
         expect((await run(season('2026-08-01', 30, 4)))!.now).toEqual({ title: 1, topFour: 1 });
     });
 
+    it('puts the matches between level teams before the goal difference', async () => {
+        // Fenerbahçe and Galatasaray end level; we won the first meeting, they have the better goal difference.
+        const scores: Record<string, [number, number]> = {
+            'Fenerbahce-Galatasaray': [1, 0], 'Galatasaray-Fenerbahce': [0, 0],
+            'Galatasaray-Goztepe': [6, 0], 'Goztepe-Galatasaray': [0, 6],
+            'Fenerbahce-Goztepe': [1, 0], 'Goztepe-Fenerbahce': [0, 0]
+        };
+        const three = season('2026-08-01', 30, 1).filter(({ home, away }) => `${home.id}-${away.id}` in scores)
+            .map((match) => {
+                const [homeGoals, awayGoals] = scores[`${match.home.id}-${match.away.id}`];
+                return { ...match, homeGoals, awayGoals };
+            });
+        // Fenerbahçe 8 points, Galatasaray 7; one point taken off makes them level.
+        const table = rows({ Fenerbahce: 7, Galatasaray: 7, Goztepe: 1 }, 4);
+        expect((await run(three, table))!.now.title).toBe(1);
+        // A match that cannot change the top leaves no doubt either.
+        const open = { ...season('2026-08-01', 0, 1).find(({ home, away }) => home.id === 'Goztepe' && away.id === 'Konyaspor')!, id: 'open' };
+        expect((await run([...three, open], table))!.now.title).toBe(1);
+    });
+
     it('takes a point deduction from the table when both know the same matches', async () => {
         const matches = season('2026-08-01', 30, 4);
         const drawn = Object.fromEntries(TEAMS.map((name) => [name, 8]));
