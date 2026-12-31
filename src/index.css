@@ -1687,7 +1687,7 @@ html:not([data-backdrop='plain'], [data-match-skin^='cup-']) .page-row {
     height: 3.6rem;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0.5rem;
-    background: #01051b url('./assets/classic-backdrop.png') center / cover;
+    background: #01051b url('./assets/classic-backdrop.webp') center / cover;
 }
 
 .backdrop-swatch-motion {

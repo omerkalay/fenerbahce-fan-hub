@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react';
 import useBackdrop from '../hooks/useBackdrop';
 import backdropMotion from '../assets/classic-backdrop.mp4';
-import backdropStill from '../assets/classic-backdrop.png';
+import backdropStill from '../assets/classic-backdrop.webp';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
