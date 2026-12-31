@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import type { AdminOverview } from '../../services/admin';
 import type { DataSourceMode, DataSourceResource } from '../../types';
-import { formatAdminTime } from '../../utils/adminTime';
+import { dailyRefreshTime, formatAdminTime } from '../../utils/adminTime';
 import { DATA_RESOURCE_LABELS } from '../../utils/dataResources';
 import type { SeasonOption } from '../../utils/seasons';
 import SeasonSelector from '../SeasonSelector';
@@ -45,7 +45,7 @@ const listServices = (overview: AdminOverview): ServiceRow[] => {
     const failing = (Number(sofascore?.lastFailureAt) || 0) > (Number(sofascore?.lastSuccessAt) || 0);
 
     return [
-        scheduled('Sabah güncellemesi', 'Her gün 06:00’da fikstür ve kadro yenilenir', 'dailyDataRefresh'),
+        scheduled('Sabah güncellemesi', `Fikstür ve kadro yenilenir, her gün ${dailyRefreshTime()}`, 'dailyDataRefresh'),
         scheduled('Canlı maç', 'Maç günü skor ve olaylar gelir', 'liveMatchScheduler'),
         scheduled('Bildirimler', 'Maç hatırlatmaları gider', 'notificationScheduler'),
         scheduled('İlk 11', 'Maça yakın kadro aranır', 'lineupAutomation'),

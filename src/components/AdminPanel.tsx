@@ -1,6 +1,7 @@
 import ModalViewport from './ModalViewport';
 import SwipePager from './SwipePager';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import { ADMIN_PANEL_LAYER } from './modalLayers';
 import AdminLineupPanel from './admin/AdminLineupPanel';
@@ -503,7 +504,10 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         <ModalViewport onClose={onClose} pullToClose={false} className={`settings-backdrop settings-screen-viewport fixed inset-0 flex items-center justify-center ${ADMIN_PANEL_LAYER} animate-fadeIn`} role="dialog" aria-modal="true" aria-label="Yönetim">
             <div className="settings-screen w-full max-w-2xl !bg-[var(--app-surface)]">
                 <header className="flex shrink-0 items-center justify-between py-1 pl-4 pr-1">
-                    <h2 className="text-lg font-bold">Yönetim</h2>
+                    <div className="flex min-w-0 items-baseline gap-2">
+                        <h2 className="text-lg font-bold">Yönetim</h2>
+                        <ClockNote />
+                    </div>
                     <CloseButton onClick={onClose} />
                 </header>
 
