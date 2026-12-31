@@ -106,6 +106,10 @@ describe('cacheRefresh', () => {
         const initial = createRefreshCache({ existingCache: { nextMatch: oldMatch } });
         const kickoff = oldMatch.startTimestamp * 1000;
         expect(() => applyMatchFetchSuccess(initial, [], { now: kickoff - 1 })).toThrow();
+        const later = [{ id: 'later', startTimestamp: oldMatch.startTimestamp + 1000 }];
+        expect(() => applyMatchFetchSuccess(initial, later, { brokenCount: 1, now: kickoff - 1 })).toThrow();
+        expect(applyMatchFetchSuccess(initial, later, { now: kickoff - 1 }).nextMatch.id).toBe('later');
+        expect(applyMatchFetchSuccess(initial, [oldMatch, ...later], { brokenCount: 1, now: kickoff - 1 }).nextMatch.id).toBe(oldMatch.id);
         expect(applyMatchFetchSuccess(initial, [], { now: kickoff + 1 })).toMatchObject({ nextMatch: null, matchFetchStatus: 'ok' });
     });
 });

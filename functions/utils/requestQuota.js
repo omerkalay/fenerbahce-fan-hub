@@ -39,4 +39,8 @@ const hasSpareQuota = (quota, now = Date.now(), { fixed, perDay } = QUOTA_RESERV
     return remaining > Math.max(fixed + daysLeft * perDay, cupReserve);
 };
 
-module.exports = { CUP_MATCH_REQUESTS, countCupMatches, hasSpareQuota };
+/** Our own squad and the crests of the next matches need less room than other clubs' photos. */
+const OWN_PHOTO_RESERVE = { fixed: 20, perDay: 6 };
+const canFetchOwnPhoto = (quota, now, matches) => hasSpareQuota(quota, now, OWN_PHOTO_RESERVE, matches);
+
+module.exports = { canFetchOwnPhoto, CUP_MATCH_REQUESTS, countCupMatches, hasSpareQuota };
