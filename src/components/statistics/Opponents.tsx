@@ -10,6 +10,7 @@ import BottomSheet from '../BottomSheet';
 import PlayerSearchField from '../PlayerSearchField';
 import RecordBar from '../RecordBar';
 import TeamLogo from '../TeamLogo';
+import WindowHeading from './WindowHeading';
 
 const SHOWN_ON_PAGE = 3;
 const TITLE = 'Rakiplerimiz';
@@ -48,17 +49,14 @@ const Opponents = () => {
     const found = sorted.filter((club) => matchesClubSearch(club, search));
     return (
         <section className="page-section" aria-label={TITLE}>
-            <h3 className="text-base font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-xs text-slate-400">{subtitle}, lig ve Avrupa</p>
+            <WindowHeading
+                title={TITLE}
+                note={`${subtitle}, lig ve Avrupa`}
+                onOpen={sorted.length > SHOWN_ON_PAGE ? () => { setSearch(''); setSheetOpen(true); } : undefined}
+            />
             <ul className="mt-1">
                 {sorted.slice(0, SHOWN_ON_PAGE).map((club) => <OpponentRow key={club.id} opponent={club} />)}
             </ul>
-            {sorted.length > SHOWN_ON_PAGE && (
-                <button type="button" aria-haspopup="dialog" onClick={() => { setSearch(''); setSheetOpen(true); }} className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-white/5 text-xs text-slate-400 transition-colors hover:text-slate-300">
-                    Daha Fazla
-                    <ChevronRight size={14} aria-hidden="true" />
-                </button>
-            )}
             {sheetOpen && (
                 <BottomSheet title={TITLE} subtitle={subtitle} onClose={() => setSheetOpen(false)}>
                     <PlayerSearchField value={search} onChange={setSearch} label="Takım ara" placeholder="Takım ara" />

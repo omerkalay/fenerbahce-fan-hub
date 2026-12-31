@@ -12,6 +12,7 @@ import BottomSheet from '../BottomSheet';
 import TeamLogo from '../TeamLogo';
 import PlayerAvatar from './PlayerAvatar';
 import SkeletonCard from './SkeletonCard';
+import WindowHeading from './WindowHeading';
 
 const SHOWN_ON_PAGE = 3;
 const TITLE = 'Kim Ne Kadar Oynadı?';
@@ -145,8 +146,7 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
 
     return (
         <section className="page-section">
-            <h3 className="text-base font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>
+            <WindowHeading title={TITLE} note={subtitle} onOpen={() => openSheet(null)} />
             <ul className="mt-1">
                 {players.slice(0, SHOWN_ON_PAGE).map(({ player, photo, key }) => (
                     <li key={key} className="border-b border-white/5">
@@ -157,12 +157,8 @@ const SquadAppearances = ({ seasonStartYear }: { seasonStartYear: number }) => {
                     </li>
                 ))}
             </ul>
-            <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="mt-3">
                 <Legend />
-                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 shrink-0 items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-slate-300">
-                    Daha Fazla
-                    <ChevronRight size={14} aria-hidden="true" />
-                </button>
             </div>
 
             {sheetOpen && (

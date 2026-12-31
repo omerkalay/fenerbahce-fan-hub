@@ -14,6 +14,7 @@ import BottomSheet from '../BottomSheet';
 import MatchEventIcon, { AssistBootIcon } from '../MatchEventIcon';
 import TeamLogo from '../TeamLogo';
 import PlayerAvatar from './PlayerAvatar';
+import WindowHeading from './WindowHeading';
 
 const SHOWN_ON_PAGE = 3;
 const TITLE = 'Eski Futbolcularımız';
@@ -111,11 +112,10 @@ const FormerPlayerList = () => {
 
     return (
         <section className="page-section" aria-label={TITLE}>
-            <h3 className="text-base font-bold text-white">{TITLE}</h3>
-            <p className="mt-0.5 text-xs text-slate-400">{SUBTITLE}</p>
+            <WindowHeading title={TITLE} note={SUBTITLE} onOpen={players.length > SHOWN_ON_PAGE ? () => openSheet(null) : undefined} />
             <ul className="mt-1">
                 {players.slice(0, SHOWN_ON_PAGE).map((player) => (
-                    <li key={player.id} className="border-b border-white/5">
+                    <li key={player.id} className="border-b border-white/5 last:border-0">
                         <button type="button" aria-haspopup="dialog" onClick={() => openSheet(player.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
                             <PlayerSummary player={player} photo={photoOf(player)} />
                             <ChevronRight className="-ml-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -123,12 +123,6 @@ const FormerPlayerList = () => {
                     </li>
                 ))}
             </ul>
-            {players.length > SHOWN_ON_PAGE && (
-                <button type="button" aria-haspopup="dialog" onClick={() => openSheet(null)} className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-slate-300">
-                    Daha Fazla
-                    <ChevronRight size={14} aria-hidden="true" />
-                </button>
-            )}
 
             {sheetOpen && (
                 <BottomSheet title={TITLE} subtitle={SUBTITLE} onClose={() => setSheetOpen(false)}>
