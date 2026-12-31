@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
+import ProfileRow from './ProfileRow';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
 import { useFanProfile } from '../hooks/useFanProfile';
 import { formatHitRate } from '../utils/fanProfile';
@@ -13,13 +13,6 @@ const Figure = ({ label, value }: { label: string; value: string | null }) => (
             {value ?? <span className="mx-auto block h-8 w-8 animate-pulse rounded bg-[var(--app-wash-strong)]" />}
         </dd>
         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
-    </div>
-);
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-sm last:border-0">
-        <dt className="text-[var(--app-text-soft)]">{label}</dt>
-        <dd className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{children}</dd>
     </div>
 );
 
@@ -56,19 +49,19 @@ const FanProfileSheet = ({ uid, name, seasonStartYear, onClose }: FanProfileShee
                 {profile && (
                     <>
                         <dl className="mt-3 border-t border-[var(--app-border)] empty:hidden">
-                            {profile.parts.score > 0 && <Row label="Skor tahminlerinden">{profile.parts.score} puan</Row>}
-                            {profile.parts.xi > 0 && <Row label="İlk 11 tahminlerinden">{formatPoints(profile.parts.xi)} puan</Row>}
-                            {profile.parts.finalRank > 0 && <Row label="Sezon sonu tahmininden">{profile.parts.finalRank} puan</Row>}
+                            {profile.parts.score > 0 && <ProfileRow label="Skor tahminlerinden">{profile.parts.score} puan</ProfileRow>}
+                            {profile.parts.xi > 0 && <ProfileRow label="İlk 11 tahminlerinden">{formatPoints(profile.parts.xi)} puan</ProfileRow>}
+                            {profile.parts.finalRank > 0 && <ProfileRow label="Sezon sonu tahmininden">{profile.parts.finalRank} puan</ProfileRow>}
                             {profile.full && profile.played > 0 && (
-                                <Row label="Bilinen sonuç">{profile.known} <span className="text-xs font-normal text-[var(--app-muted)]">/ {profile.played} maç</span></Row>
+                                <ProfileRow label="Bilinen sonuç">{profile.known} <span className="text-xs font-normal text-[var(--app-muted)]">/ {profile.played} maç</span></ProfileRow>
                             )}
-                            {profile.exact > 0 && <Row label="Tam skor">{profile.exact}</Row>}
-                            {profile.bestStreak >= 2 && <Row label="En uzun seri">{profile.bestStreak} maç</Row>}
+                            {profile.exact > 0 && <ProfileRow label="Tam skor">{profile.exact}</ProfileRow>}
+                            {profile.bestStreak >= 2 && <ProfileRow label="En uzun seri">{profile.bestStreak} maç</ProfileRow>}
                             {profile.xiAverage !== null && (
-                                <Row label="İlk 11 ortalaması">{formatPoints(Math.round(profile.xiAverage * 10) / 10)} <span className="text-xs font-normal text-[var(--app-muted)]">/ 11 oyuncu</span></Row>
+                                <ProfileRow label="İlk 11 ortalaması">{formatPoints(Math.round(profile.xiAverage * 10) / 10)} <span className="text-xs font-normal text-[var(--app-muted)]">/ 11 oyuncu</span></ProfileRow>
                             )}
                             {profile.full && bestMonth && (
-                                <Row label="En iyi ay">{formatMonthKey(bestMonth.key)} <span className="text-xs font-normal text-[var(--app-muted)]">({formatPoints(bestMonth.points)} puan)</span></Row>
+                                <ProfileRow label="En iyi ay">{formatMonthKey(bestMonth.key)} <span className="text-xs font-normal text-[var(--app-muted)]">({formatPoints(bestMonth.points)} puan)</span></ProfileRow>
                             )}
                         </dl>
 

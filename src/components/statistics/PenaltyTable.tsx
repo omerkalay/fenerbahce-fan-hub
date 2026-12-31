@@ -11,6 +11,7 @@ import BottomSheet from '../BottomSheet';
 import SectionTabs from '../SectionTabs';
 import ShowMoreButton from '../ShowMoreButton';
 import PlayerButton from '../player/PlayerButton';
+import PenaltyDot from '../PenaltyDot';
 import TeamCrest from '../TeamCrest';
 
 const COLLAPSED_COUNT = 3;
@@ -38,13 +39,6 @@ const rankClubs = (teams: Record<string, string>, penalties: LeaguePenalty[], ta
     .sort((left, right) => right.penalties.length - left.penalties.length
         || right.scored - left.scored
         || left.name.localeCompare(right.name, 'tr'));
-
-const Dot = ({ scored, own = false }: { scored: boolean; own?: boolean }) => {
-    const tone = scored
-        ? own ? 'bg-yellow-400' : 'bg-slate-300'
-        : own ? 'border-2 border-yellow-400/70' : 'border-2 border-slate-500';
-    return <span className={`h-3 w-3 shrink-0 rounded-full ${tone}`} aria-hidden="true" />;
-};
 
 const crestOf = (id: string, name: string) => ({ id, name, logo: buildEspnTeamLogoUrl(id) ?? '' });
 const formatDay = (date: string) => new Date(date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
@@ -81,7 +75,7 @@ const PenaltyTable = () => {
                                 <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${tone}`}>{club.name}</span>
                                 <span className="flex max-w-36 shrink-0 flex-wrap justify-end gap-1.5">
                                     {[...club.penalties].sort((left, right) => Number(right.scored) - Number(left.scored)).map((penalty, place) => (
-                                        <Dot key={place} scored={penalty.scored} own={own} />
+                                        <PenaltyDot key={place} scored={penalty.scored} own={own} />
                                     ))}
                                 </span>
                                 <span className={`w-5 shrink-0 text-right text-base font-bold tabular-nums ${tone}`}>{count}</span>
@@ -100,8 +94,8 @@ const PenaltyTable = () => {
             <p className="mt-0.5 text-xs text-slate-400">Süper Lig, {data.matchIds?.length ?? 0} maçta {penalties.length} penaltı</p>
             <SectionTabs label="Penaltı listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} areaRef={sectionRef} passOn className="mt-3" />
             <div className="flex min-h-11 items-center gap-4 border-t border-white/5 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5"><Dot scored />Gol</span>
-                <span className="flex items-center gap-1.5"><Dot scored={false} />Kaçtı</span>
+                <span className="flex items-center gap-1.5"><PenaltyDot scored />Gol</span>
+                <span className="flex items-center gap-1.5"><PenaltyDot scored={false} />Kaçtı</span>
                 <ShowMoreButton {...showMore} className="ml-auto" />
             </div>
             {open && (
@@ -122,7 +116,7 @@ const PenaltyTable = () => {
                                             <span className="block truncate text-sm font-semibold text-[var(--app-text)]">{localizePlayerName(penalty.player) || 'Penaltı'}</span>
                                             <span className="block truncate text-xs text-[var(--app-muted)]">{other} maçı · {formatDay(penalty.date)} · {penalty.clock.replace("'+", '+')}</span>
                                         </span>
-                                        <span className="flex shrink-0 items-center gap-1.5 text-sm text-[var(--app-text-soft)]"><Dot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
+                                        <span className="flex shrink-0 items-center gap-1.5 text-sm text-[var(--app-text-soft)]"><PenaltyDot scored={penalty.scored} />{penalty.scored ? 'Gol' : 'Kaçtı'}</span>
                                     </PlayerButton>
                                 </li>
                             );

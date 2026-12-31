@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
+import { useSheetFocus } from '../hooks/useSheetFocus';
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import { PLAYER_PICKER_LAYER } from './modalLayers';
@@ -19,16 +20,8 @@ interface BottomSheetProps {
 
 /** A panel that opens from the bottom over any screen. */
 const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAYER, hasDraft = false, children }: BottomSheetProps) => {
-    const sheetRef = useRef<HTMLDivElement>(null);
     useBodyScrollLock(true);
-
-    useEffect(() => {
-        const previouslyFocused = document.activeElement as HTMLElement | null;
-        sheetRef.current?.focus({ preventScroll: true });
-        return () => {
-            previouslyFocused?.focus({ preventScroll: true });
-        };
-    }, []);
+    const { sheetRef, handleKeyDown } = useSheetFocus(onClose);
 
     return (
         <ModalViewport
@@ -45,17 +38,7 @@ const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAY
                 tabIndex={-1}
                 className="flex !max-h-[88%] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl outline-none animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => {
-                    // Dialogs underneath listen for Escape and trap Tab on the document.
-                    event.stopPropagation();
-                    if (event.key === 'Escape') onClose();
-                    if (event.key !== 'Tab') return;
-                    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input'));
-                    const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
-                    if (document.activeElement !== edge && document.activeElement !== event.currentTarget) return;
-                    event.preventDefault();
-                    (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
-                }}
+                onKeyDown={handleKeyDown}
             >
                 <header className="flex shrink-0 items-center gap-3 py-3 pl-5 pr-3">
                     {icon}
