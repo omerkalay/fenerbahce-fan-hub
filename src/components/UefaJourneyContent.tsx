@@ -9,7 +9,6 @@ import {
     getBracketColumnLeft,
     getBracketSlotTop,
     UEFA_BRACKET_DENSITIES,
-    UEFA_BRACKET_STAGE_SPECS,
     type UefaBracketDensity,
     type UefaBracketStageLayout,
 } from '../utils/uefaBracketLayout';
