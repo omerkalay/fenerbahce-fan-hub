@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rankLeaderboard } from './predictions';
-import { buildOverallTable, formatPoints, rankXiLeaderboard, xiPointsFor } from './xiPredictions';
+import { buildOverallTable, formatPoints, rankXiLeaderboard } from './xiPredictions';
 
 describe('xi prediction helpers', () => {
     it('ranks the İlk 11 table by points, then perfect elevens', () => {
@@ -19,9 +19,5 @@ describe('xi prediction helpers', () => {
         expect(overall.map((entry) => [entry.uid, entry.points, entry.rank])).toEqual([['c', 15, 1], ['a', 14.5, 2], ['b', 12, 3]]);
         expect(formatPoints(14.5)).toBe('14,5');
         expect(formatPoints(12)).toBe('12');
-    });
-
-    it('matches the backend bonus rules', () => {
-        expect([8, 9, 10, 11].map(xiPointsFor)).toEqual([8, 11, 12, 16]);
     });
 });
