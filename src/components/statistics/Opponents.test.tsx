@@ -33,7 +33,7 @@ it('starts with the rivals, finds any club and opens its matches', async () => {
     expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
         'Galatasaray6 maç, 3 galibiyet', 'Beşiktaş3 maç, 2 galibiyet', 'Trabzonspor2 maç, 1 galibiyet'
     ]);
-    await userEvent.click(screen.getByRole('button', { name: 'Daha Fazla' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Rakiplerimiz/ }));
     const list = within(screen.getByRole('dialog', { name: 'Rakiplerimiz' }));
     expect(list.getAllByRole('listitem')[3]).toHaveTextContent('Kasımpaşa13 maç');
     await userEvent.type(list.getByLabelText('Takım ara'), 'galata');
