@@ -1,3 +1,5 @@
+const { withDisplayedGoals } = require('./cupLive');
+
 const TURKEY_CUP_UNIQUE_TOURNAMENT_ID = 96;
 const SUPER_CUP_UNIQUE_TOURNAMENT_ID = 505;
 const TURKEY_CUP_COVERAGE_START_YEAR = 2026;
@@ -71,7 +73,7 @@ const mergeCupFixtureMatches = (existingMatches, incomingEvents, seasonStartYear
 
     for (const match of asArray(incomingEvents)) {
         if (!match?.id || !isDomesticCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
-        byId.set(String(match.id), match);
+        byId.set(String(match.id), withDisplayedGoals(match));
     }
 
     return sortMatchesChronologically(Array.from(byId.values()));

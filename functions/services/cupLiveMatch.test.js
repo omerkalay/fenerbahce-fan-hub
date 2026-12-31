@@ -89,11 +89,79 @@ describe('cup live score', () => {
     it('stops after the match with one last look', async () => {
         fetchDetail.mockResolvedValue(detail(100, 0, 1));
         fetchIncidents.mockResolvedValue({ incidents: [goal(2, 0, 1, 'Vedat Muriqi')] });
+        expect(await run(115)).toBe('cup-confirming');
+        expect(publishAlerts).not.toHaveBeenCalled();
+        for (const minute of [116, 119, 122]) await run(minute);
+        expect(fetchDetail).toHaveBeenCalledTimes(3);
+        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ matchState: 'post', matchId: '17755001', finalizedAt: at(119) });
+    });
+
+    it('does not take the break before extra time for the end', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 1, 1));
+        await run(105);
+        fetchDetail.mockResolvedValue(detail(100, 1, 1));
+        for (const minute of [108, 111, 114]) expect(await run(minute)).toBe('cup-confirming');
+        expect(database.data['cache/lastFinishedMatch']).toBeUndefined();
+        expect(settlePredictions).not.toHaveBeenCalled();
+        fetchDetail.mockResolvedValue(detail(41, 1, 1));
+        expect(await run(117)).toBe('cup-live');
+        fetchDetail.mockResolvedValue(detail(110, 1, 2));
+        await run(150);
+        expect(await run(151)).toBe('cup-live');
+        const endings = publishAlerts.mock.calls.filter(([{ snapshot }]) => snapshot.matchState === 'post');
+        expect(endings.map(([{ snapshot }]) => snapshot.awayScore)).toEqual([2]);
+    });
+
+    it('takes a level finish of another cup match after a second answer', async () => {
+        const cupMatch = { ...match, tournament: { uniqueTournament: { id: 96, name: 'Türkiye Kupası' } } };
+        fetchDetail.mockResolvedValue(detail(100, 1, 1));
+        expect(await run(110, { match: cupMatch })).toBe('cup-confirming');
+        expect(await run(113, { match: cupMatch })).toBe('cup-live');
+        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ matchState: 'post' });
+    });
+
+    it('goes back to the match when play goes on after a repeated finish', async () => {
+        database.data['cache/cupFixtures/2026/matches'] = [{ id: match.id }];
+        fetchDetail.mockResolvedValue(detail(100, 0, 1));
+        await run(110);
+        await run(111);
+        fetchDetail.mockResolvedValue(detail(7, 0, 1));
+        expect(await run(114)).toBe('cup-confirming');
+        expect(database.data['cache/lastFinishedMatch']).toBeDefined();
         await run(115);
-        await run(118);
-        await run(121);
-        expect(fetchDetail).toHaveBeenCalledTimes(2);
-        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ matchState: 'post', matchId: '17755001', finalizedAt: at(118) });
+        expect(database.data['cache/lastFinishedMatch']).toBeUndefined();
+        expect(database.data['cache/liveMatch']).toMatchObject({ matchState: 'in' });
+        expect(database.data['cache/cupFixtures/2026/matches/0'].status.type).toBe('inprogress');
+    });
+
+    it('neither ends the match nor runs out of requests while the answers disagree', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 1, 1));
+        await run(100);
+        const before = fetchDetail.mock.calls.length;
+        let turn = 0;
+        fetchDetail.mockImplementation(async () => { turn += 1; return turn % 2 ? detail(100, 1, 0) : detail(100, 0, 1); });
+        for (let minute = 101; minute < 180; minute += 1) await run(minute);
+        expect(fetchDetail.mock.calls.length - before).toBeLessThan(14);
+        expect(database.data['cache/lastFinishedMatch']).toBeUndefined();
+        expect(settlePredictions).not.toHaveBeenCalled();
+    });
+
+    it('keeps the score still while the shootout runs, whatever the numbers do', async () => {
+        const kicking = (home, away, kicks, code = 50) => ({
+            status: { code, type: code === 120 ? 'finished' : 'inprogress' }, homeScore: { current: home, penalties: kicks?.[0] }, awayScore: { current: away, penalties: kicks?.[1] }
+        });
+        fetchDetail.mockResolvedValue(detail(42, 1, 1));
+        await run(150);
+        const answers = [kicking(3, 3, [2, 2]), kicking(4, 3, [3, 2]), kicking(5, 4), kicking(5, 4, [4, 3], 120), kicking(5, 4, [4, 3], 120)];
+        let minute = 153;
+        for (const answer of answers) {
+            fetchDetail.mockResolvedValue(answer);
+            await run(minute);
+            minute += 3;
+        }
+        const scores = publishAlerts.mock.calls.map(([{ snapshot }]) => `${snapshot.homeScore}-${snapshot.awayScore}`);
+        expect(new Set(scores)).toEqual(new Set(['1-1']));
+        expect(database.data['cache/lastFinishedMatch']).toMatchObject({ homeTeam: { score: '1' }, shootout: { home: 4, away: 3 } });
     });
 
     it('stops at once for a postponed match', async () => {
@@ -229,6 +297,7 @@ describe('cup live score', () => {
         expect(settlePredictions).not.toHaveBeenCalled();
         fetchDetail.mockResolvedValue(detail(100, 0, 1));
         await run(115);
+        await run(116);
         expect(settlePredictions.mock.calls[0][0]).toMatchObject({ match: { id: match.id }, score: { home: 0, away: 1 } });
     });
 
@@ -248,6 +317,7 @@ describe('cup live score', () => {
         database.data['cache/cupFixtures/2026/matches'] = [{ id: 5 }, { id: match.id, status: { type: 'notstarted' } }];
         fetchDetail.mockResolvedValue({ ...detail(100, 0, 1), winnerCode: 2 });
         await run(115);
+        await run(116);
         expect(database.data['cache/cupFixtures/2026/matches/1'])
             .toMatchObject({ status: { type: 'finished' }, awayScore: { display: 1 }, winnerCode: 2 });
         expect(database.data['cache/cupFixtures/2026/matches/0']).toBeUndefined();
@@ -257,7 +327,7 @@ describe('cup live score', () => {
         fetchDetail.mockImplementation(async () => null);
         let minute = 0;
         fetchDetail.mockImplementation(async () => (
-            minute < 47 ? detail(6, 0, 0) : minute < 62 ? detail(31, 0, 0) : minute < 112 ? detail(7, 0, 0) : detail(100, 0, 0)
+            minute < 47 ? detail(6, 0, 0) : minute < 62 ? detail(31, 0, 0) : minute < 112 ? detail(7, 0, 0) : detail(100, 0, 1)
         ));
         for (; minute < 130; minute += 1) await run(minute);
         const total = fetchDetail.mock.calls.length + fetchIncidents.mock.calls.length;
@@ -284,6 +354,8 @@ describe('SofaScore cup answers', () => {
         expect(readCupDetail(event(1, 1, [4, 3])).score).toEqual({ home: 1, away: 1 });
         expect(readCupDetail(event(5, 4))).toBeNull();
         expect(readCupDetail(event(5, 2, [4, 3]))).toBeNull();
+        expect(readCupDetail(event(3, 3, [2, 2]))).toBeNull();
+        expect(readCupDetail(event(3, 3, [2, 2]), { home: 1, away: 1 }).score).toEqual({ home: 1, away: 1 });
     });
 
     it('finds the score after 90 minutes', () => {
@@ -341,5 +413,9 @@ describe('SofaScore cup answers', () => {
         };
         expect(planLiveAlerts({ previous, snapshot, now: 1 }).alerts[0].body)
             .toBe('Trabzonspor 1-1 Fenerbahçe · Penaltılar 3-4, kazandık! 💛💙');
+        // Without the kicks it is still no draw.
+        const bodyOf = (winner) => planLiveAlerts({ previous, snapshot: { ...snapshot, shootout: null, endedOnPenalties: true, winner }, now: 1 }).alerts[0].body;
+        expect(bodyOf('away')).toBe('Trabzonspor 1-1 Fenerbahçe · Penaltılarla kazandık! 💛💙');
+        expect(bodyOf(null)).toBe('Trabzonspor 1-1 Fenerbahçe · Maç penaltılarla bitti');
     });
 });

@@ -48,6 +48,10 @@ const finalVerdict = (snapshot, score) => {
         const { [fenerbahceSide]: ownKicks, [fenerbahceSide === 'home' ? 'away' : 'home']: otherKicks } = snapshot.shootout;
         return ` · Penaltılar ${snapshot.shootout.home}-${snapshot.shootout.away}${ownKicks > otherKicks ? ', kazandık! 💛💙' : ''}`;
     }
+    // Without the kicks the level score alone would read as a draw.
+    if (snapshot.endedOnPenalties) {
+        return snapshot.winner === fenerbahceSide ? ' · Penaltılarla kazandık! 💛💙' : ' · Maç penaltılarla bitti';
+    }
     if (own > other) return ' · Kazandık! 💛💙';
     if (own === other) return ' · Berabere';
     return '';

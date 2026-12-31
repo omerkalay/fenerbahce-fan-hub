@@ -9,6 +9,8 @@ const hasStarted = (match: MatchData | null | undefined): boolean => Boolean(
 );
 /** One missed update is normal; a score this old deserves a warning. */
 const OLD_SCORE_MS = 2 * 60_000;
+/** One more look after the end: the last scorer can come late, or extra time can follow. */
+const FINAL_LOOK_MS = 4 * 60_000;
 /** The server answers, but its source has stopped, so the score only looks current. */
 const describeOldScore = (scoreAgeMs?: number): string | null => (scoreAgeMs
   ? `Skor saat ${new Date(Date.now() - scoreAgeMs).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla. Yenisi gelince burada görünür.`
@@ -53,6 +55,7 @@ export function useLiveMatchState(
     let stopped = false;
     let hasLiveData = false;
     let lastScoreAt = 0;
+    let endedAt = 0;
     let nextPoll: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | null = null;
 
@@ -68,7 +71,10 @@ export function useLiveMatchState(
         const data: LiveMatchData = await response.json();
         if (cancelled || controller.signal.aborted) return;
 
-        if (data.matchState === 'unsupported') {
+        if (endedAt && !isLiveMatchForScheduledMatch(data, match)) {
+          // The server has put the match away; the end stays on the screen.
+          stopped = true;
+        } else if (data.matchState === 'unsupported') {
           setLiveMatchData(null);
           setLiveMatchState('unsupported');
           setLiveMatchError(null);
@@ -85,11 +91,12 @@ export function useLiveMatchState(
           setLiveMatchData(data);
           setLiveMatchState(data.matchState);
           setLiveMatchError(describeOldScore(data.scoreAgeMs));
-          stopped = data.matchState === 'post';
+          endedAt = data.matchState === 'post' ? endedAt || Date.now() : 0;
+          stopped = endedAt > 0 && Date.now() - endedAt >= FINAL_LOOK_MS;
         }
       } catch {
         const isScoreRecent = hasLiveData && navigator.onLine && Date.now() - lastScoreAt < OLD_SCORE_MS;
-        if (!cancelled && !isScoreRecent) {
+        if (!cancelled && !endedAt && !isScoreRecent) {
           setLiveMatchError(hasLiveData
             ? 'Canlı maç verisi yenilenemedi. Son alınan bilgiler gösteriliyor.'
             : 'Canlı maç verisi alınamadı. Yeniden deneniyor.');
@@ -98,7 +105,7 @@ export function useLiveMatchState(
         clearTimeout(timeout);
         request = null;
         if (!cancelled && !stopped && !isPageHidden()) {
-          nextPoll = setTimeout(() => { void poll(); }, 30_000);
+          nextPoll = setTimeout(() => { void poll(); }, endedAt ? FINAL_LOOK_MS : 30_000);
         }
       }
     };

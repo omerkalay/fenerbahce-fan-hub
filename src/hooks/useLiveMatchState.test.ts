@@ -110,7 +110,7 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(result.current.liveMatchState).toBe('countdown');
   });
 
-  it.each(['post', 'unsupported'] as const)('stops polling for %s but resets for a new fixture', async (state) => {
+  it.each([['post', 2], ['unsupported', 1]] as const)('stops polling for %s but resets for a new fixture', async (state, looks) => {
     fetchMock.mockResolvedValue(response({ ...live, matchState: state }));
     const { result, rerender } = renderHook(({ current }) => useLiveMatchState(null, current), {
       initialProps: { current: match },
@@ -121,11 +121,39 @@ describe('useLiveMatchState request lifecycle', () => {
       window.dispatchEvent(new Event('pageshow'));
       await vi.advanceTimersByTimeAsync(120_000);
     });
-    expect(fetchMock).toHaveBeenCalledOnce();
+    // Coming back to the page also counts as a look after the end.
+    expect(fetchMock).toHaveBeenCalledTimes(looks);
     expect(result.current.liveMatchState).toBe(state);
     rerender({ current: { ...match, id: 2, startTimestamp: match.startTimestamp + 86400 } });
     expect(result.current.liveMatchState).toBe('countdown');
     expect(result.current.liveMatchData).toBeNull();
+  });
+
+  it('looks once more after the end and follows a match that goes on', async () => {
+    fetchMock.mockResolvedValue(response({ ...live, matchState: 'post' }));
+    const { result } = renderHook(() => useLiveMatchState(null, match));
+    await act(async () => {});
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * 60_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockResolvedValue(response(live));
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(result.current.liveMatchState).toBe('in');
+    fetchMock.mockResolvedValue(response({ ...live, matchState: 'post' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000 + 4 * 60_000); });
+    const calls = fetchMock.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(20 * 60_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    expect(result.current.liveMatchState).toBe('post');
+  });
+
+  it('keeps the end on the screen once the server has put the match away', async () => {
+    fetchMock.mockResolvedValueOnce(response({ ...live, matchState: 'post' }));
+    fetchMock.mockResolvedValue(response({ matchState: 'no-match' } as LiveMatchData));
+    const { result } = renderHook(() => useLiveMatchState(null, match));
+    await act(async () => {});
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60_000); });
+    expect(result.current.liveMatchState).toBe('post');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('keeps asking for a cup score that has not come yet', async () => {
