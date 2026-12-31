@@ -50,6 +50,7 @@ const Pages = () => {
 };
 
 let clock = 1_000;
+let caughtAt: number | null = null;
 const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', target: HTMLElement, x: number, y: number, ms = 16) => {
     clock += ms;
     const touch = [{ clientX: x, clientY: y }];
@@ -67,6 +68,10 @@ const swipe = (target: HTMLElement, from: number, to: number, options = {}) => {
     send('touchEnd', target, to, 300);
     act(() => { vi.advanceTimersByTime(400); });
 };
+const flick = (target: HTMLElement, from: number, to: number) => {
+    drag(target, from, to);
+    send('touchEnd', target, to, 300);
+};
 const openPage = () => screen.getByRole('status').textContent;
 
 describe('SwipePager', () => {
@@ -75,6 +80,12 @@ describe('SwipePager', () => {
         vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
         vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(390);
         vi.stubGlobal('innerWidth', 390);
+        // Where the page is while the browser moves it: at the spot the last drag or release gave it.
+        vi.stubGlobal('DOMMatrixReadOnly', class {
+            m41: number;
+            constructor(transform: string) { this.m41 = caughtAt ?? (parseFloat(transform.split('(')[1]) || 0); }
+        });
+        caughtAt = null;
         live.mockClear();
         rest.mockClear();
         render(<Pages />);
@@ -131,5 +142,33 @@ describe('SwipePager', () => {
         fireEvent.click(screen.getByText('Menü: Pano'));
         act(() => { vi.advanceTimersByTime(400); });
         expect(openPage()).toBe('Pano');
+    });
+
+    it('counts every quick flick, also when it catches a page that is still arriving', () => {
+        const page = screen.getByText('Pano', { selector: 'p' });
+        flick(page, 330, 130);
+        caughtAt = -250;
+        flick(page, 330, 130);
+        act(() => { vi.advanceTimersByTime(1_000); });
+        expect(openPage()).toBe('Kadro');
+    });
+
+    it('lets a caught page go on after a tap, and back when it is pulled back', () => {
+        const page = screen.getByText('Pano', { selector: 'p' });
+        flick(page, 330, 130);
+        caughtAt = -250;
+        send('touchStart', page, 200, 300);
+        act(() => { vi.advanceTimersByTime(1_000); });
+        expect(openPage()).toBe('Pano');
+        send('touchEnd', page, 200, 300);
+        act(() => { vi.advanceTimersByTime(400); });
+        expect(openPage()).toBe('Fikstür');
+
+        const heading = screen.getByText('Fikstür', { selector: 'h2' });
+        flick(heading, 100, 300);
+        caughtAt = 250;
+        flick(heading, 330, 60);
+        act(() => { vi.advanceTimersByTime(400); });
+        expect(openPage()).toBe('Fikstür');
     });
 });

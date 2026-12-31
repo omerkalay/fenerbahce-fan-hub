@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useState, useEffect, useMemo, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useState, useEffect, useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import Dashboard from './components/Dashboard';
 import NotificationSettings from './components/NotificationSettings';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -86,21 +86,87 @@ interface AppProps {
   runtimeOverrides?: AppRuntimeOverrides;
 }
 
+interface BottomMenuHandle {
+  /** While a swiped page is still arriving, the menu already shows where it goes. */
+  show: (tab: TabId | null) => void;
+}
+
+/** Keeps the arriving tab to itself, so lighting it up does not draw every page again in the middle of a swipe. */
+function BottomMenu({ ref, active, onOpen }: { ref: Ref<BottomMenuHandle>; active: TabId; onOpen: (tab: TabId) => void }) {
+  const [arriving, setArriving] = useState<TabId | null>(null);
+  const menuTab = arriving ?? active;
+  useImperativeHandle(ref, () => ({ show: setArriving }), []);
+  /** The menu button of the open page goes back to its top. */
+  const tapTab = (tab: TabId) => {
+    if (tab !== menuTab) onOpen(tab);
+    else window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
+
+  return (
+    <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-md glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
+      <button
+        onClick={() => tapTab('dashboard')}
+        className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'dashboard' ? 'is-active' : ''}`}
+        aria-current={menuTab === 'dashboard' ? 'page' : undefined}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span className="text-[0.625rem] mt-1 font-medium">Pano</span>
+      </button>
+
+      <button
+        onClick={() => tapTab('fixtures')}
+        className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'fixtures' ? 'is-active' : ''}`}
+        aria-current={menuTab === 'fixtures' ? 'page' : undefined}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z" />
+        </svg>
+        <span className="text-[0.625rem] mt-1 font-medium">Fikstür</span>
+      </button>
+
+      <button
+        onClick={() => tapTab('statistics')}
+        className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'statistics' ? 'is-active' : ''}`}
+        aria-current={menuTab === 'statistics' ? 'page' : undefined}
+      >
+        <BarChart2 className="h-7 w-7" />
+        <span className="text-[0.625rem] mt-1 font-medium">İstatistikler</span>
+      </button>
+
+      <button
+        onClick={() => tapTab('predictions')}
+        className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'predictions' ? 'is-active' : ''}`}
+        aria-current={menuTab === 'predictions' ? 'page' : undefined}
+      >
+        <Trophy className="h-7 w-7" />
+        <span className="text-[0.625rem] mt-1 font-medium whitespace-nowrap">Tahmin Ligi</span>
+      </button>
+
+      <button
+        onClick={() => tapTab('builder')}
+        className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
+        aria-current={menuTab === 'builder' ? 'page' : undefined}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        <span className="text-[0.625rem] mt-1 font-medium">Kadro Kur</span>
+      </button>
+    </nav>
+  );
+}
+
 function AppContent({ runtimeOverrides }: AppProps) {
   const [fontsReady, setFontsReady] = useState(typeof window === 'undefined');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
-  // While a swiped page is still arriving, the menu already shows where it goes.
-  const [arrivingTab, setArrivingTab] = useState<TabId | null>(null);
-  const menuTab = arrivingTab ?? activeTab;
+  const menuRef = useRef<BottomMenuHandle>(null);
   const openTab = useCallback((tab: TabId) => {
     setActiveTab(tab);
-    setArrivingTab(null);
+    menuRef.current?.show(null);
   }, []);
-  /** The menu button of the open page goes back to its top. */
-  const tapTab = (tab: TabId) => {
-    if (tab !== menuTab) openTab(tab);
-    else window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  };
+  const showArriving = useCallback((tab: TabId) => menuRef.current?.show(tab), []);
   useBackStep(activeTab !== 'dashboard', () => openTab('dashboard'));
   // A link can arrive over an open window, and only a fresh page closes the windows of the one it leaves.
   const [pageVisits, setPageVisits] = useState<Partial<Record<TabId, number>>>({});
@@ -394,65 +460,13 @@ function AppContent({ runtimeOverrides }: AppProps) {
             pages={pages}
             active={activeTab}
             onChange={openTab}
-            onSettle={setArrivingTab}
+            onSettle={showArriving}
             prepare={!safeMode}
             pageClassName="px-4"
           />
         </main>
 
-        {/* Bottom Navigation */}
-        <nav className="app-bottom-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-md glass-panel rounded-2xl p-2 flex justify-around items-center z-50" aria-label="Ana navigasyon">
-          <button
-            onClick={() => tapTab('dashboard')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'dashboard' ? 'is-active' : ''}`}
-            aria-current={menuTab === 'dashboard' ? 'page' : undefined}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-            <span className="text-[10px] mt-1 font-medium">Pano</span>
-          </button>
-
-          <button
-            onClick={() => tapTab('fixtures')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'fixtures' ? 'is-active' : ''}`}
-            aria-current={menuTab === 'fixtures' ? 'page' : undefined}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z" />
-            </svg>
-            <span className="text-[10px] mt-1 font-medium">Fikstür</span>
-          </button>
-
-          <button
-            onClick={() => tapTab('statistics')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'statistics' ? 'is-active' : ''}`}
-            aria-current={menuTab === 'statistics' ? 'page' : undefined}
-          >
-            <BarChart2 className="h-7 w-7" />
-            <span className="text-[10px] mt-1 font-medium">İstatistikler</span>
-          </button>
-
-          <button
-            onClick={() => tapTab('predictions')}
-            className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'predictions' ? 'is-active' : ''}`}
-            aria-current={menuTab === 'predictions' ? 'page' : undefined}
-          >
-            <Trophy className="h-7 w-7" />
-            <span className="text-[10px] mt-1 font-medium whitespace-nowrap">Tahmin Ligi</span>
-          </button>
-
-          <button
-            onClick={() => tapTab('builder')}
-            className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
-            aria-current={menuTab === 'builder' ? 'page' : undefined}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            <span className="text-[10px] mt-1 font-medium">Kadro Kur</span>
-          </button>
-        </nav>
+        <BottomMenu ref={menuRef} active={activeTab} onOpen={openTab} />
         {!safeMode && adminPanelRequested && (
           <ErrorBoundary fallbackTitle="Yönetim paneli">
             <Suspense fallback={null}>
