@@ -55,10 +55,14 @@ const flushSofascoreHealth = async (database) => {
     return true;
 };
 
-/** The matches of an answer that can be shown; an entry without teams or a kickoff cannot. */
-const readEvents = (data) => (Array.isArray(data?.events) ? data.events : [])
-    .filter((event) => event?.id && Number(event.startTimestamp) > 0 && event.homeTeam?.id && event.awayTeam?.id);
+const listEvents = (data) => (Array.isArray(data?.events) ? data.events : []);
+/** Whether a match can be shown; an entry without teams or a kickoff cannot. */
+const isReadableEvent = (event) => Boolean(
+    event?.id && Number(event.startTimestamp) > 0 && event.homeTeam?.id && event.awayTeam?.id
+);
+const readEvents = (data) => listEvents(data).filter(isReadableEvent);
 
+/** Upcoming matches, and how many entries of the answer were too broken to read. */
 const fetchNextMatches = async () => {
     const response = await sofascoreFetch(
         `https://${getApiHost()}/teams/get-next-matches?teamId=${FENERBAHCE_ID}`,
@@ -68,7 +72,9 @@ const fetchNextMatches = async () => {
     if (!response.ok) {
         throw new Error(`Match fetch failed: ${response.status}`);
     }
-    return readEvents(await response.json());
+    const data = await response.json();
+    const events = readEvents(data);
+    return { events, brokenCount: listEvents(data).length - events.length };
 };
 
 const fetchLastMatches = async (pageIndex = 0) => {

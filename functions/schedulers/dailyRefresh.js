@@ -15,7 +15,7 @@ const {
 } = require('../utils/cupFixtures');
 const { refreshUefaJourneyCache } = require('../services/uefaJourney');
 const { refreshDataSnapshots } = require('../services/dataSnapshots');
-const { hasSpareQuota } = require('../utils/requestQuota');
+const { canFetchOwnPhoto } = require('../utils/requestQuota');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
@@ -48,20 +48,24 @@ const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions
 
 /** The photo steps stop here; what is left of the 540 seconds belongs to the cleanup. */
 const PHOTO_LIMIT_MS = 440 * 1000;
-/** Our own squad and the crests of the next matches need less room than other clubs' photos. */
-const OWN_PHOTO_RESERVE = { fixed: 20, perDay: 6 };
 
 const deletePaths = async (paths) => {
     if (paths.length > 0) await db.ref().update(Object.fromEntries(paths.map((path) => [path, null])));
     return paths.length;
 };
 
-/** Drops the match polls of other matches; without a fresh fixture list nothing is known to be old. */
-const cleanupPolls = async ({ nextMatch, matchFetchStatus }) => {
+/**
+ * Drops the match polls of other matches; without a fresh fixture list nothing
+ * is known to be old. A match that left the list before its kickoff keeps its
+ * votes until the next morning, in case the list was wrong.
+ */
+const cleanupPolls = async ({ nextMatch, matchFetchStatus }, previousMatch = null) => {
     if (matchFetchStatus !== 'ok') return 0;
+    const kept = [nextMatch, Number(previousMatch?.startTimestamp) * 1000 > Date.now() ? previousMatch : null]
+        .filter(Boolean).map(({ id }) => String(id));
     const polls = (await db.ref('match_polls').once('value')).val() || {};
     return deletePaths(Object.keys(polls)
-        .filter((matchId) => matchId !== String(nextMatch?.id))
+        .filter((matchId) => !kept.includes(matchId))
         .map((matchId) => `match_polls/${matchId}`));
 };
 
@@ -101,8 +105,9 @@ const runDailyDataRefresh = async (_event) => {
         console.log('1️⃣ Fetching matches from SofaScore...');
         let events = [];
         try {
-            events = await fetchNextMatches();
-            cache = applyMatchFetchSuccess(cache, events, { now, referenceDate });
+            const answer = await fetchNextMatches();
+            events = answer.events;
+            cache = applyMatchFetchSuccess(cache, events, { brokenCount: answer.brokenCount, now, referenceDate });
             cache = mergeCupFixturesIntoCache(cache, events, {
                 seasonStartYear: cache.season.startYear,
                 now
@@ -343,7 +348,7 @@ const runDailyDataRefresh = async (_event) => {
         const deadline = runStartedAt + PHOTO_LIMIT_MS;
         try {
             const imageStats = await refreshCachedImagesForCache(cache, {
-                canFetch: () => Date.now() < deadline && hasSpareQuota(getLatestQuota(), now, OWN_PHOTO_RESERVE, matches)
+                canFetch: () => Date.now() < deadline && canFetchOwnPhoto(getLatestQuota(), now, matches)
             });
             console.log('Image cache refresh complete:', imageStats);
         } catch (error) {
@@ -393,7 +398,7 @@ const runDailyDataRefresh = async (_event) => {
         // 5. Remove poll data that no longer belongs to the current match.
         console.log('5️⃣ Cleaning up old poll data...');
         try {
-            const removed = await cleanupPolls(cache);
+            const removed = await cleanupPolls(cache, existingCache.nextMatch);
             console.log(`🗑️ Match polls: removed ${removed} old records`);
         } catch (pollError) {
             failedParts.cleanup = pollError;

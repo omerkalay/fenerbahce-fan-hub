@@ -1,5 +1,5 @@
 const { db, adminRefreshKey, sleep } = require('../config');
-const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } = require('../services/sofascore');
+const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth, getLatestQuota } = require('../services/sofascore');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const {
@@ -12,6 +12,7 @@ const {
     mergeCupFixturesIntoCache,
     shouldFetchCupResults
 } = require('../utils/cupFixtures');
+const { canFetchOwnPhoto } = require('../utils/requestQuota');
 const { refreshUefaJourneyCache } = require('../services/uefaJourney');
 const { refreshDataSnapshots } = require('../services/dataSnapshots');
 
@@ -44,9 +45,11 @@ async function handleRefresh(req, res) {
         let cache = createRefreshCache({ existingCache, now, referenceDate });
 
         // Fetch matches
+        let events = [];
         try {
-            const events = await fetchNextMatches();
-            cache = applyMatchFetchSuccess(cache, events, { now, referenceDate });
+            const answer = await fetchNextMatches();
+            events = answer.events;
+            cache = applyMatchFetchSuccess(cache, events, { brokenCount: answer.brokenCount, now, referenceDate });
             cache = mergeCupFixturesIntoCache(cache, events, {
                 seasonStartYear: cache.season.startYear,
                 now
@@ -95,13 +98,17 @@ async function handleRefresh(req, res) {
         } catch (error) {
             console.error(`Core data snapshot refresh failed: ${error.message}`);
         }
+        // The live score of the coming cup matches stays paid for, as in the morning refresh.
+        const cupMatches = [...events, ...(cache.cupFixtures?.[cache.season.startYear]?.matches || [])];
         let uefaJourney = null;
         try {
             uefaJourney = await refreshUefaJourneyCache(cache.season.startYear, { now });
         } catch (error) {
             console.error(`UEFA journey refresh failed: ${error.message}`);
         }
-        const imageStats = await refreshCachedImagesForCache(cache);
+        const imageStats = await refreshCachedImagesForCache(cache, {
+            canFetch: () => canFetchOwnPhoto(getLatestQuota(), now, cupMatches)
+        });
 
         return res.json({
             success: true,

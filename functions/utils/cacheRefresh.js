@@ -37,15 +37,20 @@ const createRefreshCache = ({
 const isStillToCome = (match, now) => Number(match?.startTimestamp) * 1000 > now;
 
 /**
- * Takes over the fetched matches. An empty answer while a known match is still
- * to come is a broken one, so it throws and the last good matches stay.
+ * Takes over the fetched matches. An answer that is empty or partly broken and
+ * lacks a match still to come cannot be trusted, so it throws and the last good
+ * matches stay.
  */
 const applyMatchFetchSuccess = (cache, events, {
+    brokenCount = 0,
     now = Date.now(),
     referenceDate = new Date(now)
 } = {}) => {
-    if (asArray(events).length === 0 && [cache.nextMatch, ...asArray(cache.next3Matches)].some((match) => isStillToCome(match, now))) {
-        throw new Error('No matches in the answer although one is still to come');
+    const listedIds = new Set(asArray(events).map(({ id }) => String(id)));
+    const isMissing = [cache.nextMatch, ...asArray(cache.next3Matches)]
+        .some((match) => isStillToCome(match, now) && !listedIds.has(String(match.id)));
+    if (isMissing && (listedIds.size === 0 || brokenCount > 0)) {
+        throw new Error('A match still to come is missing from a broken answer');
     }
     const normalizedEvents = sortMatchesChronologically(asArray(events)).filter(isStillScheduled);
 

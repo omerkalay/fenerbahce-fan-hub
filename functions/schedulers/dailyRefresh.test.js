@@ -70,6 +70,34 @@ describe('daily refresh', () => {
         expect(Object.keys(tree.notifications.fan.sentNotifications)).toEqual(['6', '7']);
     });
 
+    it('keeps the fixtures and the votes when the next match came without its teams', async () => {
+        nextMatches = { events: [{ ...match(7, 30), homeTeam: null }, match(8, 40)] };
+        await runDailyDataRefresh();
+        expect(tree.cache).toMatchObject({ nextMatch: { id: 7 }, matchFetchStatus: 'error' });
+        expect(tree.match_polls[7]).toBeDefined();
+    });
+
+    it('keeps the votes of a match that left the list too early for one more morning', async () => {
+        nextMatches = { events: [match(8, 40)] };
+        await runDailyDataRefresh();
+        expect(tree.cache.nextMatch.id).toBe(8);
+        expect(Object.keys(tree.match_polls)).toEqual(['7']);
+    });
+
+    it('leaves the requests of a cup match alone in a manual refresh too', async () => {
+        const cupMatch = { ...match(8, 40), tournament: { uniqueTournament: { id: 505, name: 'TFF Süper Kupa' } } };
+        const headers = { 'x-ratelimit-requests-remaining': '120', 'x-ratelimit-requests-limit': '500', 'x-ratelimit-requests-reset': String(20 * 86400) };
+        fetch.mockImplementation(async (url) => (
+            String(url).includes('get-next-matches') ? Response.json({ events: [cupMatch] }, { headers }) : new Response('', { status: 500, headers })
+        ));
+        process.env.ADMIN_REFRESH_KEY = 'admin';
+        const { handleRefresh } = await import('../handlers/admin.js');
+        const res = { status: vi.fn(() => res), json: vi.fn(() => res) };
+        await handleRefresh({ headers: { 'x-admin-key': 'admin' } }, res);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+        expect(fetch.mock.calls.filter(([url]) => /get-logo|get-image/.test(String(url)))).toEqual([]);
+    });
+
     it('goes on with the other steps when one cleanup fails', async () => {
         nextMatches = { events: [match(8, 40)] };
         failing = 'match_polls';
