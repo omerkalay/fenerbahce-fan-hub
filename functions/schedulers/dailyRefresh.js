@@ -26,6 +26,7 @@ const { refreshCountryPoints } = require('../services/countryPoints');
 const { refreshEuropeanTrips } = require('../services/europeanTrips');
 const { refreshStreaks } = require('../services/streaks');
 const { refreshCoaches } = require('../services/coaches');
+const { refreshOpponentRecords } = require('../services/opponentRecords');
 const { refreshLeagueKeepers } = require('../services/leagueKeepers');
 const { refreshEuropeanGoals } = require('../services/europeanGoals');
 const { refreshLeagueMatches } = require('../services/leagueMatches');
@@ -236,6 +237,13 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             failedParts.coaches = error;
             console.error(`❌ Coach refresh failed: ${error.message}`);
+        }
+        try {
+            const records = await refreshOpponentRecords({ seasonStartYear: cache.season.startYear, now });
+            console.log(`🆚 Opponents: ${records.clubs} clubs, ${records.withoutScorers} matches still without scorers`);
+        } catch (error) {
+            failedParts.opponentRecords = error;
+            console.error(`❌ Opponent record refresh failed: ${error.message}`);
         }
         try {
             const keepers = await refreshLeagueKeepers({ seasonStartYear: cache.season.startYear, now });

@@ -1057,6 +1057,16 @@ export interface PastMeetings {
   matches?: PastMeeting[];
 }
 
+export interface MatchRecord { won: number; drawn: number; lost: number }
+
+/** Our league and European record against one club since 2016/17. */
+export interface OpponentRecord {
+  id: string;
+  name: string;
+  home: MatchRecord;
+  away: MatchRecord;
+}
+
 export interface Streak {
   kind: 'wins' | 'unbeaten' | 'cleanSheets' | 'scoring';
   scope: 'all' | 'league' | 'leagueHome' | 'leagueAway' | 'europe' | 'europeHome' | 'europeAway';

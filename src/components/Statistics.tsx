@@ -25,6 +25,7 @@ import Contracts from './statistics/Contracts';
 import SameFixtures from './statistics/SameFixtures';
 import SquadValue from './statistics/SquadValue';
 import CoachRecords from './statistics/CoachRecords';
+import Opponents from './statistics/Opponents';
 import StreakList from './statistics/StreakList';
 import Transfers from './Transfers';
 
@@ -182,6 +183,7 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
                 <PointsRace />
                 <SameFixtures />
                 <CoachRecords />
+                <Opponents />
                 <StreakList />
                 <EuropeanGoalMap />
                 <EuropeanTripMap />

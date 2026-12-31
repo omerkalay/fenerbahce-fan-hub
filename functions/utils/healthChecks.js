@@ -31,6 +31,7 @@ const REFRESH_PARTS = Object.freeze({
     opponentAnalysis: { label: 'Rakip Analizi' },
     streaks: { label: 'Seriler' },
     coaches: { label: 'Hocaların Karnesi' },
+    opponentRecords: { label: 'Rakiplerimiz' },
     leagueKeepers: { label: 'Kaleciler', isSeasonal: true },
     europeanGoals: { label: 'Avrupa’daki Goller' },
     europeanTrips: { label: 'Avrupa Deplasmanları' },

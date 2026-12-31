@@ -2,7 +2,7 @@ import { normalizeLookupKey } from './squadPhotoLookup';
 import type { Player } from '../types';
 
 // Turkish lowercasing turns ESPN's plain "I" into a dotless one.
-const foldName = (name: string) => normalizeLookupKey(name).replace(/ı/g, 'i');
+export const foldName = (name: string) => normalizeLookupKey(name).replace(/ı/g, 'i');
 
 const tokensOf = (name: string) => foldName(name).split(' ').filter(Boolean);
 

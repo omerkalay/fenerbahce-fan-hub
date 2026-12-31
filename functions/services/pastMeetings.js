@@ -164,4 +164,4 @@ const buildPastMeetings = async ({ opponentId, summary, kickoffMs, knownMeetings
     };
 };
 
-module.exports = { RESULTS_ROOT, FIRST_SEASON, fetchSeasonEvents, loadResults, mapInBatches, toMeeting, buildPastMeetings };
+module.exports = { RESULTS_ROOT, FIRST_SEASON, fetchSeasonEvents, loadResults, mapInBatches, readGoals, toMeeting, buildPastMeetings };
