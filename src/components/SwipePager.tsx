@@ -11,8 +11,13 @@ const COMMIT_PART = 0.4;
 /** Pixels per millisecond that count as a flick. */
 const FLICK_SPEED = 0.3;
 const SPEED_WINDOW_MS = 100;
-const MIN_SETTLE_MS = 140;
-const MAX_SETTLE_MS = 280;
+const MIN_SETTLE_MS = 220;
+const MAX_SETTLE_MS = 380;
+/** A page that quick flicks only pass by. */
+const PASSING_MS = 140;
+/** How fast the page may leave the finger, as distance per time of the whole move. */
+const MIN_START_SLOPE = 1.2;
+const MAX_START_SLOPE = 3.6;
 /** How far a page gives way when nothing is on that side. */
 const EDGE_RESISTANCE = 0.25;
 const PREPARE_MS = 2_500;
@@ -22,11 +27,22 @@ const GLIDE_MS = 1_500;
 /** Drags an inner pager already took, so the one around it stays still. */
 const takenDrags = new WeakSet<Event>();
 
+interface CaughtMove {
+    /** Where the open page was at that moment. */
+    x: number;
+    /** The step it was about to finish, or null when it was going back. */
+    step: 1 | -1 | null;
+    /** Pages that quick flicks still had waiting after that one. */
+    onward: number;
+}
+
 interface Drag {
     startX: number;
     startY: number;
     /** Where the sideways move began; null until the direction is clear. */
     originX: number | null;
+    /** Set when the finger caught a page that was still moving. */
+    caught: CaughtMove | null;
     dx: number;
     width: number;
     samples: { x: number; at: number }[];
@@ -123,6 +139,10 @@ const SwipePager = <Id extends string>({
         let offset = 0;
         let finish: (() => void) | null = null;
         let finishTimer = 0;
+        /** The step the move that is still running will finish, or null when it goes back. */
+        let leaving: 1 | -1 | null = null;
+        /** How many more pages follow after it. */
+        let waiting = 0;
         /** Only when the next page opens further down than this one: how far the bar above still rises. */
         let climb = 0;
         /** The same, for a whole page: the site's header leaves together with the page it stands on. */
@@ -162,9 +182,12 @@ const SwipePager = <Id extends string>({
             return Math.max(0, Math.min(scrollNow(), top));
         };
 
+        /** The curve of a settling page: it goes on at the speed the finger had, then slows down. */
+        let curve = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
+
         const move = (element: HTMLElement | null | undefined, x: number, ms: number, y = 0) => {
             if (!element) return;
-            const timing = `${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)`;
+            const timing = `${ms}ms ${curve}`;
             element.style.transition = ms > 0 ? `transform ${timing}, clip-path ${timing}` : 'none';
             element.style.transform = `translate3d(${x}px, ${y === 0 ? 0 : `${y}px`}, 0)`;
         };
@@ -185,7 +208,7 @@ const SwipePager = <Id extends string>({
                 if (next) next.style.clipPath = `inset(${besideClip - climb * part}px -1rem 0)`;
             }
             if (!inPlace || !next || !page) return;
-            track.style.transition = ms > 0 ? `height ${ms}ms cubic-bezier(0.22, 0.8, 0.3, 1)` : 'none';
+            track.style.transition = ms > 0 ? `height ${ms}ms ${curve}` : 'none';
             track.style.height = `${page.offsetHeight + (next.offsetHeight - page.offsetHeight) * part}px`;
         };
         const clear = (element: HTMLElement | undefined) => {
@@ -268,6 +291,7 @@ const SwipePager = <Id extends string>({
             besideId = null;
             offset = 0;
             document.documentElement.removeAttribute('data-swiping');
+            track.removeAttribute('data-gliding');
         };
         const finishNow = () => {
             window.clearTimeout(finishTimer);
@@ -284,27 +308,56 @@ const SwipePager = <Id extends string>({
             rest();
         };
 
-        const settle = (commit: boolean) => {
+        /** Ends a move: the target becomes the open page, or everything goes back to rest. */
+        const complete = (target: Id | null) => {
+            leaving = null;
+            const scroll = openingScroll();
+            // Hiding a page takes it off the list, so what the move left on it goes by this copy.
+            const moved = [...pageElements.current.values()];
+            flushSync(() => {
+                setBeside(null);
+                if (target !== null) latest.current.onChange(target);
+            });
+            rest();
+            moved.forEach(clear);
+            // The scroll moves in the same frame, so the new page does not jump.
+            if (target !== null && !ownScroll && !inPlace) scrollTo(scroll);
+        };
+
+        /** Two quick flicks are two pages, also when the second one came while the first page was arriving. */
+        const glideOn = (speed: number, onward: number) => {
+            const step = besideStep;
+            const next = neighbour(step);
+            if (next === null) return;
+            besideId = next;
+            besideStep = step;
+            document.documentElement.setAttribute('data-swiping', '');
+            flushSync(() => setBeside(next));
+            // The browser has to know where both pages start before it can move them.
+            track.getBoundingClientRect();
+            settle(true, speed, onward);
+        };
+
+        const settle = (commit: boolean, speed = 0, onward = 0) => {
             const target = commit ? besideId : null;
+            // A page caught on its way in and pulled back out: its tab no longer lights up.
+            if (target === null && leaving !== null) latest.current.onSettle?.(latest.current.active);
             const width = track.clientWidth + latest.current.gap;
             const goal = target === null ? 0 : -besideStep * width;
             const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const part = Math.min(1, Math.abs(goal - offset) / width);
-            const ms = still || goal === offset ? 0 : Math.round(MIN_SETTLE_MS + (MAX_SETTLE_MS - MIN_SETTLE_MS) * part);
+            const ms = still || goal === offset ? 0 : onward > 0 ? PASSING_MS : Math.round(MIN_SETTLE_MS + (MAX_SETTLE_MS - MIN_SETTLE_MS) * part);
+            const distance = goal - offset;
+            const slope = distance === 0 ? MIN_START_SLOPE : (speed * ms) / distance;
+            curve = `cubic-bezier(0.25, ${(0.25 * Math.max(MIN_START_SLOPE, Math.min(MAX_START_SLOPE, slope))).toFixed(3)}, 0.35, 1)`;
             show(goal, ms);
+            track.setAttribute('data-gliding', '');
+            leaving = target === null ? null : besideStep;
+            waiting = onward;
 
             finish = () => {
-                const scroll = openingScroll();
-                // Hiding a page takes it off the list, so what the move left on it goes by this copy.
-                const moved = [...pageElements.current.values()];
-                flushSync(() => {
-                    setBeside(null);
-                    if (target !== null) latest.current.onChange(target);
-                });
-                rest();
-                moved.forEach(clear);
-                // The scroll moves in the same frame, so the new page does not jump.
-                if (target !== null && !ownScroll && !inPlace) scrollTo(scroll);
+                complete(target);
+                if (onward > 0) glideOn(speed, onward - 1);
             };
             if (ms === 0) {
                 finishNow();
@@ -319,6 +372,33 @@ const SwipePager = <Id extends string>({
             }
         };
 
+        /** A finger on a page that is still moving holds it where it is. */
+        const hold = (): CaughtMove | null => {
+            const page = elementOf(latest.current.active);
+            if (!finish || !page) return null;
+            const { m41: x } = new DOMMatrixReadOnly(getComputedStyle(page).transform);
+            window.clearTimeout(finishTimer);
+            finish = null;
+            show(x);
+            return { x, step: leaving, onward: waiting };
+        };
+        /** The finger let go without a swipe: the caught page goes on to where it was going. */
+        const goOn = (caught: CaughtMove | null) => {
+            if (caught) settle(caught.step !== null);
+        };
+
+        /** The finger has pulled the next page all the way in and goes on: from here the drag belongs to that page. */
+        const passPage = () => {
+            const going = drag;
+            const target = besideId;
+            if (!going || target === null) return;
+            const distance = besideStep * (track.clientWidth + latest.current.gap);
+            complete(target);
+            // Opening a page ends the move before it, but this finger is still down.
+            drag = { ...going, caught: { x: (going.caught?.x ?? 0) + distance, step: null, onward: 0 } };
+            document.documentElement.setAttribute('data-swiping', '');
+        };
+
         const handleStart = (event: TouchEvent) => {
             if (drag && drag.originX !== null) {
                 // A second finger ends the drag.
@@ -326,16 +406,19 @@ const SwipePager = <Id extends string>({
                 settle(false);
                 return;
             }
-            finishNow();
+            const caught = drag?.caught ?? hold();
             const touch = event.touches[0];
             const usable = event.touches.length === 1
                 && (window.visualViewport?.scale ?? 1) <= 1.01
                 && touch.clientX > SCREEN_EDGE
                 && touch.clientX < window.innerWidth - SCREEN_EDGE
+                // A finger on a whole page that is still moving means that page, not the tabs inside it.
+                && !track.parentElement?.closest('[data-gliding]')
                 && !ownsSideways(event.target, area);
             drag = usable
-                ? { startX: touch.clientX, startY: touch.clientY, originX: null, dx: 0, width: track.clientWidth, samples: [] }
+                ? { startX: touch.clientX, startY: touch.clientY, originX: null, caught, dx: 0, width: track.clientWidth, samples: [] }
                 : null;
+            if (!drag) goOn(caught);
         };
 
         const handleMove = (event: TouchEvent) => {
@@ -351,7 +434,9 @@ const SwipePager = <Id extends string>({
                 // A move the browser already scrolls with cannot be cancelled any more.
                 if (Math.abs(dx) <= Math.abs(dy) * DIRECTION_RATIO || !event.cancelable
                     || takenDrags.has(event) || (goesOn && neighbour(step) === null)) {
+                    const { caught } = drag;
                     drag = null;
+                    goOn(caught);
                     return;
                 }
                 drag.originX = touch.clientX;
@@ -360,8 +445,13 @@ const SwipePager = <Id extends string>({
             event.preventDefault();
             takenDrags.add(event);
 
-            const dx = touch.clientX - drag.originX;
             drag.samples = [...drag.samples.filter(({ at }) => event.timeStamp - at <= SPEED_WINDOW_MS), { x: touch.clientX, at: event.timeStamp }];
+            const width = drag.width + latest.current.gap;
+            let dx = (drag.caught?.x ?? 0) + touch.clientX - drag.originX;
+            if (drag.caught && besideId !== null && -dx * besideStep >= width) {
+                passPage();
+                dx = drag.caught.x + touch.clientX - drag.originX;
+            }
             if (dx !== 0) {
                 const step = dx < 0 ? 1 : -1;
                 const next = neighbour(step);
@@ -380,7 +470,11 @@ const SwipePager = <Id extends string>({
         const handleEnd = (event: TouchEvent) => {
             const done = drag;
             drag = null;
-            if (!done || done.originX === null) return;
+            if (!done) return;
+            if (done.originX === null) {
+                goOn(done.caught);
+                return;
+            }
             const samples = done.samples.filter(({ at }) => event.timeStamp - at <= SPEED_WINDOW_MS);
             const first = samples[0];
             const last = samples[samples.length - 1];
@@ -388,12 +482,13 @@ const SwipePager = <Id extends string>({
             const forward = -besideStep;
             const flick = speed * forward > FLICK_SPEED;
             const back = speed * forward < -FLICK_SPEED;
-            settle(besideId !== null && !back && (flick || Math.abs(done.dx) > done.width * COMMIT_PART));
+            settle(besideId !== null && !back && (flick || Math.abs(done.dx) > done.width * COMMIT_PART), speed, flick && done.caught?.step === besideStep ? done.caught.onward + 1 : 0);
         };
         const handleCancel = () => {
-            const moving = drag !== null && drag.originX !== null;
+            const stopped = drag;
             drag = null;
-            if (moving) settle(false);
+            if (stopped?.originX != null) settle(false);
+            else goOn(stopped?.caught ?? null);
         };
 
         area.addEventListener('touchstart', handleStart, { passive: true });
