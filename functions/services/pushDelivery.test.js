@@ -6,7 +6,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { findRecipients, sendToRecipients } = await import('./pushDelivery.js');
+const { checkTopicPeople, findRecipients, sendToRecipients } = await import('./pushDelivery.js');
 const { getDeviceKey } = await import('../utils/deviceTokens.js');
 
 describe('push delivery to several devices', () => {
@@ -47,7 +47,37 @@ describe('push delivery to several devices', () => {
             recipients: codes.map((token) => ({ userId: 'fan', token })), data: {}, database: {},
             messaging: { sendEach: async () => ({ responses: codes.map((code) => ({ success: false, error: { code } })) }) }
         });
-        expect(answer).toEqual({ sent: 0, failed: 5 });
+        expect(answer).toEqual({ sent: 0, failed: 5, reached: [], missed: ['fan'] });
         expect(refused.map(({ token }) => token)).toEqual(codes.slice(0, 3));
+    });
+});
+
+describe('who a message to everybody goes to', () => {
+    it('asks FCM about each device without sending, and once for a shared one', async () => {
+        const records = {
+            a: { fcmToken: 'ta', generalNotifications: true },
+            same: { fcmToken: 'ta', generalNotifications: true },
+            b: { fcmToken: 'tb', generalNotifications: true },
+            late: { fcmToken: 'tc', generalNotifications: true, topicSync: { allFans: { pending: true } } },
+            quiet: { fcmToken: 'td', generalNotifications: false },
+            noDevice: { generalNotifications: true }
+        };
+        const update = vi.fn().mockResolvedValue(undefined);
+        const sendEach = vi.fn(async (messages) => ({
+            responses: messages.map(({ token }) => ({ success: token === 'ta', error: { code: 'messaging/internal-error' } }))
+        }));
+
+        const people = await checkTopicPeople({
+            data: { title: 'Bilet' },
+            database: { ref: () => ({ once: async () => ({ val: () => records }), update }) },
+            messaging: { sendEach },
+            now: 7
+        });
+
+        expect(sendEach).toHaveBeenCalledTimes(1);
+        expect(sendEach.mock.calls[0][0].map(({ token }) => token)).toEqual(['ta', 'tb']);
+        expect(sendEach.mock.calls[0][1]).toBe(true);
+        expect(people).toEqual({ reached: ['a', 'same'], missed: ['b', 'late'], off: ['quiet'] });
+        expect(update).not.toHaveBeenCalled();
     });
 });

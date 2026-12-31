@@ -28,10 +28,11 @@ const listFansOff = (allNotifications, optionKey) => Object.entries(allNotificat
  * FCM reports as gone, the same way the reminder scheduler does. `sent` and
  * `failed` count devices; `reached` and `missed` list people by account id,
  * reached when any of their devices accepted. `onRefused` gets the recipients
- * whose push surely never left, so it can be sent again.
+ * whose push surely never left, so it can be sent again. A dry run asks FCM the
+ * same about every device without showing anything on it.
  */
 const sendToRecipients = async ({
-    recipients, data, database = db, messaging = admin.messaging(), now = Date.now(), onRefused = () => {}
+    recipients, data, database = db, messaging = admin.messaging(), now = Date.now(), dryRun = false, onRefused = () => {}
 }) => {
     const unique = new Map();
     for (const recipient of recipients) {
@@ -46,7 +47,7 @@ const sendToRecipients = async ({
 
     for (let start = 0; start < tokens.length; start += BATCH_SIZE) {
         const batch = tokens.slice(start, start + BATCH_SIZE);
-        const response = await messaging.sendEach(batch.map((token) => ({ token, data })));
+        const response = await messaging.sendEach(batch.map((token) => ({ token, data })), dryRun);
         response.responses.forEach((result, index) => {
             if (result.success) {
                 sent += 1;
@@ -71,4 +72,22 @@ const sendToRecipients = async ({
     return { sent, failed, reached: [...reached], missed: people.filter((userId) => !reached.has(userId)) };
 };
 
-module.exports = { listFansOff, findRecipients, sendToRecipients };
+/**
+ * Who a message to the "all fans" topic goes to. FCM names nobody for a topic, so
+ * every subscribed device is asked with a dry run; the topic does the sending,
+ * because it also holds old devices that never signed in.
+ */
+const checkTopicPeople = async ({ data, database = db, messaging = admin.messaging(), now }) => {
+    const records = (await database.ref('notifications').once('value')).val() || {};
+    const off = listFansOff(records, 'generalNotifications');
+    const recipients = findRecipients(records, 'generalNotifications');
+    // A device still waiting to be put on the topic does not get this message.
+    const waiting = new Set(recipients.map(({ userId }) => userId)
+        .filter((userId) => records[userId].topicSync?.allFans?.pending === true));
+    const { reached, missed } = await sendToRecipients({
+        recipients: recipients.filter(({ userId }) => !waiting.has(userId)), data, database, messaging, now, dryRun: true
+    });
+    return { reached, missed: [...missed, ...waiting], off };
+};
+
+module.exports = { checkTopicPeople, listFansOff, findRecipients, sendToRecipients };

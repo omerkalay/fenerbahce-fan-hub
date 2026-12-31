@@ -9,6 +9,7 @@ const {
     sendStartingLineupPush
 } = require('../services/lineupPublishing');
 const { addFeedItem } = require('../services/notificationFeed');
+const { checkTopicPeople } = require('../services/pushDelivery');
 const { isFenerbahceName } = require('../utils/lineupAutomation');
 const {
     DATA_RESOURCES,
@@ -1513,11 +1514,13 @@ const handleNotificationSend = async (
                 body: payload.body,
                 url: payload.url
             }, { database, now });
-            const messageId = await messaging.send({
-                topic: 'all_fans',
-                data: { ...notificationData(payload, 'adminBroadcast'), feedId }
-            });
+            const data = { ...notificationData(payload, 'adminBroadcast'), feedId };
+            const messageId = await messaging.send({ topic: 'all_fans', data });
             await sendRef.update({ status: 'accepted', acceptedAt: Date.now(), messageId });
+            // Only for "Geçmiş bildirimler": the message is already out, so a failure here must not look like one.
+            await checkTopicPeople({ data, database, messaging, now })
+                .then((people) => sendRef.update({ people }))
+                .catch((error) => console.error('Broadcast check failed:', error?.code || 'unknown'));
             await writeAudit(claims.uid, 'notification.broadcast.accepted', {
                 testId: payload.testId,
                 audience: { type: 'topic', topic: 'all_fans' }

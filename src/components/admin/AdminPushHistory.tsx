@@ -28,11 +28,12 @@ const summarize = ({ failed, delivery, devices }: AdminPush): { main: string; no
     return { main: devices === null ? 'Gönderildi' : `${devices} cihaz`, note: null };
 };
 
-const explain = ({ failed, delivery, devices }: AdminPush): string => {
+const explain = ({ kind, failed, delivery, devices }: AdminPush): string => {
     if (failed) return 'Gönderirken hata çıktı, kaç kişiye gittiği bilinmiyor.';
+    if (delivery && kind === 'everyone') return 'Gitti: Google’a göre cihazı bildirimi alabiliyor. Giriş yapmamış eski cihazlara da gider ama onlar burada görünmez.';
     if (delivery) return 'Gitti: Google bildirimi kabul etti. Telefonda çıktığı ya da okunduğu buradan görünmez.';
     if (devices !== null) return 'Bu eski bir bildirim. O zaman kişi değil cihaz sayılıyordu, gitmeyenler de yazılmıyordu.';
-    return 'Herkese giden bildirimlerde Google kişi sayısı vermiyor.';
+    return 'Bu eski bir bildirim. Kimlere gittiği o zaman yazılmıyordu.';
 };
 
 const GROUPS = [['Gitti', 'reached'], ['Gitmedi', 'missed'], ['Bildirimi kapalı', 'off']] as const;
