@@ -6,13 +6,22 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.69.2-blue)
+![Version](https://img.shields.io/badge/version-2.70.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.69.2
+## What's New in v2.70.0
+
+- **Opponents** - Our record against all 87 clubs met since 2016, each opening every match with its scorers
+- **Steadier Match Nights** - One wrong or late answer no longer ends a match, takes a goal back or settles predictions, and a missed result is counted the next morning
+- **Injury and Suspension List** - Player photos, with the reason and the state in one row
+- **Values First** - Market and squad values right under the name on player and club cards
+- **Lighter Site** - Smaller pictures and fonts, and the administrator's windows load only for administrators
+
+<details>
+<summary>Previous: v2.69.0 – v2.69.2</summary>
 
 - **Larger Text** - A bigger text size for the whole site, in the appearance settings
 - **Smoother Swipes** - Pages glide on at the finger's speed and can be caught on the way
@@ -20,6 +29,8 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Match Leaders** - One player per side in every row; a tap opens everyone level with them
 - **Safer Cup Nights** - A cup match ends only after a second matching answer, and prediction points are counted once
 - **Steady Windows** - Windows from the bottom open solid, no longer close by a stray swipe or tap, and never stay half moved
+
+</details>
 
 <details>
 <summary>Previous: v2.68.0</summary>
@@ -32,19 +43,10 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.66.0 – v2.67.0</summary>
+<summary>Previous: v2.5.0 – v2.67.0</summary>
 
-- **120th Year Crest** - Fenerbahçe's anniversary crest on every match, table and card until the end of the season
-- **The Year in Review** - A ring on the home screen around New Year: matches, best month, top scorers and the widest win of the year
-- **Coaches** - Points per match of every coach since 2022, each opening their matches
-- **Match Odds** - How likely a win, a draw or a defeat is in the next match, in the opponent analysis
-- **Points for the Title** - How many points are likely to be enough, beside the title chances
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.65.3</summary>
-
+- **v2.67.0** - The club's 120th year crest until the end of the season
+- **v2.66.0** - The year in review, coaches, match odds, points for the title
 - **v2.65.0** - UEFA club ranking, contracts, saved points, fixture difficulty
 - **v2.64.0** - Fan list for administrators, lineups under the match card
 - **v2.63.0** - New lineup card, photos of all Süper Lig players, market value history
@@ -112,7 +114,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 ### Statistics (İstatistikler)
 - **Oyuncular**: Goal and assist rankings for Fenerbahçe, the league and Europe, player of the match awards, appearances and player search, for three seasons
-- **Takım**: Recent form, points race, the same matches last season, coaches' records, streaks, where the European goals were scored from and a map of the European away matches
+- **Takım**: Recent form, points race, the same matches last season, coaches' records, our record against every opponent, streaks, where the European goals were scored from and a map of the European away matches
 - **Lig**: Fenerbahçe's place in each statistic, dropped and saved points, penalties and goalkeepers
 - **Kadro**: Injuries, suspensions and card risk, transfers, contracts, squad value and former players
 
@@ -357,4 +359,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.69.2** | December 2026
+**v2.70.0** | December 2026
