@@ -12,7 +12,12 @@ const {
     scorePrediction,
     toGoals
 } = require('../utils/scorePredictions');
+const { fetchMatchDetail, fetchMatchIncidents } = require('./sofascore');
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A match without a result is asked for this long and kept a while longer. */
+const RESULT_SEARCH_MS = 7 * DAY_MS;
+const UNSCORED_KEEP_MS = 30 * DAY_MS;
 const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
 
 const isPredictableMatch = (match) => getEspnLeaguesForMatch(match).length > 0 || isDomesticCupMatch(match);
@@ -153,7 +158,10 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
             scoredAt: now
         };
         updates[`${PREDICTIONS_ROOT}/matches/${matchId}/result`] = result;
-        updates[`${PREDICTIONS_ROOT}/latest`] = String(matchId);
+        // A match scored late must not push a newer one off the screen.
+        const latest = (await database.ref(`${PREDICTIONS_ROOT}/latest`).once('value')).val();
+        const latestKickoff = latest && (await database.ref(`${PREDICTIONS_ROOT}/matches/${latest}/meta/kickoffAt`).once('value')).val();
+        if (!(Number(latestKickoff) > Number(meta.kickoffAt))) updates[`${PREDICTIONS_ROOT}/latest`] = String(matchId);
         await database.ref().update(updates);
         await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
         return result;
@@ -197,22 +205,41 @@ const scoreCupPredictions = async ({ match, event = null, incidents = null, scor
 
 /**
  * Scores cup matches whose end was missed live, for instance when the monthly
- * quota ran out, from the fixture list of the morning refresh.
+ * quota ran out, from the fixture list of the morning refresh. The list may
+ * not tell how a match with extra time stood after 90 minutes; then the
+ * match itself is asked for.
  */
-const scoreMissedCupPredictions = async ({ matches, database = db, now = Date.now() }) => {
+const scoreMissedCupPredictions = async ({
+    matches, database = db, fetchDetail = fetchMatchDetail, fetchIncidents = fetchMatchIncidents, now = Date.now()
+}) => {
     let scored = 0;
     for (const match of (Array.isArray(matches) ? matches : Object.values(matches || {}))) {
         if (!isDomesticCupMatch(match) || !isMatchCompleted(match)) continue;
         const matchPath = `${PREDICTIONS_ROOT}/matches/${match.id}`;
-        if (!(await database.ref(`${matchPath}/meta`).once('value')).val()) continue;
-        const result = await scoreCupPredictions({ match, event: match, score: readCupDetail(match)?.score, database, now });
+        const [meta, known] = await Promise.all(['meta', 'result'].map(async (key) => (
+            (await database.ref(`${matchPath}/${key}`).once('value')).val()
+        )));
+        if (!meta || known) continue;
+        const score = readCupDetail(match)?.score;
+        let result = await scoreCupPredictions({ match, event: match, score, database, now });
+        if (!result && now - Number(meta.kickoffAt) < RESULT_SEARCH_MS) {
+            const ask = (request) => request(match.id).catch((error) => {
+                console.error(`Result of cup match ${match.id} could not be read:`, error?.message || error);
+                return null;
+            });
+            const event = await ask(fetchDetail);
+            const detail = readCupDetail(event);
+            if (detail?.matchState === 'post') {
+                result = await scoreCupPredictions({ match, event, incidents: await ask(fetchIncidents), score: detail.score, database, now });
+            }
+        }
         if (result) scored += 1;
     }
     return scored;
 };
 
 /** Drops per-match prediction records other than the latest scored and upcoming ones. */
-const cleanupPredictions = async ({ keepMatchIds = [], database = db } = {}) => {
+const cleanupPredictions = async ({ keepMatchIds = [], database = db, now = Date.now() } = {}) => {
     // Not the whole root: every fan's history grows beside the matches.
     const [latest, matches] = await Promise.all(['latest', 'matches'].map(async (key) => (
         (await database.ref(`${PREDICTIONS_ROOT}/${key}`).once('value')).val()
@@ -221,7 +248,7 @@ const cleanupPredictions = async ({ keepMatchIds = [], database = db } = {}) => 
     const deletes = {};
     for (const [matchId, entry] of Object.entries(matches || {})) {
         if (keep.has(matchId)) continue;
-        if (entry?.result || Number(entry?.meta?.kickoffAt) < Date.now() - 3 * 24 * 60 * 60 * 1000) {
+        if (entry?.result || Number(entry?.meta?.kickoffAt) < now - UNSCORED_KEEP_MS) {
             deletes[`${PREDICTIONS_ROOT}/matches/${matchId}`] = null;
         }
     }

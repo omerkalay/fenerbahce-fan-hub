@@ -60,15 +60,20 @@ const applyScoreToStanding = (current, { name, scored, now }) => {
     };
 };
 
+/** A run that stopped halfway starts over long before this many later matches are scored. */
+const KEPT_MATCH_IDS = 5;
+
 /**
  * Adds a match to a standing only once, so a scoring run that stopped halfway
- * can start over without counting anyone twice.
+ * can start over without counting anyone twice, also after a later match.
  */
-const addMatchScore = (current, matchId, applyScore, details) => (
-    current?.lastMatchId === String(matchId)
-        ? undefined
-        : { ...applyScore(current, details), lastMatchId: String(matchId) }
-);
+const addMatchScore = (current, matchId, applyScore, details) => {
+    const id = String(matchId);
+    // Standings from before the list only know their last match.
+    const counted = Object.values(current?.countedMatchIds || (current?.lastMatchId ? [current.lastMatchId] : []));
+    if (counted.includes(id)) return undefined;
+    return { ...applyScore(current, details), countedMatchIds: [...counted, id].slice(-KEPT_MATCH_IDS) };
+};
 
 const TOP_SCORE_COUNT = 3;
 
