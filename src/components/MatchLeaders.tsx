@@ -136,7 +136,7 @@ export default function MatchLeaders({ leaders, squadSide, opponentId }: MatchLe
                 {rows.map((row) => (
                     <li key={row.stat} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 py-3 max-[359px]:gap-0.5">
                         <Leader leader={row.home} side="home" findPhoto={photoFinderOf('home')} clubId={clubIdOf('home')} />
-                        <span className="w-16 max-[359px]:w-[3.25rem] text-center text-xs font-normal leading-tight text-slate-400">{LABELS[row.stat]}</span>
+                        <span className="w-16 max-[359px]:w-[3.25rem] text-center text-xs font-normal leading-tight text-white">{LABELS[row.stat]}</span>
                         <Leader leader={row.away} side="away" findPhoto={photoFinderOf('away')} clubId={clubIdOf('away')} />
                     </li>
                 ))}

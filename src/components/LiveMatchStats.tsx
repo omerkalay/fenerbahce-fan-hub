@@ -84,7 +84,7 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                     >
                         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
                             <span className="font-bold tabular-nums text-white">%{Math.round(homeValue)}</span>
-                            <span className="truncate text-center text-xs font-normal text-slate-400">{possessionStat.displayLabel}</span>
+                            <span className="truncate text-center text-xs font-normal text-white">{possessionStat.displayLabel}</span>
                             <span className="text-right font-bold tabular-nums text-white">%{Math.round(awayValue)}</span>
                         </div>
                         <div className="live-stat-track flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
@@ -112,7 +112,7 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                         >
                             <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 text-base">
                                 <span className="font-bold tabular-nums text-white">{stat.homeValue}</span>
-                                <span className="truncate text-center text-xs font-normal text-slate-400">{stat.displayLabel}</span>
+                                <span className="truncate text-center text-xs font-normal text-white">{stat.displayLabel}</span>
                                 <span className="text-right font-bold tabular-nums text-white">{stat.awayValue}</span>
                             </div>
                             <div className="live-stat-track relative grid h-1.5 grid-cols-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
