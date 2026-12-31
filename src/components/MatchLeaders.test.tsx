@@ -30,14 +30,21 @@ describe('MatchLeaders', () => {
         const { container } = render(<MatchLeaders leaders={leaders} squadSide="home" />);
         const [shots, assists] = screen.getAllByRole('listitem');
         expect(shots).toHaveTextContent('Greenwood');
-        expect(within(shots).getByText('Muçi')).toBeInTheDocument();
-        expect(within(shots).getByText('ve 2 oyuncu daha')).toBeInTheDocument();
+        expect(within(shots).getByText('3 oyuncu')).toBeInTheDocument();
+        expect(screen.queryByText(/\+/)).not.toBeInTheDocument();
         expect(assists).toHaveTextContent('Brown');
         expect(within(assists).getByText('Yok')).toBeInTheDocument();
         await vi.waitFor(() => expect(container.querySelectorAll('img')).toHaveLength(1));
     });
 
+    it('names both players of a shared lead', () => {
+        render(<MatchLeaders leaders={[{ stat: 'foulsSuffered', home: { name: 'Vedat Muriqi', value: 2, others: 1, sharedWith: 'Milan Skriniar' } }]} squadSide="home" />);
+        expect(screen.getByText('Muriqi')).toBeInTheDocument();
+        expect(screen.getByText('Škriniar')).toBeInTheDocument();
+    });
+
     it('shows the stored photo of an opponent', async () => {
+        const leaders: MatchLeaderRow[] = [{ stat: 'totalShots', home: null, away: { name: 'Ernest Muçi', value: 2 } }];
         vi.mocked(fetchOpponentPlayers).mockResolvedValueOnce([{ id: 9, name: 'Ernest Muci', photo: 'https://example.com/muci.png' }]);
         const { container } = render(<MatchLeaders leaders={leaders} squadSide="home" opponentId="997" />);
         await vi.waitFor(() => expect(container.querySelector('img[src="https://example.com/muci.png"]')).not.toBeNull());

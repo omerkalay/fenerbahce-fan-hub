@@ -43,7 +43,7 @@ describe('LiveMatchStats', () => {
         expect(screen.queryByLabelText('Topla Oynama: 0 - 0')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Toplam Şut: 0 - 0')).not.toBeInTheDocument();
         expect(screen.getByLabelText('Sarı Kart: 4 - 3')).toBeInTheDocument();
-        expect(screen.getByLabelText('Kırmızı Kart: 0 - 0')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Kırmızı Kart: 0 - 0')).not.toBeInTheDocument();
     });
 
     it('preserves legitimate zero counts when possession coverage exists', () => {

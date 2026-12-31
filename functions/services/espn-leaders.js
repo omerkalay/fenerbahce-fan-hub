@@ -21,11 +21,11 @@ const findLeader = (players, stat) => {
     const value = Math.max(0, ...players.map((player) => valueOf(player, stat)));
     if (value === 0) return null;
     const tied = players.filter((player) => valueOf(player, stat) === value);
-    const [first] = [...tied].sort((a, b) => {
+    const [first, second] = [...tied].sort((a, b) => {
         const decisive = TIE_BREAKERS.find((key) => valueOf(a, key) !== valueOf(b, key));
         return decisive ? valueOf(b, decisive) - valueOf(a, decisive) : 0;
     });
-    return { name: first.name, value, ...(tied.length > 1 ? { others: tied.length - 1 } : {}) };
+    return { name: first.name, value, ...(tied.length > 1 ? { others: tied.length - 1 } : {}), ...(tied.length === 2 ? { sharedWith: second.name } : {}) };
 };
 
 /** Returns null when ESPN did not count the players, as in some friendlies. */

@@ -129,7 +129,7 @@ describe('MatchSummaryModal', () => {
         render(
             <MatchSummaryModal
                 activeSummaryMatch={{ ...finishedMatch, isFbHome: true, venueName: 'Ülker Stadyumu' }}
-                activeSummaryData={null}
+                activeSummaryData={summaryData}
                 summaryLoading={false}
                 summaryError={null}
                 summaryHomeLogo={null}
@@ -139,14 +139,15 @@ describe('MatchSummaryModal', () => {
         );
 
         const venue = screen.getByText('Chobani Stadyumu Şükrü Saracoğlu Spor Kompleksi');
-        expect(venue.parentElement).toHaveTextContent(String(new Date(finishedMatch.date).getFullYear()));
+        expect(venue).toBeInTheDocument();
+        expect(screen.getByText(new RegExp(String(new Date(finishedMatch.date).getFullYear())))).toBeInTheDocument();
     });
 
     it('names the player the fans voted for, without the vote count', () => {
         render(
             <MatchSummaryModal
                 activeSummaryMatch={finishedMatch}
-                activeSummaryData={null}
+                activeSummaryData={summaryData}
                 summaryLoading={false}
                 summaryError={null}
                 summaryHomeLogo={null}
@@ -157,7 +158,7 @@ describe('MatchSummaryModal', () => {
         );
 
         expect(screen.getByText('Kerem Aktürkoğlu')).toBeInTheDocument();
-        expect(screen.getByText('fbhub taraftarlarının oylarıyla')).toBeInTheDocument();
+        expect(screen.getByText('Taraftarın seçimi')).toBeInTheDocument();
         expect(screen.queryByText(/2\/4/)).not.toBeInTheDocument();
     });
 

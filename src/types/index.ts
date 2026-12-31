@@ -165,6 +165,8 @@ export interface MatchLeader {
   value: number;
   /** How many more players share the lead. */
   others?: number;
+  /** The other player when exactly two share the lead. */
+  sharedWith?: string;
 }
 
 export interface MatchLeaderRow {

@@ -12,7 +12,7 @@ const { extractLeadersFromSummary } = require('./espn-leaders');
 const { extractShotsFromSummary } = require('./espn-shots');
 const { readEspnShootout } = require('../utils/shootout');
 
-const MATCH_SUMMARY_SCHEMA_VERSION = 4;
+const MATCH_SUMMARY_SCHEMA_VERSION = 5;
 
 // Bind config into the parameterized helper
 const pickOrderedSummaryStats = (homeStatMap, awayStatMap) =>

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import MatchAbout, { type MatchAboutProps } from './MatchAbout';
 import TeamButton from './clubs/TeamButton';
 import LiveMatchTimeline from './LiveMatchTimeline';
 import LiveMatchStats from './LiveMatchStats';
@@ -21,10 +22,12 @@ interface LiveMatchScoreProps {
     data: LiveMatchData;
     useSquadPhotos?: boolean;
     initialSection?: MatchCenterSection;
+    /** Finished matches: when, where and the fans' player of the match. */
+    about?: MatchAboutProps & { venue: string | null };
 }
 
 const TeamCrest = ({ src, name }: { src: string | null; name: string }) => (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.05] p-2 sm:h-[72px] sm:w-[72px]">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center sm:h-16 sm:w-16">
         {src ? (
             <img src={src} alt={`${name} logosu`} className="h-full w-full object-contain" />
         ) : (
@@ -37,6 +40,7 @@ export default function LiveMatchScore({
     data: liveData,
     useSquadPhotos = true,
     initialSection = 'events',
+    about,
 }: LiveMatchScoreProps) {
     const { theme } = useTheme();
     const [activeSection, setActiveSection] = useState<MatchCenterSection>(initialSection);
@@ -140,6 +144,7 @@ export default function LiveMatchScore({
     return (
         <div ref={areaRef} className="w-full [touch-action:pan-y_pinch-zoom]">
             <section className="px-4 pt-3 sm:px-5" aria-label="Maç skoru">
+                {about && <MatchAbout {...about} />}
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-5" aria-live="polite">
                     <TeamButton teamId={espnIdOf(liveData.homeTeam?.id)} className="flex min-w-0 flex-col items-center text-center">
                         <TeamCrest src={homeTeamCrest} name={homeName} />
@@ -175,7 +180,7 @@ export default function LiveMatchScore({
                 />
             </section>
 
-            {tabs.length > 1 && <div ref={tabsRef} className="page-tabs sticky top-0 z-10 !mx-0 mt-5 bg-[var(--app-surface)] !px-4 sm:!px-5" role="tablist" aria-label="Maç merkezi bölümleri">
+            {tabs.length > 1 && <div ref={tabsRef} className="page-tabs sticky top-0 z-10 !mx-0 mt-3 bg-[var(--app-surface)] !px-4 sm:!px-5" role="tablist" aria-label="Maç merkezi bölümleri">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
@@ -198,8 +203,9 @@ export default function LiveMatchScore({
                 areaRef={areaRef}
                 headRef={tabsRef}
                 prepare={false}
-                pageClassName="px-4 pb-8 pt-4 sm:px-5"
+                pageClassName={`px-4 pt-4 sm:px-5 ${about?.venue ? 'pb-5' : 'pb-8'}`}
             />
+            {about?.venue && <p className="mx-4 border-t border-white/[0.07] pb-8 pt-4 text-center text-xs text-slate-400 sm:mx-5">{about.venue}</p>}
         </div>
     );
 }
