@@ -1,7 +1,8 @@
 const crypto = require('node:crypto');
 const { db } = require('../config');
+const { APP_URL } = require('../constants/site');
 const { addFeedItem } = require('./notificationFeed');
-const { APP_URL, SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
+const { SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
 const { EXACT_SCORE_POINTS, PREDICTIONS_ROOT, toGoals } = require('../utils/scorePredictions');
 const { XI_ROOT } = require('../utils/xiPredictions');
 

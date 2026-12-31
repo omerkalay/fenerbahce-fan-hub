@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { admin, db } = require('../config');
 const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 const FAN_POLLS_ROOT = 'fanPolls';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +15,6 @@ const MAX_OPTIONS = 6;
 const QUESTION_MAX_LENGTH = 100;
 const OPTION_MAX_LENGTH = 40;
 const POLL_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const REQUEST_KEYS = new Set(['question', 'options', 'duration', 'notify']);
 
 const isPollOpen = (poll, now = Date.now()) => Boolean(poll) && Number(poll.closesAt) > now;

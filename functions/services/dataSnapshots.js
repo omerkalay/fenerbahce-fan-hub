@@ -1,4 +1,5 @@
 const { db } = require('../config');
+const { ESPN_COMPETITIONS: CLUB_COMPETITIONS, ESPN_FRIENDLY_SLUG } = require('../constants/espnCompetitions');
 const { isMatchCompleted, isSuperCupMatch } = require('../utils/cupFixtures');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 
@@ -11,14 +12,8 @@ const DEFAULT_DATA_SOURCE_MODES = Object.freeze({
 });
 const DATA_RESOURCES = Object.freeze(['fixtures', 'standings', 'statistics']);
 const ESPN_COMPETITIONS = Object.freeze([
-    { slug: 'tur.1', group: 'superlig', label: 'Süper Lig' },
-    { slug: 'uefa.champions_qual', group: 'europe', label: 'UEFA Şampiyonlar Ligi Elemeleri' },
-    { slug: 'uefa.champions', group: 'europe', label: 'UEFA Şampiyonlar Ligi' },
-    { slug: 'uefa.europa_qual', group: 'europe', label: 'UEFA Avrupa Ligi Elemeleri' },
-    { slug: 'uefa.europa', group: 'europe', label: 'UEFA Avrupa Ligi' },
-    { slug: 'uefa.europa.conf_qual', group: 'europe', label: 'UEFA Konferans Ligi Elemeleri' },
-    { slug: 'uefa.europa.conf', group: 'europe', label: 'UEFA Konferans Ligi' },
-    { slug: 'club.friendly', group: 'friendly', label: 'Hazırlık Maçı' }
+    ...CLUB_COMPETITIONS,
+    { slug: ESPN_FRIENDLY_SLUG, group: 'friendly', label: 'Hazırlık Maçı' }
 ]);
 
 const asArray = (value) => Array.isArray(value)

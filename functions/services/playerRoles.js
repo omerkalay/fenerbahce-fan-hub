@@ -3,6 +3,7 @@ const { asArray, matchSquadPlayer } = require('../utils/cardTracking');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { MIN_SEASON_STARTS, pickRole, toRole } = require('../utils/playerRoles');
 const { fetchEspnJson } = require('./opponentAnalysis');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 const PLAYER_ROLES_PATH = 'cache/playerRoles';
 const ESPN_CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues';
@@ -30,14 +31,6 @@ const createReader = (fetchImpl) => {
     };
 };
 
-const mapInBatches = async (items, task) => {
-    const results = [];
-    for (let index = 0; index < items.length; index += FETCH_CONCURRENCY) {
-        results.push(...await Promise.all(items.slice(index, index + FETCH_CONCURRENCY).map(task)));
-    }
-    return results;
-};
-
 /** Roles from a player's competitive club starts in a season, at any club and in any league. */
 const readSeasonRoles = async (athleteId, season, read) => {
     const log = await read(`all/seasons/${season}/athletes/${athleteId}/eventlog?limit=200`);
@@ -53,13 +46,13 @@ const readSeasonRoles = async (athleteId, season, read) => {
     // National teams often use a player somewhere else.
     const nationalTeams = new Set();
     const teams = new Map(matches.map((match) => [match.teamId, match.league]));
-    await mapInBatches([...teams], async ([teamId, league]) => {
+    await mapInBatches([...teams], FETCH_CONCURRENCY, async ([teamId, league]) => {
         const team = await read(`${league}/seasons/${season}/teams/${teamId}`);
         if (team?.isNational) nationalTeams.add(teamId);
     });
 
     const clubMatches = matches.filter(({ teamId }) => !nationalTeams.has(teamId)).slice(0, MAX_MATCHES_PER_SEASON);
-    const roles = await mapInBatches(clubMatches, async ({ league, eventId, teamId }) => {
+    const roles = await mapInBatches(clubMatches, FETCH_CONCURRENCY, async ({ league, eventId, teamId }) => {
         const lineup = await read(`${league}/events/${eventId}/competitions/${eventId}/competitors/${teamId}/roster`);
         const starters = asArray(lineup?.entries).filter((entry) => entry.starter);
         const entry = starters.find((starter) => String(starter.playerId) === athleteId);

@@ -1,6 +1,7 @@
 const { db } = require('../config');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { fetchEspnJson } = require('./opponentAnalysis');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 /** What the site reads: this season's league numbers of players who left. */
 const FORMER_PLAYERS_PATH = 'cache/formerPlayers';
@@ -29,18 +30,13 @@ const fetchAthleteJson = async (path, fetchImpl = fetchWithTimeout) => {
 };
 
 /** Runs the task for every item; an item that fails gives null, so one player cannot stop the rest. */
-const mapInBatches = async (items, task) => {
-    const results = [];
-    for (let index = 0; index < items.length; index += FETCH_CONCURRENCY) {
-        results.push(...await Promise.all(items.slice(index, index + FETCH_CONCURRENCY).map((item) => (
-            task(item).catch((error) => {
-                console.warn(`ESPN player ${item.id} failed:`, error?.message || error);
-                return null;
-            })
-        ))));
-    }
-    return results;
-};
+/** Reads players in batches; one that fails becomes null. */
+const mapPlayers = (items, task) => mapInBatches(items, FETCH_CONCURRENCY, (item) => (
+    task(item).catch((error) => {
+        console.warn(`ESPN player ${item.id} failed:`, error?.message || error);
+        return null;
+    })
+));
 
 /** One row per club, league and season from ESPN's outfield table, which lists keepers too. */
 const readSeasons = (stats) => {
@@ -123,7 +119,7 @@ const loadCandidates = async ({ seasonStartYear, database, fetchJson, fetchAthle
         .filter((player) => !currentIds.has(player.id));
     const starts = { ...state.starts };
     const uncounted = players.filter((player) => starts[player.id]?.countedIn !== seasonStartYear);
-    const counted = await mapInBatches(uncounted, async ({ id }) => (
+    const counted = await mapPlayers(uncounted, async ({ id }) => (
         { id, total: countFenerbahceStarts(await fetchAthlete(`athletes/${id}/stats?team=${FENERBAHCE_ESPN_ID}&league=${LEAGUE}`)) }
     ));
     for (const { id, total } of counted.filter(Boolean)) starts[id] = { total, countedIn: seasonStartYear };
@@ -168,7 +164,7 @@ const refreshFormerPlayers = async ({
 }) => {
     const candidates = await loadCandidates({ seasonStartYear, database, fetchJson, fetchAthlete });
     let failed = 0;
-    const described = await mapInBatches(candidates, (player) => (
+    const described = await mapPlayers(candidates, (player) => (
         describePlayer(player, { seasonStartYear, fetchAthlete, now }).catch((error) => {
             failed += 1;
             throw error;
@@ -189,4 +185,4 @@ const refreshFormerPlayers = async ({
     return players;
 };
 
-module.exports = { FORMER_PLAYERS_PATH, fetchAthleteJson, mapInBatches, refreshFormerPlayers };
+module.exports = { FORMER_PLAYERS_PATH, fetchAthleteJson, mapPlayers, refreshFormerPlayers };

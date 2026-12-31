@@ -1,7 +1,7 @@
 const { db } = require('../config');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { fetchEspnJson } = require('./opponentAnalysis');
-const { fetchAthleteJson, mapInBatches } = require('./formerPlayers');
+const { fetchAthleteJson, mapPlayers } = require('./formerPlayers');
 const { parseClubPlayers, findSharedPlayers } = require('../utils/sharedPlayers');
 
 const CLUB_PLAYERS_PATH = 'clubPlayers';
@@ -70,7 +70,7 @@ const hasPlayedFor = (stats, teamId) => (stats?.filters || [])
 
 /** Players of one squad who wore the other club's shirt before. */
 const findPastPlayers = async (squad, otherTeamId, fetchAthlete) => {
-    const checked = await mapInBatches(squad.filter(({ id }) => id), async (player) => (
+    const checked = await mapPlayers(squad.filter(({ id }) => id), async (player) => (
         hasPlayedFor(await fetchAthlete(`athletes/${player.id}/stats`), otherTeamId) ? player : null
     ));
     return checked.filter(Boolean);
