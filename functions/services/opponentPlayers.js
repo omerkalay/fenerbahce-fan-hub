@@ -1,6 +1,7 @@
 const { db, FENERBAHCE_ID, sleep } = require('../config');
 const { ensureStoredImage } = require('./imageCache');
 const { fetchSquad, getLatestQuota } = require('./sofascore');
+const { hasSpareQuota } = require('../utils/requestQuota');
 
 const OPPONENT_PLAYERS_ROOT = 'opponentPlayers';
 /** Squads and stored photos of the ranking and league photos. */
@@ -8,22 +9,6 @@ const PHOTO_STATE_PATH = 'rankingPhotos';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH_WINDOW_MS = 4 * DAY_MS;
 const PHOTO_DELAY_MS = 250;
-// The daily refresh, match ratings and our own pictures come first: this many
-// requests a day stay untouched until the quota renews, on top of a fixed rest
-// that also keeps the admin quota warning (50 of 500) from going off.
-const QUOTA_RESERVE = { fixed: 60, perDay: 6 };
-
-/** Whether one more photo request leaves enough quota for everything else. */
-const hasSpareQuota = (quota, now = Date.now(), { fixed, perDay } = QUOTA_RESERVE) => {
-    const remaining = Number(quota?.remaining);
-    const resetSeconds = Number(quota?.resetSeconds);
-    // Without a clear answer from RapidAPI the photos wait.
-    if (quota?.remaining == null || quota?.resetSeconds == null) return false;
-    if (!Number.isFinite(remaining) || !Number.isFinite(resetSeconds)) return false;
-    const resetsAt = (Number(quota.updatedAt) || now) + resetSeconds * 1000;
-    const daysLeft = Math.max(0, Math.ceil((resetsAt - now) / DAY_MS));
-    return remaining > fixed + daysLeft * perDay;
-};
 
 /**
  * Stores the next opponent's photos in the last days before the match. Every
@@ -41,6 +26,10 @@ const refreshOpponentPlayers = async ({
     delayMs = PHOTO_DELAY_MS,
     /** Gets the squad when one was asked for. */
     onSquad = async () => {},
+    /** Known fixtures, so the quota keeps the live scores of cup matches. */
+    matches = [],
+    /** No new request after this time; the rest waits for the next day. */
+    deadline = Infinity,
     now = Date.now()
 }) => {
     const untilKickoff = Number(nextMatch?.startTimestamp) * 1000 - now;
@@ -50,7 +39,7 @@ const refreshOpponentPlayers = async ({
         .find((team) => team?.id != null && String(team.id) !== String(FENERBAHCE_ID));
     if (!opponent) return null;
 
-    const canFetch = () => hasSpareQuota(readQuota(), now);
+    const canFetch = () => Date.now() < deadline && hasSpareQuota(readQuota(), now, undefined, matches);
     const ref = database.ref(`${OPPONENT_PLAYERS_ROOT}/${espnTeamId}`);
     const known = (await ref.once('value')).val();
     let players = { ...known?.players };
@@ -103,4 +92,4 @@ const listPlayersWithPhoto = async (espnTeamId, database = db) => {
     return [...new Map(players.map((player) => [String(player.id), player])).values()];
 };
 
-module.exports = { PHOTO_STATE_PATH, hasSpareQuota, listPlayersWithPhoto, refreshOpponentPlayers };
+module.exports = { PHOTO_STATE_PATH, listPlayersWithPhoto, refreshOpponentPlayers };

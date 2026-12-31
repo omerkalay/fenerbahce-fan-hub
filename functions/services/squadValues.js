@@ -1,9 +1,9 @@
 const { db, sleep } = require('../config');
 const { fetchEspnJson } = require('./opponentAnalysis');
 const { ensureStoredImage } = require('./imageCache');
-const { hasSpareQuota } = require('./opponentPlayers');
 const { RANKING_PHOTOS_STATE_PATH, RANKING_QUOTA_RESERVE, findTeamId } = require('./rankingPhotos');
 const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
+const { hasSpareQuota } = require('../utils/requestQuota');
 
 /** What the site reads: every club with a known squad value, by ESPN team id. */
 const SQUAD_VALUES_PATH = 'cache/squadValues';
@@ -87,6 +87,8 @@ const pickLeaguePlayers = (clubs) => {
 const refreshSquadValues = async ({
     squad,
     events = [],
+    matches = events,
+    deadline = Infinity,
     database = db,
     fetchJson = fetchEspnJson,
     loadSquad = fetchSquad,
@@ -107,7 +109,7 @@ const refreshSquadValues = async ({
 
     const clubs = { ...(await database.ref(`${SQUAD_VALUES_PATH}/clubs`).once('value')).val() };
     const knownTeams = (await database.ref(`${RANKING_PHOTOS_STATE_PATH}/teams`).once('value')).val() || {};
-    const canFetch = () => hasSpareQuota(readQuota(), now, RANKING_QUOTA_RESERVE);
+    const canFetch = () => Date.now() < deadline && hasSpareQuota(readQuota(), now, RANKING_QUOTA_RESERVE, matches);
     const isDue = ({ updatedAt, checkedAt } = {}) => (
         now - (Number(updatedAt) || 0) >= RECHECK_MS && now - (Number(checkedAt) || 0) >= RETRY_MS
     );

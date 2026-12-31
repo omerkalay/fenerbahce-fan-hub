@@ -1,5 +1,6 @@
 const { db } = require('../config');
-const { isSuperCupMatch } = require('../utils/cupFixtures');
+const { isMatchCompleted, isSuperCupMatch } = require('../utils/cupFixtures');
+const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 
 const ESPN_TEAM_ID = '436';
 const SOFASCORE_TEAM_ID = 3052;
@@ -24,7 +25,7 @@ const asArray = (value) => Array.isArray(value)
     ? value
     : (value && typeof value === 'object' ? Object.values(value) : []);
 
-const fetchJson = async (url, fetchImpl = fetch) => {
+const fetchJson = async (url, fetchImpl = fetchWithTimeout) => {
     const response = await fetchImpl(url);
     if (!response.ok) throw new Error(`upstream/${response.status}`);
     return response.json();
@@ -115,8 +116,7 @@ const normalizeCupMatch = (match) => {
     const isFbHome = Number(match.homeTeam.id) === SOFASCORE_TEAM_ID;
     const isFbAway = Number(match.awayTeam.id) === SOFASCORE_TEAM_ID;
     if (!isFbHome && !isFbAway) return null;
-    const completed = Number(match.status?.code) === 100
-        || /finished|post/i.test(String(match.status?.type || ''));
+    const completed = isMatchCompleted(match);
     const parseTeam = (team, score, winner) => ({
         id: String(team.id),
         name: team.name || 'Takım',
@@ -134,7 +134,7 @@ const normalizeCupMatch = (match) => {
     let resultLabel = null;
     if (completed) {
         if (Number(match.winnerCode) === 3) [resultCode, resultLabel] = ['B', 'Beraberlik'];
-        else {
+        else if ([1, 2].includes(Number(match.winnerCode))) {
             const won = (Number(match.winnerCode) === 1 && isFbHome) || (Number(match.winnerCode) === 2 && !isFbHome);
             [resultCode, resultLabel] = won ? ['G', 'Galibiyet'] : ['M', 'Mağlubiyet'];
         }
@@ -378,7 +378,7 @@ const refreshDataSnapshots = async ({
     resources = DATA_RESOURCES,
     seasonStartYear,
     database = db,
-    fetchImpl = fetch,
+    fetchImpl = fetchWithTimeout,
     now = Date.now()
 }) => {
     const requested = resources === 'all' ? DATA_RESOURCES : asArray(resources);

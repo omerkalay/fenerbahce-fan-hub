@@ -148,6 +148,18 @@ describe('daily data snapshots', () => {
         });
     });
 
+    it('lists a postponed cup match as not played', async () => {
+        const cupMatch = {
+            id: 5, startTimestamp: Date.UTC(2025, 9, 1) / 1000, status: { code: 60, type: 'postponed', description: 'Postponed' },
+            homeTeam: { id: 3052, name: 'Fenerbahçe' }, awayTeam: { id: 1, name: 'Rakip' },
+            tournament: { uniqueTournament: { id: 96, name: 'Türkiye Kupası' } }
+        };
+        const database = createMemoryDatabase({ cache: { cupFixtures: { 2025: { matches: [cupMatch] } } } });
+        await refreshDataSnapshots({ resources: ['fixtures'], seasonStartYear: 2025, database, now: 1, fetchImpl: async () => Response.json({ events: [event] }) });
+        const { data } = (await database.ref('cache/dataSnapshots/2025/fixtures').once('value')).val();
+        expect(data.matches.find(({ id }) => id === '5')).toMatchObject({ status: { completed: false }, resultCode: null });
+    });
+
     it('preserves the last good data when every ESPN fixture request fails', async () => {
         const previousData = { matches: [{ id: 'old-match' }] };
         const database = createMemoryDatabase({

@@ -103,6 +103,61 @@ describe('cup live score', () => {
         expect(database.data['cache/liveMatch']).toBeUndefined();
     });
 
+    it('follows a postponed match again on its new date', async () => {
+        database.data['liveAlerts/17755001'] = { score: { home: 1, away: 0 } };
+        fetchDetail.mockResolvedValueOnce({ status: { code: 60, type: 'postponed' } });
+        await run(0);
+        expect(database.data['liveAlerts/17755001']).toBeUndefined();
+        const moved = { ...match, startTimestamp: KICKOFF + 86400 };
+        expect(await run(24 * 60 + 1, { match: moved })).toBe('cup-live');
+        expect(database.data['cache/liveMatch']).toMatchObject({ matchState: 'in' });
+    });
+
+    it('takes a goal back only when a second answer says so', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 1, 1));
+        await run(70);
+        fetchDetail.mockResolvedValue(detail(7, 0, 1));
+        expect(await run(73)).toBe('cup-confirming');
+        expect(database.data['cache/liveMatch'].homeTeam.score).toBe('1');
+        expect(await run(74)).toBe('cup-live');
+        expect(database.data['cache/liveMatch'].homeTeam.score).toBe('0');
+    });
+
+    it('drops a lower score that the next answer does not repeat', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 1, 1));
+        await run(70);
+        fetchDetail.mockResolvedValueOnce(detail(7, 0, 1));
+        await run(73);
+        await run(74);
+        expect(publishAlerts.mock.calls.map(([{ snapshot }]) => snapshot.homeScore)).toEqual([1, 1]);
+    });
+
+    it('neither ends the match nor takes goals back while the match answer is missing', async () => {
+        fetchDetail.mockResolvedValue(detail(7, 1, 1));
+        await run(88);
+        fetchDetail.mockResolvedValue(null);
+        fetchIncidents.mockResolvedValue({ incidents: [goal(5, 1, 0, 'x', { isHome: true }), { incidentType: 'period', text: 'FT' }] });
+        expect(await run(91)).toBe('cup-no-answer');
+        // The minute stands still until news comes.
+        const { displayClock } = database.data['cache/liveMatch'];
+        await run(92);
+        expect(database.data['cache/liveMatch']).toMatchObject({ matchState: 'in', displayClock, homeTeam: { score: '1' }, awayTeam: { score: '1' } });
+        expect(database.data['cache/lastFinishedMatch']).toBeUndefined();
+        expect(settlePredictions).not.toHaveBeenCalled();
+    });
+
+    it('names no shootout winner from an incomplete list of kicks', async () => {
+        const kick = (sequence, isHome, incidentClass) => ({ incidentType: 'penaltyShootout', sequence, isHome, incidentClass });
+        const all = [1, 2, 3, 4, 5, 6].map((sequence) => kick(sequence, sequence % 2 === 1, sequence % 2 === 1 ? 'scored' : 'missed'));
+        fetchDetail.mockResolvedValue(detail(120, 1, 1));
+        fetchIncidents.mockResolvedValue({ incidents: all.slice(0, 1) });
+        expect(await run(170)).toBe('cup-confirming');
+        expect(publishAlerts).not.toHaveBeenCalled();
+        fetchIncidents.mockResolvedValue({ incidents: all });
+        expect(await run(173)).toBe('cup-live');
+        expect(publishAlerts.mock.calls[0][0].snapshot.shootout).toMatchObject({ home: 3, away: 0 });
+    });
+
     it('goes on with the incidents when the match answer fails', async () => {
         fetchDetail.mockRejectedValue(new Error('404'));
         fetchIncidents.mockResolvedValue({ incidents: [goal(70, 0, 1, 'Vedat Muriqi'), { incidentType: 'period', text: 'HT', time: 45 }] });
@@ -220,6 +275,17 @@ describe('SofaScore cup answers', () => {
             .toMatchObject({ matchState: 'post', score: { home: 1, away: 1 }, shootout: { home: 4, away: 3 } });
     });
 
+    it('takes the kicks out of a score that includes them', () => {
+        const event = (home, away, kicks) => ({
+            status: { code: 50, type: 'inprogress' },
+            homeScore: { current: home, penalties: kicks?.[0] }, awayScore: { current: away, penalties: kicks?.[1] }
+        });
+        expect(readCupDetail(event(5, 4, [4, 3])).score).toEqual({ home: 1, away: 1 });
+        expect(readCupDetail(event(1, 1, [4, 3])).score).toEqual({ home: 1, away: 1 });
+        expect(readCupDetail(event(5, 4))).toBeNull();
+        expect(readCupDetail(event(5, 2, [4, 3]))).toBeNull();
+    });
+
     it('finds the score after 90 minutes', () => {
         const incidents = { incidents: [goal(90, 1, 0, 'x', { addedTime: 4, isHome: true }), goal(95, 1, 1, 'y'), goal(100, 1, 2, 'z')] };
         const score = { home: 1, away: 2 };
@@ -259,10 +325,11 @@ describe('SofaScore cup answers', () => {
         expect(events[1]).toMatchObject({ isRedCard: true, isYellowCard: false });
     });
 
-    it('does not end a level match on incidents alone', () => {
+    it('never ends a match on incidents alone', () => {
         const period = (text) => ({ incidentType: 'period', text });
         expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x'), goal(9, 1, 1, 'y')] })).toMatchObject({ matchState: 'in' });
-        expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x')] })).toMatchObject({ matchState: 'post' });
+        expect(readCupIncidents({ incidents: [period('FT'), goal(5, 0, 1, 'x')] })).toMatchObject({ matchState: 'in' });
+        expect(readCupIncidents({ incidents: [period('AET'), goal(5, 0, 1, 'x')] })).toMatchObject({ matchState: 'in' });
         expect(readCupIncidents({ incidents: [{ ...period('PEN'), isLive: true }, goal(5, 0, 1, 'x'), goal(9, 1, 1, 'y')] })).toMatchObject({ matchState: 'in' });
     });
 

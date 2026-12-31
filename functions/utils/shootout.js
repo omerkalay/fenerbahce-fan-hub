@@ -18,6 +18,13 @@ const isPossibleOrder = (kicks) => {
     });
 };
 
+/** Whether these kicks decide the shootout, so none can be missing from the end of the list. */
+const isShootoutOver = (kicks) => {
+    if (!Array.isArray(kicks) || kicks.length === 0 || !isPossibleOrder(kicks)) return false;
+    const side = kicks.at(-1).side === 'home' ? 'away' : 'home';
+    return !isPossibleOrder([...kicks, { side, scored: false }]);
+};
+
 const withoutOrder = (kicks) => kicks.map(({ side, player, scored }) => ({ side, player, scored }));
 
 /**
@@ -68,4 +75,4 @@ const readSofascoreKicks = (incidents) => withoutOrder((Array.isArray(incidents)
         scored: incident.incidentClass === 'scored'
     })));
 
-module.exports = { isPossibleOrder, readEspnShootout, readSofascoreKicks };
+module.exports = { isPossibleOrder, isShootoutOver, readEspnShootout, readSofascoreKicks };
