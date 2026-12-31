@@ -69,10 +69,10 @@ const LiveMatchModal: React.FC<LiveMatchModalProps> = ({ visible, onClose, liveM
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="live-match-dialog-title"
-                className="live-match-dialog flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl"
+                className="flex h-[96dvh] sm:h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl"
                 onMouseDown={(event) => event.stopPropagation()}
             >
-                <header className="live-match-dialog-header flex shrink-0 items-center justify-between bg-[var(--app-surface)] py-2 pl-4 pr-2">
+                <header className="flex shrink-0 items-center justify-between bg-[var(--app-surface)] py-2 pl-4 pr-2">
                     <h2 id="live-match-dialog-title" className="truncate text-lg font-bold text-[var(--app-text)]">Maç Merkezi</h2>
                     <div className="flex items-center">
                         {liveMatchData?.matchState === 'post' && onShareCard && <ShareCardButton onClick={onShareCard} />}

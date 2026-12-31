@@ -1,5 +1,4 @@
 import type { MatchData } from '../types';
-import type { ThemeId } from './theme';
 
 /**
  * A match skin is not a user preference: it is derived from the upcoming
@@ -21,17 +20,8 @@ export const skinForCompetition = (name: string): MatchSkin => (
   CUP_SKINS.find(([pattern]) => pattern.test(name))?.[1] ?? 'default'
 );
 
-const findCupSkin = (match: MatchData | null | undefined): MatchSkin => (
+export const resolveMatchSkin = (match: MatchData | null | undefined): MatchSkin => (
   [match?.tournament?.uniqueTournament?.name, match?.tournament?.name]
     .map((name) => (typeof name === 'string' ? skinForCompetition(name) : 'default'))
     .find((skin) => skin !== 'default') ?? 'default'
 );
-
-/**
- * Only the classic (dark) theme carries the skin — the white-kit print system
- * keeps its own identity.
- */
-export const resolveMatchSkin = (
-  match: MatchData | null | undefined,
-  theme: ThemeId,
-): MatchSkin => (theme === 'classic' ? findCupSkin(match) : 'default');

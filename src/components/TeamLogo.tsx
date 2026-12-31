@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { BACKEND_URL } from '../services/api';
-import { useTheme } from '../contexts/themeContextDef';
 import { isFenerbahceTeamName, resolveTeamCrest } from '../theme/teamCrest';
 
 const buildLogoUrl = (teamId: number): string => `${BACKEND_URL}/team-image/${teamId}`;
@@ -21,9 +20,8 @@ const TeamLogo = ({
     wrapperClassName = '',
     imageClassName = ''
 }: TeamLogoProps) => {
-    const { theme } = useTheme();
     const src = logoUrl || (teamId ? buildLogoUrl(teamId) : null);
-    const displaySrc = resolveTeamCrest({ theme, defaultSrc: src, teamName: name });
+    const displaySrc = resolveTeamCrest({ defaultSrc: src, teamName: name });
     const isOwnCrest = isFenerbahceTeamName(name);
     // Tied to the picture itself: a cached crest can load before effects run, so an effect must not reset this.
     const [outcome, setOutcome] = useState<{ src: string | null; status: 'ready' | 'error' } | null>(null);

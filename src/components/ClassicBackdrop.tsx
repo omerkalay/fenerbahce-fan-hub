@@ -1,5 +1,5 @@
 /**
- * The dashboard's own backdrop, for the classic theme on any night that is not
+ * The dashboard's own backdrop, for any night that is not
  * a Champions League one.
  *
  * A looping clip of gold light drifting through the corners of a navy field,

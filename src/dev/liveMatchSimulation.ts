@@ -424,7 +424,7 @@ const buildScenario = (scenario: DevLiveScenario): DevLiveSimulation => {
 /**
  * The fixture the scenarios are built on is a Champions League tie. Relabelling
  * it is enough to take the dashboard out of its night skin, which is what the
- * classic-theme background studies need in order to be visible at all.
+ * ordinary background studies need in order to be visible at all.
  */
 export const buildDevLiveSimulation = (
     scenario: DevLiveScenario,

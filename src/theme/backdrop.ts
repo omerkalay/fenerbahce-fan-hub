@@ -1,7 +1,7 @@
 /**
- * What sits behind the cards in the classic theme.
+ * What sits behind the cards.
  *
- * A per-device preference like the theme. `motion` plays the clip, `still`
+ * A per-device preference. `motion` plays the clip, `still`
  * holds its first frame, and `plain` drops the artwork for one flat colour.
  * The key and its `on` / `off` values predate `plain`, so a choice saved by an
  * older version keeps working.

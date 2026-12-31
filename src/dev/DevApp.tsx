@@ -37,7 +37,7 @@ const DevScenarioSelector = ({
     onChange: (scenario: DevLiveScenario) => void;
     onCompetitionChange: (competition: DevLiveCompetition) => void;
 }) => (
-    <aside data-dev-live-simulator className="dev-live-panel mb-3 rounded-xl border border-dashed border-slate-500/70 bg-[#0a172a] p-3" aria-label="Geliştirme canlı maç simülatörü">
+    <aside data-dev-live-simulator className="mb-3 rounded-xl border border-dashed border-slate-500/70 bg-[#0a172a] p-3" aria-label="Geliştirme canlı maç simülatörü">
         <div className="mb-2 flex items-center justify-between gap-3">
             <label htmlFor="dev-live-scenario" className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">Canlı Maç Simülatörü</label>
             <span className="rounded-full bg-emerald-400/10 px-2 py-1 text-[8px] font-black uppercase tracking-wider text-emerald-300">Yazmalar Kapalı</span>

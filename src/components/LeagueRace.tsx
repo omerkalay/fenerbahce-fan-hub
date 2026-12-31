@@ -6,7 +6,6 @@ import { fetchEspnStandings, fetchLeagueFixtures } from '../services/api';
 import { readCachedStandings } from '../services/api/data-source';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { useShowMore } from '../hooks/useShowMore';
-import { useTheme } from '../contexts/themeContextDef';
 import { isFenerbahceTeamName, resolveTeamCrest } from '../theme/teamCrest';
 import { clampGoals } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
@@ -53,8 +52,7 @@ const formatWeek = (week: LeagueMatch[]): string => {
 };
 
 const Crest = ({ team, logo, className }: { team: { name: string }; logo?: string; className: string }) => {
-    const { theme } = useTheme();
-    const src = resolveTeamCrest({ theme, defaultSrc: logo, teamName: team.name });
+    const src = resolveTeamCrest({ defaultSrc: logo, teamName: team.name });
     return (
         <span className={`flex shrink-0 items-center justify-center ${className}`}>
             {src && (

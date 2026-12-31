@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import type { UefaJourneyTeam } from '../types';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
@@ -21,19 +20,17 @@ const getInitials = (name: string): string => name
     .toUpperCase() || '??';
 
 const UefaTeamCrest = ({ team, className = 'h-5 w-5' }: UefaTeamCrestProps) => {
-    const { theme } = useTheme();
     const sources = useMemo(() => {
         const espnFallback = buildEspnTeamLogoUrl(team.id);
-        const themeAwarePrimary = resolveTeamCrest({
-            theme,
+        const primary = resolveTeamCrest({
             defaultSrc: team.logo || espnFallback,
             teamName: team.name,
         });
 
         return Array.from(new Set(
-            [themeAwarePrimary, team.logo, espnFallback].filter((source): source is string => Boolean(source))
+            [primary, team.logo, espnFallback].filter((source): source is string => Boolean(source))
         ));
-    }, [team.id, team.logo, team.name, theme]);
+    }, [team.id, team.logo, team.name]);
     const [sourceIndex, setSourceIndex] = useState(0);
 
     useEffect(() => {

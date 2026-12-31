@@ -10,13 +10,11 @@ import { useLiveMatchState } from './hooks/useLiveMatchState';
 import { useBackStep } from './hooks/useBackStep';
 import { useForegroundMessaging } from './hooks/useForegroundMessaging';
 import { useNotificationLink } from './hooks/useNotificationLink';
-import { ThemeProvider } from './contexts/ThemeContext';
 import { PlayerSheetProvider } from './contexts/PlayerSheetContext';
 import { DataSourceProvider } from './contexts/DataSourceContext';
-import { useTheme } from './contexts/themeContextDef';
-import { FENERBAHCE_ANNIVERSARY_CREST_URL, FENERBAHCE_CREST_URL } from './theme/teamCrest';
+import { FENERBAHCE_CREST_URL } from './theme/teamCrest';
 import { resolveMatchSkin } from './theme/matchSkin';
-import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/theme';
+import { applyBackdropToDocument, applyMatchSkinToDocument } from './theme/documentLook';
 import useBackdrop from './hooks/useBackdrop';
 import DesktopHint from './components/DesktopHint';
 import NotificationCenter from './components/NotificationCenter';
@@ -146,7 +144,7 @@ function BottomMenu({ ref, active, onOpen }: { ref: Ref<BottomMenuHandle>; activ
 
       <button
         onClick={() => tapTab('builder')}
-        className={`app-nav-button app-nav-button-builder flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
+        className={`app-nav-button flex flex-col items-center justify-center w-14 h-16 sm:w-16 rounded-xl transition-all duration-300 ${menuTab === 'builder' ? 'is-active' : ''}`}
         aria-current={menuTab === 'builder' ? 'page' : undefined}
       >
         <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -189,10 +187,6 @@ function AppContent({ runtimeOverrides }: AppProps) {
     setAdminPanelRequested(true);
     setShowAdminPanel(true);
   };
-  const { theme } = useTheme();
-  const isWhiteKit = theme === 'white-kit';
-  // The fbhub logo, not a team crest: it does not follow the club's 120th year one.
-  const headerCrest = isWhiteKit ? FENERBAHCE_ANNIVERSARY_CREST_URL : FENERBAHCE_CREST_URL;
 
   const {
     cachedData,
@@ -245,10 +239,10 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const displayLiveMatchState = runtimeOverrides?.liveMatchState ?? liveMatchState;
   const displayLiveMatchData = runtimeOverrides?.liveMatchData ?? liveMatchData;
   const safeMode = runtimeOverrides?.safeMode === true;
-  const matchSkin = activeTab === 'dashboard' ? resolveMatchSkin(displayMatchData, theme) : 'default';
+  const matchSkin = activeTab === 'dashboard' ? resolveMatchSkin(displayMatchData) : 'default';
   const isCupNight = matchSkin !== 'default';
   const [backdrop] = useBackdrop(isCupNight);
-  const isPlainBackdrop = !isWhiteKit && backdrop === 'plain';
+  const isPlainBackdrop = backdrop === 'plain';
 
   useEffect(() => {
     applyBackdropToDocument(backdrop, document);
@@ -322,11 +316,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
   const medallion = (
     <div className="brand-medallion w-10 h-10 rounded-full p-0.5">
       <div className="brand-medallion-inner w-full h-full rounded-full flex items-center justify-center overflow-hidden">
-        <img
-          src={headerCrest}
-          alt={isWhiteKit ? 'Fenerbahçe 120. yıl logosu' : 'Fenerbahçe logosu'}
-          className={isWhiteKit ? 'anniversary-logo' : 'w-8 h-8 object-contain'}
-        />
+        {/* The fbhub logo, not a team crest: it does not follow the club's 120th year one. */}
+        <img src={FENERBAHCE_CREST_URL} alt="Fenerbahçe logosu" className="w-8 h-8 object-contain" />
       </div>
     </div>
   );
@@ -421,11 +412,6 @@ function AppContent({ runtimeOverrides }: AppProps) {
         <UclNightBackdrop />
       ) : isCupNight ? (
         <CupNightBackdrop />
-      ) : isWhiteKit ? (
-        <div className="app-ambient fixed top-0 left-0 w-full h-full pointer-events-none z-0">
-          <div className="app-ambient-gold absolute top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full blur-[100px]"></div>
-          <div className="app-ambient-navy absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full blur-[100px]"></div>
-        </div>
       ) : (
         <ClassicBackdrop />
       )}
@@ -440,11 +426,11 @@ function AppContent({ runtimeOverrides }: AppProps) {
               Fenerbahçe Hub
             </h1>
             <p className="app-tagline text-xs">
-              {isWhiteKit ? '120. Yıla Özel' : 'Taraftar İçin'}
+              Taraftar İçin
             </p>
           </div>
           <div className="flex items-center gap-3 max-[359px]:gap-2">
-            <NotificationSettings themeOnly={safeMode} isCupNight={isCupNight} />
+            <NotificationSettings appearanceOnly={safeMode} isCupNight={isCupNight} />
             {!safeMode && <NotificationCenter onGoHome={goHome} />}
             {safeMode ? medallion : (
               <UserAvatar onOpenAdmin={openAdminPanel} localAdminPreview={ADMIN_STATUS_PREVIEW_MODE}>
@@ -485,15 +471,13 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
 function App({ runtimeOverrides }: AppProps) {
   return (
-    <ThemeProvider>
-      <DataSourceProvider>
-        <AuthProvider enabled={!runtimeOverrides?.safeMode}>
-          <PlayerSheetProvider enabled={!runtimeOverrides?.safeMode}>
-            <AppContent runtimeOverrides={runtimeOverrides} />
-          </PlayerSheetProvider>
-        </AuthProvider>
-      </DataSourceProvider>
-    </ThemeProvider>
+    <DataSourceProvider>
+      <AuthProvider enabled={!runtimeOverrides?.safeMode}>
+        <PlayerSheetProvider enabled={!runtimeOverrides?.safeMode}>
+          <AppContent runtimeOverrides={runtimeOverrides} />
+        </PlayerSheetProvider>
+      </AuthProvider>
+    </DataSourceProvider>
   );
 }
 

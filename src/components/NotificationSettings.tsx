@@ -4,10 +4,8 @@ import ModalViewport from './ModalViewport';
 import { useEffect, useRef, useState } from 'react';
 import type { NotificationOptions } from '../types';
 import { useAuth } from '../contexts/authContextDef';
-import { useTheme } from '../contexts/themeContextDef';
 import useBackdrop from '../hooks/useBackdrop';
 import type { BackdropId } from '../theme/backdrop';
-import type { ThemeId } from '../theme/theme';
 import { loadTextSize, saveTextSize, type TextSize } from '../theme/textSize';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
@@ -19,13 +17,12 @@ import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 type SettingsPage = 'home' | 'appearance' | 'notifications';
 
 interface NotificationSettingsProps {
-  themeOnly?: boolean;
+  appearanceOnly?: boolean;
   isCupNight?: boolean;
 }
 
-const NotificationSettings = ({ themeOnly = false, isCupNight = false }: NotificationSettingsProps) => {
+const NotificationSettings = ({ appearanceOnly = false, isCupNight = false }: NotificationSettingsProps) => {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
-  const { theme, setTheme, whiteKitEnabled } = useTheme();
   const [backdrop, setBackdrop] = useBackdrop(isCupNight);
   const [textSize, setTextSize] = useState<TextSize>(loadTextSize);
   const [page, setPage] = useState<SettingsPage | null>(null);
@@ -48,13 +45,13 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
     openDraft,
     closeDraft,
     saveNotifications
-  } = useNotificationPreferences(user, !themeOnly && !authLoading);
+  } = useNotificationPreferences(user, !appearanceOnly && !authLoading);
 
-  useBodyScrollLock(page !== null || (!themeOnly && showNotificationAuth));
+  useBodyScrollLock(page !== null || (!appearanceOnly && showNotificationAuth));
 
   const handleOpenSettings = () => {
     setAuthError(null);
-    setPage(themeOnly ? 'appearance' : 'home');
+    setPage(appearanceOnly ? 'appearance' : 'home');
   };
 
   const handleClose = () => {
@@ -131,7 +128,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
 
       if (showNotificationAuth) {
         handleCloseNotificationAuth();
-      } else if (page === 'home' || (page && themeOnly)) {
+      } else if (page === 'home' || (page && appearanceOnly)) {
         handleClose();
       } else if (page) {
         handleBack();
@@ -141,23 +138,6 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   });
-
-  const themeOptions: Array<{
-    id: ThemeId;
-    label: string;
-    description: string;
-  }> = [
-    {
-      id: 'classic',
-      label: 'Klasik Gece',
-      description: 'Mevcut koyu, cam yüzeyli tasarım',
-    },
-    {
-      id: 'white-kit',
-      label: 'Beyaz Forma',
-      description: 'Krem, altın ve lacivert baskı stili',
-    },
-  ];
 
   const backdropOptions: Array<{ id: BackdropId; label: string }> = [
     { id: 'motion', label: 'Hareketli' },
@@ -183,11 +163,9 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
   const notificationStatus = !user
     ? 'Giriş yap ve ayarla'
     : isDeviceOff ? 'Bu cihazda kapalı' : hasActiveNotifications ? `${activeCount} bildirim açık` : 'Şu an kapalı';
-  const appearanceStatus = theme === 'classic'
-    ? `Arka plan: ${backdropOptions.find((option) => option.id === backdrop)?.label}`
-    : 'Beyaz Forma';
+  const appearanceStatus = `Arka plan: ${backdropOptions.find((option) => option.id === backdrop)?.label}`;
   const pageTitle = page === 'notifications' ? 'Bildirimler' : page === 'appearance' ? 'Görünüm' : 'Ayarlar';
-  const canGoBack = page !== 'home' && !themeOnly;
+  const canGoBack = page !== 'home' && !appearanceOnly;
   useBackStep(page !== null && canGoBack, handleBack);
 
   const renderNotificationOption = (
@@ -219,11 +197,11 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
       <button
         type="button"
         onClick={handleOpenSettings}
-        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-yellow-400 hover:scale-110 ${!themeOnly && hasActiveNotifications ? 'ring-2 ring-yellow-400/60 text-yellow-400/80' : ''}`}
+        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-yellow-400 hover:scale-110 ${!appearanceOnly && hasActiveNotifications ? 'ring-2 ring-yellow-400/60 text-yellow-400/80' : ''}`}
         title="Ayarlar"
         aria-label="Ayarlar"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={!themeOnly && hasActiveNotifications ? 2 : 1.5}>
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={!appearanceOnly && hasActiveNotifications ? 2 : 1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
@@ -295,59 +273,24 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
                     ))}
                   </div>
                 </div>
-                {whiteKitEnabled && (
-                  <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
-                    {themeOptions.map((option) => {
-                      const selected = theme === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          className={`theme-option ${selected ? 'is-selected' : ''}`}
-                          onClick={() => setTheme(option.id)}
-                        >
-                          <span className={`theme-preview theme-preview-${option.id}`} aria-hidden="true">
-                            <span className="theme-preview-nav" />
-                            <span className="theme-preview-card">
-                              <span />
-                              <span />
-                            </span>
-                          </span>
-                          <span className="theme-option-copy">
-                            <strong>{option.label}</strong>
-                            <small>{option.description}</small>
-                          </span>
-                          <span className="theme-option-check" aria-hidden="true">
-                            {selected ? '✓' : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
+                <div className="settings-backdrop-row">
+                  <span className="settings-group-title" id="settings-backdrop-label">Arka plan</span>
+                  <div className="backdrop-options" role="radiogroup" aria-labelledby="settings-backdrop-label">
+                    {backdropOptions.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={backdrop === option.id}
+                        className={`backdrop-option ${backdrop === option.id ? 'is-selected' : ''}`}
+                        onClick={() => setBackdrop(option.id)}
+                      >
+                        <span className={`backdrop-swatch backdrop-swatch-${option.id}`} aria-hidden="true" />
+                        {option.label}
+                      </button>
+                    ))}
                   </div>
-                )}
-
-                {theme === 'classic' && (
-                  <div className="settings-backdrop-row">
-                    <span className="settings-group-title" id="settings-backdrop-label">Arka plan</span>
-                    <div className="backdrop-options" role="radiogroup" aria-labelledby="settings-backdrop-label">
-                      {backdropOptions.map((option) => (
-                        <button
-                          key={option.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={backdrop === option.id}
-                          className={`backdrop-option ${backdrop === option.id ? 'is-selected' : ''}`}
-                          onClick={() => setBackdrop(option.id)}
-                        >
-                          <span className={`backdrop-swatch backdrop-swatch-${option.id}`} aria-hidden="true" />
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                </div>
                 <p className="settings-description settings-page-note">Seçimin bu cihazda saklanır.</p>
               </div>
             )}
@@ -500,7 +443,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
         </ModalViewport>
       )}
 
-      {!themeOnly && <GoogleSignInModal
+      {!appearanceOnly && <GoogleSignInModal
         open={showNotificationAuth}
         title="Bildirim Ayarları"
         heading="Bildirim almak için giriş yap"

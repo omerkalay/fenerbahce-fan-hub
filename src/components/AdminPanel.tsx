@@ -21,7 +21,6 @@ import {
     saveAdminPlayerStatusDraft,
     saveAdminLineupDraft,
     updateAdminSettings,
-    updateAdminAppearance,
     updateAdminDataSource,
     refreshAdminDataCache,
     type AdminLineupDetail,
@@ -32,7 +31,6 @@ import {
 import { fetchPlayerStatus, fetchSquad } from '../services/api';
 import type { AdminLineupSettings, DataSourceMode, DataSourceResource, FormationDraft, MatchData, Player, PublishedMatchLineups } from '../types';
 import { ADMIN_STATUS_PREVIEW_MODE } from '../utils/adminStatusPreview';
-import { useTheme } from '../contexts/themeContextDef';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
 import { DATA_RESOURCE_LABELS } from '../utils/dataResources';
 import { normalizePublishedLineups } from '../utils/lineupData';
@@ -66,7 +64,6 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         setTab(next);
         setArrivingTab(null);
     };
-    const { whiteKitEnabled } = useTheme();
     const [overview, setOverview] = useState<AdminOverview | null>(null);
     const [selectedMatchId, setSelectedMatchId] = useState<string>('');
     const [lineupDetail, setLineupDetail] = useState<AdminLineupDetail | null>(null);
@@ -335,10 +332,6 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         }, `${DATA_RESOURCE_LABELS[resource]} artık ${mode === 'espn' ? 'canlı bilgiyi' : 'son kaydı'} gösteriyor.`);
     };
 
-    const updateWhiteKit = (enabled: boolean) => runAction(async () => {
-        await updateAdminAppearance(enabled);
-    }, enabled ? 'Beyaz Forma açıldı.' : 'Beyaz Forma kapatıldı.');
-
     const refreshDataCache = async (resource: DataSourceResource | 'all') => {
         await runAction(async () => {
             await refreshAdminDataCache(resource, dataSeasonStartYear);
@@ -453,12 +446,10 @@ const AdminPanel = ({ visible, matches, onClose }: AdminPanelProps) => {
         overview: (
             <AdminSitePanel
                 overview={overview}
-                whiteKitEnabled={whiteKitEnabled}
                 seasonStartYear={dataSeasonStartYear}
                 seasonOptions={dataSeasonOptions}
                 busy={busy}
                 onSeasonChange={setDataSeasonStartYear}
-                onWhiteKitChange={(enabled) => void updateWhiteKit(enabled)}
                 onSourceChange={(resource, mode) => void updateDataSource(resource, mode)}
                 onRefresh={(resource) => void refreshDataCache(resource)}
             />

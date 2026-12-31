@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" style="color-scheme: dark">
 
 <head>
   <meta charset="UTF-8" />
@@ -10,25 +10,17 @@
   <meta name="theme-color" content="#01051b" />
   <script>
     (() => {
-      const key = 'fenerbahce-fan-hub.theme.v1';
-      const allowedThemes = new Set(['classic', 'white-kit']);
-      let theme = 'classic';
       let plain = true;
 
       try {
-        const savedTheme = window.localStorage.getItem(key);
-        const whiteKitEnabled = window.localStorage.getItem('fenerbahce-fan-hub.white-kit-enabled.v1') === 'on';
-        if (whiteKitEnabled && allowedThemes.has(savedTheme)) theme = savedTheme;
         plain = !['on', 'off'].includes(window.localStorage.getItem('fenerbahce-fan-hub.motion-backdrop.v1'));
       } catch {
         // Storage can be unavailable in private or restricted browser contexts.
       }
 
-      document.documentElement.dataset.theme = theme;
-      if (plain) document.documentElement.dataset.backdrop = 'plain';
-      document.documentElement.style.colorScheme = theme === 'white-kit' ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'white-kit' ? '#F5F0E1' : plain ? '#040919' : '#01051b');
+      if (!plain) return;
+      document.documentElement.dataset.backdrop = 'plain';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#040919');
     })();
   </script>
   <meta name="mobile-web-app-capable" content="yes">

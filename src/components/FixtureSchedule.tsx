@@ -11,7 +11,6 @@ import { useMotmResults } from '../hooks/useMotmResults';
 import SeasonSelector from './SeasonSelector';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
-import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { COMPETITION_FILTERS } from './fixtureFilters';
 
@@ -75,10 +74,8 @@ const cardOf = (team: FixtureTeam, isFenerbahce: boolean, { source, date }: Fixt
 };
 
 const TeamInline = ({ match, team, isFenerbahce = false, away = false }: TeamInlineProps) => {
-    const { theme } = useTheme();
     const name = localizeTeamName(team.shortName || team.name);
     const teamCrest = resolveTeamCrest({
-        theme,
         defaultSrc: team.logo,
         teamName: team.name,
         isFenerbahce,
@@ -107,9 +104,8 @@ const describeDaysLeft = (date: string): string | null => {
 };
 
 const NextMatchTeam = ({ match, team, isFenerbahce }: { match: FixtureMatch; team: FixtureTeam; isFenerbahce: boolean }) => {
-    const { theme } = useTheme();
     const name = localizeTeamName(team.shortName || team.name);
-    const crest = resolveTeamCrest({ theme, defaultSrc: team.logo, teamName: team.name, isFenerbahce });
+    const crest = resolveTeamCrest({ defaultSrc: team.logo, teamName: team.name, isFenerbahce });
     return (
         <TeamButton {...cardOf(team, isFenerbahce, match)} className="flex min-w-0 flex-1 flex-col items-center gap-2">
             <span className="flex h-12 w-12 items-center justify-center">
@@ -327,7 +323,7 @@ function FixtureSchedule() {
             <section ref={toolbarRef} className="fixture-toolbar sticky top-0 z-30">
                 <div className="flex h-11 items-center gap-1">
                     {searchOpen ? (
-                        <label className="fixture-search-control flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/[0.07] px-4">
+                        <label className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/[0.07] px-4">
                             <Search size={18} className="shrink-0 text-yellow-400" aria-hidden="true" />
                             <input
                                 type="search"
@@ -335,7 +331,7 @@ function FixtureSchedule() {
                                 value={searchTerm}
                                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
                                 placeholder="Takım ara..."
-                                className="fixture-search-input block w-full min-w-0 border-0 bg-transparent p-0 text-base text-white placeholder:text-slate-400 focus:outline-none"
+                                className="block w-full min-w-0 border-0 bg-transparent p-0 text-base text-white placeholder:text-slate-400 focus:outline-none"
                                 aria-label="Rakip takım ara"
                             />
                         </label>

@@ -4,14 +4,11 @@ import type { ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockSetTheme = vi.fn();
 const mockOpenDraft = vi.fn();
 const mockCloseDraft = vi.fn();
 const mockSaveNotifications = vi.fn();
 const mockSignInWithGoogle = vi.fn();
 let mockUser: User | null = null;
-let mockTheme: 'classic' | 'white-kit' = 'classic';
-let mockWhiteKitEnabled = true;
 let mockHasActive = false;
 let mockHasDraftChanges = false;
 let mockIsDeviceOff = false;
@@ -20,14 +17,6 @@ vi.mock('../contexts/authContextDef', () => ({
   useAuth: () => ({
     user: mockUser,
     signInWithGoogle: mockSignInWithGoogle,
-  }),
-}));
-
-vi.mock('../contexts/themeContextDef', () => ({
-  useTheme: () => ({
-    theme: mockTheme,
-    setTheme: mockSetTheme,
-    whiteKitEnabled: mockWhiteKitEnabled,
   }),
 }));
 
@@ -82,49 +71,29 @@ describe('NotificationSettings general settings flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUser = null;
-    mockTheme = 'classic';
-    mockWhiteKitEnabled = true;
     mockHasActive = false;
     mockHasDraftChanges = false;
     mockIsDeviceOff = false;
     window.localStorage.clear();
   });
 
-  it('lets a signed-out user open settings and choose the white-kit theme', () => {
-    render(<NotificationSettings />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
-    expect(screen.getByRole('dialog', { name: 'Ayarlar' })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
-
-    fireEvent.click(screen.getByRole('radio', {
-      name: 'Beyaz Forma Krem, altın ve lacivert baskı stili',
-    }));
-
-    expect(mockSetTheme).toHaveBeenCalledWith('white-kit');
-  });
-
-  it('keeps theme selection visible while hiding notification actions in theme-only mode', () => {
-    render(<NotificationSettings themeOnly />);
+  it('shows only the appearance page in appearance-only mode', () => {
+    render(<NotificationSettings appearanceOnly />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
 
-    expect(screen.getByRole('radio', {
-      name: 'Beyaz Forma Krem, altın ve lacivert baskı stili',
-    })).toBeDefined();
+    expect(screen.getByRole('radio', { name: 'Düz renk' })).toBeDefined();
     expect(screen.queryByText('Bildirimler')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ayarlara dön' })).toBeNull();
   });
 
-  it('hides the theme choice while the white kit is switched off, keeping the backdrop choice', () => {
-    mockWhiteKitEnabled = false;
+  it('lets a signed-out user choose the backdrop', () => {
     render(<NotificationSettings />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
 
     fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
 
-    expect(screen.queryByRole('radiogroup', { name: 'Tasarım teması' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Düz renk' }).getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBeNull();
 
