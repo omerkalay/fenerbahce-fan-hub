@@ -1,7 +1,10 @@
-import { PlayerAvailabilitySign } from '../PlayerAvailabilityMark';
-import PlayerButton from '../player/PlayerButton';
+import { BACKEND_URL } from '../../services/api/base';
 import type { PlayerStatusEntry } from '../../types';
 import { isUnavailable } from '../../utils/playerAvailability';
+import { localizePlayerName } from '../../utils/playerDisplay';
+import { PlayerAvailabilityIcon } from '../PlayerAvailabilityMark';
+import PlayerButton from '../player/PlayerButton';
+import PlayerAvatar from './PlayerAvatar';
 
 interface PlayerStatusSectionProps {
     entries: PlayerStatusEntry[];
@@ -15,6 +18,9 @@ const STATUS_LABELS: Record<PlayerStatusEntry['status'], string> = {
     fit: 'Uygun'
 };
 
+/** Who is out comes first, a player one card away from a ban last. */
+const STATUS_ORDER = ['injured', 'suspended', 'doubtful', 'card-risk'] as const;
+
 const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     const elapsed = Math.max(0, Date.now() - timestamp);
     const hoursAgo = Math.floor(elapsed / (1000 * 60 * 60));
@@ -23,59 +29,44 @@ const formatPlayerStatusRelativeTime = (timestamp: number): string => {
     return `${Math.floor(hoursAgo / 24)} gün önce`;
 };
 
-const StatusRows = ({ entries }: { entries: PlayerStatusEntry[] }) => (
-    <div className="space-y-0">
-        {entries.map((entry, index) => {
-            return (
-                <PlayerButton
-                    key={`${entry.playerId || entry.name}-${index}`}
-                    name={entry.name}
-                    playerId={entry.source === 'squad' && entry.playerId ? Number(entry.playerId) : undefined}
-                    className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 last:border-0"
-                >
-                    <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="truncate text-sm font-semibold text-white">{entry.name}</span>
-                            {entry.detail && <span className="text-xs text-slate-400">{entry.detail}</span>}
-                        </span>
-                        {entry.returnDate && (entry.status === 'injured' || entry.status === 'doubtful') && (
-                            <span className="mt-0.5 block text-xs text-slate-400">Tahmini dönüş: {entry.returnDate}</span>
-                        )}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-white">
-                        {isUnavailable(entry) && <PlayerAvailabilitySign entry={entry} />}
-                        {STATUS_LABELS[entry.status]}
-                    </span>
-                </PlayerButton>
-            );
-        })}
-    </div>
-);
+const StatusRow = ({ entry }: { entry: PlayerStatusEntry }) => {
+    const squadId = entry.source === 'squad' && entry.playerId ? Number(entry.playerId) : undefined;
+    const showsReturn = Boolean(entry.returnDate) && (entry.status === 'injured' || entry.status === 'doubtful');
+    return (
+        <PlayerButton name={entry.name} playerId={squadId} className="flex w-full items-center gap-3 py-3 text-left">
+            <span className="relative shrink-0">
+                <PlayerAvatar name={entry.name} photo={squadId ? `${BACKEND_URL}/player-image/${squadId}` : null} />
+                {isUnavailable(entry) && (
+                    // The word at the end of the row already says it.
+                    <span aria-hidden="true"><PlayerAvailabilityIcon entry={entry} className="-bottom-0.5 -right-1" /></span>
+                )}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-white">{localizePlayerName(entry.name)}</span>
+                {entry.detail && <span className="block text-xs text-slate-400">{entry.detail}</span>}
+                {showsReturn && <span className="block text-xs text-slate-400">Tahmini dönüş: {entry.returnDate}</span>}
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-white">{STATUS_LABELS[entry.status]}</span>
+        </PlayerButton>
+    );
+};
 
 const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
-    const activeEntries = entries.filter((entry) => entry.status !== 'fit');
     const latestUpdatedAt = entries.reduce((latest, entry) => Math.max(latest, entry.updatedAt || 0), 0);
-    const groups = [
-        { key: 'injured', title: 'Sakatlar' },
-        { key: 'suspended', title: 'Cezalılar' },
-        { key: 'doubtful', title: 'Belirsiz' },
-        { key: 'card-risk', title: 'Kart sınırındakiler' }
-    ] as const;
-    const visibleGroups = groups
-        .map((group) => ({ ...group, entries: activeEntries.filter((entry) => entry.status === group.key) }))
-        .filter((group) => group.entries.length > 0);
+    const shown = STATUS_ORDER.flatMap((status) => entries.filter((entry) => entry.status === status));
 
-    if (visibleGroups.length === 0) return null;
+    if (shown.length === 0) return null;
 
     return (
         <section className="page-section">
-            <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
-            {visibleGroups.map((group, index) => (
-                <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
-                    <h4 className="mb-1 text-xs font-normal text-slate-400">{group.title}</h4>
-                    <StatusRows entries={group.entries} />
-                </div>
-            ))}
+            <h3 className="text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
+            <ul className="mt-1">
+                {shown.map((entry, index) => (
+                    <li key={`${entry.playerId || entry.name}-${index}`} className="border-b border-white/5 last:border-0">
+                        <StatusRow entry={entry} />
+                    </li>
+                ))}
+            </ul>
             {latestUpdatedAt > 0 && (
                 <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
             )}
