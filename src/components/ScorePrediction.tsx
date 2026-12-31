@@ -32,6 +32,7 @@ interface ScorePredictionProps {
 }
 
 const FENERBAHCE_ID = 3052;
+const FIRST_DRAFT: ScorePredictionValue = { fenerbahce: 1, opponent: 0 };
 
 const formatScore = (value: ScorePredictionValue, fenerbahceIsHome: boolean) => (
     fenerbahceIsHome ? `${value.fenerbahce}-${value.opponent}` : `${value.opponent}-${value.fenerbahce}`
@@ -175,11 +176,11 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const [latestId, setLatestId] = useState<string | null>(null);
     const [latestMeta, setLatestMeta] = useState<ScorePredictionMeta | null>(null);
     const [latestResult, setLatestResult] = useState<ScorePredictionResult | null>(null);
-    const [latestEntry, setLatestEntry] = useState<ScorePredictionEntry | null>(null);
+    const [latestOwn, setLatestOwn] = useState<{ uid: string; entry: ScorePredictionEntry | null } | null>(null);
     const [entry, setEntry] = useState<ScorePredictionEntry | null>(null);
     const [count, setCount] = useState(0);
     const [distribution, setDistribution] = useState<ScorePredictionDistribution | null>(null);
-    const [draft, setDraft] = useState<ScorePredictionValue>({ fenerbahce: 1, opponent: 0 });
+    const [draft, setDraft] = useState<ScorePredictionValue>(FIRST_DRAFT);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showSignIn, setShowSignIn] = useState(false);
@@ -223,13 +224,13 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
 
     useEffect(() => {
         if (!latestId || !user) {
-            setLatestEntry(null);
+            setLatestOwn(null);
             return;
         }
         let active = true;
         get(ref(database, `predictions/matches/${latestId}/entries/${user.uid}`))
             .then((snapshot) => {
-                if (active) setLatestEntry(toEntry(snapshot.val()));
+                if (active) setLatestOwn({ uid: user.uid, entry: toEntry(snapshot.val()) });
             })
             .catch((loadError) => console.error('Own prediction lookup failed:', loadError));
         return () => {
@@ -239,7 +240,9 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
 
     // Coming back to the page reads the saved score again; a score not saved yet stays.
     const uid = user?.uid;
+    const latestEntry = latestOwn && latestOwn.uid === uid ? latestOwn.entry : null;
     const draftKeyRef = useRef<string | null>(null);
+    const draftUidRef = useRef(uid);
     const dirtyRef = useRef(false);
 
     useEffect(() => {
@@ -247,6 +250,10 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         if (draftKeyRef.current !== draftKey) {
             draftKeyRef.current = draftKey;
             dirtyRef.current = false;
+            setEntry(null);
+            // Signing in keeps the score just chosen; another account never sees it.
+            if (draftUidRef.current && draftUidRef.current !== uid) setDraft(FIRST_DRAFT);
+            draftUidRef.current = uid;
         }
         setError(null);
         if (!matchId || !predictable || !uid) {
@@ -330,8 +337,10 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     const latestCard = showLatest && latestMeta && latestResult && latestEntry ? (() => {
         const points = latestEntry.points ?? predictionPoints(latestEntry, latestResult);
         const home = latestMeta.fenerbahceIsHome;
+        const teams = ['Fenerbahçe', localizeTeamName(latestMeta.opponentName)];
+        if (!home) teams.reverse();
         return (
-            <CardShell subtitle={`Fenerbahçe - ${localizeTeamName(latestMeta.opponentName)} sonuçlandı`}>
+            <CardShell subtitle={`${teams.join(' - ')} sonuçlandı`}>
                 <div className="flex items-center justify-between gap-3">
                     <div className="text-sm text-slate-300">
                         <p>Tahminin <span className="font-bold text-white">{formatScore(latestEntry, home)}</span></p>
