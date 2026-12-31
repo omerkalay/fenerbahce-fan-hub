@@ -124,6 +124,20 @@ describe('ModalViewport', () => {
             expect(close).toHaveBeenCalledOnce();
         });
 
+        it('still closes when the window turns into a form while it slides away', () => {
+            const view = (pullToClose: boolean) => (
+                <ModalViewport role="dialog" onClose={close} pullToClose={pullToClose}><div><h2>Başlık</h2></div></ModalViewport>
+            );
+            const { rerender } = render(view(true));
+            const title = screen.getByText('Başlık');
+            fireEvent.touchStart(title, { touches: at(100) });
+            fireEvent.touchMove(title, { touches: at(400), cancelable: true });
+            fireEvent.touchEnd(title, { touches: [], changedTouches: at(400) });
+            rerender(view(false));
+            act(() => { vi.advanceTimersByTime(400); });
+            expect(close).toHaveBeenCalledOnce();
+        });
+
         it('stays open when the finger goes back up', () => {
             open();
             drag(screen.getByText('Başlık'), [100, 250, 400, 380, 340, 300]);
