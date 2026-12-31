@@ -53,6 +53,15 @@
     unicode-range: U+0020-007E,U+00A0-00FF,U+0131,U+2013,U+2019;
 }
 
+/* The step numbers of "Ana ekranına ekle": digits only, 4 KB instead of 37. */
+@font-face {
+    font-family: 'Barlow Condensed';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 800;
+    src: url('./assets/fonts/barlow-condensed-digits.woff2') format('woff2');
+}
+
 :root {
     --app-bg: #01051b;
     /* Windows open in the plain page's own navy, so they never look like another site. */
