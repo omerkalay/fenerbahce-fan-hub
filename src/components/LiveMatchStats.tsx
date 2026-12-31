@@ -16,8 +16,8 @@ const STAT_DEFINITIONS: StatDefinition[] = [
     { label: 'Kırmızı Kart', keys: ['redCards', 'redCard'], kind: 'comparison' },
 ];
 
-const OWN_BAR = 'live-stat-own-bar bg-yellow-400';
-const RIVAL_BAR = 'live-stat-rival-bar bg-slate-500';
+const OWN_BAR = 'bg-yellow-400';
+const RIVAL_BAR = 'bg-slate-500';
 
 const toNumber = (value: string): number => Number.parseFloat(String(value || '').replace(',', '.')) || 0;
 
@@ -63,7 +63,7 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
     return (
         <div className="space-y-5 pt-1">
             {(missingPossession || orderedStats.length < 3) && (
-                <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
+                <p className="rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
                     {missingCoreStats
                         ? 'Sağlayıcı bu maçın şut, korner, faul ve topa sahip olma verilerini paylaşmıyor. Mevcut kart bilgileri aşağıda gösteriliyor.'
                         : 'Bazı istatistikler henüz eksik. Gelen veriler aşağıda gösteriliyor.'}
@@ -87,7 +87,7 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                             <span className="truncate text-center text-xs font-normal text-white">{possessionStat.displayLabel}</span>
                             <span className="text-right font-bold tabular-nums text-white">%{Math.round(awayValue)}</span>
                         </div>
-                        <div className="live-stat-track flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+                        <div className="flex h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                             <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
                             <span className={`h-full flex-1 ${awayBar}`} />
                         </div>
@@ -115,14 +115,14 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
                                 <span className="truncate text-center text-xs font-normal text-white">{stat.displayLabel}</span>
                                 <span className="text-right font-bold tabular-nums text-white">{stat.awayValue}</span>
                             </div>
-                            <div className="live-stat-track relative grid h-1.5 grid-cols-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+                            <div className="relative grid h-1.5 grid-cols-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
                                 <div className="flex justify-end">
                                     <span className={`h-full ${homeBar}`} style={{ width: `${homeWidth}%` }} />
                                 </div>
                                 <div>
                                     <span className={`block h-full ${awayBar}`} style={{ width: `${awayWidth}%` }} />
                                 </div>
-                                <span className="live-stat-center-divider absolute inset-y-0 left-1/2 w-px bg-[var(--app-surface)]" />
+                                <span className="absolute inset-y-0 left-1/2 w-px bg-[var(--app-surface)]" />
                             </div>
                         </div>
                     );

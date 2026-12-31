@@ -123,7 +123,7 @@ export const buildMatchCard = (source: MatchCardSource): MatchCardData => {
         const name = localizeTeamName(value?.name || fallback);
         return {
             name,
-            logo: resolveTeamCrest({ theme: 'classic', defaultSrc: liveTeamLogo(value), teamName: name }),
+            logo: resolveTeamCrest({ defaultSrc: liveTeamLogo(value), teamName: name }),
             score: String(value?.score ?? '0'),
             rows: toRows(listScorerLines(match.events ?? [], String(value?.id ?? ''), name))
         };

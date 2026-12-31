@@ -14,7 +14,6 @@ vi.mock('firebase/database', () => ({
         return vi.fn();
     }
 }));
-vi.mock('../contexts/themeContextDef', () => ({ useTheme: () => ({ theme: 'dark' }) }));
 vi.mock('../hooks/useRivalScores', () => ({ useRivalScores: () => ({ matches: [], standings: null }) }));
 vi.mock('../hooks/useLineupChanges', () => ({ useLineupChanges: () => null }));
 vi.mock('./DashboardMatchHero', empty);

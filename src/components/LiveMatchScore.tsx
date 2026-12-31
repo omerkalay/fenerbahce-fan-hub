@@ -12,7 +12,6 @@ import SwipePager from './SwipePager';
 import { describeFullTime, describeLiveClock, espnIdOf, liveTeamLogo } from '../utils/liveTeam';
 import { isHalftimeDisplay } from '../utils/dashboardHelpers';
 import { localizeTeamName } from '../utils/localize';
-import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import type { LiveMatchData } from '../types';
 
@@ -42,7 +41,6 @@ export default function LiveMatchScore({
     initialSection = 'events',
     about,
 }: LiveMatchScoreProps) {
-    const { theme } = useTheme();
     const [activeSection, setActiveSection] = useState<MatchCenterSection>(initialSection);
     // While a swiped section is still arriving, the tabs already show where it goes.
     const [arrivingSection, setArrivingSection] = useState<MatchCenterSection | null>(null);
@@ -55,8 +53,8 @@ export default function LiveMatchScore({
     const isHalftime = isHalftimeDisplay(liveData.statusDetail, liveData.displayClock);
     const homeName = localizeTeamName(liveData.homeTeam?.name || 'Ev Sahibi');
     const awayName = localizeTeamName(liveData.awayTeam?.name || 'Deplasman');
-    const homeTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveTeamLogo(liveData.homeTeam), teamName: homeName });
-    const awayTeamCrest = resolveTeamCrest({ theme, defaultSrc: liveTeamLogo(liveData.awayTeam), teamName: awayName });
+    const homeTeamCrest = resolveTeamCrest({ defaultSrc: liveTeamLogo(liveData.homeTeam), teamName: homeName });
+    const awayTeamCrest = resolveTeamCrest({ defaultSrc: liveTeamLogo(liveData.awayTeam), teamName: awayName });
     const playerPageSide = !useSquadPhotos ? null
         : homeName === 'Fenerbahçe' ? 'home'
             : awayName === 'Fenerbahçe' ? 'away' : null;
@@ -117,7 +115,7 @@ export default function LiveMatchScore({
                 {liveData.lineups ? (
                     <div className="space-y-3">
                         {(!liveData.lineups.home || !liveData.lineups.away) && (
-                            <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
+                            <p className="rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
                                 {!liveData.lineups.home ? homeName : awayName} İlk 11 verisi henüz gelmedi. Mevcut takım kadrosu gösteriliyor.
                             </p>
                         )}

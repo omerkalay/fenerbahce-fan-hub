@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
     fetchAdminLineup: vi.fn(),
     fetchAdminPlayerStatus: vi.fn(),
     updateAdminSettings: vi.fn(),
-    updateAdminAppearance: vi.fn(),
     updateAdminDataSource: vi.fn(),
     refreshAdminDataCache: vi.fn(),
     refreshAdminCards: vi.fn(),
@@ -164,19 +163,6 @@ describe('AdminPanel notices', () => {
 
         await waitFor(() => expect(mocks.refreshAdminDataCache).toHaveBeenCalledWith('fixtures', 2026));
         expect(await screen.findByText('Fikstür yenilendi.')).toBeInTheDocument();
-    });
-
-    it('switches the white kit theme from the system tab', async () => {
-        mocks.updateAdminAppearance.mockResolvedValue({ success: true, whiteKitEnabled: true });
-        render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
-
-        const toggle = await screen.findByRole('checkbox', { name: 'Beyaz Forma' });
-        await waitFor(() => expect(toggle).not.toBeDisabled());
-        expect(toggle).not.toBeChecked();
-        fireEvent.click(toggle);
-
-        await waitFor(() => expect(mocks.updateAdminAppearance).toHaveBeenCalledWith(true));
-        expect(await screen.findByText('Beyaz Forma açıldı.')).toBeInTheDocument();
     });
 
     it('refreshes lineup status manually and schedules background refreshes every thirty seconds', async () => {

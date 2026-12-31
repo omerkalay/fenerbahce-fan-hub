@@ -3,9 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { checkForUpdatesOnResume, deleteOldImageCaches, reloadOnMissingChunk } from './utils/appUpdates';
-import '@fontsource/barlow-condensed/700.css';
-import '@fontsource/barlow-condensed/800.css';
-import '@fontsource/barlow-condensed/900.css';
+import '@fontsource/barlow-condensed/800.css'; // the step numbers of "Ana ekranına ekle"
 import './index.css';
 import { applyTextSize, loadTextSize } from './theme/textSize';
 

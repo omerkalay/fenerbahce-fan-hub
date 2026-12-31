@@ -27,7 +27,6 @@ import { findVenue } from '../utils/liveTeam';
 import { useLinkParam } from '../utils/appLinks';
 import { useLineupChanges } from '../hooks/useLineupChanges';
 import { useRivalScores } from '../hooks/useRivalScores';
-import { useTheme } from '../contexts/themeContextDef';
 import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
 import { formatSeasonLabel, getCurrentSeasonStartYear, getFinishedSeasonStartYear } from '../utils/seasons';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups, SeasonMeta, SeasonState } from '../types';
@@ -71,7 +70,6 @@ const Dashboard: React.FC<DashboardProps> = ({
     reactionsPreview,
     onOpenBuilder,
 }) => {
-    const { theme } = useTheme();
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
     const [liveModalSection, setLiveModalSection] = useState<'events' | 'lineups'>('events');
     const [showMatchCard, setShowMatchCard] = useState(false);
@@ -90,7 +88,6 @@ const Dashboard: React.FC<DashboardProps> = ({
         currentSeason,
     );
     const offseasonCrest = resolveTeamCrest({
-        theme,
         defaultSrc: FENERBAHCE_CREST_URL,
         isFenerbahce: true,
     });

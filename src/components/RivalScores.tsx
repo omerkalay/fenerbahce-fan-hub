@@ -1,7 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { RivalScoresState } from '../hooks/useRivalScores';
 import TeamButton from './clubs/TeamButton';
-import { useTheme } from '../contexts/themeContextDef';
 import type { LiveLeagueMatch } from '../types';
 import { localizeTeamName } from '../utils/localize';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -11,8 +10,7 @@ interface RivalScoresProps extends Omit<RivalScoresState, 'today'> {
 }
 
 const Crest = ({ logo, teamName }: { logo: string | null; teamName: string }) => {
-    const { theme } = useTheme();
-    const src = resolveTeamCrest({ theme, defaultSrc: logo, teamName });
+    const src = resolveTeamCrest({ defaultSrc: logo, teamName });
     return (
         <span className="h-6 w-6 shrink-0 max-[359px]:h-5 max-[359px]:w-5 large:h-5 large:w-5">
             {src && (

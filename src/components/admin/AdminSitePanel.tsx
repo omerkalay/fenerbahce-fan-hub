@@ -9,12 +9,10 @@ import { ADMIN_BUTTON, AdminSection, AdminSwitch } from './AdminUi';
 
 interface AdminSitePanelProps {
     overview: AdminOverview | null;
-    whiteKitEnabled: boolean;
     seasonStartYear: number;
     seasonOptions: SeasonOption[];
     busy: boolean;
     onSeasonChange: (seasonStartYear: number) => void;
-    onWhiteKitChange: (enabled: boolean) => void;
     onSourceChange: (resource: DataSourceResource, mode: DataSourceMode) => void;
     onRefresh: (resource: DataSourceResource | 'all') => void;
 }
@@ -66,15 +64,13 @@ const listServices = (overview: AdminOverview): ServiceRow[] => {
     ];
 };
 
-/** How the site is doing, the white theme switch and where match data comes from. */
+/** How the site is doing and where match data comes from. */
 const AdminSitePanel = ({
     overview,
-    whiteKitEnabled,
     seasonStartYear,
     seasonOptions,
     busy,
     onSeasonChange,
-    onWhiteKitChange,
     onSourceChange,
     onRefresh
 }: AdminSitePanelProps) => {
@@ -124,16 +120,6 @@ const AdminSitePanel = ({
                     </ul>
                 </AdminSection>
             )}
-
-            <AdminSection title="Görünüm">
-                <AdminSwitch
-                    label="Beyaz Forma"
-                    hint="Açarsan herkes Ayarlar’dan beyaz temayı seçebilir"
-                    checked={whiteKitEnabled}
-                    disabled={busy}
-                    onChange={onWhiteKitChange}
-                />
-            </AdminSection>
 
             <AdminSection
                 title="Maç bilgileri"

@@ -26,14 +26,13 @@ describe('resolveMatchSkin', () => {
         ['Trendyol Süper Lig', 'default'],
         ['TFF Süper Kupa', 'default'],
     ])('gives a %s match the %s skin', (name, skin) => {
-        expect(resolveMatchSkin(buildMatch(name), 'classic')).toBe(skin);
-        expect(resolveMatchSkin(buildMatch('Grup Maçı', name), 'classic')).toBe(skin);
-        expect(resolveMatchSkin(buildMatch(name, 'Grup Maçı'), 'classic')).toBe(skin);
+        expect(resolveMatchSkin(buildMatch(name))).toBe(skin);
+        expect(resolveMatchSkin(buildMatch('Grup Maçı', name))).toBe(skin);
+        expect(resolveMatchSkin(buildMatch(name, 'Grup Maçı'))).toBe(skin);
     });
 
-    it('stays default without a match and in the white-kit theme', () => {
-        expect(resolveMatchSkin(null, 'classic')).toBe('default');
-        expect(resolveMatchSkin(buildMatch('UEFA Europa League'), 'white-kit')).toBe('default');
+    it('stays default without a match', () => {
+        expect(resolveMatchSkin(null)).toBe('default');
     });
 });
 
