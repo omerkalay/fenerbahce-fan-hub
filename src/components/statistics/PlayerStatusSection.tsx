@@ -58,42 +58,28 @@ const PlayerStatusSection = ({ entries }: PlayerStatusSectionProps) => {
     const groups = [
         { key: 'injured', title: 'Sakatlar' },
         { key: 'suspended', title: 'Cezalılar' },
-        { key: 'doubtful', title: 'Belirsiz' }
+        { key: 'doubtful', title: 'Belirsiz' },
+        { key: 'card-risk', title: 'Kart sınırındakiler' }
     ] as const;
     const visibleGroups = groups
         .map((group) => ({ ...group, entries: activeEntries.filter((entry) => entry.status === group.key) }))
         .filter((group) => group.entries.length > 0);
-    const cardRiskEntries = activeEntries.filter((entry) => entry.status === 'card-risk');
 
-    if (activeEntries.length === 0) return null;
+    if (visibleGroups.length === 0) return null;
 
     return (
-        <>
-            {visibleGroups.length > 0 && (
-                <section className="page-section">
-                    <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
-                    {visibleGroups.map((group, index) => (
-                        <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
-                            <h4 className="mb-1 text-xs font-normal text-slate-400">{group.title}</h4>
-                            <StatusRows entries={group.entries} />
-                        </div>
-                    ))}
-                    {latestUpdatedAt > 0 && (
-                        <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
-                    )}
-                </section>
+        <section className="page-section">
+            <h3 className="mb-3 text-base font-bold text-white">Sakatlık ve Ceza Durumu</h3>
+            {visibleGroups.map((group, index) => (
+                <div key={group.key} className={index > 0 ? 'mt-3' : ''}>
+                    <h4 className="mb-1 text-xs font-normal text-slate-400">{group.title}</h4>
+                    <StatusRows entries={group.entries} />
+                </div>
+            ))}
+            {latestUpdatedAt > 0 && (
+                <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
             )}
-
-            {cardRiskEntries.length > 0 && (
-                <section className="page-section">
-                    <h3 className="mb-3 text-base font-bold text-white">Kart Sınırındakiler</h3>
-                    <StatusRows entries={cardRiskEntries} />
-                    {latestUpdatedAt > 0 && (
-                        <p className="mt-3 text-right text-xs text-slate-400">Son güncelleme: {formatPlayerStatusRelativeTime(latestUpdatedAt)}</p>
-                    )}
-                </section>
-            )}
-        </>
+        </section>
     );
 };
 
