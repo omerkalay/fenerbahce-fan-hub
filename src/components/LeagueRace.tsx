@@ -81,10 +81,10 @@ const TeamPicker = ({ label, team, rows, right = false, onPick }: {
     onPick: (teamId: string) => void;
 }) => (
     <div className="relative min-w-0 rounded-lg focus-within:outline focus-within:outline-2 focus-within:outline-white">
-        <div className={`flex items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`} aria-hidden="true">
-            <Crest team={team.team} logo={team.team.logo} className="h-9 w-9" />
+        <div className={`flex items-center gap-2.5 large:max-[389px]:gap-1.5 ${right ? 'flex-row-reverse text-right' : ''}`} aria-hidden="true">
+            <Crest team={team.team} logo={team.team.logo} className="h-9 w-9 large:max-[389px]:h-7 large:max-[389px]:w-7" />
             <div className="min-w-0">
-                <p className={`flex items-center gap-1 text-sm font-bold ${right ? 'justify-end' : ''} ${isFenerbahceTeamName(team.team.name) ? 'text-yellow-400' : 'text-white'}`}>
+                <p className={`flex items-center gap-1 text-sm font-bold large:max-[389px]:gap-0.5 large:max-[389px]:text-[0.8125rem] ${right ? 'justify-end' : ''} ${isFenerbahceTeamName(team.team.name) ? 'text-yellow-400' : 'text-white'}`}>
                     <span className="truncate">{localizeTeamName(team.team.name)}</span>
                     <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
                 </p>
@@ -123,7 +123,7 @@ const WeekSide = ({ teamId, otherId, week, raceIds, logos, right = false }: {
                 ? 'Birbirleriyle'
                 : raceIds.has(teamId) && raceIds.has(opponent.id) ? 'Yarış maçı' : null;
             return (
-                <div key={match.id} className={`flex items-center gap-2.5 ${right ? 'flex-row-reverse text-right' : ''}`}>
+                <div key={match.id} className={`flex items-center gap-2.5 large:max-[389px]:gap-1.5 ${right ? 'flex-row-reverse text-right' : ''}`}>
                     <Crest team={opponent} logo={logos.get(opponent.id)} className="h-7 w-7" />
                     <div className="min-w-0">
                         <p className={`truncate text-sm ${note ? 'font-bold text-white' : 'text-slate-300'}`}>{localizeTeamName(opponent.shortName)}</p>
@@ -293,11 +293,11 @@ const WhatIf = ({ race, rows, matches, weeks, logos, entries, onEntriesChange }:
                 <table className="w-full border-collapse text-left text-sm" aria-label="Tahmini puan durumu">
                     <thead>
                         <tr className="text-xs text-slate-400">
-                            <th className="w-14 py-1 pl-4 font-normal">Sıra</th>
+                            <th className="w-14 py-1 pl-4 font-normal large:w-12">Sıra</th>
                             <th className="py-1 font-normal">Takım</th>
-                            <th className="w-9 py-1 text-center font-normal">O</th>
+                            <th className="w-9 py-1 text-center font-normal large:w-7">O</th>
                             <th className="w-11 py-1 text-center font-normal">AV</th>
-                            <th className="w-20 py-1 pr-4 text-right font-normal">Puan</th>
+                            <th className="w-20 py-1 pr-4 text-right font-normal large:w-16">Puan</th>
                         </tr>
                     </thead>
                     <tbody>

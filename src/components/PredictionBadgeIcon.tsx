@@ -97,7 +97,7 @@ const PredictionBadgeIcon = ({ badgeId, earned = true, size = 40, title, count }
                 aria-hidden="true"
             />
             {earned && count != null && count > 1 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0c1430] px-1 text-[9px] font-black text-yellow-300 ring-1 ring-yellow-400/60">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0c1430] px-1 text-[0.5625rem] font-black text-yellow-300 ring-1 ring-yellow-400/60">
                     {count}x
                 </span>
             )}

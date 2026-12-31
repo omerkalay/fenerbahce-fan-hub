@@ -31,7 +31,7 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                                 draggable={!isTouchDevice}
                                 onDragStart={(e) => onDragStart(e, player)}
                                 title={player.name}
-                                className="flex min-w-0 cursor-grab flex-col items-center rounded-xl px-1 py-2 text-center transition-colors hover:bg-white/5 active:cursor-grabbing"
+                                className="flex min-w-0 cursor-grab flex-col items-center rounded-xl px-1 py-2 text-center large:px-0 transition-colors hover:bg-white/5 active:cursor-grabbing"
                             >
                                 <div className="pointer-events-none relative">
                                     {entry && <PlayerAvailabilityIcon entry={entry} className="-right-1 -top-0.5" />}
@@ -49,7 +49,7 @@ const PlayerPool = ({ squad, loading, isTouchDevice, availability, onDragStart }
                                         />
                                     </div>
                                 </div>
-                                <span className="pointer-events-none mt-2 w-full truncate text-sm font-semibold text-white">
+                                <span className="pointer-events-none mt-2 w-full truncate text-sm font-semibold text-white large:text-[0.8125rem] large:max-[389px]:text-xs">
                                     {player.name.split(' ').slice(-1)[0]}
                                 </span>
                                 <span className="pointer-events-none mt-0.5 w-full truncate text-xs text-slate-400">

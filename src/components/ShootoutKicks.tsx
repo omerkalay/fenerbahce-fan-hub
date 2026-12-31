@@ -51,7 +51,7 @@ const ShootoutKicks = ({ shootout, home, away }: ShootoutKicksProps) => {
                                 <div className="flex min-h-7 items-center gap-3">
                                     <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${tone}`}>{team.name}</span>
                                     {/* Five to a row, so the rounds of both teams stay under each other. */}
-                                    <span className="flex w-[84px] shrink-0 flex-wrap gap-1.5">
+                                    <span className="flex w-[5.25rem] shrink-0 flex-wrap gap-1.5">
                                         {taken.map((kick, index) => <Dot key={index} scored={kick.scored} own={own} />)}
                                     </span>
                                     <span className={`w-5 shrink-0 text-right text-base font-bold tabular-nums ${tone}`}>{shootout[side]}</span>

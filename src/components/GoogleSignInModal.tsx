@@ -21,7 +21,7 @@ export const GoogleSignInButton = ({ onClick }: GoogleSignInButtonProps) => (
   <button
     type="button"
     onClick={onClick}
-    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-white px-6 text-[15px] font-bold text-gray-900 transition-colors hover:bg-gray-100"
+    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-white px-6 text-[0.9375rem] font-bold text-gray-900 transition-colors hover:bg-gray-100"
   >
     <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
@@ -53,11 +53,11 @@ const GoogleSignInModal = ({
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10">{icon}</span>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-[var(--app-text)]">{heading}</h3>
-            <p className="mt-0.5 text-[13px] leading-5 text-[var(--app-muted)]">{description}</p>
+            <p className="mt-0.5 text-[0.8125rem] leading-5 text-[var(--app-muted)]">{description}</p>
           </div>
         </div>
         {children}
-        {authError && <p role="alert" className="mt-4 text-[13px] leading-5 text-amber-300">{authError}</p>}
+        {authError && <p role="alert" className="mt-4 text-[0.8125rem] leading-5 text-amber-300">{authError}</p>}
         <div className="text-center">{footer}</div>
       </div>
     </BottomSheet>

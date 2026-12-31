@@ -42,7 +42,7 @@ const HeroTeam = ({ teamId, name, logoUrl, matchDate }: { teamId: number; name: 
             wrapperClassName="mx-auto mb-2.5 h-16 w-16 sm:h-[72px] sm:w-[72px]"
             imageClassName="object-contain"
         />
-        <p className="mx-auto line-clamp-2 max-w-32 break-words text-sm font-bold leading-tight text-white max-[374px]:text-xs max-[359px]:text-[10px]">{name}</p>
+        <p className="match-hero-name mx-auto line-clamp-2 max-w-32 break-words text-sm font-bold leading-tight text-white max-[374px]:text-xs max-[359px]:text-[0.625rem]">{name}</p>
     </TeamButton>
 );
 
@@ -106,12 +106,12 @@ export default function DashboardMatchHero({
 
                 <div className="relative z-10 mb-6 flex items-start justify-between gap-2">
                     <div className="inline-flex w-fit shrink-0 flex-col items-start rounded-2xl border border-yellow-400/20 bg-yellow-400/10 px-3 py-1 uppercase text-yellow-400">
-                        <span className="whitespace-nowrap text-[10px] font-bold tracking-wider sm:text-xs">{competitionName}</span>
+                        <span className="whitespace-nowrap text-[0.625rem] font-bold tracking-wider sm:text-xs">{competitionName}</span>
                         {competitionStage && (
-                            <span className="whitespace-nowrap text-[9px] font-semibold tracking-wide text-yellow-300/90 sm:text-[10px]">{competitionStage}</span>
+                            <span className="whitespace-nowrap text-[0.5625rem] font-semibold tracking-wide text-yellow-300/90 sm:text-[0.625rem]">{competitionStage}</span>
                         )}
                     </div>
-                    <span className="shrink-0 whitespace-nowrap pt-1 text-[11px] font-medium text-slate-400 sm:text-xs">
+                    <span className="shrink-0 whitespace-nowrap pt-1 text-[0.6875rem] font-medium text-slate-400 sm:text-xs">
                         {matchDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}
                     </span>
                 </div>
@@ -121,7 +121,7 @@ export default function DashboardMatchHero({
                         <div className="h-16 w-16 rounded-full border border-white/10 bg-white/5 p-2 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
                             <TeamLogo teamId={homeId} name={homeName} wrapperClassName="h-full w-full" imageClassName="object-contain" />
                         </div>
-                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[10px] font-bold leading-tight">{homeName}</span>
+                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[0.625rem] font-bold leading-tight">{homeName}</span>
                     </div>
 
                     <div className="-mt-4 flex w-1/3 flex-col items-center justify-center">
@@ -137,7 +137,7 @@ export default function DashboardMatchHero({
                         <div className="h-16 w-16 rounded-full border border-white/10 bg-white/5 p-2 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
                             <TeamLogo teamId={awayId} name={awayName} wrapperClassName="h-full w-full" imageClassName="object-contain" />
                         </div>
-                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[10px] font-bold leading-tight">{awayName}</span>
+                        <span className="line-clamp-2 break-words text-center text-sm max-[359px]:text-[0.625rem] font-bold leading-tight">{awayName}</span>
                     </div>
                 </div>
 
@@ -189,17 +189,17 @@ export default function DashboardMatchHero({
                 <div className="relative">
                     <div className="mb-5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="font-['Inter',Outfit,sans-serif] truncate text-xs font-semibold leading-[15px] tracking-[-0.01em] text-slate-300">{competitionName}</p>
-                            {competitionStage && <p className="font-['Inter',Outfit,sans-serif] mt-1 truncate text-[11px] font-medium leading-[15px] text-slate-400">{competitionStage}</p>}
+                            <p className="font-['Inter',Outfit,sans-serif] truncate text-xs font-semibold leading-[0.9375rem] tracking-[-0.01em] text-slate-300">{competitionName}</p>
+                            {competitionStage && <p className="font-['Inter',Outfit,sans-serif] mt-1 truncate text-[0.6875rem] font-medium leading-[0.9375rem] text-slate-400">{competitionStage}</p>}
                         </div>
                         {statusLabel ? (
-                            <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-emerald-300'}`}>
+                            <div className={`inline-flex shrink-0 items-center gap-2 py-1 text-[0.625rem] font-black uppercase tracking-wider ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-emerald-300'}`}>
                                 {liveMatchState === 'in' && !isHalftime && <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />}
                                 {statusLabel}
                                 <Maximize2 className="ml-1.5 h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
                             </div>
                         ) : (
-                            <span className="font-['Inter',Outfit,sans-serif] shrink-0 text-right text-[11px] font-medium leading-[15px] text-slate-400">
+                            <span className="font-['Inter',Outfit,sans-serif] shrink-0 text-right text-[0.6875rem] font-medium leading-[0.9375rem] text-slate-400">
                                 {matchDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}
                             </span>
                         )}
@@ -211,7 +211,7 @@ export default function DashboardMatchHero({
                         <div className="min-w-[104px] px-1 text-center sm:min-w-[132px]">
                             {hasLiveScore ? (
                                 <>
-                                    <p className="whitespace-nowrap text-[42px] font-black leading-[64px] tracking-[-0.08em] text-white sm:text-5xl sm:leading-[72px]">
+                                    <p className="whitespace-nowrap text-[2.625rem] font-black leading-[4rem] tracking-[-0.08em] text-white sm:text-5xl sm:leading-[4.5rem]">
                                         <span className="tabular-nums">{liveMatchData?.homeTeam?.score ?? '0'}</span>
                                         <span className="px-2 text-2xl text-slate-600">–</span>
                                         <span className="tabular-nums">{liveMatchData?.awayTeam?.score ?? '0'}</span>
@@ -219,7 +219,7 @@ export default function DashboardMatchHero({
                                     <p className={`mt-2 min-h-5 text-sm font-black tabular-nums ${liveMatchState === 'in' ? 'text-yellow-300' : 'text-slate-400'}`}>{clockLabel}</p>
                                 </>
                             ) : (
-                                <p className="whitespace-nowrap text-[40px] font-extrabold leading-[64px] tracking-[-0.05em] text-white max-[359px]:text-4xl max-[359px]:leading-[64px] sm:leading-[72px]">
+                                <p className="match-hero-time whitespace-nowrap text-[2.5rem] font-extrabold leading-[4rem] tracking-[-0.05em] text-white max-[359px]:text-4xl max-[359px]:leading-[4rem] sm:leading-[4.5rem]">
                                     {matchDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                             )}

@@ -33,7 +33,7 @@ const HistoryChart = ({ history }: { history: number[] }) => {
             {Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step).map((chance) => (
                 <g key={chance}>
                     <line x1={LEFT} x2={W - RIGHT} y1={y(chance)} y2={y(chance)} stroke="var(--app-border)" />
-                    <text x={0} y={y(chance) + 4} fontSize="11" fill="var(--app-muted)">%{Math.round(chance * 100)}</text>
+                    <text x={0} y={y(chance) + 4} fontSize="0.6875rem" fill="var(--app-muted)">%{Math.round(chance * 100)}</text>
                 </g>
             ))}
             <polyline
@@ -44,11 +44,11 @@ const HistoryChart = ({ history }: { history: number[] }) => {
                 <circle key={index} cx={x(index)} cy={y(history[index])} r="4.5" fill="#facc15" stroke="var(--app-surface)" strokeWidth="2" />
             ))}
             {best < last && (
-                <text x={x(best)} y={y(history[best]) - 10} textAnchor={best === 0 ? 'start' : 'middle'} fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[best])}</text>
+                <text x={x(best)} y={y(history[best]) - 10} textAnchor={best === 0 ? 'start' : 'middle'} fontSize="0.75rem" fontWeight="700" fill="var(--app-text)">{formatChance(history[best])}</text>
             )}
-            <text x={x(last) + 9} y={y(history[last]) + 4} fontSize="12" fontWeight="700" fill="var(--app-text)">{formatChance(history[last])}</text>
+            <text x={x(last) + 9} y={y(history[last]) + 4} fontSize="0.75rem" fontWeight="700" fill="var(--app-text)">{formatChance(history[last])}</text>
             {ticks.map((index) => (
-                <text key={index} x={x(index)} y={H - 6} textAnchor={index === last ? 'end' : index === 0 ? 'start' : 'middle'} fontSize="11" fill="var(--app-muted)">{index + 1}. maç</text>
+                <text key={index} x={x(index)} y={H - 6} textAnchor={index === last ? 'end' : index === 0 ? 'start' : 'middle'} fontSize="0.6875rem" fill="var(--app-muted)">{index + 1}. maç</text>
             ))}
         </svg>
     );

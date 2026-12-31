@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* The larger text picked in Ayarlar, for the rows that need other proportions then. */
+@custom-variant large (html[data-text-size='large'] &);
+
 /* The dark slates follow the page navy instead of Tailwind's grey-blue. */
 @theme {
     --color-slate-700: #1d2a58;
@@ -2863,3 +2866,20 @@ html[data-swiping] .swipe-page :is(.glass-card, .glass-panel, [class*='backdrop-
 }
 
 .site-notice-box p { flex: 1; min-width: 0; padding-block: 0.6rem; font-size: 0.875rem; font-weight: 500; line-height: 1.35; white-space: pre-line; }
+
+/* ── Larger text, picked in Ayarlar ────────────────────────────────────── */
+
+/* Texts and spaces are in rem, so the root size carries them. A narrow phone gets as much as fits. */
+html[data-text-size='large'] { font-size: clamp(100%, 4.9vw, 115%); }
+html[data-text-size='large'] .app-header { padding: 1.25rem 1rem; }
+html[data-text-size='large'] .app-header .app-brand { font-size: 1.3rem; }
+@media (max-width: 374px) {
+    html[data-text-size='large'] .app-header .app-brand { font-size: 1.15rem; }
+    html[data-text-size='large'] .fixture-toolbar .icon-button { width: 2.375rem; }
+}
+html[data-text-size='large'] .match-hero-name { margin-inline: -0.6rem; font-size: 0.85rem; overflow-wrap: normal; }
+html[data-text-size='large'] .match-hero-time { font-size: 2.3rem; }
+/* A second line instead of a name that is cut. */
+html[data-text-size='large'] :is(.truncate, .notification-people strong, .notification-people small) { white-space: normal; text-wrap: balance; }
+html[data-text-size='large'] .line-clamp-2 { -webkit-line-clamp: 3; }
+html[data-text-size='large'] .lineup-player-name { max-width: none; font-size: 0.5625rem; }

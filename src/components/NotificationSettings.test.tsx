@@ -76,6 +76,7 @@ vi.mock('./GoogleSignInModal', () => {
 
 import NotificationSettings from './NotificationSettings';
 import { BACKDROP_STORAGE_KEY } from '../theme/backdrop';
+import { loadTextSize } from '../theme/textSize';
 
 describe('NotificationSettings general settings flow', () => {
   beforeEach(() => {
@@ -130,6 +131,23 @@ describe('NotificationSettings general settings flow', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Hareketli' }));
     expect(screen.getByRole('radio', { name: 'Hareketli' }).getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(BACKDROP_STORAGE_KEY)).toBe('on');
+  });
+
+  it('makes the texts larger at once and remembers it on this device', () => {
+    render(<NotificationSettings />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Görünüm/ }));
+    expect(screen.getByRole('radio', { name: 'Normal' }).getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Büyük' }));
+    expect(screen.getByRole('radio', { name: 'Büyük' }).getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.dataset.textSize).toBe('large');
+    expect(loadTextSize()).toBe('large');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Normal' }));
+    expect(document.documentElement.dataset.textSize).toBe('normal');
+    expect(loadTextSize()).toBe('normal');
   });
 
   it('asks for sign-in only when a signed-out user opens notifications', () => {

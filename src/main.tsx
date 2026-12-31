@@ -7,6 +7,9 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import '@fontsource/barlow-condensed/900.css';
 import './index.css';
+import { applyTextSize, loadTextSize } from './theme/textSize';
+
+applyTextSize(loadTextSize());
 
 reloadOnMissingChunk();
 

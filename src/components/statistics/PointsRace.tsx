@@ -46,7 +46,7 @@ const PointsRaceChart = ({ own, other, label }: { own: number[]; other: number[]
             {Array.from({ length: top / step }, (_, index) => (index + 1) * step).map((points) => (
                 <g key={points}>
                     <line x1={LEFT} x2={W - RIGHT} y1={y(points)} y2={y(points)} stroke="var(--app-border)" />
-                    <text x={LEFT - 6} y={y(points) + 4} textAnchor="end" fontSize="11" fill="var(--app-muted)">{points}</text>
+                    <text x={LEFT - 6} y={y(points) + 4} textAnchor="end" fontSize="0.6875rem" fill="var(--app-muted)">{points}</text>
                 </g>
             ))}
             <line x1={LEFT} x2={W - RIGHT} y1={y(0)} y2={y(0)} stroke="var(--app-muted)" strokeOpacity="0.4" />
@@ -56,7 +56,7 @@ const PointsRaceChart = ({ own, other, label }: { own: number[]; other: number[]
             <circle cx={x(shared)} cy={y(other[shared])} r="4.5" fill="#94a3b8" stroke="var(--app-surface)" strokeWidth="2" />
             <circle cx={x(shared)} cy={y(own[shared])} r="5" fill="#facc15" stroke="var(--app-surface)" strokeWidth="2" />
             {matchTicks.map((match) => (
-                <text key={match} x={x(match)} y={H - 6} textAnchor={match === lastMatch ? 'end' : 'middle'} fontSize="11" fill="var(--app-muted)">{match}. maç</text>
+                <text key={match} x={x(match)} y={H - 6} textAnchor={match === lastMatch ? 'end' : 'middle'} fontSize="0.6875rem" fill="var(--app-muted)">{match}. maç</text>
             ))}
         </svg>
     );

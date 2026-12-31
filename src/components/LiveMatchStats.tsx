@@ -63,7 +63,7 @@ export default function LiveMatchStats({ stats = [], fenerbahceSide = 'home' }: 
     return (
         <div className="space-y-5 pt-1">
             {(missingPossession || orderedStats.length < 3) && (
-                <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[10px] leading-relaxed text-sky-200">
+                <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
                     {missingCoreStats
                         ? 'Sağlayıcı bu maçın şut, korner, faul ve topa sahip olma verilerini paylaşmıyor. Mevcut kart bilgileri aşağıda gösteriliyor.'
                         : 'Bazı istatistikler henüz eksik. Gelen veriler aşağıda gösteriliyor.'}

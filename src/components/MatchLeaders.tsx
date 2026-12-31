@@ -63,12 +63,16 @@ const Leader = ({ leader, side, findPhoto, clubId, onOpenTied }: LeaderProps) =>
     const [name, ...others] = namesOf(leader);
     const content = (
         <>
-            <Photo name={name} findPhoto={findPhoto} className="h-9 w-9 bg-white/10 text-xs max-[359px]:h-8 max-[359px]:w-8" />
+            <Photo name={name} findPhoto={findPhoto} className="h-9 w-9 bg-white/10 text-xs max-[359px]:h-8 max-[359px]:w-8 large:h-8 large:w-8" />
             <span className="min-w-0">
-                <span className="block text-base font-bold leading-tight tabular-nums text-white">{leader.value}</span>
+                <span className={`flex items-center gap-0.5 text-base font-bold leading-tight tabular-nums text-white ${isAway ? 'justify-end' : ''}`}>
+                    {leader.value}
+                    {/* Where long surnames need the whole line, the arrow moves up here. */}
+                    {others.length > 0 && <ChevronRight className="hidden h-3 w-3 shrink-0 text-slate-400 max-[359px]:block large:block" aria-hidden="true" />}
+                </span>
                 <span className={`flex items-center gap-0.5 text-xs text-slate-400 ${isAway ? 'justify-end' : ''}`}>
-                    <span className="truncate">{surnameOf(name)}</span>
-                    {others.length > 0 && <ChevronRight className="h-3 w-3 shrink-0 max-[359px]:hidden" aria-hidden="true" />}
+                    <span className="truncate large:text-[0.6875rem]">{surnameOf(name)}</span>
+                    {others.length > 0 && <ChevronRight className="h-3 w-3 shrink-0 max-[359px]:hidden large:hidden" aria-hidden="true" />}
                 </span>
             </span>
         </>

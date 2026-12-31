@@ -200,8 +200,8 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                     <PlayerComparison target={target} profile={profile} onBack={() => showComparison(false)} onClose={onClose} />
                 ) : (
                     <>
-                        <header className="flex shrink-0 items-center gap-4 py-4 pl-5 pr-3">
-                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                        <header className="flex shrink-0 items-center gap-4 py-4 pl-5 pr-3 large:gap-3">
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-800 large:h-14 large:w-14">
                                 <PlayerImage
                                     src={player?.photo}
                                     alt=""

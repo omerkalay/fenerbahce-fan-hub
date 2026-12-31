@@ -306,7 +306,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 </div>
             ) : (
             <div className="mb-3 flex items-center gap-2 px-1">
-                <PillSelect label="Diziliş" className="w-[6.5rem]" value={formation} onChange={(next) => {
+                <PillSelect label="Diziliş" className="w-[6.5rem] large:w-32" value={formation} onChange={(next) => {
                     changeFormation(next as FormationName);
                 }}>
                     {Object.keys(formations).map(f => (
@@ -406,7 +406,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                     {entry && (
                                         <PlayerAvailabilityIcon entry={entry} className="left-0.5 top-0" />
                                     )}
-                                    <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[10px] text-white font-semibold truncate w-20 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
+                                    <div className="mt-1 shrink-0 bg-slate-900/90 px-2 py-0.5 rounded text-[0.625rem] text-white font-semibold truncate w-20 large:w-[4.5rem] large:px-1 text-center border border-white/10 backdrop-blur-sm shadow-sm z-20">
                                         {player.name.split(' ').pop()}
                                     </div>
                                 </div>

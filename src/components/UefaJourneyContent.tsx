@@ -63,7 +63,7 @@ const BracketTieCard = ({ tie }: { tie: UefaBracketTie }) => {
                     </TeamButton>
                 );
             })}
-            <p className={`truncate mt-1 text-[10px] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-400'}`}>
+            <p className={`truncate mt-1 text-[0.625rem] ${tie.status === 'live' ? 'text-red-300' : 'text-slate-400'}`}>
                 {footer}
             </p>
         </article>

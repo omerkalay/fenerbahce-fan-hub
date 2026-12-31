@@ -13,7 +13,7 @@ export interface MatchAboutProps {
 
 /** The two corners over the score, as on the match card of Pano. */
 const MatchAbout = ({ kickoffAt, timeValid, competition, fanPick, seasonStartYear }: MatchAboutProps) => (
-    <div className="mb-3 flex items-start justify-between gap-3 text-xs leading-[18px] text-slate-400">
+    <div className="mb-3 flex items-start justify-between gap-3 text-xs leading-[1.125rem] text-slate-400">
         {fanPick ? (
             <div className="flex min-w-0 items-center gap-2">
                 <Award className="h-5 w-5 shrink-0 text-yellow-400" aria-hidden="true" />

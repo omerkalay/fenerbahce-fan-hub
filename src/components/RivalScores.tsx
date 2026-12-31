@@ -14,7 +14,7 @@ const Crest = ({ logo, teamName }: { logo: string | null; teamName: string }) =>
     const { theme } = useTheme();
     const src = resolveTeamCrest({ theme, defaultSrc: logo, teamName });
     return (
-        <span className="h-6 w-6 shrink-0 max-[359px]:h-5 max-[359px]:w-5">
+        <span className="h-6 w-6 shrink-0 max-[359px]:h-5 max-[359px]:w-5 large:h-5 large:w-5">
             {src && (
                 <img
                     src={src}
@@ -30,13 +30,13 @@ const Crest = ({ logo, teamName }: { logo: string | null; teamName: string }) =>
 const ScoreRow = ({ match }: { match: LiveLeagueMatch }) => {
     const live = match.state === 'live';
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_3rem] items-center gap-x-2 border-b border-white/5 py-2.5 text-sm max-[359px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2.25rem] max-[359px]:gap-x-1 max-[359px]:text-xs">
-            <TeamButton teamId={match.home.id} className="flex min-w-0 items-center justify-end gap-2 max-[359px]:gap-1">
+        <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_3rem] items-center gap-x-2 border-b border-white/5 py-2.5 text-sm max-[359px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2.25rem] max-[359px]:gap-x-1 max-[359px]:text-xs large:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2rem] large:gap-x-1 large:text-[0.8125rem] large:max-[389px]:text-xs">
+            <TeamButton teamId={match.home.id} className="flex min-w-0 items-center justify-end gap-2 max-[359px]:gap-1 large:gap-1">
                 <span className="truncate text-right font-semibold text-white">{localizeTeamName(match.home.shortName)}</span>
                 <Crest logo={match.homeLogo} teamName={match.home.name} />
             </TeamButton>
             <span className="min-w-8 text-center font-semibold tabular-nums text-white">{match.homeGoals} - {match.awayGoals}</span>
-            <TeamButton teamId={match.away.id} className="flex min-w-0 items-center gap-2 max-[359px]:gap-1">
+            <TeamButton teamId={match.away.id} className="flex min-w-0 items-center gap-2 max-[359px]:gap-1 large:gap-1">
                 <Crest logo={match.awayLogo} teamName={match.away.name} />
                 <span className="truncate font-semibold text-white">{localizeTeamName(match.away.shortName)}</span>
             </TeamButton>

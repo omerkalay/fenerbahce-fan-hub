@@ -59,7 +59,7 @@ const UefaTeamCrest = ({ team, className = 'h-5 w-5' }: UefaTeamCrestProps) => {
                     onError={() => setSourceIndex((current) => current + 1)}
                 />
             ) : (
-                <span className="text-[8px] font-bold uppercase text-slate-400">
+                <span className="text-[0.5rem] font-bold uppercase text-slate-400">
                     {getInitials(displayName)}
                 </span>
             )}
