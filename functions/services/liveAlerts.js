@@ -60,8 +60,9 @@ const publishLiveAlerts = async ({
 
     const allNotifications = (await database.ref('notifications').once('value')).val() || {};
     for (const [index, alert] of alerts.entries()) {
-        // Fans who predicted the match hear the final score together with their own result.
-        const resultFans = alert.kind === 'fulltime'
+        // Fans who predicted the match hear the final score together with their own result,
+        // unless their points have to wait.
+        const resultFans = alert.kind === 'fulltime' && !snapshot.isPredictionPending
             ? await listResultFans({ matchId, allNotifications, database })
             : new Set();
         const recipients = findRecipients(allNotifications, LIVE_ALERT_OPTIONS[alert.kind])

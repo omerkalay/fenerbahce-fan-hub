@@ -133,6 +133,18 @@ describe('publishLiveAlerts', () => {
         expect(messaging.sendEach.mock.calls.flatMap(([messages]) => messages).map((message) => message.token)).toEqual(['tok-other']);
     });
 
+    it('tells everyone the final score while the points have to wait', async () => {
+        const database = createDatabase({
+            notifications: { predicted: { fcmToken: 'tok-predicted', defaultOptions: { liveMatchEvents: true } } },
+            predictions: { matches: { 7: { meta: { matchId: '7' }, entries: { predicted: { fenerbahce: 1, opponent: 0 } } } } },
+            liveAlerts: { 7: { score: { home: 1, away: 0 }, phases: { kickoff: true, halftime: true }, updatedAt: 1 } }
+        });
+        const messaging = createMessaging();
+        const final = { ...snapshot({ matchState: 'post', homeScore: '1' }), isPredictionPending: true };
+        await publishLiveAlerts({ matchId: 7, snapshot: final, database, messaging, now: 2, logger });
+        expect(messaging.sendEach.mock.calls.flatMap(([messages]) => messages).map((message) => message.token)).toEqual(['tok-predicted']);
+    });
+
     it('drops old match states', async () => {
         const now = 10 * 24 * 60 * 60 * 1000;
         const database = createDatabase({ liveAlerts: { old: { updatedAt: 1 }, keep: { updatedAt: 1 }, fresh: { updatedAt: now } } });
