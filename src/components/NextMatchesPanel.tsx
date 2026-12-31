@@ -34,7 +34,7 @@ const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches, curre
 
                     return (
                         <div key={match.id || idx} className="flex items-center justify-between border-b border-white/5 py-3 last:border-0 last:pb-0">
-                            <TeamButton {...cardOf(homeTeam)} className="flex min-w-0 flex-1 flex-row-reverse items-center gap-2 max-[359px]:gap-1.5">
+                            <TeamButton {...cardOf(homeTeam)} className="flex min-w-0 flex-1 flex-row-reverse items-center gap-2 max-[374px]:gap-1.5">
                                 <TeamLogo
                                     teamId={isFbHome ? FENERBAHCE_ID : homeTeam.id}
                                     name={homeTeam.name}
@@ -43,11 +43,11 @@ const NextMatchesPanel: React.FC<NextMatchesPanelProps> = ({ next3Matches, curre
                                 />
                                 <span className="text-sm max-[359px]:text-xs font-semibold truncate">{localizeTeamName(homeTeam.name)}</span>
                             </TeamButton>
-                            <div className="flex flex-col w-[4.25rem] shrink-0 items-center max-[359px]:w-12">
+                            <div className="flex flex-col w-[4.25rem] shrink-0 items-center max-[374px]:w-12">
                                 <span className="text-xs text-slate-400">{date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
                                 <span className="text-sm font-bold">{date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
-                            <TeamButton {...cardOf(awayTeam)} className="flex min-w-0 flex-1 items-center gap-2 max-[359px]:gap-1.5">
+                            <TeamButton {...cardOf(awayTeam)} className="flex min-w-0 flex-1 items-center gap-2 max-[374px]:gap-1.5">
                                 <TeamLogo
                                     teamId={!isFbHome ? FENERBAHCE_ID : awayTeam.id}
                                     name={awayTeam.name}
