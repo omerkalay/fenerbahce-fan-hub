@@ -9,6 +9,10 @@ const isSameMatchId = (first, second) => (
 /** A summary saved before the final whistle would freeze its score and events. */
 const isUnfinishedSummary = (summary) => ['pre', 'in'].includes(summary?.matchState);
 
+/** A result ESPN corrected right after the whistle, for instance by a goal in the last seconds. */
+const isOutdatedSummary = (summary, liveData) => ['homeTeam', 'awayTeam']
+    .some((side) => String(summary?.[side]?.score) !== String(liveData?.[side]?.score));
+
 const buildFinalMatchCachePlan = ({ liveData, existingFinal = null, now }) => {
     const sameExistingMatch = isSameMatchId(liveData, existingFinal);
     const existingFinalizedAt = sameExistingMatch ? Number(existingFinal.finalizedAt) : NaN;
@@ -48,6 +52,7 @@ const shouldStopFinalPolling = ({ finalData, scheduledMatch, now, matches }) => 
 module.exports = {
     FINAL_LIVE_CACHE_TTL_MS,
     buildFinalMatchCachePlan,
+    isOutdatedSummary,
     isUnfinishedSummary,
     shouldStopFinalPolling
 };

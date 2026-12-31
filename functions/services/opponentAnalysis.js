@@ -12,9 +12,9 @@ const OPPONENT_ANALYSIS_PATH = 'cache/opponentAnalysis';
 const MATCH_WINDOW_MS = 3 * 60 * 60 * 1000;
 const MAX_H2H = 5;
 
-const fetchEspnJson = async (path, fetchImpl = fetchWithTimeout) => {
+const fetchEspnJson = async (path, fetchImpl = fetchWithTimeout, hosts = ESPN_HOSTS) => {
     let lastError = null;
-    for (const host of ESPN_HOSTS) {
+    for (const host of hosts) {
         try {
             const response = await fetchImpl(`https://${host}/apis/site/v2/sports/soccer/${path}`);
             if (response.ok) return await response.json();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import matchPhase from './matchPhase.js';
 
-const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = matchPhase;
+const { describeEspnBreak, isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = matchPhase;
 const HOUR = 60 * 60 * 1000;
 
 describe('isUnplayedMatch', () => {
@@ -50,5 +50,21 @@ describe('isLateMatchStillOpen', () => {
         expect(check({ liveMatch: null })).toBe(false);
         expect(check({ liveMatch: { ...liveMatch, matchState: 'pre' } })).toBe(false);
         expect(check({ now: matchTime - 2 * HOUR })).toBe(false);
+    });
+});
+
+describe('breaks around extra time', () => {
+    it.each([
+        ['STATUS_HALFTIME', 1, {}],
+        ['STATUS_END_OF_REGULATION', 2, { statusDetail: 'Extra Time Break', displayClock: "90'" }],
+        ['STATUS_OVERTIME', 3, {}],
+        ['STATUS_HALFTIME_ET', 3, { statusDetail: 'Extra Time Break', displayClock: "105'" }],
+        ['STATUS_SHOOTOUT', 5, { statusDetail: 'Penalties', displayClock: "120'" }]
+    ])('%s in period %i', (name, period, expected) => {
+        expect(describeEspnBreak({ period, type: { name, state: 'in' } })).toEqual(expected);
+    });
+
+    it('leaves a finished match as ESPN describes it', () => {
+        expect(describeEspnBreak({ period: 5, type: { name: 'STATUS_FINAL_PEN', state: 'post' } })).toEqual({});
     });
 });

@@ -21,10 +21,11 @@ const scoreLine = (snapshot, score) => (
     `${snapshot.homeName} ${score.home}-${score.away} ${snapshot.awayName}`
 );
 
-const lastGoalFor = (events, teamId) => {
+/** The newest goal of a team. Null while the list is behind the score, or it would name the scorer of an older goal. */
+const lastGoalFor = (events, teamId, goalCount) => {
     const goals = (Array.isArray(events) ? events : [])
         .filter((event) => event?.isGoal && String(event.team || '') === String(teamId || ''));
-    return goals[goals.length - 1] || null;
+    return goals.length < goalCount ? null : goals[goals.length - 1] || null;
 };
 
 const redCardsOf = (events, teamId) => (Array.isArray(events) ? events : [])
@@ -102,7 +103,7 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
         const teamName = side === 'home' ? snapshot.homeName : snapshot.awayName;
         const teamId = side === 'home' ? snapshot.homeId : snapshot.awayId;
         if (score[side] > prevScore[side]) {
-            const scorer = describeScorer(lastGoalFor(snapshot.events, teamId));
+            const scorer = describeScorer(lastGoalFor(snapshot.events, teamId, score[side]));
             alerts.push({
                 kind: 'goal',
                 side,

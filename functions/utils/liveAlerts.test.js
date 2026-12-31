@@ -81,6 +81,13 @@ describe('planLiveAlerts', () => {
         expect(plan.state.phases.halftime).toBe(true);
     });
 
+    it('names nobody while the goal list is behind the score', () => {
+        const previous = { ...baseline(), score: { home: 1, away: 0 } };
+        const events = [{ isGoal: true, team: '436', player: 'Edin Dzeko', clock: "34'" }];
+        const plan = planLiveAlerts({ previous, snapshot: snap({ homeScore: '2', events }), now: 2 });
+        expect(plan.alerts[0].body).toBe('Fenerbahçe 2-0 Konyaspor');
+    });
+
     it('builds a data-only payload', () => {
         expect(buildLiveAlertData({ kind: 'goal', title: 'T', body: 'B' }, 42)).toEqual({
             title: 'T', body: 'B', url: 'https://omerkalay.com/fenerbahce-fan-hub/', type: 'live-goal', matchId: '42'

@@ -14,9 +14,12 @@ const {
     countAttributedCards
 } = require('../services/espn');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
+const { fetchEspnJson } = require('../services/opponentAnalysis');
+const { isClaimConfirmed, readLiveClaim } = require('../utils/liveClaims');
+const { keepKnownEvents } = require('../utils/liveEvents');
 const { isSameMatch } = require('../utils/matchIdentity');
-const { buildFinalMatchCachePlan, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
-const { isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = require('../utils/matchPhase');
+const { buildFinalMatchCachePlan, isOutdatedSummary, isUnfinishedSummary, shouldStopFinalPolling } = require('../utils/finalMatchCache');
+const { LATE_MATCH_LIMIT_MS, describeEspnBreak, isLateMatchStillOpen, isScoreMissing, isUnplayedMatch } = require('../utils/matchPhase');
 const { getRegulationScore, wentToExtraTime } = require('../utils/regulationScore');
 const { readEspnShootout } = require('../utils/shootout');
 const { shouldPollLineups } = require('../utils/lineupAutomation');
@@ -36,6 +39,13 @@ const { updateCupLiveMatch } = require('../services/cupLiveMatch');
 const { isDomesticCupMatch } = require('../utils/cupFixtures');
 const { resolveFenerbahceSide } = require('../utils/manOfTheMatch');
 const { applyLineupRatings, ratingsFromBallot } = require('../utils/lineupRatings');
+
+const LIVE_CLAIM_PATH = 'ops/liveClaim';
+/** The second host only steps in when the first one fails. */
+const LIVE_HOSTS = ['site.api.espn.com', 'site.web.api.espn.com'];
+/** A run has 60 seconds; the search for the match may not use them up when ESPN hangs. */
+const SEARCH_LIMIT_MS = 30 * 1000;
+const fetchLiveJson = (path) => fetchEspnJson(path, (url) => fetchWithTimeout(url, undefined, 6000), LIVE_HOSTS);
 
 /** Prefers the SofaScore team name (Turkish spelling) for push text. */
 const localizeAlertTeamName = (espnName, sofascoreName) => String(sofascoreName || espnName || '').trim() || 'Rakip';
@@ -91,7 +101,11 @@ const runUpdateLiveMatch = async (_event) => {
             // Remove only the transient live payload outside the match window.
             const liveSnapshot = await db.ref('cache/liveMatch').once('value');
             const liveMatch = liveSnapshot.val();
-            if (!isLateMatchStillOpen({ liveMatch, scheduledMatch: nextMatch, matchTime, now })) {
+            // After an outage the result can still come in.
+            const isResultMissing = now > threeHoursAfter && now < matchTime + LATE_MATCH_LIMIT_MS
+                && getEspnLeaguesForMatch(nextMatch).length > 0
+                && !isSameMatch((await db.ref('cache/lastFinishedMatch').once('value')).val(), nextMatch);
+            if (!isResultMissing && !isLateMatchStillOpen({ liveMatch, scheduledMatch: nextMatch, matchTime, now })) {
                 if (liveMatch) {
                     await db.ref('cache/liveMatch').remove();
                     console.log('🗑️ Live match cache cleaned (outside match window)');
@@ -155,7 +169,7 @@ const runUpdateLiveMatch = async (_event) => {
 
         // Find the corresponding Fenerbahçe event across supported ESPN competitions.
         const formatEspnDate = (date) => date.toISOString().split('T')[0].replace(/-/g, '');
-        const dateCandidates = Array.from(new Set([-1, 0, 1].map((dayOffset) => (
+        const dateCandidates = Array.from(new Set([0, -1, 1].map((dayOffset) => (
             formatEspnDate(new Date(matchTime + dayOffset * 24 * 60 * 60 * 1000))
         ))));
         const leagues = getEspnLeaguesForMatch(nextMatch);
@@ -188,15 +202,13 @@ const runUpdateLiveMatch = async (_event) => {
         let fenerbahceMatch = null;
         let matchLeague = null;
 
+        const searchStartedAt = Date.now();
         outer:
         for (const dateStr of dateCandidates) {
             for (const league of leagues) {
+                if (Date.now() - searchStartedAt > SEARCH_LIMIT_MS) break outer;
                 try {
-                    const scoreboardUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${dateStr}`;
-                    const response = await fetchWithTimeout(scoreboardUrl);
-                    if (!response.ok) continue;
-
-                    const data = await response.json();
+                    const data = await fetchLiveJson(`${league}/scoreboard?dates=${dateStr}`);
                     const match = data.events?.find(event => {
                         const competitors = event.competitions?.[0]?.competitors || [];
                         const candidateHome = competitors.find((team) => team.homeAway === 'home');
@@ -282,6 +294,39 @@ const runUpdateLiveMatch = async (_event) => {
             console.warn('⚠️ ESPN sent no score; the last live record stays until the next minute');
             return;
         }
+        const storedLive = (await db.ref('cache/liveMatch').once('value')).val();
+        const previousLive = String(storedLive?.matchId || '') === String(fenerbahceMatch.id) ? storedLive : null;
+        const score = { home: homeTeam?.score, away: awayTeam?.score };
+        const isFinal = String(existingFinalMatch?.matchId || '') === String(fenerbahceMatch.id)
+            && Number(existingFinalMatch.finalizedAt) > 0;
+        const claim = readLiveClaim({
+            matchState,
+            knownState: previousLive?.matchState,
+            score,
+            knownScore: previousLive && { home: previousLive.homeTeam?.score, away: previousLive.awayTeam?.score },
+            isFinal
+        });
+        const claimKey = claim && `${fenerbahceMatch.id} ${claim}`;
+        const savedClaim = (await db.ref(LIVE_CLAIM_PATH).once('value')).val();
+        if (savedClaim !== claimKey) await db.ref(LIVE_CLAIM_PATH).set(claimKey);
+        if (claimKey && !isClaimConfirmed({ claim: claimKey, savedClaim, matchState, kickoffMs: matchTime, now })) {
+            await db.ref('ops/health/liveMatchScheduler').update({
+                lastRunAt: now,
+                completedAt: Date.now(),
+                status: 'confirming',
+                matchId: String(nextMatch.id || ''),
+                espnEventId: String(fenerbahceMatch.id || '')
+            });
+            console.warn(`⚠️ ESPN says "${claim}"; the last live record stays until a second answer agrees`);
+            return;
+        }
+        if (matchState === 'in' && isFinal) {
+            // The match was not over after all, so it gets a new full time later.
+            await db.ref().update({
+                'cache/lastFinishedMatch/finalizedAt': null,
+                [`liveAlerts/${nextMatch.id}/phases/fulltime`]: false
+            });
+        }
         const homeTeamId = String(homeTeam?.team?.id || '');
         const awayTeamId = String(awayTeam?.team?.id || '');
         const parsedStartTimestamp = Math.floor(new Date(fenerbahceMatch.date || competition?.date).getTime() / 1000);
@@ -289,7 +334,6 @@ const runUpdateLiveMatch = async (_event) => {
             ? parsedStartTimestamp
             : nextMatch.startTimestamp;
         const rawDetails = competition?.details || [];
-        const summaryUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${matchLeague}/summary?event=${fenerbahceMatch.id}`;
         let summaryGoalAssistLookup = new Map();
 
         const buildScoreboardEvent = (detail, index) => {
@@ -348,26 +392,23 @@ const runUpdateLiveMatch = async (_event) => {
         let shootout = readEspnShootout({ home: homeTeam, away: awayTeam });
         let leaders = null;
         try {
-            const summaryResponse = await fetchWithTimeout(summaryUrl);
-            if (summaryResponse.ok) {
-                const summaryJson = await summaryResponse.json();
-                summaryKeyEvents = Array.isArray(summaryJson?.keyEvents) ? summaryJson.keyEvents : [];
-                summaryGoalAssistLookup = new Map(
-                    summaryKeyEvents
-                        .map(parseSummaryKeyEvent)
-                        .filter((event) => event?.isGoal && event.player && event.assist)
-                        .map((event) => [
-                            `${String(event.clock || '')}|${String(event.player || '').toLowerCase()}`,
-                            event.assist
-                        ])
-                );
-                summaryCompetitors = summaryJson?.header?.competitions?.[0]?.competitors;
-                summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
-                shots = extractShotsFromSummary(summaryJson);
-                shootout = readEspnShootout({ summaryJson, home: homeTeam, away: awayTeam });
-                // Only shown after the whistle; nobody has seen these numbers move during a match.
-                if (matchState === 'post') leaders = extractLeadersFromSummary(summaryJson, homeTeamId, awayTeamId);
-            }
+            const summaryJson = await fetchLiveJson(`${matchLeague}/summary?event=${fenerbahceMatch.id}`);
+            summaryKeyEvents = Array.isArray(summaryJson?.keyEvents) ? summaryJson.keyEvents : [];
+            summaryGoalAssistLookup = new Map(
+                summaryKeyEvents
+                    .map(parseSummaryKeyEvent)
+                    .filter((event) => event?.isGoal && event.player && event.assist)
+                    .map((event) => [
+                        `${String(event.clock || '')}|${String(event.player || '').toLowerCase()}`,
+                        event.assist
+                    ])
+            );
+            summaryCompetitors = summaryJson?.header?.competitions?.[0]?.competitors;
+            summaryLineups = extractLineupsFromSummary(summaryJson, homeTeamId, awayTeamId, summaryKeyEvents);
+            shots = extractShotsFromSummary(summaryJson);
+            shootout = readEspnShootout({ summaryJson, home: homeTeam, away: awayTeam });
+            // Only shown after the whistle; nobody has seen these numbers move during a match.
+            if (matchState === 'post') leaders = extractLeadersFromSummary(summaryJson, homeTeamId, awayTeamId);
         } catch (summaryError) {
             console.warn(`⚠️ ESPN summary keyEvents unavailable for ${fenerbahceMatch.id}:`, summaryError.message);
         }
@@ -410,18 +451,20 @@ const runUpdateLiveMatch = async (_event) => {
             return;
         }
 
-        if (shots === undefined) {
+        const hasSummary = shots !== undefined;
+        if (!hasSummary) {
             // The summary didn't load this minute; the match keeps what it already shows.
-            const previousLive = (await db.ref('cache/liveMatch').once('value')).val();
-            const isSameMatch = String(previousLive?.matchId || '') === String(fenerbahceMatch.id);
-            shots = isSameMatch ? previousLive.shots || null : null;
-            leaders = isSameMatch ? previousLive.leaders || null : null;
-            if (shootout && isSameMatch) shootout = { ...previousLive.shootout, ...shootout };
+            shots = previousLive?.shots || null;
+            leaders = previousLive?.leaders || null;
+            if (shootout && previousLive) shootout = { ...previousLive.shootout, ...shootout };
         }
 
         const publishedLineupSnapshot = await db.ref(`cache/matchLineups/${String(nextMatch.id)}`).once('value');
         const publishedLineup = publishedLineupSnapshot.val();
-        const effectiveLineups = mergePublishedWithLiveLineups(publishedLineup?.lineups, summaryLineups);
+        const effectiveLineups = mergePublishedWithLiveLineups(
+            publishedLineup?.lineups,
+            summaryLineups || previousLive?.lineups
+        );
 
         // Kicks of a shootout come as goals in the 120th minute; they have a list of their own.
         const scoreboardEvents = rawDetails.filter((detail) => !detail?.shootout).map(buildScoreboardEvent);
@@ -460,7 +503,7 @@ const runUpdateLiveMatch = async (_event) => {
             event.isSubstitution ? 'sub' : ''
         ].join('|'));
 
-        const events = [...scoreboardNonCardEvents, ...mergedCardEvents, ...summarySubstitutionEvents]
+        const readEvents = [...scoreboardNonCardEvents, ...mergedCardEvents, ...summarySubstitutionEvents]
             .map((event) => normalizeEventFlags(event))
             .sort((a, b) => {
                 const aClock = getEspnEventClockValue(a);
@@ -472,6 +515,8 @@ const runUpdateLiveMatch = async (_event) => {
                 const key = buildEventDedupKey(event);
                 return idx === arr.findIndex((candidate) => buildEventDedupKey(candidate) === key);
             });
+
+        const events = keepKnownEvents({ events: readEvents, previous: previousLive, score, hasSummary });
 
         const homeStatistics = homeTeam?.statistics || [];
         const awayStatistics = awayTeam?.statistics || [];
@@ -523,6 +568,7 @@ const runUpdateLiveMatch = async (_event) => {
             displayClock: fenerbahceMatch.status?.displayClock || '',
             period: fenerbahceMatch.status?.period || 0,
             statusDetail: fenerbahceMatch.status?.type?.detail || '',
+            ...describeEspnBreak(fenerbahceMatch.status),
             homeTeam: {
                 id: homeTeam?.team?.id,
                 name: homeTeam?.team?.displayName,
@@ -583,6 +629,7 @@ const runUpdateLiveMatch = async (_event) => {
             try {
                 const ballot = await publishMotmBallot({
                     finalMatch: finalPlan.finalPayload,
+                    opponentName: nextMatch[fenerbahceSide === 'home' ? 'awayTeam' : 'homeTeam']?.name,
                     fetchRatings: () => fetchFenerbahceRatings(nextMatch.id, fenerbahceSide),
                     now
                 });
@@ -649,7 +696,7 @@ const runUpdateLiveMatch = async (_event) => {
 
             const summaryRef = db.ref(`cache/matchSummaries/${String(liveData.matchId)}`);
             const storedSummary = (await summaryRef.once('value')).val();
-            if (!storedSummary || isUnfinishedSummary(storedSummary)) {
+            if (!storedSummary || isUnfinishedSummary(storedSummary) || isOutdatedSummary(storedSummary, liveData)) {
                 const summaryPayload = buildSummaryPayloadFromLiveData({ ...liveData, lineups: ratedLineups }, now, 'live-post-final');
                 await summaryRef.set(summaryPayload);
                 console.log(`🧾 Match summary stored for fixture: ${liveData.matchId}`);
