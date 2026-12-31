@@ -6,19 +6,23 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.67.0-blue)
+![Version](https://img.shields.io/badge/version-2.68.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.67.0
+## What's New in v2.68.0
 
-- **120th Year Crest** - Fenerbahçe's anniversary crest on every match, table and card until the end of the season
+- **Matches of the Week** - Every league match of the week in the standings window, the next three on the home screen
+- **Same Matches Last Season** - This season's league points beside the same matches of last season
+- **European Away Map** - The cities of the European away matches, each opening its matches
+- **Clearer Match Rows** - Crests beside the score in every list, and tidier match details with the fans' player of the match
 
 <details>
-<summary>Previous: v2.66.0</summary>
+<summary>Previous: v2.66.0 – v2.67.0</summary>
 
+- **120th Year Crest** - Fenerbahçe's anniversary crest on every match, table and card until the end of the season
 - **The Year in Review** - A ring on the home screen around New Year: matches, best month, top scorers and the widest win of the year
 - **Coaches** - Points per match of every coach since 2022, each opening their matches
 - **Match Odds** - How likely a win, a draw or a defeat is in the next match, in the opponent analysis
@@ -96,7 +100,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Match Centre**: Events, statistics and lineups, with a shot map, substitutions, player ratings and match leaders when the data has them
 - **Full-Time Card**: The result as a picture to share
 - **Around the Match**: "Who will win?" poll, score and İlk 11 predictions, opponent analysis with match odds, changes in the lineup, ready-made reactions during the match, and a 24-hour player of the match vote
-- **League and Europe Windows**: Süper Lig table (overall, home, away and big clubs), remaining fixtures with their difficulty, what-if table, title and top-four chances with the points needed, squad values; in Europe, Fener's route, league phase, bracket, chances, club and country ranking
+- **League and Europe Windows**: Süper Lig table (overall, home, away and big clubs), matches of the week, remaining fixtures with their difficulty, what-if table, title and top-four chances with the points needed, squad values; in Europe, Fener's route, league phase, bracket, chances, club and country ranking
 - **Live Rivals**: Scores of the title rivals and what they do to the table while they play
 - **When There Is Something to Show**: 24-hour photo and link shares, fan polls, transfers, birthdays, national team matches, half-season, season and year reports
 
@@ -107,7 +111,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 ### Statistics (İstatistikler)
 - **Oyuncular**: Goal and assist rankings for Fenerbahçe, the league and Europe, player of the match awards, appearances and player search, for three seasons
-- **Takım**: Recent form, points race, coaches' records, streaks and where the European goals were scored from
+- **Takım**: Recent form, points race, the same matches last season, coaches' records, streaks, where the European goals were scored from and a map of the European away matches
 - **Lig**: Fenerbahçe's place in each statistic, dropped and saved points, penalties and goalkeepers
 - **Kadro**: Injuries, suspensions and card risk, transfers, contracts, squad value and former players
 
@@ -159,7 +163,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 |--------|----------|
 | ESPN (no key) | League and European fixtures, live scores, lineups, events, standings and statistics |
 | SofaScore (RapidAPI key) | Match schedule, Turkish cups including their live score, squad, ratings, photos and market values |
-| Wikidata (no key) | Players who wore both shirts, new coaches, and ids for player photos |
+| Wikidata (no key) | Players who wore both shirts, new coaches, cities of European away matches, and ids for player photos |
 
 ## Architecture
 
@@ -353,4 +357,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.67.0** | December 2026
+**v2.68.0** | December 2026
