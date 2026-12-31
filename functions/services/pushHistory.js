@@ -37,14 +37,16 @@ const fromPublished = (kind, { details }) => {
 const fromComposer = async ({ action, details }, database) => {
     const send = (await database.ref(`ops/adminNotificationSends/${details.testId}`).once('value')).val();
     const delivery = send?.delivery;
+    // Sends from before names were kept have the counts at most.
+    const people = send?.people ? readPeople(send.people) : null;
     return {
         kind: details.audience?.type === 'topic' ? 'everyone' : 'chosen',
         title: send?.payload?.title || null,
         body: send?.payload?.body || null,
         failed: action === 'notification.send.failed',
-        delivery: delivery ? { reached: delivery.accepted, missed: delivery.failed, off: delivery.skipped } : null,
-        // Sends from before names were kept only have the counts.
-        people: send?.people ? readPeople(send.people) : null,
+        delivery: people ? countPeople(people)
+            : delivery ? { reached: delivery.accepted, missed: delivery.failed, off: delivery.skipped } : null,
+        people,
         devices: null
     };
 };

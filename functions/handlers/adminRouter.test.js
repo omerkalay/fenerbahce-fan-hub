@@ -761,6 +761,35 @@ describe('admin route validation', () => {
         expect(database.state.notifications['friend-b'].fcmToken).toBe('token-b');
     });
 
+    it('sends a message to everybody once, through the topic, even when nobody can be listed', async () => {
+        const payload = { title: 'Bilet satışı', body: 'Bugün başladı.', audience: { type: 'topic', topic: 'all_fans' } };
+        const sendAll = async (sendEach) => {
+            const database = createMemoryDatabase({
+                notifications: { 'admin-uid': { fcmToken: 'admin-token', generalNotifications: true } }
+            });
+            const messaging = { send: vi.fn().mockResolvedValue('message'), sendEach };
+            const dependencies = {
+                requireAdminClaims: vi.fn().mockResolvedValue({ uid: 'admin-uid', admin: true }), database, authService: {}, messaging
+            };
+            const testRes = makeRes();
+            await handleAdminRoute(makeReq('POST', payload), testRes, ['notifications', 'test'], dependencies);
+            const { testId } = testRes.body;
+            const res = makeRes();
+            await handleAdminRoute(makeReq('POST', { ...payload, testId }), res, ['notifications', 'send'], dependencies);
+            expect(res.body).toMatchObject({ success: true, status: 'accepted' });
+            expect(messaging.send.mock.calls.filter(([message]) => message.topic === 'all_fans')).toHaveLength(1);
+            return database.state.ops.adminNotificationSends[testId];
+        };
+
+        const accepts = vi.fn(async (messages) => ({ responses: messages.map(() => ({ success: true })) }));
+        expect((await sendAll(accepts)).people).toEqual({ reached: ['admin-uid'], missed: [], off: [] });
+        expect(accepts.mock.calls.every(([, dryRun]) => dryRun === true)).toBe(true);
+
+        const broken = await sendAll(vi.fn().mockRejectedValue(new Error('down')));
+        expect(broken).toMatchObject({ status: 'accepted' });
+        expect(broken.people).toBeUndefined();
+    });
+
     it('returns an admin session only after the shared gate succeeds', async () => {
         const res = makeRes();
         await handleAdminRoute(makeReq('GET'), res, ['session'], {
