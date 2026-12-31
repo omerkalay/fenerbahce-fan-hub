@@ -141,6 +141,8 @@ export default defineConfig(({ mode }) => {
       })
     ],
     build: {
+      // Few fans see these digits, so the page does not wait for them inside the stylesheet.
+      assetsInlineLimit: (file) => (file.includes('barlow-condensed') ? false : undefined),
       rollupOptions: { output: { manualChunks: splitLibraries } }
     },
     define: {
