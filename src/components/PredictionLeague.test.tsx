@@ -4,11 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'firebase/auth';
 
 let mockUser: User | null = null;
+const signInWithGoogle = vi.fn(async () => 'success');
 type Listener = (snapshot: { val: () => unknown }) => void;
 const listeners = new Map<string, Listener[]>();
 
 vi.mock('../contexts/authContextDef', () => ({
-    useAuth: () => ({ user: mockUser })
+    useAuth: () => ({ user: mockUser, loading: false, signInWithGoogle })
 }));
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
@@ -165,5 +166,18 @@ describe('PredictionLeague', () => {
         fireEvent.click(howTo);
         expect(screen.getByText(/ilk düdükle tahminler kilitlenir/)).toBeInTheDocument();
         expect(screen.getByText(/9 ya da 10 doğruya \+2/)).toBeInTheDocument();
+    });
+
+    it('lets a signed-out fan sign in right from the table', async () => {
+        mockUser = null;
+        render(<PredictionLeague />);
+        await waitFor(() => expect(listeners.has(`predictions/xiLeaderboard/${season}`)).toBe(true));
+        publish(`predictions/leaderboard/${season}`, scoreTable);
+        publish(`predictions/xiLeaderboard/${season}`, xiTable);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sıranı görmek için giriş yap' }));
+        fireEvent.click(await screen.findByRole('button', { name: /Google ile Giriş Yap/ }));
+        await waitFor(() => expect(screen.queryByRole('button', { name: /Google ile Giriş Yap/ })).toBeNull());
+        expect(signInWithGoogle).toHaveBeenCalledOnce();
     });
 });
