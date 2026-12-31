@@ -3,6 +3,7 @@ const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } =
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const { archiveSquadPlayers } = require('../services/playerArchive');
 const {
+    readRefreshCache,
     createRefreshCache,
     applyMatchFetchSuccess,
     applyMatchFetchFailure
@@ -39,8 +40,7 @@ async function handleRefresh(req, res) {
     try {
         const now = Date.now();
         const referenceDate = new Date(now);
-        const existingCacheSnapshot = await db.ref('cache').once('value');
-        const existingCache = existingCacheSnapshot.val() || {};
+        const existingCache = await readRefreshCache(db);
         let cache = createRefreshCache({ existingCache, now, referenceDate });
 
         // Fetch matches

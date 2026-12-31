@@ -56,6 +56,7 @@ const refreshCachedImage = async (type, id, options = {}) => {
         }
         return false;
     }
+    if (options.canFetch && !options.canFetch()) return false;
 
     const image = await fetchImage(type, id);
     if (!image) {

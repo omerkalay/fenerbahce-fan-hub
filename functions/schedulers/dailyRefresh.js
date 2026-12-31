@@ -1,9 +1,10 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { db, rapidApiKey, rapidApiHost, sleep, formatDateKey } = require('../config');
-const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth } = require('../services/sofascore');
+const { fetchNextMatches, fetchLastMatches, fetchSquad, flushSofascoreHealth, getLatestQuota } = require('../services/sofascore');
 const { runHealthCheck, saveRefreshParts } = require('../services/healthAlerts');
 const { refreshCachedImagesForCache } = require('../services/imageCache');
 const {
+    readRefreshCache,
     createRefreshCache,
     applyMatchFetchSuccess,
     applyMatchFetchFailure
@@ -14,6 +15,7 @@ const {
 } = require('../utils/cupFixtures');
 const { refreshUefaJourneyCache } = require('../services/uefaJourney');
 const { refreshDataSnapshots } = require('../services/dataSnapshots');
+const { hasSpareQuota } = require('../utils/requestQuota');
 const { PRIMARY_REGION } = require('../regions');
 const { finalizeMotmBallots } = require('../services/motmAwards');
 const { refreshOpponentAnalysis } = require('../services/opponentAnalysis');
@@ -42,6 +44,39 @@ const { refreshTransfers } = require('../services/transfers');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
+/** The photo steps stop here; what is left of the 540 seconds belongs to the cleanup. */
+const PHOTO_LIMIT_MS = 440 * 1000;
+/** Our own squad and the crests of the next matches need less room than other clubs' photos. */
+const OWN_PHOTO_RESERVE = { fixed: 20, perDay: 6 };
+
+const deletePaths = async (paths) => {
+    if (paths.length > 0) await db.ref().update(Object.fromEntries(paths.map((path) => [path, null])));
+    return paths.length;
+};
+
+/** Drops the match polls of other matches; without a fresh fixture list nothing is known to be old. */
+const cleanupPolls = async ({ nextMatch, matchFetchStatus }) => {
+    if (matchFetchStatus !== 'ok') return 0;
+    const polls = (await db.ref('match_polls').once('value')).val() || {};
+    return deletePaths(Object.keys(polls)
+        .filter((matchId) => matchId !== String(nextMatch?.id))
+        .map((matchId) => `match_polls/${matchId}`));
+};
+
+/** Drops the records of reminders already sent for matches that are over. */
+const cleanupSentNotifications = async ({ next3Matches, matchFetchStatus }) => {
+    const activeMatchIds = new Set(next3Matches.map((match) => String(match.id)));
+    const today = formatDateKey(Date.now());
+    const accounts = (await db.ref('notifications').once('value')).val() || {};
+    return deletePaths(Object.entries(accounts).flatMap(([accountId, account]) => [
+        ...(matchFetchStatus === 'ok' ? Object.keys(account.sentNotifications || {}) : [])
+            .filter((matchId) => !activeMatchIds.has(matchId))
+            .map((matchId) => `notifications/${accountId}/sentNotifications/${matchId}`),
+        ...(account.lastDailyNotification && account.lastDailyNotification !== today
+            ? [`notifications/${accountId}/lastDailyNotification`] : [])
+    ]));
+};
+
 /**
  * Runs once per day, fetching SofaScore and ESPN data into the Firebase cache.
  * The 03:00 UTC schedule is 06:00 in Istanbul.
@@ -57,8 +92,7 @@ const runDailyDataRefresh = async (_event) => {
     try {
         const now = Date.now();
         const referenceDate = new Date(now);
-        const existingCacheSnapshot = await db.ref('cache').once('value');
-        const existingCache = existingCacheSnapshot.val() || {};
+        const existingCache = await readRefreshCache(db);
         let cache = createRefreshCache({ existingCache, now, referenceDate });
 
         // 1. Fetch matches from SofaScore
@@ -251,72 +285,7 @@ const runDailyDataRefresh = async (_event) => {
             failedParts.nationalMatches = error;
             console.error(`❌ National match refresh failed: ${error.message}`);
         }
-        try {
-            const imageStats = await refreshCachedImagesForCache(cache);
-            console.log('Image cache refresh complete:', imageStats);
-        } catch (error) {
-            failedParts.images = error;
-            console.error(`Image cache refresh failed: ${error.message}`);
-        }
-        // Last, so the fixture, the squad and our own pictures come before opponent photos.
-        try {
-            const photos = await refreshOpponentPlayers({
-                nextMatch: cache.nextMatch,
-                espnTeamId: opponentEspnId,
-                onSquad: (club) => saveSquadValue({ ...club, now }),
-                now
-            });
-            if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
-        } catch (error) {
-            failedParts.opponentPhotos = error;
-            console.error(`❌ Opponent photo refresh failed: ${error.message}`);
-        }
-        // Before the ranking photos, which use the squads read here.
-        try {
-            const values = await refreshSquadValues({ squad: cache.squad, events, now });
-            console.log(`💶 Squad values: ${values.known} of ${values.clubs} league clubs`);
-        } catch (error) {
-            failedParts.squadValues = error;
-            console.error(`❌ Squad value refresh failed: ${error.message}`);
-        }
-        try {
-            const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, now });
-            if (photos) console.log(`📸 Ranking photos: ${photos.listed} of ${photos.players} players, ${photos.stored} stored, ${photos.quotaLeft} requests left`);
-        } catch (error) {
-            failedParts.rankingPhotos = error;
-            console.error(`❌ Ranking photo refresh failed: ${error.message}`);
-        }
-        // Last of all RapidAPI calls: only what is left over fills the rest of the league.
-        try {
-            const photos = await refreshLeaguePhotos({
-                matches: [...events, ...(cache.cupFixtures?.[cache.season.startYear]?.matches || [])],
-                now
-            });
-            if (photos) console.log(`📸 League photos: ${photos.stored} of ${photos.players} players, ${photos.missing} without one, ${photos.quotaLeft} requests left`);
-        } catch (error) {
-            failedParts.leaguePhotos = error;
-            console.error(`❌ League photo refresh failed: ${error.message}`);
-        }
-        console.log(`✨ Cache updated at ${new Date().toISOString()}`);
-
-        // 5. Remove poll data that no longer belongs to the current match.
-        console.log('5️⃣ Cleaning up old poll data...');
-        const currentMatchId = String(cache.nextMatch?.id);
-        const pollsSnapshot = await db.ref('match_polls').once('value');
-        const allPolls = pollsSnapshot.val() || {};
-        const deleteOps = {};
-        for (const pollMatchId of Object.keys(allPolls)) {
-            if (pollMatchId !== currentMatchId) {
-                deleteOps[`match_polls/${pollMatchId}`] = null;
-            }
-        }
-        if (Object.keys(deleteOps).length > 0) {
-            await db.ref().update(deleteOps);
-            console.log(`🗑️ Removed ${Object.keys(deleteOps).length} stale poll records`);
-        } else {
-            console.log('✅ No stale poll records to remove');
-        }
-
+        // Points and awards come before the photos, which take the longest and can wait a day.
         // Record closed man-of-the-match ballots, then drop old ones.
         try {
             const motmSummary = await finalizeMotmBallots();
@@ -353,6 +322,68 @@ const runDailyDataRefresh = async (_event) => {
             console.error('Final place prediction refresh failed:', rankError);
         }
 
+        // Every photo step leaves the same requests for cup matches and ends in time for the cleanup.
+        const matches = [...events, ...(cache.cupFixtures?.[cache.season.startYear]?.matches || [])];
+        const deadline = runStartedAt + PHOTO_LIMIT_MS;
+        try {
+            const imageStats = await refreshCachedImagesForCache(cache, {
+                canFetch: () => Date.now() < deadline && hasSpareQuota(getLatestQuota(), now, OWN_PHOTO_RESERVE, matches)
+            });
+            console.log('Image cache refresh complete:', imageStats);
+        } catch (error) {
+            failedParts.images = error;
+            console.error(`Image cache refresh failed: ${error.message}`);
+        }
+        // Last, so the fixture, the squad and our own pictures come before opponent photos.
+        try {
+            const photos = await refreshOpponentPlayers({
+                nextMatch: cache.nextMatch,
+                espnTeamId: opponentEspnId,
+                onSquad: (club) => saveSquadValue({ ...club, now }),
+                matches,
+                deadline,
+                now
+            });
+            if (photos) console.log(`📸 Opponent photos: ${photos.stored} of ${photos.players} players`);
+        } catch (error) {
+            failedParts.opponentPhotos = error;
+            console.error(`❌ Opponent photo refresh failed: ${error.message}`);
+        }
+        // Before the ranking photos, which use the squads read here.
+        try {
+            const values = await refreshSquadValues({ squad: cache.squad, events, matches, deadline, now });
+            console.log(`💶 Squad values: ${values.known} of ${values.clubs} league clubs`);
+        } catch (error) {
+            failedParts.squadValues = error;
+            console.error(`❌ Squad value refresh failed: ${error.message}`);
+        }
+        try {
+            const photos = await refreshRankingPhotos({ seasonStartYear: cache.season.startYear, europeSlug, events, matches, deadline, now });
+            if (photos) console.log(`📸 Ranking photos: ${photos.listed} of ${photos.players} players, ${photos.stored} stored, ${photos.quotaLeft} requests left`);
+        } catch (error) {
+            failedParts.rankingPhotos = error;
+            console.error(`❌ Ranking photo refresh failed: ${error.message}`);
+        }
+        // Last of all RapidAPI calls: only what is left over fills the rest of the league.
+        try {
+            const photos = await refreshLeaguePhotos({ matches, deadline, now });
+            if (photos) console.log(`📸 League photos: ${photos.stored} of ${photos.players} players, ${photos.missing} without one, ${photos.quotaLeft} requests left`);
+        } catch (error) {
+            failedParts.leaguePhotos = error;
+            console.error(`❌ League photo refresh failed: ${error.message}`);
+        }
+        console.log(`✨ Cache updated at ${new Date().toISOString()}`);
+
+        // 5. Remove poll data that no longer belongs to the current match.
+        console.log('5️⃣ Cleaning up old poll data...');
+        try {
+            const removed = await cleanupPolls(cache);
+            console.log(`🗑️ Match polls: removed ${removed} old records`);
+        } catch (pollError) {
+            failedParts.cleanup = pollError;
+            console.error('Match poll cleanup failed:', pollError);
+        }
+
         try {
             const removed = await cleanupLiveAlerts({ keepMatchIds: [cache.nextMatch?.id].filter((id) => id != null) });
             console.log(`🔔 Live alerts: removed ${removed} old match states`);
@@ -371,34 +402,13 @@ const runDailyDataRefresh = async (_event) => {
 
         // 6. Remove sent-notification records for matches outside the active window.
         console.log('6️⃣ Cleaning up old notification records...');
-        const activeMatchIds = new Set(
-            cache.next3Matches.map(m => String(m.id))
-        );
-        const notifSnapshot = await db.ref('notifications').once('value');
-        const allNotifs = notifSnapshot.val() || {};
-        const notifDeletes = {};
-        for (const [token, data] of Object.entries(allNotifs)) {
-            if (data.sentNotifications) {
-                for (const matchId of Object.keys(data.sentNotifications)) {
-                    if (!activeMatchIds.has(matchId)) {
-                        notifDeletes[`notifications/${token}/sentNotifications/${matchId}`] = null;
-                    }
-                }
-            }
-            if (data.lastDailyNotification) {
-                const todayKey = formatDateKey(Date.now());
-                if (data.lastDailyNotification !== todayKey) {
-                    notifDeletes[`notifications/${token}/lastDailyNotification`] = null;
-                }
-            }
+        try {
+            const removed = await cleanupSentNotifications(cache);
+            console.log(`🗑️ Sent notifications: removed ${removed} old records`);
+        } catch (notificationError) {
+            failedParts.cleanup = notificationError;
+            console.error('Sent notification cleanup failed:', notificationError);
         }
-        if (Object.keys(notifDeletes).length > 0) {
-            await db.ref().update(notifDeletes);
-            console.log(`🗑️ Removed ${Object.keys(notifDeletes).length} stale notification records`);
-        } else {
-            console.log('✅ No stale notification records to remove');
-        }
-
     } catch (error) {
         runStatus = 'error';
         errorCode = error?.code || 'daily-refresh/unknown';

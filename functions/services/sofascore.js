@@ -1,6 +1,7 @@
-const { FENERBAHCE_ID, SOFASCORE_IMAGE_BASE, IMAGE_USER_AGENT, getApiHost, getSofascoreHeaders } = require('../config');
+const { FENERBAHCE_ID, IMAGE_USER_AGENT, getApiHost, getSofascoreHeaders } = require('../config');
 const { readRapidApiQuota } = require('../utils/healthChecks');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
+const { detectImageType, readLimitedBody } = require('../utils/imageFile');
 
 // What the RapidAPI calls in this run saw, saved to ops/health/sofascore by
 // flushSofascoreHealth so the admin health check can read it.
@@ -54,6 +55,10 @@ const flushSofascoreHealth = async (database) => {
     return true;
 };
 
+/** The matches of an answer that can be shown; an entry without teams or a kickoff cannot. */
+const readEvents = (data) => (Array.isArray(data?.events) ? data.events : [])
+    .filter((event) => event?.id && Number(event.startTimestamp) > 0 && event.homeTeam?.id && event.awayTeam?.id);
+
 const fetchNextMatches = async () => {
     const response = await sofascoreFetch(
         `https://${getApiHost()}/teams/get-next-matches?teamId=${FENERBAHCE_ID}`,
@@ -63,8 +68,7 @@ const fetchNextMatches = async () => {
     if (!response.ok) {
         throw new Error(`Match fetch failed: ${response.status}`);
     }
-    const data = await response.json();
-    return data.events || [];
+    return readEvents(await response.json());
 };
 
 const fetchLastMatches = async (pageIndex = 0) => {
@@ -76,8 +80,7 @@ const fetchLastMatches = async (pageIndex = 0) => {
     if (!response.ok) {
         throw new Error(`Last match fetch failed: ${response.status}`);
     }
-    const data = await response.json();
-    return data.events || [];
+    return readEvents(await response.json());
 };
 
 const fetchSquad = async (teamId = FENERBAHCE_ID) => {
@@ -125,6 +128,8 @@ const findTeamByName = async (name) => {
 };
 
 const IMAGE_ACCEPT = 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8';
+/** Player photos and crests are far below this. */
+const MAX_IMAGE_BYTES = 1024 * 1024;
 const RAPIDAPI_IMAGE_ENDPOINTS = {
     player: { route: '/players/get-image', param: 'playerId' },
     team: { route: '/teams/get-logo', param: 'teamId' }
@@ -152,26 +157,29 @@ const readImageResponse = async (response, type, id, source) => {
         return null;
     }
 
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length === 0) {
-        console.warn(`${source} image fetch returned an empty body for ${type}/${id}`);
+    const buffer = await readLimitedBody(response, MAX_IMAGE_BYTES);
+    // What the file is, not what the answer calls it.
+    const imageType = buffer && detectImageType(buffer);
+    if (!imageType) {
+        console.warn(`${source} image fetch returned no usable picture for ${type}/${id}`);
         return null;
     }
 
     return {
-        contentType,
+        contentType: imageType,
         source,
         buffer
     };
 };
 
-const fetchRapidApiImage = async (type, id) => {
+/** The picture of a player or a team; null when the source has none. */
+const fetchImage = async (type, id) => {
     const endpoint = RAPIDAPI_IMAGE_ENDPOINTS[type];
     if (!endpoint) return null;
 
     const imageUrl = new URL(`https://${getApiHost()}${endpoint.route}`);
     imageUrl.searchParams.set(endpoint.param, id);
-    // Image misses fall back to the CDN, so only the quota is recorded here.
+    // A missing picture is not an outage, so only the quota is recorded here.
     const response = await sofascoreFetch(imageUrl, {
         redirect: 'follow',
         headers: {
@@ -181,23 +189,6 @@ const fetchRapidApiImage = async (type, id) => {
     }, { trackOutcome: false });
 
     return readImageResponse(response, type, id, 'RapidAPI SofaScore');
-};
-
-const fetchSofascoreCdnImage = async (type, id) => {
-    const imageUrl = `${SOFASCORE_IMAGE_BASE}/${type}/${id}/image`;
-    const response = await fetchWithTimeout(imageUrl, {
-        redirect: 'follow',
-        headers: getImageHeaders()
-    });
-
-    return readImageResponse(response, type, id, 'SofaScore CDN');
-};
-
-const fetchImage = async (type, id) => {
-    const rapidApiImage = await fetchRapidApiImage(type, id);
-    if (rapidApiImage) return rapidApiImage;
-
-    return fetchSofascoreCdnImage(type, id);
 };
 
 const fetchMatchData = async (route, eventId, endpoint) => {
