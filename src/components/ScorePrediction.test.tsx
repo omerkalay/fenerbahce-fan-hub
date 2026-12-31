@@ -96,6 +96,9 @@ describe('ScorePrediction', () => {
 
         expect(await screen.findByText(`+${prediction.points} puan`)).toBeInTheDocument();
         expect(screen.getByText(verdict)).toBeInTheDocument();
+        // The teams stand in the order of the score.
+        expect(screen.getByText('Kasımpaşa - Fenerbahçe sonuçlandı')).toBeInTheDocument();
+        expect(screen.getByText('1-3', { selector: 'p:nth-child(2) span' })).toBeInTheDocument();
         expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
     });
 
@@ -133,6 +136,26 @@ describe('ScorePrediction', () => {
         render(<ScorePrediction matchData={match()} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Nasıl oynanır?' }));
         expect(screen.getByText(/Tam skoru bilirsen 3 puan/)).toBeInTheDocument();
+    });
+
+    it('hides the score of the last fan from another account but keeps it when signing in', async () => {
+        const counter = () => screen.getByRole('button', { name: 'Fenerbahçe golünü azalt' }).nextElementSibling?.textContent;
+        stored.set('predictions/matches/14000001/entries/fan-1', { fenerbahce: 4, opponent: 2 });
+        const view = render(<ScorePrediction matchData={match()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Fenerbahçe golünü artır' }));
+        mockUser = { uid: 'fan-3' } as User;
+        view.rerender(<ScorePrediction matchData={match()} />);
+        await act(async () => {});
+        expect(counter()).toBe('2');
+
+        mockUser = { uid: 'fan-1' } as User;
+        view.rerender(<ScorePrediction matchData={match()} />);
+        await waitFor(() => expect(counter()).toBe('4'));
+        mockUser = { uid: 'fan-2' } as User;
+        view.rerender(<ScorePrediction matchData={match()} />);
+        await act(async () => {});
+        expect(counter()).toBe('1');
+        expect(screen.getByRole('button', { name: 'Tahmin et' })).toBeEnabled();
     });
 
     it('keeps a score that is not saved yet when the page is left and opened again', async () => {
