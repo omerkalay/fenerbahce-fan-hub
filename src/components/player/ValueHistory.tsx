@@ -63,32 +63,26 @@ const ValueChart = ({ values, selected, onSelect }: { values: MonthlyValue[]; se
     );
 };
 
-/** Today's value; from the second known month on also how it moved. */
-const MarketValue = ({ playerId, value }: { playerId: string | number | null | undefined; value: number }) => {
+/** How a player's market value moved since the first known month; nothing until a second month is known. */
+const ValueHistory = ({ playerId }: { playerId: string | number | null | undefined }) => {
     const values = useValueHistory(playerId);
     const [selected, setSelected] = useState<number | null>(null);
+    if (values.length < 2) return null;
     const picked = selected === null ? null : values[selected];
-    const change = values.length > 1 ? values[values.length - 1].value - values[0].value : 0;
+    const change = values[values.length - 1].value - values[0].value;
 
     return (
-        <section aria-label="Piyasa değeri" className="py-3 text-sm">
-            <p className="flex items-center justify-between gap-4">
-                <span className="text-[var(--app-text-soft)]">Piyasa değeri</span>
-                <span className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{formatMarketValue(value)}</span>
+        <section aria-label="Piyasa değeri değişimi" className="border-t border-[var(--app-border)] py-3 text-sm">
+            <p className="text-[var(--app-text-soft)]">Piyasa değeri değişimi</p>
+            <p className="mt-1 flex items-center justify-between gap-4 text-xs text-[var(--app-muted)]">
+                <span>{picked ? formatMonth(picked.month) : `${formatMonth(values[0].month)} ayından beri`}</span>
+                <span className={`shrink-0 text-sm font-bold tabular-nums ${picked ? 'text-[var(--app-text)]' : changeTone(change)}`}>
+                    {picked ? formatMarketValue(picked.value) : formatValueChange(change)}
+                </span>
             </p>
-            {values.length > 1 && (
-                <>
-                    <p className="mt-1 flex items-center justify-between gap-4 text-xs text-[var(--app-muted)]">
-                        <span>{picked ? formatMonth(picked.month) : `${formatMonth(values[0].month)} ayından beri`}</span>
-                        <span className={`shrink-0 font-semibold tabular-nums ${picked ? 'text-[var(--app-text)]' : changeTone(change)}`}>
-                            {picked ? formatMarketValue(picked.value) : formatValueChange(change)}
-                        </span>
-                    </p>
-                    <ValueChart values={values} selected={picked ? selected : null} onSelect={setSelected} />
-                </>
-            )}
+            <ValueChart values={values} selected={picked ? selected : null} onSelect={setSelected} />
         </section>
     );
 };
 
-export default MarketValue;
+export default ValueHistory;

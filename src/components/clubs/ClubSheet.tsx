@@ -9,6 +9,7 @@ import { findSamePlayer } from '../../utils/opponentPhotoLookup';
 import { getCurrentSeasonStartYear } from '../../utils/seasons';
 import { describeTeam } from '../../utils/teamProfile';
 import BottomSheet from '../BottomSheet';
+import { SquadHeadValue } from '../HeadValue';
 import { CLUB_CARD_LAYER } from '../modalLayers';
 import PastMeetingList from '../PastMeetingList';
 import TeamCrest from '../TeamCrest';
@@ -96,7 +97,13 @@ const ClubSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'team' |
     const team = table?.row.team ?? (meetings && { id: '', name: meetings.team.shortName, logo: meetings.team.logo ?? '' });
     const head = table ? describeTeam(table) : { title: localizeTeamName(meetings?.team.shortName || name) || 'Takım' };
     return (
-        <BottomSheet {...head} icon={team?.logo && <TeamCrest team={team} className="h-14 w-14" />} layer={CLUB_CARD_LAYER} onClose={onClose}>
+        <BottomSheet
+            {...head}
+            note={table && <SquadHeadValue teamId={table.row.team.id} />}
+            icon={team?.logo && <TeamCrest team={team} className="h-14 w-14" />}
+            layer={CLUB_CARD_LAYER}
+            onClose={onClose}
+        >
             {table && <TeamProfile {...table} seasonStartYear={getCurrentSeasonStartYear()} />}
             {meetings && <Meetings {...meetings} />}
             {!table && !meetings && (

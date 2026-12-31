@@ -40,5 +40,5 @@ export const useClubPlayerLook = (teamId: string) => {
         };
     }, [club, findOpponentPhoto, findRankingPhoto, ownPlayers, values]);
 
-    return { lookOf, squadValue: club?.total ?? null };
+    return { lookOf };
 };
