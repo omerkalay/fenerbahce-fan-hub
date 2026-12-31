@@ -6,19 +6,20 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.65.2-blue)
+![Version](https://img.shields.io/badge/version-2.65.3-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.65.2
+## What's New in v2.65.3
 
 - **Club Ranking** - Fenerbahçe's place among Europe's clubs, with the clubs around it and the other Turkish teams
 - **Contracts** - When each player's contract ends, this season's first
 - **Saved Points** - League points taken after falling behind, beside the ones lost from a lead
 - **Fixture Difficulty** - Who has the hardest run left in the league race
 - **Birthdays** - A row on the home screen on a player's birthday
+- **Safer Match Nights** - A gap in the data no longer ends a cup match, takes a goal back or empties the fixture list
 
 <details>
 <summary>Previous: v2.64.0 – v2.64.2</summary>
@@ -212,7 +213,7 @@ Base address: `https://europe-west1-YOUR-PROJECT.cloudfunctions.net/api`
 
 ### SofaScore Requests
 
-The daily refresh needs two or three requests. Opponent, ranking and league photos, squad values and live cup scores share the rest of the monthly RapidAPI quota, and each stops at its own reserve. Our own squad photos and crests are renewed every 30 days, and photos and squads already stored are not requested again every day.
+The daily refresh needs two or three requests. Opponent, ranking and league photos, squad values and live cup scores share the rest of the monthly RapidAPI quota, and each stops at its own reserve. All photo and squad steps leave 100 requests for every Turkish cup match before the renewal. Our own squad photos and crests are renewed every 30 days, and photos and squads already stored are not requested again every day.
 
 ## Project Structure
 
@@ -351,4 +352,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.65.2** | December 2026
+**v2.65.3** | December 2026
