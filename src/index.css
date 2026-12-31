@@ -1,4 +1,8 @@
-@import "tailwindcss";
+/* Only the site's own files name classes; README, tests and server code must not add any. */
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./**/*.{ts,tsx}";
+@source not "./**/*.test.{ts,tsx}";
 
 /* The larger text picked in Ayarlar, for the rows that need other proportions then. */
 @custom-variant large (html[data-text-size='large'] &);
@@ -249,9 +253,6 @@
 
 .app-nav-button.is-active {
     color: var(--app-accent-ink);
-}
-
-.app-nav-button.is-active {
     background: var(--app-wash-strong);
     box-shadow: 0 0 15px rgba(234, 179, 8, 0.3);
 }
@@ -348,32 +349,6 @@
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-}
-
-.settings-close {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: 0 0 auto;
-    place-items: center;
-    color: var(--app-muted);
-    border: 1px solid var(--app-border);
-    border-radius: 999px;
-    background: var(--app-wash);
-    transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
-}
-
-@media (hover: hover) {
-    .settings-close:hover {
-        color: var(--app-text);
-        background: var(--app-wash-strong);
-        transform: rotate(6deg);
-    }
-}
-
-.settings-close:focus-visible {
-    outline: 3px solid var(--app-accent);
-    outline-offset: 3px;
 }
 
 .settings-section {
