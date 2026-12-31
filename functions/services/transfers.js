@@ -2,18 +2,19 @@ const { admin, db } = require('../config');
 const { matchSquadPlayer } = require('../utils/cardTracking');
 const { isQuietTime } = require('../utils/quietHours');
 const { FENERBAHCE_ESPN_ID, findNextClub, findOwnSpell, findPreviousClub, readClubs, toClub, toTransferWindow } = require('../utils/transfers');
-const { fetchAthleteJson, mapInBatches } = require('./formerPlayers');
+const { fetchAthleteJson, mapPlayers } = require('./formerPlayers');
 const { addFeedItem } = require('./notificationFeed');
 const { fetchEspnJson } = require('./opponentAnalysis');
 const { PLAYER_ARCHIVE_ROOT } = require('./playerArchive');
 const { PLAYER_ROLES_PATH } = require('./playerRoles');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 /** What the site reads. */
 const TRANSFERS_PATH = 'cache/transfers';
 /** ESPN ids of everyone seen in the squad, and the moves fans have not heard about yet. */
 const STATE_PATH = 'ops/transfers';
-const TRANSFERS_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
+const TRANSFERS_URL = APP_URL;
 const LEAGUE = 'tur.1';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A player has to be missing from two morning lists: one incomplete answer is no transfer. */
@@ -54,7 +55,7 @@ const buildFirstSummer = async ({ roster, squad, roles, seasonStartYear, fetchJs
     const [currentIds, previousIds] = [ids(roster), ids(previous)];
     const season = { seasonStartYear, window: 'summer' };
 
-    const arrivals = await mapInBatches(roster.filter(({ id }) => !previousIds.has(id)), async (athlete) => {
+    const arrivals = await mapPlayers(roster.filter(({ id }) => !previousIds.has(id)), async (athlete) => {
         const player = matchSquadPlayer(athlete.name, squad);
         if (!player || !isFirstTeam({ ...player, age: athlete.age, role: roles[player.id]?.role })) return null;
         const clubs = await readClubsOf(athlete.id, fetchAthlete);
@@ -65,7 +66,7 @@ const buildFirstSummer = async ({ roster, squad, roles, seasonStartYear, fetchJs
             ...toClub(club), isLoanReturn: own.start < seasonStartYear || null, ...season
         });
     });
-    const departures = await mapInBatches(previous.filter(({ id }) => !currentIds.has(id)), async (athlete) => {
+    const departures = await mapPlayers(previous.filter(({ id }) => !currentIds.has(id)), async (athlete) => {
         const clubs = await readClubsOf(athlete.id, fetchAthlete);
         const club = findNextClub(clubs);
         // Still in the squad under a name ESPN's current list lacks.
@@ -154,7 +155,7 @@ const refreshTransfers = async ({
 
     const open = Object.entries(moves).filter(([, move]) => move.at && !move.clubId && move.espnId && now - move.at < CLUB_LOOKUP_MS)
         .map(([key, move]) => ({ id: move.espnId, key, move }));
-    await mapInBatches(open, async ({ key, move }) => {
+    await mapPlayers(open, async ({ key, move }) => {
         const clubs = await readClubsOf(move.espnId, fetchAthlete);
         const own = findOwnSpell(clubs);
         const isLoanReturn = move.kind === 'in' && own && own.start < move.seasonStartYear ? true : null;

@@ -3,9 +3,10 @@ const { isQuietTime } = require('../utils/quietHours');
 const { buildSquadNewsPush, planSquadNews } = require('../utils/squadNews');
 const { addFeedItem } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 const STATE_PATH = 'ops/squadNews';
-const SQUAD_URL = 'https://omerkalay.com/fenerbahce-fan-hub/?sayfa=istatistik';
+const SQUAD_URL = `${APP_URL}?sayfa=istatistik`;
 /** After an evening match the news waits for the morning instead of following the full-time push. */
 const QUIET_FROM_HOUR = 22;
 

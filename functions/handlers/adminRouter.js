@@ -36,6 +36,7 @@ const { toImageDataUrl } = require('../utils/shareImage');
 const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
+const { APP_URL } = require('../constants/site');
 
 const MATCH_ID_PATTERN = /^\d{5,20}$/;
 const FORMATION_PLACE_SLOTS = Object.freeze({
@@ -48,7 +49,6 @@ const FORMATION_PLACE_SLOTS = Object.freeze({
 });
 const ALLOWED_FORMATIONS = new Set(Object.keys(FORMATION_PLACE_SLOTS));
 const ALLOWED_PLAYER_KEYS = new Set(['slot', 'id', 'name', 'position', 'number']);
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const NOTIFICATION_TEST_TTL_MS = 10 * 60 * 1000;
 const NOTIFICATION_GROUP_MAX_MEMBERS = 25;
 const NOTIFICATION_GROUP_NAME_MAX_LENGTH = 40;

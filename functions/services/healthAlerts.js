@@ -2,9 +2,9 @@ const { admin, db } = require('../config');
 const { countFailedParts, evaluateHealth, planHealthAlerts } = require('../utils/healthChecks');
 const { listAccountRecipients } = require('../utils/deviceTokens');
 const { sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 const ALERTS_ROOT = 'ops/healthAlerts';
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 // The 5-minute scheduler only runs a full check this often.
 const SCHEDULED_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const RECIPIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;

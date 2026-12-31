@@ -3,7 +3,8 @@ const { ESPN_COMPETITIONS } = require('../constants/espnCompetitions');
 const { CITIES, CLUB_CITIES } = require('../constants/europeanCities');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { fetchEspnJson } = require('./opponentAnalysis');
-const { FIRST_SEASON, fetchSeasonEvents, mapInBatches, toMeeting } = require('./pastMeetings');
+const { FIRST_SEASON, fetchSeasonEvents, toMeeting } = require('./pastMeetings');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 /** What the site reads. */
 const EUROPEAN_TRIPS_PATH = 'cache/europeanTrips';
@@ -15,12 +16,13 @@ const SETTLEMENT_WIKIDATA_ID = 'Q486972';
 /** ESPN writes some cities the local way, such as Wien. */
 const NAME_LANGUAGES = ['en', 'mul', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'nl', 'sv', 'cs', 'ro'];
 const LOOKUP_TIMEOUT_MS = 30_000;
+const FETCH_CONCURRENCY = 6;
 const EUROPEAN_LEAGUES = ESPN_COMPETITIONS.filter(({ group }) => group === 'europe').map(({ slug }) => slug);
 /** UEFA's members, so that a namesake overseas is not taken for the city. */
 const EUROPE = { south: 27, north: 72, west: -25, east: 80 };
 
 const fetchSeasonTrips = async (seasonStartYear, fetchJson) => {
-    const seasons = await mapInBatches(EUROPEAN_LEAGUES, async (league) => {
+    const seasons = await mapInBatches(EUROPEAN_LEAGUES, FETCH_CONCURRENCY, async (league) => {
         return (await fetchSeasonEvents(league, seasonStartYear, fetchJson)).flatMap((event) => {
             const competition = event?.competitions?.[0];
             if (competition?.status?.type?.completed !== true) return [];

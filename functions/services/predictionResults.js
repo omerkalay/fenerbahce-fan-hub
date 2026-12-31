@@ -4,8 +4,9 @@ const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { buildResultPush, rankOverallTable } = require('../utils/predictionResults');
 const { PREDICTIONS_ROOT } = require('../utils/scorePredictions');
 const { sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
-const PREDICTIONS_URL = 'https://omerkalay.com/fenerbahce-fan-hub/?sayfa=tahmin';
+const PREDICTIONS_URL = `${APP_URL}?sayfa=tahmin`;
 const SEND_CONCURRENCY = 20;
 
 const readValue = async (database, path) => (await database.ref(path).once('value')).val();
