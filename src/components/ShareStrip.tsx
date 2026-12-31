@@ -9,15 +9,15 @@ import { useDragScroll } from '../hooks/useDragScroll';
 import useShareImage from '../hooks/useShareImage';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import { formatShareAge, listActiveShares, loadSeenShares, persistSeenShares, SHARE_QUERY_PARAM } from '../utils/shares';
-import FanPollComposer from './FanPollComposer';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
-import ShareComposer from './ShareComposer';
 import { ShareSiteIcon } from './ShareLinkCard';
 import PredictionBadgeIcon from './PredictionBadgeIcon';
 import ShareViewer from './ShareViewer';
 import type { ShareItem } from '../types';
 
-// Only admins open this, so fans don't download it.
+// Only admins open these, so fans don't download them.
+const FanPollComposer = lazy(() => import('./FanPollComposer'));
+const ShareComposer = lazy(() => import('./ShareComposer'));
 const NotificationComposer = lazy(() => import('./NotificationComposer'));
 
 interface ShareStripProps {
@@ -212,10 +212,10 @@ const ShareStrip = ({ onOpenAdmin, report }: ShareStripProps) => {
                     onRemove={handleRemove}
                 />
             )}
-            {composing === 'share' && <ShareComposer onClose={() => setComposing(null)} onShared={handleShared} />}
-            {composing === 'poll' && <FanPollComposer onClose={() => setComposing(null)} onStarted={handlePollStarted} />}
-            {composing === 'notification' && (
-                <Suspense fallback={null}>
+            <Suspense fallback={null}>
+                {composing === 'share' && <ShareComposer onClose={() => setComposing(null)} onShared={handleShared} />}
+                {composing === 'poll' && <FanPollComposer onClose={() => setComposing(null)} onStarted={handlePollStarted} />}
+                {composing === 'notification' && (
                     <NotificationComposer
                         onClose={() => setComposing(null)}
                         onSent={(sentNotice) => {
@@ -223,8 +223,8 @@ const ShareStrip = ({ onOpenAdmin, report }: ShareStripProps) => {
                             setNotice(sentNotice);
                         }}
                     />
-                </Suspense>
-            )}
+                )}
+            </Suspense>
         </section>
     );
 };

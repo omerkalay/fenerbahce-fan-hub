@@ -284,7 +284,7 @@ describe('ShareStrip', () => {
         createShare.mockResolvedValue({ success: true, share: share('n'), notification: null });
         render(<ShareStrip />);
         fireEvent.click(screen.getByText('Paylaş'));
-        expect(screen.getByText('24 saatliğine paylaş')).toBeDisabled();
+        expect(await screen.findByText('24 saatliğine paylaş')).toBeDisabled();
         fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'Şuna bak https://haber.example.com/a' } });
         expect(await screen.findByText('Derbi bitti', undefined, { timeout: 3000 })).toBeInTheDocument();
         fireEvent.click(screen.getByText('24 saatliğine paylaş'));
@@ -311,7 +311,7 @@ describe('ShareStrip', () => {
         createPoll.mockResolvedValue({ success: true, poll: {}, notification: null });
         render(<ShareStrip />);
         fireEvent.click(screen.getByText('Anket'));
-        const start = screen.getByText('Anketi başlat');
+        const start = await screen.findByText('Anketi başlat');
         fireEvent.change(screen.getByLabelText('Soru'), { target: { value: 'Kaptan kim olsun?' } });
         fireEvent.change(screen.getByLabelText('1. seçenek'), { target: { value: 'Fred' } });
         expect(start).toBeDisabled();
