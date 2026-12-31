@@ -55,10 +55,16 @@ const toMeeting = (event, competition, league) => {
     return meeting;
 };
 
+/** Our matches of one season in one competition; an answer without a list is a failed one, not an empty season. */
+const fetchSeasonEvents = async (league, seasonStartYear, fetchJson) => {
+    const schedule = await fetchJson(`${league}/teams/${FENERBAHCE_ESPN_ID}/schedule?season=${seasonStartYear}`);
+    if (!Array.isArray(schedule?.events)) throw new Error(`ESPN sent no match list for ${league} ${seasonStartYear}`);
+    return schedule.events;
+};
+
 const fetchSeasonResults = async (seasonStartYear, fetchJson) => {
     const seasons = await mapInBatches(ESPN_COMPETITIONS, async ({ slug: league }) => {
-        const schedule = await fetchJson(`${league}/teams/${FENERBAHCE_ESPN_ID}/schedule?season=${seasonStartYear}`);
-        return (schedule?.events || [])
+        return (await fetchSeasonEvents(league, seasonStartYear, fetchJson))
             .filter((event) => event?.competitions?.[0]?.status?.type?.completed === true)
             .map((event) => toMeeting(event, event.competitions[0], league))
             .filter(Boolean);
@@ -158,4 +164,4 @@ const buildPastMeetings = async ({ opponentId, summary, kickoffMs, knownMeetings
     };
 };
 
-module.exports = { RESULTS_ROOT, FIRST_SEASON, loadResults, mapInBatches, toMeeting, buildPastMeetings };
+module.exports = { RESULTS_ROOT, FIRST_SEASON, fetchSeasonEvents, loadResults, mapInBatches, toMeeting, buildPastMeetings };

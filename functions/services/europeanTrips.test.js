@@ -4,6 +4,7 @@ process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', database
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
 const { lookUpCity, refreshEuropeanTrips } = await import('./europeanTrips.js');
+const { loadResults } = await import('./pastMeetings.js');
 
 const side = (id, homeAway, score) => ({ homeAway, team: { id, displayName: `Club ${id}` }, score: { displayValue: String(score) } });
 const event = (id, date, { city, home = '9', away = '436', completed = true } = {}) => ({
@@ -66,6 +67,15 @@ describe('refreshEuropeanTrips', () => {
         const kept = database.store.cache.europeanTrips;
         await expect(refreshEuropeanTrips({ seasonStartYear: 2026, database, fetchJson: search })).rejects.toThrow('down');
         expect(database.store.cache.europeanTrips).toBe(kept);
+    });
+
+    it('does not keep a season whose answer had no match list', async () => {
+        const database = createDatabase();
+        const broken = async (path) => (path.startsWith('uefa.europa/') && path.endsWith('2017') ? {} : fetchJson(path));
+        await expect(refreshEuropeanTrips({ seasonStartYear: 2026, database, fetchJson: broken })).rejects.toThrow('2017');
+        expect(Object.keys(database.store.europeanTrips.seasons)).toEqual(['2016']);
+        await expect(loadResults({ currentSeason: 2026, database, fetchJson: async () => ({}) })).rejects.toThrow('no match list');
+        expect(database.store.cache?.fenerbahceResults).toBeUndefined();
     });
 });
 

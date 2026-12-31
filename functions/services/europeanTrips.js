@@ -3,13 +3,12 @@ const { ESPN_COMPETITIONS } = require('../constants/espnCompetitions');
 const { CITIES, CLUB_CITIES } = require('../constants/europeanCities');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const { fetchEspnJson } = require('./opponentAnalysis');
-const { FIRST_SEASON, mapInBatches, toMeeting } = require('./pastMeetings');
+const { FIRST_SEASON, fetchSeasonEvents, mapInBatches, toMeeting } = require('./pastMeetings');
 
 /** What the site reads. */
 const EUROPEAN_TRIPS_PATH = 'cache/europeanTrips';
 /** Finished seasons and looked-up cities, which never change. */
 const STATE_PATH = 'europeanTrips';
-const FENERBAHCE_ESPN_ID = '436';
 const WIKIDATA_URL = 'https://query.wikidata.org/sparql';
 /** Keeps regions and islands of the same name out. */
 const SETTLEMENT_WIKIDATA_ID = 'Q486972';
@@ -22,8 +21,7 @@ const EUROPE = { south: 27, north: 72, west: -25, east: 80 };
 
 const fetchSeasonTrips = async (seasonStartYear, fetchJson) => {
     const seasons = await mapInBatches(EUROPEAN_LEAGUES, async (league) => {
-        const schedule = await fetchJson(`${league}/teams/${FENERBAHCE_ESPN_ID}/schedule?season=${seasonStartYear}`);
-        return (schedule?.events || []).flatMap((event) => {
+        return (await fetchSeasonEvents(league, seasonStartYear, fetchJson)).flatMap((event) => {
             const competition = event?.competitions?.[0];
             if (competition?.status?.type?.completed !== true) return [];
             const meeting = toMeeting(event, competition, league);
