@@ -358,7 +358,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
                   {isDeviceOff && !hasDraftChanges && (
                     <div className="settings-section notify-group">
                       <p className="settings-description">
-                        Bildirimlerin hesabında açık ama bu cihazda izin verilmemiş.
+                        Bildirimlerin hesabında açık ama bu cihaza gelmiyor.
                       </p>
                       <button
                         type="button"

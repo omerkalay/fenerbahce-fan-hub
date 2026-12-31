@@ -30,7 +30,7 @@ export interface NotificationPreferencesState {
     draftMatchCount: number;
     draftGeneralCount: number;
     hasActiveNotifications: boolean;
-    /** Notifications are on for the account, but this device has not been allowed to show them. */
+    /** Notifications are on for the account, but this device may not show them or could not be registered. */
     isDeviceOff: boolean;
     isSaving: boolean;
     toggleOption: (optionId: keyof NotificationOptions) => void;
@@ -121,10 +121,12 @@ const useNotificationPreferences = (
     }, [enabled, user, loadAttempt]);
 
     // Sync the token only after the saved choices are known, never from an older local copy.
-    useNotificationTokenSync(hasActiveNotifications, user, enabled && serverLoaded);
+    const syncFailure = useNotificationTokenSync(hasActiveNotifications, user, enabled && serverLoaded);
 
-    // Read on every render: the browser does not tell when it changes. With permission the token sync does the rest.
-    const isDeviceOff = hasActiveNotifications && serverLoaded && 'Notification' in window && Notification.permission !== 'granted';
+    // Read on every render: the browser does not tell when the permission changes, and saving again records a new token.
+    const isUnregistered = Boolean(syncFailure) && loadFcmToken() === syncFailure?.storedToken;
+    const isDeviceOff = hasActiveNotifications && serverLoaded && 'Notification' in window
+        && (Notification.permission !== 'granted' || isUnregistered);
 
     const toggleOption = (optionId: keyof NotificationOptions) => {
         setDraftOptions((previous) => {
