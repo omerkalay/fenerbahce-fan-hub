@@ -4,8 +4,8 @@ import { Award, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useShowMore } from '../hooks/useShowMore';
+import PillSelect from './PillSelect';
 import SectionTabs from './SectionTabs';
-import SeasonSelector from './SeasonSelector';
 import ShowMoreButton from './ShowMoreButton';
 import SkeletonCard from './statistics/SkeletonCard';
 import PredictionHowTo from './PredictionHowTo';
@@ -271,29 +271,6 @@ const GAME_TABS: Array<{ id: GameTab; label: string }> = [
     { id: 'xi', label: 'İlk 11' }
 ];
 
-const TabBar = <T extends string,>({ label, tabs, value, onChange }: {
-    label: string;
-    tabs: Array<{ id: T; label: string }>;
-    value: T;
-    onChange: (value: T) => void;
-}) => (
-    <div className="flex gap-5 border-b border-white/5 px-1" role="tablist" aria-label={label}>
-        {tabs.map((item) => (
-            <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={value === item.id}
-                onClick={() => onChange(item.id)}
-                className={`tap-area relative pb-2 text-xs font-semibold tracking-wide transition-all duration-200 ${value === item.id ? 'text-yellow-400' : 'text-slate-400 hover:text-white'}`}
-            >
-                {item.label}
-                {value === item.id && <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-yellow-400" />}
-            </button>
-        ))}
-    </div>
-);
-
 const toScoreRows = (entries: RankedEntry[], withBadges: boolean): TableRow[] => entries.map((entry) => ({
     uid: entry.uid,
     rank: entry.rank,
@@ -378,10 +355,12 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     const own = user ? (rows || []).find((row) => row.uid === user.uid) : undefined;
     const ownSeason = user ? (seasonScore.entries || []).find((entry) => entry.uid === user.uid) : undefined;
     const career = useCareerStats(user?.uid);
-    const periodTabs = [
-        { id: SEASON_TAB, label: 'Sezon' },
-        ...monthKeys.map((key) => ({ id: key, label: formatMonthKey(key) }))
-    ];
+    const seasonId = (startYear: number) => `${SEASON_TAB}-${startYear}`;
+    const openPeriod = (id: string) => {
+        const season = seasonOptions.find(({ startYear }) => seasonId(startYear) === id);
+        if (season) setSeasonStartYear(season.startYear);
+        setTab(season ? SEASON_TAB : id);
+    };
     const hintOf = (id: GameTab) => id === 'overall'
         ? `Skor puanı + İlk 11 puanının yarısı${isSeason ? ' + sezon sonu tahmini' : ''}`
         : id === 'score' ? 'Tam skor 3 puan, doğru sonuç 1 puan' : 'Doğru oyuncu başına 1 puan, 9+ ve 11/11 bonuslu';
@@ -436,36 +415,30 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
             )}
             <RankPredictionCard />
 
-            <div className="page-section !pb-0">
-                <TabBar label="Tablo dönemi" tabs={periodTabs} value={tab} onChange={setTab} />
-            </div>
-
-            {rows === null && !error ? (
-                <SkeletonCard lines={8} />
-            ) : (
-                <section ref={tableRef} className="page-section" aria-label="Tahmin Ligi sıralaması">
-                    <div className="mb-3 flex items-center gap-3">
-                        <div className="rounded-full bg-white/10 p-2 text-yellow-400">
-                            <Trophy className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <h3 className="text-base font-bold text-white">Sıralama</h3>
-                            <p className="text-xs text-slate-400">
-                                {own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için logodan giriş yap'}
-                            </p>
-                        </div>
-                        {isSeason && seasonOptions.length > 1 && (
-                            <SeasonSelector
-                                value={seasonStartYear}
-                                options={seasonOptions}
-                                onChange={setSeasonStartYear}
-                                className="shrink-0"
-                            />
-                        )}
+            <section ref={tableRef} className="page-section" aria-label="Tahmin Ligi sıralaması">
+                <div className="mb-3 flex items-center gap-3">
+                    <div className="rounded-full bg-white/10 p-2 text-yellow-400">
+                        <Trophy className="h-5 w-5" />
                     </div>
-                    <SectionTabs label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} renderTab={renderTable} areaRef={tableRef} className="px-1" />
-                </section>
-            )}
+                    <div className="min-w-0 flex-1">
+                        <h3 className="text-base font-bold text-white">Sıralama</h3>
+                        <p className="text-xs text-slate-400">
+                            {rows === null && !error ? '\u00A0' : own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için logodan giriş yap'}
+                        </p>
+                    </div>
+                    <PillSelect label="Tablo dönemi" value={isSeason ? seasonId(seasonStartYear) : tab} onChange={openPeriod} className="w-28 shrink-0">
+                        {seasonOptions.map(({ startYear, label }) => (
+                            <option key={startYear} value={seasonId(startYear)} className="bg-[#040919] text-white">{seasonOptions.length > 1 ? label : 'Sezon'}</option>
+                        ))}
+                        {monthKeys.map((key) => (
+                            <option key={key} value={key} className="bg-[#040919] text-white">{formatMonthKey(key)}</option>
+                        ))}
+                    </PillSelect>
+                </div>
+                {rows === null && !error
+                    ? <div className="h-80 animate-pulse rounded-2xl bg-white/5" aria-label="Tablo yükleniyor" />
+                    : <SectionTabs label="Tablo türü" tabs={GAME_TABS} value={game} onChange={setGame} renderTab={renderTable} areaRef={tableRef} className="px-1" />}
+            </section>
 
             {(ownSeason || career) && <BadgePanel entry={ownSeason} career={career} />}
             {user && <PredictionHistory uid={user.uid} />}

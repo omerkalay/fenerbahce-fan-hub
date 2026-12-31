@@ -30,7 +30,7 @@ vi.mock('./RankPredictionCard', () => ({ default: () => <div>Sezon sonu kartı</
 
 const { default: PredictionLeague } = await import('./PredictionLeague');
 const { getCurrentSeasonStartYear } = await import('../utils/seasons');
-const { getRecentMonthKeys, formatMonthKey } = await import('../utils/predictions');
+const { getRecentMonthKeys } = await import('../utils/predictions');
 
 const publish = (path: string, value: unknown) => act(() => listeners.get(path)?.forEach((listener) => listener({ val: () => value })));
 
@@ -140,7 +140,7 @@ describe('PredictionLeague', () => {
     it('switches to the monthly tables', async () => {
         render(<PredictionLeague />);
         const [currentMonth] = getRecentMonthKeys();
-        fireEvent.click(screen.getByRole('tab', { name: formatMonthKey(currentMonth) }));
+        fireEvent.change(screen.getByLabelText('Tablo dönemi'), { target: { value: currentMonth } });
         await waitFor(() => expect(listeners.has(`predictions/xiMonthly/${currentMonth}`)).toBe(true));
         publish(`predictions/monthly/${currentMonth}`, { 'fan-2': { name: 'Ayşe Y.', points: 3, exact: 1, played: 1 } });
         publish(`predictions/xiMonthly/${currentMonth}`, {});
