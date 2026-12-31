@@ -6,6 +6,7 @@ import BottomSheet from './BottomSheet';
 import MatchChances from './MatchChances';
 import OpponentLeaguePlaces from './OpponentLeaguePlaces';
 import OpponentSquad from './OpponentSquad';
+import AllMeetingsRow from './clubs/AllMeetingsRow';
 import PastMeetingList from './PastMeetingList';
 import SquadValueComparison from './SquadValueComparison';
 import SharedPlayerList from './SharedPlayerList';
@@ -180,7 +181,10 @@ const OpponentAnalysis = ({ matchId, kickoffMs, venue = 'neutral', isKnockout = 
                             </div>
                         )}
                         {analysis.pastMeetings && pastMatches.length > 0 && (
-                            <PastMeetingList pastMeetings={analysis.pastMeetings} matches={pastMatches} />
+                            <div>
+                                <PastMeetingList pastMeetings={analysis.pastMeetings} matches={pastMatches} />
+                                {pastMatches.length < analysis.pastMeetings.record.played && <AllMeetingsRow teamId={analysis.opponent?.id} />}
+                            </div>
                         )}
                         {pastMatches.length === 0 && headToHead.length > 0 && (
                             <div>

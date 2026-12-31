@@ -3,6 +3,7 @@ import type { ClubCard } from '../contexts/clubCardsContextDef';
 export const keyOfCard = (card: ClubCard): string => {
     if (card.kind === 'player') return `player-${card.playerId ?? `${card.teamId}-${card.name}`}`;
     if (card.kind === 'squad') return `squad-${card.teamId}`;
+    if (card.kind === 'meetings') return `meetings-${card.opponent.id}`;
     if (card.kind === 'opponent') return `opponent-${card.matchDate}`;
     return `team-${card.teamId}`;
 };

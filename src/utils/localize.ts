@@ -36,6 +36,10 @@ const TEAM_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bKaragumruk\b/gi, 'Karagümrük'],
     [/\bFatih Karagumruk\b/gi, 'Fatih Karagümrük'],
     [/\bUmraniyespor\b/gi, 'Ümraniyespor'],
+    // Opponents of earlier seasons
+    [/\bAltay Izmir\b/gi, 'Altay'],
+    [/\bOsmanlispor\b/gi, 'Osmanlıspor'],
+    [/\bAkhisar Belediyespor\b/gi, 'Akhisarspor'],
     // European opponents
     [/\bLASK Linz\b/gi, 'LASK'],
     [/\bG[oó]rnik Zabrze?\b/gi, 'Gornik Zabrze'],

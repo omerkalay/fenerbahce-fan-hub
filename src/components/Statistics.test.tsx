@@ -26,6 +26,7 @@ vi.mock('./statistics/RecentForm', () => section('Son Form'));
 vi.mock('./statistics/PointsRace', () => section('Puan Yarışı'));
 vi.mock('./statistics/SameFixtures', () => section('Geçen Sezon Aynı Maçlar'));
 vi.mock('./statistics/CoachRecords', () => section('Hocaların Karnesi'));
+vi.mock('./statistics/Opponents', () => section('Rakiplerimiz'));
 vi.mock('./statistics/StreakList', () => section('Seriler'));
 vi.mock('./statistics/EuropeanGoalMap', () => section('Avrupa’daki Goller'));
 vi.mock('./statistics/EuropeanTripMap', () => section('Avrupa Deplasmanları'));

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchLeagueFixtures = vi.fn();
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('../services/keptValue', () => ({ onKeptValue: () => () => undefined }));
+vi.mock('../hooks/useOpponents', () => ({ useOpponents: () => [] }));
 vi.mock('../services/api', () => ({
     fetchEspnStandings: vi.fn(),
     fetchTodaysLeagueMatches: vi.fn().mockResolvedValue([]),

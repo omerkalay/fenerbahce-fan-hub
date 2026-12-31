@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import ClubPlayerSheet from '../components/clubs/ClubPlayerSheet';
 import ClubSheet from '../components/clubs/ClubSheet';
 import ClubSquadSheet from '../components/clubs/ClubSquadSheet';
+import OpponentMeetingsSheet from '../components/clubs/OpponentMeetingsSheet';
 import PlayerSheet from '../components/player/PlayerSheet';
 import { addCard, keyOfCard } from '../utils/clubCardStack';
 import { ClubCardsContext, type ClubCard } from './clubCardsContextDef';
@@ -10,6 +11,7 @@ import { PlayerSheetContext, type PlayerSheetTarget } from './playerSheetContext
 const renderCard = (card: ClubCard, onClose: () => void) => {
     const key = keyOfCard(card);
     if (card.kind === 'team' || card.kind === 'opponent') return <ClubSheet key={key} card={card} onClose={onClose} />;
+    if (card.kind === 'meetings') return <OpponentMeetingsSheet key={key} opponent={card.opponent} onClose={onClose} />;
     if (card.kind === 'squad') return <ClubSquadSheet key={key} card={card} onClose={onClose} />;
     return <ClubPlayerSheet key={key} card={card} onClose={onClose} />;
 };

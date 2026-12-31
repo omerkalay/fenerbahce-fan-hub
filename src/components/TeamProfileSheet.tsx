@@ -3,6 +3,7 @@ import BottomSheet from './BottomSheet';
 import TeamCrest from './TeamCrest';
 import ClockNote from './ClockNote';
 import { SquadHeadValue } from './HeadValue';
+import AllMeetingsRow from './clubs/AllMeetingsRow';
 import ClubSquadSection from './clubs/ClubSquadSection';
 import TeamButton from './clubs/TeamButton';
 import { useClubCards } from '../contexts/clubCardsContextDef';
@@ -123,6 +124,7 @@ export const TeamProfile = ({ row, rows, leagueSlug, seasonStartYear }: TeamProf
                     <MatchList title="Şu anki maçı" matches={profile.current ? [profile.current] : []} clock={profile.current?.clock} {...list} />
                     <MatchList title="Son 5 maç" matches={profile.recent} {...list} />
                     <MatchList title="Fenerbahçe ile bu sezon" matches={profile.fenerbahce} {...list} />
+                    <AllMeetingsRow teamId={teamId} />
                     <MatchList title="Sıradaki maçları" matches={profile.next} {...list} />
                 </>
             )}
