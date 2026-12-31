@@ -2288,8 +2288,9 @@ button.page-section { width: calc(100% + 2rem); }
     background: inherit;
 }
 
-/* At the top of the page that cover lies behind the site's name. */
-.app-header { position: relative; z-index: 31; }
+/* At the top of the page that cover lies behind the site's name. Safari only keeps to that order
+   after a scroll when the header has a layer of its own; without one the cover hides the name. */
+.app-header { position: relative; z-index: 31; will-change: transform; }
 
 html[data-theme='classic'] .fixture-toolbar {
     margin-inline: -1rem;
