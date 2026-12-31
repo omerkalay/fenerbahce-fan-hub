@@ -281,14 +281,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             )}
 
-            {!safeMode && <Birthdays />}
-
-            {!safeMode && <NationalMatches />}
-
-            {!safeMode && <Transfers seasonState={seasonState} place="home" />}
-
-            {!safeMode && <FanPolls />}
-
             {!safeMode && (
                 <OpponentAnalysis
                     key={matchData.id}
@@ -318,6 +310,15 @@ const Dashboard: React.FC<DashboardProps> = ({
             )}
 
             {liveMatchState === 'post' && lineupCard}
+
+            {/* Club news stays below everything about the match on the card. */}
+            {!safeMode && <FanPolls />}
+
+            {!safeMode && <Birthdays />}
+
+            {!safeMode && <NationalMatches />}
+
+            {!safeMode && <Transfers seasonState={seasonState} place="home" />}
 
             <NextMatchesPanel next3Matches={next3Matches} currentMatch={matchData} />
             {!safeMode && (

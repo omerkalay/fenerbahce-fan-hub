@@ -5,6 +5,7 @@ import type { LiveMatchState, MatchData } from '../types';
 
 const listeners = vi.hoisted(() => new Map<string, (snapshot: { val: () => unknown }) => void>());
 const empty = vi.hoisted(() => () => ({ default: () => null }));
+const named = vi.hoisted(() => (name: string) => () => ({ default: () => <p data-testid="section">{name}</p> }));
 
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
@@ -19,15 +20,15 @@ vi.mock('../hooks/useLineupChanges', () => ({ useLineupChanges: () => null }));
 vi.mock('./DashboardMatchHero', empty);
 vi.mock('./RivalScores', () => ({ default: () => <p>below the match card</p> }));
 vi.mock('./MatchReactions', empty);
-vi.mock('./Birthdays', empty);
-vi.mock('./NationalMatches', empty);
-vi.mock('./Transfers', empty);
-vi.mock('./FanPolls', empty);
-vi.mock('./OpponentAnalysis', empty);
-vi.mock('./ScorePrediction', empty);
-vi.mock('./XiPredictionCard', empty);
-vi.mock('./ManOfTheMatch', empty);
-vi.mock('./NextMatchesPanel', empty);
+vi.mock('./Birthdays', named('Birthdays'));
+vi.mock('./NationalMatches', named('NationalMatches'));
+vi.mock('./Transfers', named('Transfers'));
+vi.mock('./FanPolls', named('FanPolls'));
+vi.mock('./OpponentAnalysis', named('OpponentAnalysis'));
+vi.mock('./ScorePrediction', named('ScorePrediction'));
+vi.mock('./XiPredictionCard', named('XiPredictionCard'));
+vi.mock('./ManOfTheMatch', named('ManOfTheMatch'));
+vi.mock('./NextMatchesPanel', named('NextMatchesPanel'));
 vi.mock('./DashboardStandingsPanel', empty);
 vi.mock('./Poll', empty);
 vi.mock('./StandingsModal', empty);
@@ -86,5 +87,15 @@ describe('Dashboard lineups', () => {
         expect(isOnTop()).toBe(true);
         rerender(dashboard(1, 'post'));
         expect(isOnTop()).toBe(false);
+    });
+});
+
+describe('Dashboard order', () => {
+    it.each(['countdown', 'in', 'post'] as const)('keeps club news below the sections of the match (%s)', (state) => {
+        render(dashboard(1, state));
+        expect(screen.getAllByTestId('section').map((section) => section.textContent)).toEqual([
+            'OpponentAnalysis', 'ScorePrediction', 'XiPredictionCard', 'ManOfTheMatch',
+            'FanPolls', 'Birthdays', 'NationalMatches', 'Transfers', 'NextMatchesPanel'
+        ]);
     });
 });
