@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
 import TeamCrest from './TeamCrest';
 import ClockNote from './ClockNote';
+import { SquadHeadValue } from './HeadValue';
 import ClubSquadSection from './clubs/ClubSquadSection';
 import TeamButton from './clubs/TeamButton';
 import { useClubCards } from '../contexts/clubCardsContextDef';
@@ -144,7 +145,12 @@ export const TeamProfile = ({ row, rows, leagueSlug, seasonStartYear }: TeamProf
 
 /** A team's season in one league, opened from its row in the table. */
 const TeamProfileSheet = ({ onClose, ...props }: TeamProfileProps & { onClose: () => void }) => (
-    <BottomSheet {...describeTeam(props)} icon={<TeamCrest team={props.row.team} className="h-14 w-14" />} onClose={onClose}>
+    <BottomSheet
+        {...describeTeam(props)}
+        note={props.seasonStartYear === getCurrentSeasonStartYear() && <SquadHeadValue teamId={props.row.team.id} />}
+        icon={<TeamCrest team={props.row.team} className="h-14 w-14" />}
+        onClose={onClose}
+    >
         <TeamProfile {...props} />
     </BottomSheet>
 );

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
 import ModalViewport from '../ModalViewport';
-import MarketValue from './MarketValue';
 import PlayerComparison from './PlayerComparison';
+import ValueHistory from './ValueHistory';
+import HeadValue from '../HeadValue';
 import PlayerImage from '../PlayerImage';
 import ShowMoreButton from '../ShowMoreButton';
 import PlayerBadges from '../match-lineups/PlayerBadges';
@@ -212,6 +213,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                             <div className="min-w-0 flex-1">
                                 <h2 id="player-sheet-title" className="text-lg font-bold leading-tight text-[var(--app-text)]">{name}</h2>
                                 <p className="mt-1 text-xs text-[var(--app-muted)]">{subtitle}</p>
+                                {seasonState === 'ready' && <HeadValue label="piyasa değeri" value={marketValue} />}
                                 {statsState === 'ready' && (
                                     <button
                                         type="button"
@@ -288,23 +290,20 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                                 </section>
                             )}
 
-                            {seasonState === 'ready' && marketValue != null && marketValue > 0 && (
-                                <div className={`border-t border-[var(--app-border)] ${matches.length > 0 ? '' : 'mt-4'}`}>
-                                    <MarketValue playerId={player?.id} value={marketValue} />
-                                </div>
-                            )}
-
                             {seasonState === 'ready' && (
-                                <dl className={`border-t border-[var(--app-border)] ${matches.length > 0 || marketValue ? '' : 'mt-4'}`}>
-                                    {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-normal text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
-                                    <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
-                                    {cards && (
-                                        <Row label="Ligde kart">
-                                            {[`${cards.yellows} sarı`, cards.reds > 0 ? `${cards.reds} kırmızı` : null].filter(Boolean).join(', ')}
-                                        </Row>
-                                    )}
-                                    {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-normal text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
-                                </dl>
+                                <div className={matches.length > 0 ? '' : 'mt-4'}>
+                                    {marketValue != null && marketValue > 0 && <ValueHistory playerId={player?.id} />}
+                                    <dl className="border-t border-[var(--app-border)]">
+                                        {rating && <Row label="Puan ortalaması">{formatRating(rating.value)} <span className="text-xs font-normal text-[var(--app-muted)]">({rating.count} maç)</span></Row>}
+                                        <Row label="Maçın Oyuncusu">{awards > 0 ? `${awards} kez` : 'Henüz yok'}</Row>
+                                        {cards && (
+                                            <Row label="Ligde kart">
+                                                {[`${cards.yellows} sarı`, cards.reds > 0 ? `${cards.reds} kırmızı` : null].filter(Boolean).join(', ')}
+                                            </Row>
+                                        )}
+                                        {xiPicks && <Row label="İlk 11 tahminlerinde">%{xiPicks.percent} <span className="text-xs font-normal text-[var(--app-muted)]">({xiPicks.picked}/{xiPicks.predictions})</span></Row>}
+                                    </dl>
+                                </div>
                             )}
 
                             {matches.length > 0 && (

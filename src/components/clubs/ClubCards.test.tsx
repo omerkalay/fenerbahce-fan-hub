@@ -16,9 +16,15 @@ const api = vi.hoisted(() => ({
     fetchTodaysLeagueMatches: vi.fn(),
     findClubPlayerId: vi.fn()
 }));
+const kept = vi.hoisted(() => ({ squadValues: null as unknown }));
 const loadFixtureList = vi.hoisted(() => vi.fn());
 vi.mock('../../firebase', () => ({ database: {} }));
-vi.mock('../../services/keptValue', () => ({ onKeptValue: () => () => undefined }));
+vi.mock('../../services/keptValue', () => ({
+    onKeptValue: (path: string, onData: (snapshot: { val: () => unknown }) => void) => {
+        onData({ val: () => (path === 'cache/squadValues' ? kept.squadValues : null) });
+        return () => undefined;
+    }
+}));
 vi.mock('../../services/api', () => api);
 vi.mock('../../hooks/useFixtureData', () => ({ loadFixtureList }));
 vi.mock('../player/PlayerSheet', () => ({ default: ({ target }: { target: { name: string } }) => <p>Sayfa: {target.name}</p> }));
@@ -38,6 +44,7 @@ const salah: ClubPlayer = {
 describe('club cards', () => {
     beforeEach(() => {
         vi.resetAllMocks();
+        kept.squadValues = null;
         api.fetchClubTable.mockResolvedValue({ row, rows: [row], leagueSlug: 'tur.1', leagueName: 'Süper Lig' });
         api.fetchClubSquad.mockResolvedValue([{ id: '5', name: 'Mohamed Salah', jersey: '10', position: 'F', matches: 16, goals: 11, assists: 4 }]);
         api.fetchClubPlayer.mockResolvedValue(salah);
@@ -61,6 +68,18 @@ describe('club cards', () => {
         await userEvent.click(within(player).getByRole('button', { name: /kapat/i }));
         expect(screen.queryByRole('dialog', { name: 'Mohamed Salah' })).toBeNull();
         expect(screen.getByRole('dialog', { name: 'Trabzonspor' })).toBeInTheDocument();
+    });
+
+    it('puts the squad and market values in the head of the cards', async () => {
+        kept.squadValues = { clubs: { 997: { name: 'Trabzonspor', total: 98_400_000, players: [{ id: '77', name: 'Mohamed Salah', value: 27_500_000 }] } } };
+        render(<PlayerSheetProvider><TeamButton teamId="997">Arma</TeamButton></PlayerSheetProvider>);
+        await userEvent.click(screen.getByRole('button', { name: 'Arma' }));
+        const club = await screen.findByRole('dialog', { name: 'Trabzonspor' });
+        expect(within(club).getByRole('banner')).toHaveTextContent('98,4 milyon €kadro değeri');
+        await userEvent.click(await within(club).findByRole('button', { name: /Mohamed Salah/ }));
+        const player = await screen.findByRole('dialog', { name: 'Mohamed Salah' });
+        expect(within(player).getByRole('banner')).toHaveTextContent('27,5 milyon €piyasa değeri');
+        expect(within(player).getAllByText('27,5 milyon €')).toHaveLength(1);
     });
 
     it('finds a player without an ESPN id by name, and says so when nobody fits', async () => {

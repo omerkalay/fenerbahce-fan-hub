@@ -7,6 +7,8 @@ import { PLAYER_PICKER_LAYER } from './modalLayers';
 interface BottomSheetProps {
     title: string;
     subtitle?: string;
+    /** Shown under the title and subtitle. */
+    note?: ReactNode;
     /** Shown before the title. */
     icon?: ReactNode;
     onClose: () => void;
@@ -18,7 +20,7 @@ interface BottomSheetProps {
 }
 
 /** A panel that opens from the bottom over any screen. */
-const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAYER, hasDraft = false, children }: BottomSheetProps) => {
+const BottomSheet = ({ title, subtitle, note, icon, onClose, layer = PLAYER_PICKER_LAYER, hasDraft = false, children }: BottomSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
     useBodyScrollLock(true);
 
@@ -62,6 +64,7 @@ const BottomSheet = ({ title, subtitle, icon, onClose, layer = PLAYER_PICKER_LAY
                     <div className="min-w-0 flex-1">
                         <h2 className="truncate text-lg font-bold text-[var(--app-text)]">{title}</h2>
                         {subtitle && <p className="truncate text-xs text-[var(--app-muted)]">{subtitle}</p>}
+                        {note}
                     </div>
                     <CloseButton onClick={onClose} />
                 </header>

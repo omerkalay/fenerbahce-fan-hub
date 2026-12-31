@@ -8,10 +8,11 @@ import { localizeTeamName, shortTeamName } from '../../utils/localize';
 import { isFenerbahce } from '../../utils/uefaTies';
 import { buildEspnTeamLogoUrl } from '../../utils/uefaTeamCrest';
 import BottomSheet from '../BottomSheet';
+import HeadValue from '../HeadValue';
 import MatchEventIcon from '../MatchEventIcon';
 import PlayerBadges from '../match-lineups/PlayerBadges';
 import { CLUB_CARD_LAYER } from '../modalLayers';
-import MarketValue from '../player/MarketValue';
+import ValueHistory from '../player/ValueHistory';
 import PlayerImage from '../PlayerImage';
 import TeamCrest from '../TeamCrest';
 import TeamButton from './TeamButton';
@@ -145,6 +146,7 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
         <BottomSheet
             title={look.name}
             subtitle={about || undefined}
+            note={<HeadValue label="piyasa değeri" value={look.value} />}
             icon={(
                 <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 large:h-14 large:w-14">
                     <PlayerImage src={card.photo ?? look.photo} alt="" className="h-full w-full object-cover object-top" fallback={<TeamCrest team={team} className="h-9 w-9" />} />
@@ -167,11 +169,9 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
                         {player.lastMatches.map((match) => <MatchRow key={match.id} match={match} />)}
                     </Section>
                 )}
-                {look.value !== null && (
-                    <div className="mt-4 border-t border-[var(--app-border)]">
-                        <MarketValue playerId={look.valueId} value={look.value} />
-                    </div>
-                )}
+                <div className="mt-4">
+                    <ValueHistory playerId={look.valueId} />
+                </div>
                 {formerClubs.length > 0 && (
                     <Section title="Önceki kulüpleri">
                         {formerClubs.map((club) => (
