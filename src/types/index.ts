@@ -192,6 +192,8 @@ export interface LiveMatchData {
   startTimestamp?: number;
   /** Set for Turkish cup matches, which come without statistics. */
   source?: 'sofascore';
+  /** Set when the source has sent nothing new for a while: how long ago the score was read. */
+  scoreAgeMs?: number;
   /** Penalty shootout, not counted in the score. */
   shootout?: MatchShootout | null;
   matchState: 'pre' | 'in' | 'post' | 'no-match' | 'unsupported';

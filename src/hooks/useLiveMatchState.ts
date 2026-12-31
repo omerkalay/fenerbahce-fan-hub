@@ -9,6 +9,10 @@ const hasStarted = (match: MatchData | null | undefined): boolean => Boolean(
 );
 /** One missed update is normal; a score this old deserves a warning. */
 const OLD_SCORE_MS = 2 * 60_000;
+/** The server answers, but its source has stopped, so the score only looks current. */
+const describeOldScore = (scoreAgeMs?: number): string | null => (scoreAgeMs
+  ? `Skor saat ${new Date(Date.now() - scoreAgeMs).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla. Yenisi gelince burada görünür.`
+  : null);
 const isPageHidden = () => document.visibilityState === 'hidden';
 
 export function useLiveMatchState(
@@ -80,7 +84,7 @@ export function useLiveMatchState(
           lastScoreAt = Date.now();
           setLiveMatchData(data);
           setLiveMatchState(data.matchState);
-          setLiveMatchError(null);
+          setLiveMatchError(describeOldScore(data.scoreAgeMs));
           stopped = data.matchState === 'post';
         }
       } catch {

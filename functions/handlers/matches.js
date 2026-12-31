@@ -166,6 +166,21 @@ const isCupRecordStale = (live, now) => (
     live.source === 'sofascore' && live.matchState !== 'post' && now - Number(live.lastUpdated) > CUP_SILENCE_MS
 );
 
+/**
+ * A running match is read every minute from ESPN, and every three to five from
+ * SofaScore. A few missed answers are normal and not worth a note.
+ */
+const OLD_SCORE_MS = 5 * 60 * 1000;
+const OLD_CUP_SCORE_MS = 10 * 60 * 1000;
+
+/** Says how old the score is once new ones stop coming; the half-time pause of a cup match is not a gap. */
+const markOldScore = (live, now) => {
+    const age = now - Number(live.lastUpdated);
+    const isCup = live.source === 'sofascore';
+    const isExpected = live.matchState !== 'in' || (isCup && live.displayClock === 'HT');
+    return !isExpected && age > (isCup ? OLD_CUP_SCORE_MS : OLD_SCORE_MS) ? { ...live, scoreAgeMs: age } : live;
+};
+
 /** The live scheduler has nowhere to read these matches from, such as friendlies. */
 const hasNoLiveSource = (match) => getEspnLeaguesForMatch(match).length === 0 && !isDomesticCupMatch(match);
 
@@ -193,7 +208,7 @@ const createLiveMatchHandler = ({
         const liveData = liveSnapshot.val();
 
         if (liveData && !isCupRecordStale(liveData, now()) && sameMatch(liveData, currentMatch)) {
-            return res.json(liveData);
+            return res.json(markOldScore(liveData, now()));
         }
 
         const lastFinished = lastFinishedSnapshot.val();
