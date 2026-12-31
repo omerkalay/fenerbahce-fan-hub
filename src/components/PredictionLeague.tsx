@@ -4,6 +4,8 @@ import { Award, ChevronRight, History, Trophy } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { useShowMore } from '../hooks/useShowMore';
+import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
+import { getSignInErrorMessage } from '../utils/authHelpers';
 import PillSelect from './PillSelect';
 import SectionTabs from './SectionTabs';
 import ShowMoreButton from './ShowMoreButton';
@@ -308,7 +310,13 @@ interface PredictionLeagueProps {
 }
 
 const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueProps) => {
-    const { user } = useAuth();
+    const { user, loading: authLoading, signInWithGoogle } = useAuth();
+    const [showSignIn, setShowSignIn] = useState(false);
+    const [authError, setAuthError] = useState<string | null>(null);
+    const closeSignIn = () => {
+        setShowSignIn(false);
+        setAuthError(null);
+    };
     const [seasonStartYear, setSeasonStartYear] = useState(() => getCurrentSeasonStartYear());
     const seasonOptions = useMemo(
         () => getRecentSeasonOptions().filter((option) => option.startYear >= PREDICTION_LEAGUE_FIRST_SEASON),
@@ -423,7 +431,9 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
                     <div className="min-w-0 flex-1">
                         <h3 className="text-base font-bold text-white">Sıralama</h3>
                         <p className="text-xs text-slate-400">
-                            {rows === null && !error ? '\u00A0' : own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : 'Sıranı görmek için logodan giriş yap'}
+                            {!user && !authLoading && rows !== null ? (
+                                <button type="button" onClick={() => setShowSignIn(true)} className="tap-area relative text-left font-semibold text-yellow-400">Sıranı görmek için giriş yap</button>
+                            ) : rows === null && !error ? '\u00A0' : own ? `Sıran: ${own.rank}. · ${formatPoints(own.points)} puan` : user ? 'Bu tabloda henüz puanın yok' : '\u00A0'}
                         </p>
                     </div>
                     <PillSelect label="Tablo dönemi" value={isSeason ? seasonId(seasonStartYear) : tab} onChange={openPeriod} className="w-28 shrink-0">
@@ -442,6 +452,25 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
 
             {(ownSeason || career) && <BadgePanel entry={ownSeason} career={career} />}
             {user && <PredictionHistory uid={user.uid} />}
+            <GoogleSignInModal
+                open={showSignIn}
+                title="Tahmin Ligi"
+                heading="Sıranı görmek için giriş yap"
+                description="Google hesabınla giriş yap, tahminlerinle Tahmin Ligi’nde yarış."
+                icon={<Trophy className="h-8 w-8 text-yellow-400" />}
+                authError={authError}
+                onClose={closeSignIn}
+            >
+                <GoogleSignInButton
+                    onClick={async () => {
+                        try {
+                            if (await signInWithGoogle() !== 'cancelled') closeSignIn();
+                        } catch (signInError) {
+                            setAuthError(getSignInErrorMessage(signInError));
+                        }
+                    }}
+                />
+            </GoogleSignInModal>
             {profile && (
                 <FanProfileSheet
                     uid={profile.uid}
