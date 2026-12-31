@@ -87,6 +87,23 @@ describe('live match cache fallback', () => {
             expect(await ask({ age: 16 }, 40)).toBe('unsupported');
         });
 
+        it('says how old the score is once SofaScore has missed several turns', async () => {
+            const at = kickoff * 1000 + 40 * 60_000;
+            const read = async (live) => {
+                const res = makeRes();
+                const database = makeDatabase({ 'cache/nextMatch': cupMatch, 'cache/liveMatch': { matchState: 'in', ...live } });
+                await createLiveMatchHandler({ database, sameMatch: () => true, now: () => at })({}, res);
+                return res._json.scoreAgeMs;
+            };
+            const minutes = (count) => at - count * 60_000;
+            expect(await read({ source: 'sofascore', lastUpdated: minutes(9) })).toBeUndefined();
+            expect(await read({ source: 'sofascore', lastUpdated: minutes(11) })).toBe(11 * 60_000);
+            expect(await read({ source: 'sofascore', displayClock: 'HT', lastUpdated: minutes(11) })).toBeUndefined();
+            expect(await read({ lastUpdated: minutes(4) })).toBeUndefined();
+            expect(await read({ lastUpdated: minutes(70) })).toBe(70 * 60_000);
+            expect(await read({ matchState: 'post', lastUpdated: minutes(70) })).toBeUndefined();
+        });
+
         it('stops promising a score when none has come', async () => {
             expect(await ask(null, 5)).toBe('no-match');
             expect(await ask(null, 16)).toBe('unsupported');

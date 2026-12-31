@@ -68,6 +68,18 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(result.current.liveMatchError).toBeNull();
   });
 
+  it('says from when the score is once the source has stopped', async () => {
+    fetchMock.mockResolvedValueOnce(response({ ...live, scoreAgeMs: 70 * 60_000 }));
+    const { result } = renderHook(() => useLiveMatchState(null, match));
+    await act(async () => {});
+    expect(result.current.liveMatchData?.homeTeam?.score).toBe('2');
+    expect(result.current.liveMatchError).toMatch(/^Skor saat \d\d:\d\d itibarıyla/);
+
+    fetchMock.mockResolvedValueOnce(response(live));
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(result.current.liveMatchError).toBeNull();
+  });
+
   it('aborts a hanging request after fifteen seconds and retries', async () => {
     let signal!: AbortSignal;
     fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
