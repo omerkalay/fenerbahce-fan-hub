@@ -32,7 +32,7 @@ import { FENERBAHCE_CREST_URL, resolveTeamCrest } from '../theme/teamCrest';
 import { formatSeasonLabel, getCurrentSeasonStartYear, getFinishedSeasonStartYear } from '../utils/seasons';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups, SeasonMeta, SeasonState } from '../types';
 import { normalizePublishedLineups } from '../utils/lineupData';
-import { localizeCompetitionName } from '../utils/localize';
+import { localizeCompetitionName, localizeTeamName } from '../utils/localize';
 
 interface DashboardProps {
     matchData: MatchData | null;
@@ -236,7 +236,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             {lineupSides.map(({ side, lineup, team, matchTeam }) => (
                 <span key={side} className="flex items-center gap-3 border-b border-white/5 py-2.5 last:border-0 last:pb-0">
                     <TeamLogo teamId={matchTeam.id} name={team.name} logoUrl={team.logo} wrapperClassName="h-7 w-7 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{team.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{localizeTeamName(team.name)}</span>
                     <span className="text-sm font-bold tabular-nums text-slate-300">{lineup.formation || 'Diziliş hazır'}</span>
                 </span>
             ))}
