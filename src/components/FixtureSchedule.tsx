@@ -84,7 +84,7 @@ const TeamInline = ({ match, team, isFenerbahce = false, away = false }: TeamInl
     });
 
     return (
-        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full min-w-0 items-center gap-2 text-left max-[359px]:gap-1.5 ${away ? '' : 'flex-row-reverse'}`}>
+        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full min-w-0 items-center gap-2 text-left max-[374px]:gap-1.5 ${away ? '' : 'flex-row-reverse'}`}>
             {teamCrest ? (
                 <img src={teamCrest} alt="" className="h-7 w-7 shrink-0 object-contain max-[359px]:h-6 max-[359px]:w-6" loading="lazy" />
             ) : (
@@ -177,7 +177,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
                 </p>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[359px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[374px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)]">
                 <TeamInline
                     match={match}
                     team={match.homeTeam}

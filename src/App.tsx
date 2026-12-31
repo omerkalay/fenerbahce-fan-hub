@@ -370,7 +370,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
         {/* Header */}
         <header className="app-header p-6 flex items-center justify-between">
           <div>
-            <h1 className="app-brand text-2xl max-[359px]:text-lg font-bold">
+            <h1 className="app-brand whitespace-nowrap text-2xl max-[374px]:text-xl max-[359px]:text-lg font-bold">
               Fenerbahçe Hub
             </h1>
             <p className="app-tagline text-xs">
