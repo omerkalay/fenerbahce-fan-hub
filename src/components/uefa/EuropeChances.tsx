@@ -3,7 +3,7 @@ import { fetchLeagueFixtures } from '../../services/api';
 import type { StandingsRow } from '../../types';
 import { calculateEuropeChances, type EuropeChances as Chances, type EuropePair } from '../../utils/europeChances';
 import { localizeTeamName } from '../../utils/localize';
-import { ChanceHeadline, ChanceSection, ChancesFailed, ChancesLoading, EnoughPoints, NextMatchTable, Places } from '../ChanceParts';
+import { ChanceHeadline, ChancesFailed, ChancesLoading, EnoughPoints, NextMatchTable, Places } from '../ChanceParts';
 import EmptyState from './EmptyState';
 import PlayoffOpponents from './PlayoffOpponents';
 
