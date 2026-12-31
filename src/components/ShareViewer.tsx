@@ -20,6 +20,7 @@ import SharePredictorCard from './SharePredictorCard';
 import ShareTweet from './ShareTweet';
 import ShareVideo from './ShareVideo';
 import type { ShareItem, ShareReaction } from '../types';
+import { errorText } from '../utils/errorText';
 
 interface ShareViewerProps {
     items: ShareItem[];
@@ -136,7 +137,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
             setOwnReaction(result.reaction);
             setCounts(result.counts);
         } catch (reactionError) {
-            setError(reactionError instanceof Error ? reactionError.message : 'Tepki kaydedilemedi.');
+            setError(errorText(reactionError, 'Tepki kaydedilemedi.'));
         } finally {
             setBusy(false);
         }
@@ -149,7 +150,7 @@ const ShareViewer = ({ items, activeId, now, isAdmin, onChange, onClose, onRemov
         try {
             await onRemove(item.id);
         } catch (removeError) {
-            setError(removeError instanceof Error ? removeError.message : 'Paylaşım kaldırılamadı.');
+            setError(errorText(removeError, 'Paylaşım kaldırılamadı.'));
         } finally {
             setBusy(false);
         }

@@ -11,6 +11,7 @@ import { localizeTeamName } from '../utils/localize';
 import { getAvailability, isLeagueMatch, type AvailabilityMap } from '../utils/playerAvailability';
 import { XI_LOCK_BEFORE_KICKOFF_MS, XI_SIZE } from '../utils/xiPredictions';
 import type { MatchData, Player, XiPredictionEntry } from '../types';
+import { errorText } from '../utils/errorText';
 
 interface XiPredictionPanelProps {
     players: Player[];
@@ -108,7 +109,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
                 updatedAt: saved.updatedAt
             });
         } catch (saveError) {
-            setError(saveError instanceof Error ? saveError.message : 'İlk 11 tahmini kaydedilemedi.');
+            setError(errorText(saveError, 'İlk 11 tahmini kaydedilemedi.'));
         } finally {
             setSaving(false);
         }

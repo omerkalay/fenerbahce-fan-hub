@@ -8,6 +8,7 @@ import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
 import ShareLinkCard from './ShareLinkCard';
 import ShareTweet from './ShareTweet';
+import { errorText } from '../utils/errorText';
 
 const CAPTION_MAX_LENGTH = 140;
 
@@ -52,7 +53,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
                     if (active) setPreview(link);
                 })
                 .catch((previewError) => {
-                    if (active) setError(previewError instanceof Error ? previewError.message : 'Link açılamadı.');
+                    if (active) setError(errorText(previewError, 'Link açılamadı.'));
                 })
                 .finally(() => {
                     if (active) setPreviewing(false);
@@ -73,7 +74,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
             setPhoto(await prepareShareImage(file));
             setLinkText('');
         } catch (fileError) {
-            setError(fileError instanceof Error ? fileError.message : 'Görsel hazırlanamadı.');
+            setError(errorText(fileError, 'Görsel hazırlanamadı.'));
         }
     };
 
@@ -89,7 +90,7 @@ const ShareComposer = ({ onClose, onShared }: ShareComposerProps) => {
                 ? { ...base, kind: 'image', ...photo }
                 : { ...base, kind: 'link', url: linkUrl! }));
         } catch (submitError) {
-            setError(submitError instanceof Error ? submitError.message : 'Paylaşılamadı.');
+            setError(errorText(submitError, 'Paylaşılamadı.'));
             setSubmitting(false);
         }
     };

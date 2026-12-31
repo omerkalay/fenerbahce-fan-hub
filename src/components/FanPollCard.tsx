@@ -11,6 +11,7 @@ import { formatPollTimeLeft } from '../utils/fanPolls';
 import type { FanPoll } from '../types';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import PollOption from './PollOption';
+import { errorText } from '../utils/errorText';
 
 interface FanPollCardProps {
     poll: FanPoll;
@@ -85,7 +86,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
             setUserVote(result.userVote);
             saveOwnPollVote(poll.id, user.uid, result.userVote);
         } catch (voteError) {
-            setError(voteError instanceof Error ? voteError.message : 'Oy kaydedilemedi.');
+            setError(errorText(voteError, 'Oy kaydedilemedi.'));
         } finally {
             setSubmitting(false);
         }
@@ -97,7 +98,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
         try {
             await deleteAdminFanPoll(poll.id);
         } catch (removeError) {
-            setError(removeError instanceof Error ? removeError.message : 'Anket kaldırılamadı.');
+            setError(errorText(removeError, 'Anket kaldırılamadı.'));
             setSubmitting(false);
         }
     };
