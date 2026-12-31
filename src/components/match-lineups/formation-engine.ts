@@ -506,7 +506,7 @@ export const buildPresetRows = (
         .sort((a, b) => getSlotAssignmentRank(a) - getSlotAssignmentRank(b));
 
     orderedSlots.forEach((slotKey) => {
-        if (remainingPlayers.length === 0) return;
+        if (remainingPlayers.length === 0 || assigned.has(slotKey)) return;
 
         let bestIndex = -1;
         let bestScore = -Infinity;
