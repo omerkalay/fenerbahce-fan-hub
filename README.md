@@ -6,18 +6,29 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.68.0-blue)
+![Version](https://img.shields.io/badge/version-2.69.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.68.0
+## What's New in v2.69.0
+
+- **Larger Text** - A bigger text size for the whole site, in the appearance settings
+- **Smoother Swipes** - Pages glide on at the finger's speed and can be caught on the way
+- **Squad Builder** - Swap two placed players, undo clearing, and players find their places when the formation changes
+- **Match Leaders** - One player per side in every row; a tap opens everyone level with them
+- **Safer Cup Nights** - A cup match ends only after a second matching answer, and prediction points are counted once
+
+<details>
+<summary>Previous: v2.68.0</summary>
 
 - **Matches of the Week** - Every league match of the week in the standings window, the next three on the home screen
 - **Same Matches Last Season** - This season's league points beside the same matches of last season
 - **European Away Map** - The cities of the European away matches, each opening its matches
 - **Clearer Match Rows** - Crests beside the score in every list, and tidier match details with the fans' player of the match
+
+</details>
 
 <details>
 <summary>Previous: v2.66.0 – v2.67.0</summary>
@@ -31,20 +42,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.65.0 – v2.65.3</summary>
+<summary>Previous: v2.5.0 – v2.65.3</summary>
 
-- **Club Ranking** - Fenerbahçe's place among Europe's clubs, with the clubs around it and the other Turkish teams
-- **Contracts** - When each player's contract ends, this season's first
-- **Saved Points** - League points taken after falling behind, beside the ones lost from a lead
-- **Fixture Difficulty** - Who has the hardest run left in the league race
-- **Birthdays** - A row on the home screen on a player's birthday
-- **Safer Match Nights** - A gap in the data no longer ends a cup match, takes a goal back or empties the fixture list
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.64.2</summary>
-
+- **v2.65.0** - UEFA club ranking, contracts, saved points, fixture difficulty
 - **v2.64.0** - Fan list for administrators, lineups under the match card
 - **v2.63.0** - New lineup card, photos of all Süper Lig players, market value history
 - **v2.62.0** - Cup predictions, penalty shootouts
@@ -121,7 +121,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - Individual predictions are visible only to the fan who made them
 
 ### Squad Builder (Kadro Kur)
-- Ten formations, drag and drop or tap to place, and the last starting eleven in one tap
+- Ten formations, drag and drop or tap to place and swap, undo, and the last starting eleven in one tap
 - Starts in the last five league and European matches, plus injury and suspension marks, while picking players
 - Save the lineup as an İlk 11 prediction, share it or download it as a picture
 
@@ -138,7 +138,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 ### App
 - Installable PWA with swipes between pages, pull-down windows and an unread count on the icon
 - Opens without a connection, with the last saved match, fixtures, league table and squad
-- Night look before Champions League, Europa League and Conference League matches; moving, still or plain background
+- Night look before Champions League, Europa League and Conference League matches; moving, still or plain background; normal or larger text
 - `Beyaz Forma`, a second theme in ivory, navy and gold, is available while an administrator has it switched on
 
 ### Administration (Yönetim)
@@ -357,4 +357,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.68.0** | December 2026
+**v2.69.0** | December 2026
