@@ -639,7 +639,7 @@ describe('admin route validation', () => {
         expect(res.body.nextPageToken).toBe('next-page');
         expect(res.body.users).toEqual([
             expect.objectContaining({ id: 'friend-a', displayName: 'Ali', maskedEmail: 'a***@example.com', notificationStatus: 'eligible', eligible: true }),
-            expect.objectContaining({ id: 'friend-b', displayName: 'İsimsiz kullanıcı', maskedEmail: 'b***@example.com', photoURL: null, notificationStatus: 'opted_out', eligible: false }),
+            expect.objectContaining({ id: 'friend-b', displayName: expect.stringMatching(/^Taraftar \d{4}$/), maskedEmail: 'b***@example.com', photoURL: null, notificationStatus: 'opted_out', eligible: false }),
             expect.objectContaining({ id: 'invalid uid', notificationStatus: 'unsupported', eligible: false })
         ]);
         expect(JSON.stringify(res.body)).not.toContain('secret-token');

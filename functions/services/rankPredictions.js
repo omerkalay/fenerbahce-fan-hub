@@ -1,5 +1,6 @@
 const { db } = require('../config');
 const { ESPN_TEAM_ID, fetchStandingsData } = require('./dataSnapshots');
+const { toScoredName } = require('../utils/fanName');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const {
     DEFAULT_TEAM_COUNT,
@@ -58,7 +59,7 @@ const buildSeasonScoreUpdates = ({ seasonStartYear, rounds, rank, teamCount, now
             predictions += 1;
             if (Number(entry?.rank) === rank) exact += 1;
             const current = standings[uid] || { points: 0 };
-            standings[uid] = { name: entry?.name || current.name || 'Taraftar', points: current.points + points, updatedAt: now };
+            standings[uid] = { name: toScoredName(entry?.name || current.name, uid), points: current.points + points, updatedAt: now };
             updates[`${RANK_ROOT}/${seasonStartYear}/rounds/${round.id}/entries/${uid}/points`] = points;
             updates[`${RANK_HISTORY_ROOT}/${uid}/${seasonStartYear}-${round.id}`] = {
                 seasonStartYear, round: round.id, rank: Number(entry?.rank), actualRank: rank, points, scoredAt: now

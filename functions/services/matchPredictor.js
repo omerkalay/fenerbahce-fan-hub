@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { toScoredName } = require('../utils/fanName');
 const { db } = require('../config');
 const { APP_URL } = require('../constants/site');
 const { addFeedItem } = require('./notificationFeed');
@@ -30,7 +31,7 @@ const pickMatchPredictors = (scoreEntries, xiEntries) => {
         const scorePoints = Number(score?.points) || 0;
         const xiPoints = (Number(xi?.points) || 0) * XI_OVERALL_WEIGHT;
         return {
-            name: String(score?.name || xi?.name || 'Taraftar'),
+            name: toScoredName(score?.name || xi?.name, uid),
             points: scorePoints + xiPoints,
             scorePoints: score ? scorePoints : null,
             xiPoints: xi ? xiPoints : null,

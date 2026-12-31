@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
-    user: null as { displayName: string; email: string } | null,
+    user: null as { uid?: string; displayName: string | null; email: string } | null,
     isAdmin: false,
     signInWithGoogle: vi.fn(async () => 'success'),
     signOut: vi.fn(async () => undefined),
@@ -41,5 +41,12 @@ describe('the logo as the way into the account', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Hesap menüsü' }));
         fireEvent.click(screen.getByRole('button', { name: 'Çıkış Yap' }));
         expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a fan without a name the number the tables use', () => {
+        Object.assign(auth, { user: { uid: 'ornek-1', displayName: null, email: 'a@b.c' } });
+        setup();
+        fireEvent.click(screen.getByRole('button', { name: 'Hesap menüsü' }));
+        expect(screen.getByRole('dialog', { name: 'Taraftar 3448' })).toBeTruthy();
     });
 });

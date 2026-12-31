@@ -4,6 +4,7 @@
  * database rules keep every one of these records closed to other fans.
  */
 const { listDeviceTokens } = require('../utils/deviceTokens');
+const { toFanName } = require('../utils/fanName');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 const { getSeasonStartYearForMs } = require('../utils/manOfTheMatch');
 const { RANK_ROOT, RANK_ROUNDS, getRankRoundWindow } = require('../utils/rankPredictions');
@@ -29,7 +30,8 @@ const listFans = async (authService, records, optionKeys, history) => {
             const record = records?.[user.uid];
             fans.push({
                 id: user.uid,
-                name: String(user.displayName || '').trim() || 'İsimsiz kullanıcı',
+                name: toFanName(user.displayName, user.uid),
+                unnamed: !String(user.displayName || '').trim(),
                 photoURL: user.photoURL || null,
                 joinedAt: toTime(user.metadata?.creationTime) || null,
                 lastSeenAt: Math.max(toTime(user.metadata?.lastRefreshTime), toTime(user.metadata?.lastSignInTime)) || null,

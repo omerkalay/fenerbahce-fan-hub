@@ -101,14 +101,6 @@ const buildPredictionDistribution = (entries) => {
     return distribution;
 };
 
-/** Shortens a Google display name to "First L." for the public leaderboard. */
-const toPublicName = (name) => {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return 'Taraftar';
-    const first = parts[0].slice(0, 20);
-    return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0).toLocaleUpperCase('tr-TR')}.` : first;
-};
-
 module.exports = {
     addMatchScore,
     applyScoreToStanding,
@@ -121,6 +113,5 @@ module.exports = {
     getMonthKeyForMs,
     getSeasonStartYearForMs,
     scorePrediction,
-    toGoals,
-    toPublicName
+    toGoals
 };

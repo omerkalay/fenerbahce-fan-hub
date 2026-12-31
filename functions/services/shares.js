@@ -4,6 +4,7 @@ const { parseImageDataUrl, toImageDataUrl } = require('../utils/shareImage');
 const { buildLinkPreview } = require('./linkPreview');
 const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { toFanName } = require('../utils/fanName');
 const { APP_URL } = require('../constants/site');
 
 const SHARES_ROOT = 'shares';
@@ -151,7 +152,7 @@ const listShareReactions = async (shareId, { database = db, authService = admin.
         .map((uid) => ({
             id: uid,
             displayName: accounts.has(uid)
-                ? String(accounts.get(uid).displayName || '').trim() || 'İsimsiz kullanıcı'
+                ? toFanName(accounts.get(uid).displayName, uid)
                 : 'Silinmiş hesap',
             photoURL: accounts.get(uid)?.photoURL || null,
             reaction: users[uid]
