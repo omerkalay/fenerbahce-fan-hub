@@ -128,6 +128,18 @@ describe('useNotificationPreferences', () => {
         expect(mockClearNotificationStorage).toHaveBeenCalled();
     });
 
+    it.each([['default', true], ['granted', false]])('with permission "%s" says whether this device is off', async (permission, expected) => {
+        vi.stubGlobal('Notification', { permission });
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: true, status: 200, json: async () => ({ options: { generalNotifications: true } }),
+        });
+        const user = makeUser();
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        await waitFor(() => expect(result.current.hasActiveNotifications).toBe(true));
+        expect(result.current.isDeviceOff).toBe(expected);
+        vi.unstubAllGlobals();
+    });
+
     it('falls back to clean state when GET /reminder returns 404', async () => {
         const user = makeUser();
         (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
