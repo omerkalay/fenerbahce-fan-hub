@@ -6,7 +6,8 @@ process.env.FIREBASE_CONFIG = JSON.stringify({
 });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { hasSpareQuota, listPlayersWithPhoto, refreshOpponentPlayers } = await import('./opponentPlayers.js');
+const { listPlayersWithPhoto, refreshOpponentPlayers } = await import('./opponentPlayers.js');
+const { hasSpareQuota } = await import('../utils/requestQuota.js');
 
 const DAY = 24 * 60 * 60;
 const NOW = Date.UTC(2027, 0, 3, 3);
@@ -40,6 +41,17 @@ describe('hasSpareQuota', () => {
         expect(hasSpareQuota(quota(240, 30), NOW)).toBe(false);
         expect(hasSpareQuota(quota(73, 2), NOW)).toBe(true);
         expect(hasSpareQuota(quota(72, 2), NOW)).toBe(false);
+    });
+
+    it('keeps the live score of every cup match before the renewal paid for', () => {
+        const cup = (days, id) => ({ id, startTimestamp: NOW / 1000 + days * 86400, tournament: { uniqueTournament: { id: 505 } } });
+        const own = { fixed: 20, perDay: 12 };
+        const isSpare = (remaining, matches) => hasSpareQuota({ remaining, resetSeconds: 86400, updatedAt: NOW }, NOW, own, matches);
+        expect(isSpare(40, [])).toBe(true);
+        expect(isSpare(40, [cup(0.7, 1)])).toBe(false);
+        expect(isSpare(167, [cup(0.7, 1)])).toBe(true);
+        expect(isSpare(167, [cup(0.7, 1), cup(0.8, 2)])).toBe(false);
+        expect(isSpare(40, [cup(3, 1)])).toBe(true);
     });
 
     it('waits when RapidAPI did not state the quota', () => {

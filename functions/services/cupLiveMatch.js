@@ -5,9 +5,10 @@ const {
     readCupIncidents, readCupShootout, wentToExtraTime
 } = require('../utils/cupLive');
 const { getSeasonStartYearForTimestamp } = require('../utils/cupFixtures');
-const { publishLiveAlerts } = require('./liveAlerts');
+const { CUP_MATCH_REQUESTS, hasSpareQuota } = require('../utils/requestQuota');
+const { isShootoutOver } = require('../utils/shootout');
+const { LIVE_ALERTS_ROOT, publishLiveAlerts } = require('./liveAlerts');
 const { publishMatchPredictor } = require('./matchPredictor');
-const { hasSpareQuota } = require('./opponentPlayers');
 const { publishPredictionResults } = require('./predictionResults');
 const { scoreCupPredictions } = require('./predictions');
 const { fetchMatchDetail, fetchMatchIncidents, flushSofascoreHealth, getLatestQuota } = require('./sofascore');
@@ -26,10 +27,11 @@ const SILENT_POLL_MS = 10 * MINUTE_MS;
 const INCIDENTS_MS = 15 * MINUTE_MS;
 /** Every request counts against the monthly 500, so one match can never take more than this. */
 const MAX_REQUESTS = 70;
-/** Extra time and a shootout last almost an hour longer. */
-const MAX_REQUESTS_EXTRA_TIME = 100;
+/** Extra time and a shootout last almost an hour longer. The photos leave this many for every cup match. */
+const MAX_REQUESTS_EXTRA_TIME = CUP_MATCH_REQUESTS;
 /** The break before the shootout and the shootout itself. */
 const SHOOTOUT_CODES = [34, 50];
+const AFTER_SHOOTOUT = 120;
 /** How often a missing scorer is asked for before the score alone has to do. */
 const MAX_MISSES = 3;
 /** Left for the morning refreshes until the quota renews; below the second one the score is asked for less often. */
@@ -37,6 +39,8 @@ const STOP_RESERVE = { fixed: 10, perDay: 3 };
 const SLOW_RESERVE = { fixed: 60, perDay: 6 };
 
 const read = async (database, path) => (await database.ref(path).once('value')).val();
+const isRunningOrOver = (current) => current?.matchState === 'in' || current?.matchState === 'post';
+const isLowerScore = (score, known) => Boolean(known) && (score.home < known.home || score.away < known.away);
 const isWorthSaving = (quota) => quota?.remaining != null && quota?.resetSeconds != null;
 
 /** The first quota answer of a run is not in yet, so the saved one speaks. */
@@ -116,19 +120,22 @@ const updateCupLiveMatch = async ({
     }
 
     const saved = await read(database, CUP_LIVE_STATE_PATH);
-    const state = String(saved?.matchId) === matchId ? saved : { matchId, requests: 0 };
+    // A postponed match comes back under the same id with a new kickoff.
+    const isSameFixture = String(saved?.matchId) === matchId && Number(saved.startTimestamp) === Number(match.startTimestamp);
+    const state = isSameFixture ? saved : { matchId, startTimestamp: match.startTimestamp, requests: 0 };
     if (state.done) return 'cup-done';
 
     const liveRef = database.ref('cache/liveMatch');
     const stateRef = database.ref(CUP_LIVE_STATE_PATH);
     if (now < Number(state.nextAt || 0) - SLACK_MS) {
         const clock = getCupClock(state, now);
-        if (state.matchState === 'in' && clock) await liveRef.update({ displayClock: clock });
+        // Without news the minute stands still, so an old score does not look current.
+        if (state.matchState === 'in' && clock && !state.silentRuns) await liveRef.update({ displayClock: clock });
         return 'cup-waiting';
     }
 
     const quota = await readQuota(database);
-    if (state.requests >= (wentToExtraTime(state.code) ? MAX_REQUESTS_EXTRA_TIME : MAX_REQUESTS) || isBelow(quota, STOP_RESERVE, now)) {
+    if (state.requests >= (state.hasExtraTime ? MAX_REQUESTS_EXTRA_TIME : MAX_REQUESTS) || isBelow(quota, STOP_RESERVE, now)) {
         await stateRef.set({ ...state, done: true });
         await liveRef.remove();
         console.warn(`Cup live score stopped after ${state.requests} requests`);
@@ -150,7 +157,8 @@ const updateCupLiveMatch = async ({
     await stateRef.set({ ...state, requests: requests + 1, nextAt: now + pollMs });
 
     const event = await ask(fetchDetail);
-    let current = readCupDetail(event);
+    const detail = readCupDetail(event);
+    let current = detail;
     const scoreKey = current && `${current.score.home}-${current.score.away}`;
     const needsIncidents = !current || (current.matchState !== 'pre' && current.matchState !== 'off' && (
         scoreKey !== state.scoreKey
@@ -162,12 +170,32 @@ const updateCupLiveMatch = async ({
     ));
     const incidents = needsIncidents ? await ask(fetchIncidents) : null;
     current ??= readCupIncidents(incidents);
+    // A started match cannot go back to before kickoff, and the incidents alone cannot take a goal back.
+    if ((state.matchState === 'in' || state.matchState === 'post') && current?.matchState === 'pre') current = null;
+    if (!detail && current && isLowerScore(current.score, state.score)) current = null;
     await saveHealth(database).catch((error) => console.error('SofaScore health update failed:', error?.code || 'unknown'));
 
     if (!current) {
         const silentRuns = (Number(state.silentRuns) || 0) + 1;
         await stateRef.set({ ...state, requests, silentRuns, nextAt: now + (silentRuns >= MAX_SILENT_RUNS ? SILENT_POLL_MS : pollMs) });
         return 'cup-no-answer';
+    }
+    const lowerScore = isRunningOrOver(current) && isLowerScore(current.score, state.score) ? `${current.score.home}-${current.score.away}` : null;
+    if (lowerScore && state.lowerScore !== lowerScore) {
+        // A goal is only taken back once a second answer says the same.
+        await stateRef.set({ ...state, requests, silentRuns: 0, lowerScore, nextAt: now + MINUTE_MS });
+        return 'cup-confirming';
+    }
+    const hasIncidents = Array.isArray(incidents?.incidents);
+    let shootout = hasIncidents ? readCupShootout(current.shootout, incidents) : current.shootout;
+    if (current.matchState === 'post' && current.code === AFTER_SHOOTOUT && !current.shootout && !isShootoutOver(shootout?.kicks)) {
+        // Kicks are missing from the list, so counting them could name the wrong winner.
+        const shootoutMisses = (Number(state.shootoutMisses) || 0) + 1;
+        if (shootoutMisses < MAX_MISSES) {
+            await stateRef.set({ ...state, requests, silentRuns: 0, shootoutMisses, nextAt: now + pollMs });
+            return 'cup-confirming';
+        }
+        shootout = null;
     }
     const nextState = {
         ...state,
@@ -176,19 +204,23 @@ const updateCupLiveMatch = async ({
         matchState: current.matchState,
         code: current.code,
         periodStartedAt: current.periodStartedAt,
+        hasExtraTime: Boolean(state.hasExtraTime) || wentToExtraTime(current.code),
+        score: isRunningOrOver(current) ? current.score : null,
+        lowerScore: null,
         nextAt: now + (current.code === HALFTIME && state.code !== HALFTIME ? HALFTIME_POLL_MS : pollMs)
     };
     if (current.matchState === 'off') {
         await stateRef.set({ ...nextState, done: true });
         await liveRef.remove();
+        // The match starts over on its new date, also for the alerts.
+        await database.ref(`${LIVE_ALERTS_ROOT}/${matchId}`).remove();
         return 'not-played';
     }
 
     const previous = await liveRef.once('value').then((snapshot) => snapshot.val());
     const known = String(previous?.matchId) === matchId ? previous : null;
-    const hasIncidents = Array.isArray(incidents?.incidents);
     const events = hasIncidents ? buildCupEvents(incidents, { home: teams.home.id, away: teams.away.id }) : known?.events || [];
-    const shootout = hasIncidents ? readCupShootout(current.shootout, incidents) : current.shootout && { ...known?.shootout, ...current.shootout };
+    if (!hasIncidents && shootout) shootout = { ...known?.shootout, ...shootout };
     const goalCount = events.filter((event) => event.isGoal).length;
     // A new goal can be in the score before its scorer is known.
     const isComplete = goalCount === current.score.home + current.score.away;

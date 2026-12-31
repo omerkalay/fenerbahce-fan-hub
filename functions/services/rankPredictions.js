@@ -1,5 +1,6 @@
 const { db } = require('../config');
 const { ESPN_TEAM_ID, fetchStandingsData } = require('./dataSnapshots');
+const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const {
     DEFAULT_TEAM_COUNT,
     RANK_HISTORY_ROOT,
@@ -84,7 +85,7 @@ const scoreFinishedSeason = async ({ seasonStartYear, rounds, database, fetchImp
 };
 
 /** Daily step: publishes how fans answered once a round closes, then scores finished seasons. */
-const refreshRankPredictions = async ({ database = db, fetchImpl = fetch, now = Date.now() } = {}) => {
+const refreshRankPredictions = async ({ database = db, fetchImpl = fetchWithTimeout, now = Date.now() } = {}) => {
     const seasons = (await database.ref(RANK_ROOT).once('value')).val() || {};
     const summary = { published: 0, scored: 0 };
     for (const [key, season] of Object.entries(seasons)) {

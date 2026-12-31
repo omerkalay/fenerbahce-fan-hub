@@ -26,8 +26,29 @@ const wentToExtraTime = (code) => EXTRA_TIME_CODES.has(Number(code));
 
 const toCount = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? Number(value) : null);
 
-/** `display` leaves the shootout out, which `current` may include. */
-const goalsOf = (score) => toCount(score?.display ?? score?.current);
+/** The shootout has begun or is over. */
+const SHOOTOUT_SCORE_CODES = new Set([50, 120]);
+
+/**
+ * Goals without the kicks of a shootout, which `current` may include and
+ * `display` leaves out. Null when the answer does not tell them apart.
+ */
+const readGoals = ({ homeScore, awayScore }, code) => {
+    const both = (read) => {
+        const [home, away] = [read(homeScore), read(awayScore)];
+        return home === null || away === null ? null : { home, away };
+    };
+    const shown = both((score) => toCount(score?.display));
+    if (shown) return shown;
+    const current = both((score) => toCount(score?.current));
+    const kicks = both((score) => toCount(score?.penalties));
+    if (!current) return null;
+    if (!kicks) return SHOOTOUT_SCORE_CODES.has(code) ? null : current;
+    // A shootout only follows a level score.
+    if (current.home === current.away) return current;
+    const goals = { home: current.home - kicks.home, away: current.away - kicks.away };
+    return goals.home === goals.away && goals.home >= 0 ? goals : null;
+};
 
 /** pre, in, post, or off for a match that will not be played to its end today. */
 const getCupMatchState = (status) => {
@@ -53,15 +74,14 @@ const readCupDetail = (event) => {
     const matchState = getCupMatchState(event?.status);
     if (!matchState) return null;
     const code = Number(event.status.code) || 0;
-    const home = goalsOf(event.homeScore);
-    const away = goalsOf(event.awayScore);
-    if ((matchState === 'in' || matchState === 'post') && (home === null || away === null)) return null;
+    const goals = readGoals(event, code);
+    if ((matchState === 'in' || matchState === 'post') && !goals) return null;
     const kicks = { home: toCount(event.homeScore?.penalties), away: toCount(event.awayScore?.penalties) };
     return {
         matchState,
         code,
         periodStartedAt: (Number(event.time?.currentPeriodStartTimestamp) || 0) * 1000,
-        score: { home: home ?? 0, away: away ?? 0 },
+        score: goals || { home: 0, away: 0 },
         redCards: (toCount(event.homeRedCards) ?? 0) + (toCount(event.awayRedCards) ?? 0),
         shootout: kicks.home !== null && kicks.away !== null ? kicks : null
     };
@@ -91,7 +111,7 @@ const listGoals = (incidents) => {
 
 /**
  * What the incidents alone say about the match, for when the match answer is
- * missing. A level match at 90 minutes may go on, so only a decided one ends.
+ * missing. The list can lack a goal, so it never ends the match.
  */
 const readCupIncidents = (answer) => {
     const incidents = listIncidents(answer);
@@ -99,11 +119,10 @@ const readCupIncidents = (answer) => {
     const last = listGoals(incidents).at(-1)?.incident;
     const score = { home: toCount(last?.homeScore) ?? 0, away: toCount(last?.awayScore) ?? 0 };
     const periods = incidents.filter((incident) => incident?.incidentType === 'period' && incident.isLive !== true).map(({ text }) => String(text || '').toUpperCase());
-    const isOver = periods.some((text) => /^(AET|AP|PEN)/.test(text)) || (periods.includes('FT') && score.home !== score.away);
     const isHalftime = periods.includes('HT') && !incidents.some((incident) => incident?.incidentType !== 'period' && minuteOf(incident) > 45);
     return {
-        matchState: isOver ? 'post' : 'in',
-        code: isOver ? 100 : isHalftime ? HALFTIME : 0,
+        matchState: 'in',
+        code: isHalftime ? HALFTIME : 0,
         periodStartedAt: 0,
         score,
         shootout: null

@@ -3,9 +3,10 @@ const { ensureStoredImage } = require('./imageCache');
 const { fetchEspnJson, toTeamKey } = require('./opponentAnalysis');
 const { FORMER_PLAYERS_PATH } = require('./formerPlayers');
 const { LEAGUE_KEEPERS_PATH } = require('./leagueKeepers');
-const { PHOTO_STATE_PATH: STATE_PATH, hasSpareQuota } = require('./opponentPlayers');
+const { PHOTO_STATE_PATH: STATE_PATH } = require('./opponentPlayers');
 const { fetchSquad, findTeamByName, getLatestQuota } = require('./sofascore');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
+const { hasSpareQuota } = require('../utils/requestQuota');
 const { findUniquePlayer } = require('../utils/playerNameMatch');
 
 /** What the site reads: ESPN player id to the id of a stored photo. */
@@ -101,6 +102,8 @@ const refreshRankingPhotos = async ({
     seasonStartYear,
     europeSlug = null,
     events = [],
+    matches = events,
+    deadline: runDeadline = Infinity,
     database = db,
     fetchJson = fetchEspnJson,
     fetchImpl = fetchWithTimeout,
@@ -125,8 +128,8 @@ const refreshRankingPhotos = async ({
     const photos = { ...(await photosRef.once('value')).val() };
     const save = () => Promise.all([stateRef.update({ players, teams, stored }), photosRef.set(photos)]);
 
-    const deadline = Date.now() + TIME_LIMIT_MS;
-    const canFetch = () => Date.now() < deadline && hasSpareQuota(readQuota(), now, QUOTA_RESERVE);
+    const deadline = Math.min(runDeadline, Date.now() + TIME_LIMIT_MS);
+    const canFetch = () => Date.now() < deadline && hasSpareQuota(readQuota(), now, QUOTA_RESERVE, matches);
     const isDue = (checkedAt) => now - (Number(checkedAt) || 0) >= RECHECK_MS;
     const pause = () => (delayMs > 0 ? sleep(delayMs) : null);
 
