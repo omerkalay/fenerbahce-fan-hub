@@ -5,7 +5,7 @@ import type { MatchEvent } from '../types';
 export default function EventVisual({ event }: { event: MatchEvent }) {
     if (isVarEvent(event)) {
         return (
-            <span className="inline-flex h-5 min-w-7 items-center justify-center rounded bg-sky-400/15 px-1 text-[9px] font-black tracking-wide text-sky-300" aria-hidden="true">
+            <span className="inline-flex h-5 min-w-7 items-center justify-center rounded bg-sky-400/15 px-1 text-[0.5625rem] font-black tracking-wide text-sky-300" aria-hidden="true">
                 VAR
             </span>
         );

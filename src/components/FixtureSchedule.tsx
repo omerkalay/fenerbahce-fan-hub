@@ -85,15 +85,15 @@ const TeamInline = ({ match, team, isFenerbahce = false, away = false }: TeamInl
     });
 
     return (
-        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full min-w-0 items-center gap-2 text-left max-[374px]:gap-1.5 ${away ? '' : 'flex-row-reverse'}`}>
+        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full min-w-0 items-center gap-2 text-left max-[374px]:gap-1.5 large:gap-1.5 ${away ? '' : 'flex-row-reverse'}`}>
             {teamCrest ? (
-                <img src={teamCrest} alt="" className="h-7 w-7 shrink-0 object-contain max-[359px]:h-6 max-[359px]:w-6" loading="lazy" />
+                <img src={teamCrest} alt="" className="h-7 w-7 shrink-0 object-contain max-[359px]:h-6 max-[359px]:w-6 large:h-6 large:w-6" loading="lazy" />
             ) : (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold text-white max-[359px]:h-6 max-[359px]:w-6" aria-hidden="true">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold text-white max-[359px]:h-6 max-[359px]:w-6 large:h-6 large:w-6" aria-hidden="true">
                     {(team.abbreviation || name.slice(0, 2)).toUpperCase()}
                 </span>
             )}
-            <span className={`truncate text-sm font-semibold max-[359px]:text-xs ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
+            <span className={`truncate text-sm font-semibold large:leading-tight large:max-[389px]:text-[0.8125rem] max-[359px]:text-xs ${away ? 'text-left' : 'text-right'} ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
         </TeamButton>
     );
 };
@@ -140,7 +140,7 @@ export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
             </div>
             <div className="mt-4 flex items-start">
                 <NextMatchTeam match={match} team={match.homeTeam} isFenerbahce={match.isFbHome} />
-                <p className="shrink-0 px-2 text-2xl font-bold leading-[48px] tracking-tight tabular-nums text-white">
+                <p className="shrink-0 px-2 text-2xl font-bold leading-[3rem] tracking-tight tabular-nums text-white">
                     {isLive ? `${match.homeTeam.score ?? '-'} : ${match.awayTeam.score ?? '-'}` : time}
                 </p>
                 <NextMatchTeam match={match} team={match.awayTeam} isFenerbahce={!match.isFbHome} />
@@ -179,7 +179,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
                 </p>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[374px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[374px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] large:grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)]">
                 <TeamInline
                     match={match}
                     team={match.homeTeam}
@@ -372,7 +372,7 @@ function FixtureSchedule() {
                             >
                                 <ListFilter size={20} aria-hidden="true" />
                                 {activeAdvancedFilterCount > 0 && (
-                                    <span className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-yellow-400 px-1 text-[10px] font-bold text-black" aria-hidden="true">
+                                    <span className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-yellow-400 px-1 text-[0.625rem] font-bold text-black" aria-hidden="true">
                                         {activeAdvancedFilterCount}
                                     </span>
                                 )}

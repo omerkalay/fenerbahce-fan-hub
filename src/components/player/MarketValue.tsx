@@ -51,14 +51,14 @@ const ValueChart = ({ values, selected, onSelect }: { values: MonthlyValue[]; se
             {labels.map((value) => (
                 <g key={value}>
                     <line x1={SIDE} x2={W - SIDE} y1={y(value)} y2={y(value)} stroke="var(--app-border)" />
-                    <text x={SIDE} y={y(value) + (value === highest ? -7 : 15)} fontSize="12" fill="var(--app-muted)">{formatMarketValue(value)}</text>
+                    <text x={SIDE} y={y(value) + (value === highest ? -7 : 15)} fontSize="0.75rem" fill="var(--app-muted)">{formatMarketValue(value)}</text>
                 </g>
             ))}
             {selected !== null && <line x1={x(marked.month)} x2={x(marked.month)} y1={TOP} y2={H - BOTTOM} stroke="var(--app-muted)" strokeDasharray="2 3" />}
             <path d={line} fill="none" stroke="#facc15" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
             <circle cx={x(marked.month)} cy={y(marked.value)} r="5" fill="#facc15" stroke="var(--app-surface)" strokeWidth="2" />
-            <text x={SIDE} y={H - 4} fontSize="12" fill="var(--app-muted)">{formatMonth(first, 'short')}</text>
-            <text x={W - SIDE} y={H - 4} textAnchor="end" fontSize="12" fill="var(--app-muted)">{formatMonth(last, 'short')}</text>
+            <text x={SIDE} y={H - 4} fontSize="0.75rem" fill="var(--app-muted)">{formatMonth(first, 'short')}</text>
+            <text x={W - SIDE} y={H - 4} textAnchor="end" fontSize="0.75rem" fill="var(--app-muted)">{formatMonth(last, 'short')}</text>
         </svg>
     );
 };

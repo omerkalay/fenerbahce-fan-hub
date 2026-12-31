@@ -214,7 +214,7 @@ const StandingsModal: React.FC<StandingsModalProps> = ({ visible, league, initia
             >
                 <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 pb-3 pt-4 sm:p-4">
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-bold text-white min-[380px]:text-lg">{modalTitle}</p>
+                        <p className="truncate text-base font-bold text-white min-[380px]:text-lg large:text-base">{modalTitle}</p>
                         {modalSubtitle && (
                             <p className="mt-0.5 text-xs text-slate-400">{modalSubtitle}</p>
                         )}

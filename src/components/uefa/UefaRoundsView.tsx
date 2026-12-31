@@ -41,7 +41,7 @@ const teamTone = (tie: UefaBracketTie, team: UefaJourneyTeam): string => {
 const TieTeams = ({ tie, small = false }: { tie: UefaBracketTie; small?: boolean }) => (
     <>
         {tie.teams.slice(0, 2).map((team) => (
-            <TeamButton key={team.id} teamId={small ? null : team.id} className={`flex w-full min-w-0 items-center gap-2 text-left text-sm ${small ? 'h-6' : 'h-7'} ${teamTone(tie, team)}`}>
+            <TeamButton key={team.id} teamId={small ? null : team.id} className={`flex w-full min-w-0 items-center gap-2 text-left text-sm large:h-auto large:gap-1.5 large:py-0.5 large:text-xs large:leading-tight ${small ? 'h-6 large:min-h-6' : 'h-7 large:min-h-7'} ${teamTone(tie, team)}`}>
                 <UefaTeamCrest team={team} className={small ? 'h-4 w-4' : 'h-5 w-5'} />
                 <span className="min-w-0 flex-1 truncate">{localizeTeamName(team.shortName || team.name)}</span>
                 <span className="shrink-0 tabular-nums">{tie.aggregate?.[team.id] ?? ''}</span>

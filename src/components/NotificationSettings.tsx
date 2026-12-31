@@ -8,6 +8,7 @@ import { useTheme } from '../contexts/themeContextDef';
 import useBackdrop from '../hooks/useBackdrop';
 import type { BackdropId } from '../theme/backdrop';
 import type { ThemeId } from '../theme/theme';
+import { loadTextSize, saveTextSize, type TextSize } from '../theme/textSize';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
 import { useBackStep } from '../hooks/useBackStep';
@@ -26,6 +27,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const { theme, setTheme, whiteKitEnabled } = useTheme();
   const [backdrop, setBackdrop] = useBackdrop(isCupNight);
+  const [textSize, setTextSize] = useState<TextSize>(loadTextSize);
   const [page, setPage] = useState<SettingsPage | null>(null);
   const [showNotificationAuth, setShowNotificationAuth] = useState(false);
   const [openNotificationsAfterAuth, setOpenNotificationsAfterAuth] = useState(false);
@@ -276,6 +278,23 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
 
             {page === 'appearance' && (
               <div className="settings-page">
+                <div className="settings-backdrop-row mb-7">
+                  <span className="settings-group-title" id="settings-text-label">Yazı boyutu</span>
+                  <div className="mx-5 flex rounded-xl bg-white/5 p-1" role="radiogroup" aria-labelledby="settings-text-label">
+                    {([['normal', 'Normal'], ['large', 'Büyük']] as const).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={textSize === id}
+                        onClick={() => { setTextSize(id); saveTextSize(id); }}
+                        className={`min-h-11 flex-1 rounded-lg font-semibold ${id === 'large' ? 'text-base' : 'text-sm'} ${textSize === id ? 'bg-[var(--app-wash-strong)] text-white' : 'text-slate-400'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 {whiteKitEnabled && (
                   <div className="theme-options" role="radiogroup" aria-label="Tasarım teması">
                     {themeOptions.map((option) => {

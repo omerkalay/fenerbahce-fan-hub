@@ -117,7 +117,7 @@ export default function LiveMatchScore({
                 {liveData.lineups ? (
                     <div className="space-y-3">
                         {(!liveData.lineups.home || !liveData.lineups.away) && (
-                            <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[10px] leading-relaxed text-sky-200">
+                            <p className="live-data-notice rounded-lg bg-sky-400/10 px-3 py-2 text-[0.625rem] leading-relaxed text-sky-200">
                                 {!liveData.lineups.home ? homeName : awayName} İlk 11 verisi henüz gelmedi. Mevcut takım kadrosu gösteriliyor.
                             </p>
                         )}
@@ -152,7 +152,7 @@ export default function LiveMatchScore({
                     </TeamButton>
 
                     <div className="min-w-[108px] pt-3 text-center sm:min-w-[150px]">
-                        <p className="whitespace-nowrap text-[42px] font-bold leading-none tracking-[-0.08em] text-white sm:text-5xl">
+                        <p className="whitespace-nowrap text-[2.625rem] font-bold leading-none tracking-[-0.08em] text-white sm:text-5xl">
                             <span className="tabular-nums">{liveData.homeTeam?.score ?? '0'}</span>
                             <span className="px-2 text-2xl text-slate-600">–</span>
                             <span className="tabular-nums">{liveData.awayTeam?.score ?? '0'}</span>

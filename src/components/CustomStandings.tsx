@@ -68,13 +68,13 @@ const BigMatchList = ({ matches, rows }: { matches: LeagueMatch[]; rows: Standin
                     const away = teamOf(match.away);
                     const isOurs = isFenerbahce(home.id) || isFenerbahce(away.id);
                     return (
-                        <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-sm last:border-0 min-[360px]:gap-2 ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
-                            <TeamButton teamId={home.id} className="flex min-w-0 flex-1 items-center justify-end gap-1.5 min-[360px]:gap-2">
+                        <li key={match.id} className={`flex items-center gap-1.5 border-b border-white/5 py-3 text-sm last:border-0 min-[360px]:gap-2 large:gap-1 large:max-[389px]:text-[0.8125rem] ${isOurs ? 'font-semibold text-white' : 'text-slate-400'}`}>
+                            <TeamButton teamId={home.id} className="flex min-w-0 flex-1 items-center justify-end gap-1.5 min-[360px]:gap-2 large:gap-1">
                                 <span className="min-w-0 truncate">{shortTeamName(home.name)}</span>
                                 <TeamCrest team={home} className="h-6 w-6" />
                             </TeamButton>
-                            <span className="w-9 shrink-0 text-center font-bold tabular-nums text-white min-[360px]:w-11">{match.homeGoals}-{match.awayGoals}</span>
-                            <TeamButton teamId={away.id} className="flex min-w-0 flex-1 items-center gap-1.5 min-[360px]:gap-2">
+                            <span className="w-9 shrink-0 text-center font-bold tabular-nums text-white min-[360px]:w-11 large:w-9">{match.homeGoals}-{match.awayGoals}</span>
+                            <TeamButton teamId={away.id} className="flex min-w-0 flex-1 items-center gap-1.5 min-[360px]:gap-2 large:gap-1">
                                 <TeamCrest team={away} className="h-6 w-6" />
                                 <span className="min-w-0 truncate">{shortTeamName(away.name)}</span>
                             </TeamButton>
@@ -152,7 +152,7 @@ const CustomStandings = ({
                             type="button"
                             aria-pressed={view === id}
                             onClick={() => setView(id)}
-                            className={`min-h-9 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors min-[360px]:px-3 min-[380px]:text-sm ${view === id
+                            className={`min-h-9 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors min-[360px]:px-3 min-[380px]:text-sm large:px-2.5 large:text-xs ${view === id
                                 ? 'bg-yellow-400 text-black'
                                 : 'bg-white/10 text-white hover:bg-white/15'}`}
                         >

@@ -146,7 +146,7 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
             title={look.name}
             subtitle={about || undefined}
             icon={(
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 large:h-14 large:w-14">
                     <PlayerImage src={card.photo ?? look.photo} alt="" className="h-full w-full object-cover object-top" fallback={<TeamCrest team={team} className="h-9 w-9" />} />
                 </span>
             )}
@@ -178,7 +178,7 @@ const ClubPlayerSheet = ({ card, onClose }: { card: Extract<ClubCard, { kind: 'p
                             <li key={club.id} className="flex items-center gap-3 border-b border-[var(--app-border)] py-2.5 text-sm last:border-0">
                                 <TeamCrest team={club} className="h-6 w-6" />
                                 <span className="min-w-0 flex-1 truncate font-semibold text-[var(--app-text)]">{localizeTeamName(club.name)}</span>
-                                <span className="shrink-0 text-xs tabular-nums text-[var(--app-muted)]">{club.seasons}</span>
+                                <span className="shrink-0 text-right text-xs large:max-w-[7rem] tabular-nums text-[var(--app-muted)]">{club.seasons}</span>
                             </li>
                         ))}
                     </Section>

@@ -16,14 +16,14 @@ import ModalViewport from './ModalViewport';
 import PlayerImage from './PlayerImage';
 import SeasonReportIcon from './SeasonReportIcon';
 
-const Lead = ({ children }: { children: ReactNode }) => <p className="text-[15px] font-semibold text-slate-300">{children}</p>;
+const Lead = ({ children }: { children: ReactNode }) => <p className="text-[0.9375rem] font-semibold text-slate-300">{children}</p>;
 const Big = ({ children }: { children: ReactNode }) => <p className="text-8xl font-extrabold leading-none tracking-tight text-yellow-400">{children}</p>;
 const Names = ({ names }: { names: string[] }) => (
     <h2 className={`font-extrabold leading-tight text-white ${names.length > 1 ? 'text-2xl' : 'text-3xl'}`}>{joinNames(names)}</h2>
 );
 const Rows = ({ children }: { children: ReactNode }) => <dl className="mt-7 w-full empty:hidden">{children}</dl>;
 const Row = ({ label, value }: { label: string; value: ReactNode }) => (
-    <div className="flex items-baseline justify-between gap-4 border-b border-white/10 py-3 text-[15px] last:border-0">
+    <div className="flex items-baseline justify-between gap-4 border-b border-white/10 py-3 text-[0.9375rem] last:border-0">
         <dt className="min-w-0 text-left text-slate-300">{label}</dt>
         <dd className="shrink-0 font-bold tabular-nums text-white">{value}</dd>
     </div>

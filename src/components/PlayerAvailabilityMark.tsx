@@ -22,7 +22,7 @@ const labelColor = ({ status, detail }: MarkedEntry) => {
 /** The bare sign: medical cross, question mark, or for a ban the card it came from. */
 export const PlayerAvailabilitySign = ({ entry }: { entry: MarkedEntry }) => {
     if (entry.status === 'injured') return <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-red-400" strokeWidth={4} />;
-    if (entry.status === 'doubtful') return <span aria-hidden="true" className="shrink-0 text-[11px] font-black leading-none text-orange-300">?</span>;
+    if (entry.status === 'doubtful') return <span aria-hidden="true" className="shrink-0 text-[0.6875rem] font-black leading-none text-orange-300">?</span>;
     const card = getBanCard(entry.detail);
     return card
         ? <span aria-hidden="true" data-ban-card={card} className={`h-2.5 w-[7px] shrink-0 rotate-6 rounded-[1.5px] ${BAN_CARD[card]}`} />
