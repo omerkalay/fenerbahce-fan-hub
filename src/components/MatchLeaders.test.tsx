@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveMatchData, MatchLeaderRow } from '../types';
 import { fetchOpponentPlayers, fetchSquadWithFormer } from '../services/api';
@@ -12,7 +12,7 @@ vi.mock('../services/api', () => ({
 }));
 
 const leaders: MatchLeaderRow[] = [
-    { stat: 'totalShots', home: { name: 'Mason Greenwood', value: 4 }, away: { name: 'Ernest Muçi', value: 2, others: 2 } },
+    { stat: 'totalShots', home: { name: 'Mason Greenwood', value: 4 }, away: { name: 'Ernest Muçi', value: 2, tiedWith: ['Ozan Tufan', 'Pina'] } },
     { stat: 'goalAssists', home: { name: 'Archie Brown', value: 2 }, away: null },
 ];
 
@@ -30,17 +30,22 @@ describe('MatchLeaders', () => {
         const { container } = render(<MatchLeaders leaders={leaders} squadSide="home" />);
         const [shots, assists] = screen.getAllByRole('listitem');
         expect(shots).toHaveTextContent('Greenwood');
-        expect(within(shots).getByText('3 oyuncu')).toBeInTheDocument();
-        expect(screen.queryByText(/\+/)).not.toBeInTheDocument();
+        expect(within(shots).getByText('Muçi')).toBeInTheDocument();
+        expect(screen.queryByText('Tufan')).not.toBeInTheDocument();
         expect(assists).toHaveTextContent('Brown');
         expect(within(assists).getByText('Yok')).toBeInTheDocument();
         await vi.waitFor(() => expect(container.querySelectorAll('img')).toHaveLength(1));
     });
 
-    it('names both players of a shared lead', () => {
-        render(<MatchLeaders leaders={[{ stat: 'foulsSuffered', home: { name: 'Vedat Muriqi', value: 2, others: 1, sharedWith: 'Milan Skriniar' } }]} squadSide="home" />);
-        expect(screen.getByText('Muriqi')).toBeInTheDocument();
-        expect(screen.getByText('Škriniar')).toBeInTheDocument();
+    it('shows the first of level players by surname and opens all of them in a window', () => {
+        render(<MatchLeaders leaders={[{ stat: 'totalShots', home: null, away: { name: 'Ozan Tufan', value: 2, tiedWith: ['Paul Onuachu', 'Ernest Muçi'] } }]} squadSide="home" />);
+        expect(screen.queryByText('Tufan')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Muçi/ }));
+        const sheet = within(screen.getByRole('dialog', { name: 'Şut' }));
+        expect(sheet.getByText('3 oyuncu eşit')).toBeInTheDocument();
+        expect(sheet.getAllByRole('listitem').map((item) => item.querySelector('.truncate')?.textContent)).toEqual(['Ernest Muçi', 'Paul Onuachu', 'Ozan Tufan']);
+        fireEvent.click(sheet.getByRole('button', { name: 'Kapat' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('shows the stored photo of an opponent', async () => {

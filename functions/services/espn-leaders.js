@@ -1,7 +1,6 @@
 /** Which player of each side led the match, from ESPN's per-player numbers. */
 
 const LEADER_STATS = ['totalShots', 'shotsOnTarget', 'goalAssists', 'foulsSuffered', 'saves'];
-const TIE_BREAKERS = ['totalGoals', 'shotsOnTarget', 'totalShots'];
 
 const readPlayers = (summaryJson, teamId) => {
     const rosters = Array.isArray(summaryJson?.rosters) ? summaryJson.rosters : [];
@@ -20,12 +19,8 @@ const valueOf = (player, stat) => player.stats.get(stat) || 0;
 const findLeader = (players, stat) => {
     const value = Math.max(0, ...players.map((player) => valueOf(player, stat)));
     if (value === 0) return null;
-    const tied = players.filter((player) => valueOf(player, stat) === value);
-    const [first, second] = [...tied].sort((a, b) => {
-        const decisive = TIE_BREAKERS.find((key) => valueOf(a, key) !== valueOf(b, key));
-        return decisive ? valueOf(b, decisive) - valueOf(a, decisive) : 0;
-    });
-    return { name: first.name, value, ...(tied.length > 1 ? { others: tied.length - 1 } : {}), ...(tied.length === 2 ? { sharedWith: second.name } : {}) };
+    const [first, ...tied] = players.filter((player) => valueOf(player, stat) === value).map((player) => player.name);
+    return { name: first, value, ...(tied.length > 0 ? { tiedWith: tied } : {}) };
 };
 
 /** Returns null when ESPN did not count the players, as in some friendlies. */
