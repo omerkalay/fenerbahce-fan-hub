@@ -40,6 +40,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
     draftMatchCount,
     draftGeneralCount,
     hasActiveNotifications,
+    isDeviceOff,
     isSaving,
     toggleOption,
     openDraft,
@@ -179,7 +180,7 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
   const activeCount = countEnabledOptions(selectedOptions);
   const notificationStatus = !user
     ? 'Giriş yap ve ayarla'
-    : hasActiveNotifications ? `${activeCount} bildirim açık` : 'Şu an kapalı';
+    : isDeviceOff ? 'Bu cihazda kapalı' : hasActiveNotifications ? `${activeCount} bildirim açık` : 'Şu an kapalı';
   const appearanceStatus = theme === 'classic'
     ? `Arka plan: ${backdropOptions.find((option) => option.id === backdrop)?.label}`
     : 'Beyaz Forma';
@@ -335,6 +336,21 @@ const NotificationSettings = ({ themeOnly = false, isCupNight = false }: Notific
             {page === 'notifications' && (
               <>
                 <div className="notify-body">
+                  {isDeviceOff && !hasDraftChanges && (
+                    <div className="settings-section notify-group">
+                      <p className="settings-description">
+                        Bildirimlerin hesabında açık ama bu cihazda izin verilmemiş.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className="notify-button notify-button-primary mx-5 my-2 w-[calc(100%-2.5rem)]"
+                      >
+                        {isSaving ? 'Açılıyor...' : 'Bu cihazda aç'}
+                      </button>
+                    </div>
+                  )}
                   <fieldset className="settings-section notify-group">
                     <legend>Duyurular</legend>
                     <div className="notify-list">

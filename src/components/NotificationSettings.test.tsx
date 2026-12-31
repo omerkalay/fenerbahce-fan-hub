@@ -14,6 +14,7 @@ let mockTheme: 'classic' | 'white-kit' = 'classic';
 let mockWhiteKitEnabled = true;
 let mockHasActive = false;
 let mockHasDraftChanges = false;
+let mockIsDeviceOff = false;
 
 vi.mock('../contexts/authContextDef', () => ({
   useAuth: () => ({
@@ -49,6 +50,7 @@ vi.mock('../hooks/useNotificationPreferences', () => ({
     draftMatchCount: 0,
     draftGeneralCount: 0,
     hasActiveNotifications: mockHasActive,
+    isDeviceOff: mockIsDeviceOff,
     isSaving: false,
     toggleOption: vi.fn(),
     openDraft: mockOpenDraft,
@@ -83,6 +85,7 @@ describe('NotificationSettings general settings flow', () => {
     mockWhiteKitEnabled = true;
     mockHasActive = false;
     mockHasDraftChanges = false;
+    mockIsDeviceOff = false;
     window.localStorage.clear();
   });
 
@@ -151,6 +154,18 @@ describe('NotificationSettings general settings flow', () => {
     expect(screen.getByRole('heading', { name: 'Bildirimler' })).toBeDefined();
     expect(screen.queryByTestId('sign-in-modal')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+  });
+
+  it('offers to switch on a device that is not allowed to show notifications yet', async () => {
+    mockUser = { uid: 'fan' } as User;
+    mockHasActive = true;
+    mockIsDeviceOff = true;
+    mockSaveNotifications.mockResolvedValue(true);
+    render(<NotificationSettings />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarlar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Bu cihazda kapalı/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Bu cihazda aç' })); });
+    expect(mockSaveNotifications).toHaveBeenCalledTimes(1);
   });
 
   it('goes back to the menu and drops unsaved changes', () => {
