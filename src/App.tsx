@@ -340,14 +340,14 @@ function AppContent({ runtimeOverrides }: AppProps) {
     content: (
       <Fragment key={pageVisits[id] ?? 0}>
         {!safeMode && <OfflineNotice resources={SAVED_ON_TAB[id]} className="-mx-4 mb-4" />}
-        <Suspense fallback={<div className="min-h-screen" />}>{tabContent[id]}</Suspense>
+        <Suspense fallback={null}>{tabContent[id]}</Suspense>
       </Fragment>
     ),
   }));
 
   return (
     <div
-      className="app-shell min-h-dvh w-full pb-24 relative overflow-x-clip"
+      className="app-shell flex min-h-dvh w-full flex-col pb-24 relative overflow-x-clip"
       data-match-skin={isCupNight ? matchSkin : undefined}
     >
       {/* Background Effects; the plain choice leaves only the shell's own colour */}
@@ -366,7 +366,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
 
       <SiteNotice />
       {!safeMode && <DesktopHint />}
-      <div className="relative z-10 max-w-md mx-auto h-full min-h-screen flex flex-col">
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col">
         {/* Header */}
         <header className="app-header p-6 flex items-center justify-between">
           <div>
