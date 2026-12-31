@@ -6,18 +6,25 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.66.0-blue)
+![Version](https://img.shields.io/badge/version-2.67.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.66.0
+## What's New in v2.67.0
+
+- **120th Year Crest** - Fenerbahçe's anniversary crest on every match, table and card until the end of the season
+
+<details>
+<summary>Previous: v2.66.0</summary>
 
 - **The Year in Review** - A ring on the home screen around New Year: matches, best month, top scorers and the widest win of the year
 - **Coaches** - Points per match of every coach since 2022, each opening their matches
 - **Match Odds** - How likely a win, a draw or a defeat is in the next match, in the opponent analysis
 - **Points for the Title** - How many points are likely to be enough, beside the title chances
+
+</details>
 
 <details>
 <summary>Previous: v2.65.0 – v2.65.3</summary>
@@ -32,17 +39,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.64.0 – v2.64.2</summary>
+<summary>Previous: v2.5.0 – v2.64.2</summary>
 
-- **Fan List** - Administrators see registered fans with their notifications, votes and predictions
-- **Steady Pages** - A score you have not saved, open tabs and shares stay as they were when you come back to a page
-- **Lineups First** - Announced lineups sit right under the match card until the match ends
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.63.0</summary>
-
+- **v2.64.0** - Fan list for administrators, lineups under the match card
 - **v2.63.0** - New lineup card, photos of all Süper Lig players, market value history
 - **v2.62.0** - Cup predictions, penalty shootouts
 - **v2.61.0** - Live cup scores, recent starts in Kadro Kur, clearer text
@@ -354,4 +353,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.66.0** | December 2026
+**v2.67.0** | December 2026
