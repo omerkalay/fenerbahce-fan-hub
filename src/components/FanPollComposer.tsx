@@ -4,6 +4,7 @@ import { createAdminFanPoll, type AdminFanPollDuration, type AdminFanPollResult 
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import CloseButton from './CloseButton';
 import ModalViewport from './ModalViewport';
+import { errorText } from '../utils/errorText';
 
 const QUESTION_MAX_LENGTH = 100;
 const OPTION_MAX_LENGTH = 40;
@@ -49,7 +50,7 @@ const FanPollComposer = ({ onClose, onStarted }: FanPollComposerProps) => {
         try {
             onStarted(await createAdminFanPoll({ question: question.trim(), options: filledOptions, duration, notify }));
         } catch (submitError) {
-            setError(submitError instanceof Error ? submitError.message : 'Anket başlatılamadı.');
+            setError(errorText(submitError, 'Anket başlatılamadı.'));
             setSubmitting(false);
         }
     };

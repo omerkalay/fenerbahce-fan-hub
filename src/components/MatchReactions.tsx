@@ -9,6 +9,7 @@ import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import MatchReactionRow from './MatchReactionRow';
 import MatchReactionsSheet from './MatchReactionsSheet';
 import type { LiveMatchData, LiveMatchState, MatchData, MatchReactionItem } from '../types';
+import { errorText } from '../utils/errorText';
 
 export interface MatchReactionsPreview {
     items: MatchReactionItem[];
@@ -78,7 +79,7 @@ const MatchReactions = ({ matchData, liveMatchState, liveMatchData, preview }: M
         try {
             setCooldownMs(await submitMatchReaction(matchId, reaction, await user.getIdToken()));
         } catch (sendError) {
-            setNotice(sendError instanceof Error ? sendError.message : 'Tepki gönderilemedi.');
+            setNotice(errorText(sendError, 'Tepki gönderilemedi.'));
         } finally {
             setSending(false);
         }

@@ -8,6 +8,7 @@ import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import PollOption from './PollOption';
 import { submitPollVote } from '../services/api';
 import { showSiteNotice } from '../utils/siteNotice';
+import { errorText } from '../utils/errorText';
 
 interface PollProps {
   opponentName?: string;
@@ -156,7 +157,7 @@ const Poll = ({ opponentName = 'Rakip Takım', matchId, startTimestamp, previewO
       setUserVote(result.userVote);
     } catch (voteError) {
       console.error('Vote failed:', voteError);
-      showSiteNotice(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
+      showSiteNotice(errorText(voteError, 'Oy verilemedi. Tekrar dene.'));
     }
   };
 

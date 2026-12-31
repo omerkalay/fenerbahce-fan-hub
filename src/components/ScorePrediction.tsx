@@ -23,6 +23,7 @@ import type {
     ScorePredictionResult,
     ScorePredictionValue
 } from '../types';
+import { errorText } from '../utils/errorText';
 
 interface ScorePredictionProps {
     matchData: MatchData | null;
@@ -320,7 +321,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
             setEntry(saved);
             dirtyRef.current = false;
         } catch (submitError) {
-            setError(submitError instanceof Error ? submitError.message : 'Tahmin kaydedilemedi.');
+            setError(errorText(submitError, 'Tahmin kaydedilemedi.'));
         } finally {
             setSubmitting(false);
         }

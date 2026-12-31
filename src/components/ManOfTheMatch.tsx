@@ -15,6 +15,7 @@ import RatingChip from './match-lineups/RatingChip';
 import PlayerImage from './PlayerImage';
 import type { MotmBallot, MotmCandidate } from '../types';
 import { showSiteNotice } from '../utils/siteNotice';
+import { errorText } from '../utils/errorText';
 
 export interface ManOfTheMatchPreview {
     ballot: MotmBallot;
@@ -187,7 +188,7 @@ const ManOfTheMatch = ({ preview }: ManOfTheMatchProps) => {
             setUserVote(result.userVote);
         } catch (voteError) {
             console.error('Man of the match vote failed:', voteError);
-            showSiteNotice(voteError instanceof Error ? voteError.message : 'Oy verilemedi. Tekrar dene.');
+            showSiteNotice(errorText(voteError, 'Oy verilemedi. Tekrar dene.'));
         } finally {
             setSubmitting(false);
         }

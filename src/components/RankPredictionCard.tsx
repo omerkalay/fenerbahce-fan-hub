@@ -14,6 +14,7 @@ import {
 } from '../utils/rankPredictions';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import type { RankPredictionResult } from '../types';
+import { errorText } from '../utils/errorText';
 
 const FENERBAHCE_ESPN_ID = '436';
 
@@ -128,7 +129,7 @@ const RankPredictionCard = () => {
             setPicked(null);
             setEditing(false);
         } catch (submitError) {
-            setError(submitError instanceof Error ? submitError.message : 'Tahmin kaydedilemedi.');
+            setError(errorText(submitError, 'Tahmin kaydedilemedi.'));
         } finally {
             setSubmitting(false);
         }
