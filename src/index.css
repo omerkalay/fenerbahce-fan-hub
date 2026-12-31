@@ -1033,9 +1033,22 @@
     from { transform: translateY(100%); }
 }
 
+@keyframes backdropIn {
+    from { background-color: transparent; backdrop-filter: none; }
+}
+
 @media (max-width: 639px) {
     .modal-viewport:not(.settings-screen-viewport, .share-viewer-backdrop) > :first-child {
         animation: windowIn 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    /* Only what is behind the window fades: a see-through window mixes its text with the page's. */
+    .modal-backdrop.animate-fadeIn:not(.settings-screen-viewport, .share-viewer-backdrop) {
+        animation-name: backdropIn;
+    }
+
+    .modal-viewport.animate-fadeIn:not(.settings-screen-viewport, .share-viewer-backdrop) {
+        animation: none;
     }
 }
 
