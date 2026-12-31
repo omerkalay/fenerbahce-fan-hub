@@ -163,10 +163,8 @@ export type MatchLeaderStat = 'totalShots' | 'shotsOnTarget' | 'goalAssists' | '
 export interface MatchLeader {
   name: string;
   value: number;
-  /** How many more players share the lead. */
-  others?: number;
-  /** The other player when exactly two share the lead. */
-  sharedWith?: string;
+  /** The other players with the same number, in no order. */
+  tiedWith?: string[];
 }
 
 export interface MatchLeaderRow {

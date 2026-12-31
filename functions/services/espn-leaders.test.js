@@ -25,22 +25,14 @@ describe('extractLeadersFromSummary', () => {
         ]);
     });
 
-    it('counts players who share the lead and puts the more dangerous one first', () => {
+    it('names everyone who shares the lead', () => {
         const [shots, , assists] = extractLeadersFromSummary(summary([
             player('Fred', { totalShots: 3, goalAssists: 1 }),
-            player('Vedat Muriqi', { totalShots: 3, shotsOnTarget: 1, totalGoals: 1, goalAssists: 1 }),
-            player('Talisca', { totalShots: 3, shotsOnTarget: 2, goalAssists: 1 })
+            player('Vedat Muriqi', { totalShots: 3, shotsOnTarget: 1, goalAssists: 1 }),
+            player('Talisca', { totalShots: 3 })
         ], []), '436', '997');
-        expect(shots.home).toEqual({ name: 'Vedat Muriqi', value: 3, others: 2 });
-        expect(assists).toEqual({ stat: 'goalAssists', home: { name: 'Vedat Muriqi', value: 1, others: 2 }, away: null });
-    });
-
-    it('names both players when two share the lead', () => {
-        const [shots] = extractLeadersFromSummary(summary([
-            player('Fred', { totalShots: 3 }),
-            player('Vedat Muriqi', { totalShots: 3, totalGoals: 1 })
-        ], []), '436', '997');
-        expect(shots.home).toEqual({ name: 'Vedat Muriqi', value: 3, others: 1, sharedWith: 'Fred' });
+        expect(shots.home).toEqual({ name: 'Fred', value: 3, tiedWith: ['Vedat Muriqi', 'Talisca'] });
+        expect(assists).toEqual({ stat: 'goalAssists', home: { name: 'Fred', value: 1, tiedWith: ['Vedat Muriqi'] }, away: null });
     });
 
     it('returns null without player numbers', () => {
