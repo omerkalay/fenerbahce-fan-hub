@@ -4,14 +4,13 @@ import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import TeamButton from './clubs/TeamButton';
 import MatchSummaryModal from './MatchSummaryModal';
-import { localizeTeamName, localizeVenueName } from '../utils/localize';
+import { localizeTeamName } from '../utils/localize';
 import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
-import type { FixtureMatch, FixtureTeam, MotmResultSummary } from '../types';
+import type { FixtureMatch, FixtureTeam } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
-import { localizePlayerName } from '../utils/playerDisplay';
 import SeasonSelector from './SeasonSelector';
 import { useRef, useState } from 'react';
-import { Award, ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
 import { COMPETITION_FILTERS } from './fixtureFilters';
@@ -29,13 +28,12 @@ interface TeamInlineProps {
     match: FixtureMatch;
     team: FixtureTeam;
     isFenerbahce?: boolean;
-    align?: 'left' | 'right';
+    away?: boolean;
 }
 
 interface FixtureMatchCardProps {
     match: FixtureMatch;
     onOpenSummary?: ((match: FixtureMatch) => void) | null;
-    motmResult?: MotmResultSummary | null;
 }
 
 // ─── Filter constants ────────────────────────────────────
@@ -65,20 +63,6 @@ const formatMatchDate = (date: string): { full: string; compact: string; time: s
     };
 };
 
-const getDisplayVenueName = (match: FixtureMatch): string | null => {
-    const venueName = match?.venueName;
-    if (!venueName) return null;
-
-    if (
-        match?.isFbHome &&
-        /ulker|ülker|sukru|şükrü|saracoğlu|saracoglu/i.test(venueName)
-    ) {
-        return 'Chobani Stadyumu Şükrü Saracoğlu Spor Kompleksi';
-    }
-
-    return localizeVenueName(venueName);
-};
-
 const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed || match.status.state === 'in';
 
 // ─── Sub-components ──────────────────────────────────────
@@ -89,8 +73,9 @@ const cardOf = (team: FixtureTeam, isFenerbahce: boolean, { source, date }: Fixt
     return source === 'espn' ? { teamId: team.id, matchDate: Date.parse(date) } : { opponent: { matchDate: Date.parse(date), name: team.name } };
 };
 
-const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamInlineProps) => {
+const TeamInline = ({ match, team, isFenerbahce = false, away = false }: TeamInlineProps) => {
     const { theme } = useTheme();
+    const name = localizeTeamName(team.shortName || team.name);
     const teamCrest = resolveTeamCrest({
         theme,
         defaultSrc: team.logo,
@@ -99,28 +84,15 @@ const TeamInline = ({ match, team, isFenerbahce = false, align = 'left' }: TeamI
     });
 
     return (
-        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full items-center gap-2 min-w-0 ${align === 'right' ? 'justify-end text-right' : 'text-left'}`}>
-            {align === 'right' && (
-                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>
-                    {localizeTeamName(team.shortName || team.name)}
+        <TeamButton {...cardOf(team, isFenerbahce, match)} className={`flex w-full min-w-0 items-center gap-2 text-left max-[359px]:gap-1.5 ${away ? '' : 'flex-row-reverse'}`}>
+            {teamCrest ? (
+                <img src={teamCrest} alt="" className="h-7 w-7 shrink-0 object-contain max-[359px]:h-6 max-[359px]:w-6" loading="lazy" />
+            ) : (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-xs font-bold text-white max-[359px]:h-6 max-[359px]:w-6" aria-hidden="true">
+                    {(team.abbreviation || name.slice(0, 2)).toUpperCase()}
                 </span>
             )}
-
-            <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-white/5 flex items-center justify-center shrink-0">
-                {teamCrest ? (
-                    <img src={teamCrest} alt={localizeTeamName(team.name)} className="w-full h-full object-contain p-1" loading="lazy" />
-                ) : (
-                    <span className="text-[10px] font-bold text-white">
-                        {(team.abbreviation || localizeTeamName(team.name).slice(0, 2)).toUpperCase()}
-                    </span>
-                )}
-            </div>
-
-            {align !== 'right' && (
-                <span className={`text-sm max-[359px]:text-xs font-semibold truncate max-w-[120px] ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>
-                    {localizeTeamName(team.shortName || team.name)}
-                </span>
-            )}
+            <span className={`truncate text-sm font-semibold max-[359px]:text-xs ${isFenerbahce ? 'text-yellow-400' : 'text-white'}`}>{name}</span>
         </TeamButton>
     );
 };
@@ -179,13 +151,11 @@ export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
     );
 };
 
-export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = null }: FixtureMatchCardProps) => {
+export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCardProps) => {
     const dateInfo = formatMatchDate(match.date);
     const scored = isScoredMatch(match);
     const isFinished = match.status.completed || match.status.state === 'post';
-    const venueName = getDisplayVenueName(match);
     const competitionLabel = match.competitionLabel || match.competitionName;
-    const motmWinner = isFinished && motmResult?.winnerName ? localizePlayerName(motmResult.winnerName) : null;
 
     return (
         <article className="page-row">
@@ -203,20 +173,18 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                 <p className="shrink-0 whitespace-nowrap text-slate-400">
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
-                    {', '}
-                    {match.timeValid ? dateInfo.time : 'Saat belirlenmedi'}
+                    {!match.timeValid && ', Saat belirlenmedi'}
                 </p>
             </div>
 
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[359px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)]">
                 <TeamInline
                     match={match}
                     team={match.homeTeam}
                     isFenerbahce={match.homeTeam.id === match.fbTeam.id}
-                    align="left"
                 />
 
-                <div className="px-2 text-center shrink-0">
+                <div className="text-center">
                     {scored ? (
                         <span className="font-bold text-white text-base tracking-tight">
                             {match.homeTeam.score ?? '-'} <span className="text-slate-400">:</span> {match.awayTeam.score ?? '-'}
@@ -227,7 +195,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                             )}
                         </span>
                     ) : (
-                        <span className="text-sm font-bold text-slate-400">VS</span>
+                        <span className="text-sm font-bold tabular-nums text-white">{match.timeValid ? dateInfo.time : '-'}</span>
                     )}
                 </div>
 
@@ -235,34 +203,20 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null, motmResult = nul
                     match={match}
                     team={match.awayTeam}
                     isFenerbahce={match.awayTeam.id === match.fbTeam.id}
-                    align="right"
+                    away
                 />
             </div>
 
-            {(venueName || motmWinner || (isFinished && onOpenSummary && match.summaryAvailable)) && (
-                <div className="mt-3 flex items-center gap-3">
-                    {motmWinner ? (
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-300" title="Maçın Oyuncusu">
-                            <Award className="h-3.5 w-3.5 shrink-0 text-yellow-400" aria-hidden="true" />
-                            <span className="sr-only">Maçın Oyuncusu:</span>
-                            <span className="truncate font-semibold">{motmWinner}</span>
-                        </p>
-                    ) : (
-                        <p className="text-xs text-slate-400 truncate min-w-0 flex-1">
-                            {venueName || '\u00A0'}
-                        </p>
-                    )}
-
-                    {isFinished && onOpenSummary && match.summaryAvailable && (
-                        <button
-                            type="button"
-                            onClick={() => onOpenSummary(match)}
-                            className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-                        >
-                            Maç detayı
-                            <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
-                        </button>
-                    )}
+            {isFinished && onOpenSummary && match.summaryAvailable && (
+                <div className="mt-3 flex justify-center">
+                    <button
+                        type="button"
+                        onClick={() => onOpenSummary(match)}
+                        className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
+                    >
+                        Maç detayı
+                        <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
+                    </button>
                 </div>
             )}
         </article>
@@ -331,7 +285,7 @@ function FixtureSchedule() {
         }
         if (status !== 'all') {
             return matches.map((match) => (
-                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
             ));
         }
         return (
@@ -339,7 +293,7 @@ function FixtureSchedule() {
                 {lists.played.length > 0 && (
                     <section>
                         {lists.playedOldestFirst.map((match) => (
-                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
                         ))}
                     </section>
                 )}
@@ -351,7 +305,7 @@ function FixtureSchedule() {
                 {laterMatches.length > 0 && (
                     <section>
                         {laterMatches.map((match) => (
-                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} motmResult={motmResults[String(match.id)]} />
+                            <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
                         ))}
                     </section>
                 )}
