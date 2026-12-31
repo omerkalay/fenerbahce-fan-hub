@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { listenToTouch } from '../utils/touchArea';
 
 /** A pull closes after this share of the window's height, within these limits. Shorter ones spring back. */
 const CLOSE_SHARE = 0.3;
@@ -66,7 +67,6 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
         let recent: { y: number; at: number }[] = [];
         let listMovedAt = -Infinity;
         let dragging = false;
-        let closeTimer: number | undefined;
 
         const place = (distance: number, animated: boolean) => {
             root.style.transition = animated ? `transform ${SETTLE_MS}ms ease-out` : 'none';
@@ -86,7 +86,7 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
         };
         const handleStart = (event: TouchEvent) => {
             if (event.touches.length !== 1) return release();
-            if (closeTimer !== undefined || isScrolledDown(event.target, root)) return;
+            if (root.dataset.pulledAway !== undefined || isScrolledDown(event.target, root)) return;
             const onList = isOnList(event.target, root);
             if (onList && Date.now() - listMovedAt < LIST_REST_MS) return;
             const touch = event.touches[0];
@@ -130,20 +130,15 @@ export const useSwipeDownToClose = (ref: RefObject<HTMLElement | null>, onClose:
             dragging = false;
             root.dataset.pulledAway = '';
             place(window.innerHeight, true);
-            closeTimer = window.setTimeout(() => callback.current(), SETTLE_MS);
+            // A tap on the leaving window could still change it, and with that keep it from closing.
+            root.inert = true;
+            window.setTimeout(() => { if (root.isConnected) callback.current(); }, SETTLE_MS);
         };
 
-        area.addEventListener('touchstart', handleStart, { passive: true });
-        area.addEventListener('touchmove', handleMove, { passive: false });
-        area.addEventListener('touchend', handleEnd);
-        area.addEventListener('touchcancel', release);
+        const stopListening = listenToTouch(area, { start: handleStart, move: handleMove, end: handleEnd, cancel: release });
         root.addEventListener('scroll', handleScroll, { capture: true, passive: true });
         return () => {
-            window.clearTimeout(closeTimer);
-            area.removeEventListener('touchstart', handleStart);
-            area.removeEventListener('touchmove', handleMove);
-            area.removeEventListener('touchend', handleEnd);
-            area.removeEventListener('touchcancel', release);
+            stopListening();
             root.removeEventListener('scroll', handleScroll, { capture: true });
         };
     }, [enabled, ref]);

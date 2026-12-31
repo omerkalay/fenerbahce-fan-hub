@@ -171,4 +171,34 @@ describe('SwipePager', () => {
         act(() => { vi.advanceTimersByTime(400); });
         expect(openPage()).toBe('Fikstür');
     });
+
+    it('leaves nothing moved when the menu closes the page in the middle of an inner swipe', () => {
+        swipe(screen.getByText('Pano', { selector: 'p' }), 330, 130);
+        const pages = ['Kalan', 'Biten'];
+        flick(screen.getByText('Fikstür', { selector: 'h2' }), 330, 130);
+        fireEvent.click(screen.getByText('Menü: Pano'));
+        act(() => { vi.advanceTimersByTime(400); });
+        pages.forEach((name) => {
+            const page = screen.getByText(name).closest<HTMLElement>('.swipe-page');
+            expect(page?.style.transform).toBe('');
+            expect(page?.style.top).toBe('');
+        });
+    });
+
+    it('goes on with the finger when what it touched is replaced meanwhile', () => {
+        const row = screen.getByText('Pano', { selector: 'p' });
+        const page = row.closest<HTMLElement>('.swipe-page');
+        drag(row, 330, 130);
+        row.replaceWith(row.cloneNode(true));
+        send('touchEnd', row, 130, 300);
+        act(() => { vi.advanceTimersByTime(400); });
+        expect(openPage()).toBe('Fikstür');
+        expect(page?.style.transform).toBe('');
+    });
+
+    it('keeps the next page at the top while the iPhone still bounces there', () => {
+        vi.stubGlobal('scrollY', -40);
+        drag(screen.getByText('Pano', { selector: 'p' }), 330, 230);
+        expect(screen.getByText('Fikstür').closest<HTMLElement>('.swipe-page')?.style.top).toMatch(/^-?0px$/);
+    });
 });

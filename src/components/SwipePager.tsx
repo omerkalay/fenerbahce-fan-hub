@@ -1,6 +1,7 @@
 import { Activity, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { ownsSideways, SCREEN_EDGE } from '../utils/swipeAreas';
+import { listenToTouch } from '../utils/touchArea';
 
 /** Finger travel before the drag picks a direction. */
 const SLOP = 8;
@@ -126,9 +127,11 @@ const SwipePager = <Id extends string>({
 
         // Inside a window the content scrolls, not the page.
         const scroller = track.closest<HTMLElement>('[data-scroll-area]');
-        const scrollNow = () => (scroller ? scroller.scrollTop : window.scrollY);
+        const scrollPosition = () => (scroller ? scroller.scrollTop : window.scrollY);
+        /** Above the top an iPhone bounces and counts below zero for a moment. */
+        const scrollNow = () => Math.max(0, scrollPosition());
         const scrollTo = (top: number) => (scroller ?? window).scrollTo({ top, behavior: 'instant' });
-        const trackTop = () => track.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0) + scrollNow();
+        const trackTop = () => track.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0) + scrollPosition();
 
         // A short page still fills the window, so that changing to it never moves the bar above.
         if (scroller && !ownScroll && !inPlace) track.style.minHeight = `${scroller.clientHeight - (headRef?.current?.offsetHeight ?? 0)}px`;
@@ -185,8 +188,11 @@ const SwipePager = <Id extends string>({
         /** The curve of a settling page: it goes on at the speed the finger had, then slows down. */
         let curve = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
 
+        /** Everything a move has touched. When the page around closes in the middle of one, its refs are already empty. */
+        const touched = new Set<HTMLElement>();
         const move = (element: HTMLElement | null | undefined, x: number, ms: number, y = 0) => {
             if (!element) return;
+            touched.add(element);
             const timing = `${ms}ms ${curve}`;
             element.style.transition = ms > 0 ? `transform ${timing}, clip-path ${timing}` : 'none';
             element.style.transform = `translate3d(${x}px, ${y === 0 ? 0 : `${y}px`}, 0)`;
@@ -282,7 +288,8 @@ const SwipePager = <Id extends string>({
         };
 
         const rest = () => {
-            pageElements.current.forEach(clear);
+            touched.forEach(clear);
+            touched.clear();
             clearHead();
             if (inPlace) {
                 track.style.transition = '';
@@ -312,14 +319,11 @@ const SwipePager = <Id extends string>({
         const complete = (target: Id | null) => {
             leaving = null;
             const scroll = openingScroll();
-            // Hiding a page takes it off the list, so what the move left on it goes by this copy.
-            const moved = [...pageElements.current.values()];
             flushSync(() => {
                 setBeside(null);
                 if (target !== null) latest.current.onChange(target);
             });
             rest();
-            moved.forEach(clear);
             // The scroll moves in the same frame, so the new page does not jump.
             if (target !== null && !ownScroll && !inPlace) scrollTo(scroll);
         };
@@ -491,15 +495,9 @@ const SwipePager = <Id extends string>({
             else goOn(stopped?.caught ?? null);
         };
 
-        area.addEventListener('touchstart', handleStart, { passive: true });
-        area.addEventListener('touchmove', handleMove, { passive: false });
-        area.addEventListener('touchend', handleEnd, { passive: true });
-        area.addEventListener('touchcancel', handleCancel, { passive: true });
+        const stopListening = listenToTouch(area, { start: handleStart, move: handleMove, end: handleEnd, cancel: handleCancel });
         return () => {
-            area.removeEventListener('touchstart', handleStart);
-            area.removeEventListener('touchmove', handleMove);
-            area.removeEventListener('touchend', handleEnd);
-            area.removeEventListener('touchcancel', handleCancel);
+            stopListening();
             window.clearTimeout(finishTimer);
             rest();
             setBeside(null);
