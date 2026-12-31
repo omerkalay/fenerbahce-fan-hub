@@ -472,3 +472,16 @@ describe('buildDetailedRows', () => {
         expect(rows.length).toBeGreaterThanOrEqual(4); // GK, DEF, MID, FWD
     });
 });
+
+it('keeps the goalkeeper when another player has no place', () => {
+    const codes = ['G', 'RB', 'LB', 'DM-R', 'CD-R', 'CD-L', 'DM-L', 'AM-R', 'F', 'AM', 'AM-L'];
+    codes.forEach((_, missing) => {
+        const starters = codes.map((positionCode, index) => makePlayer({
+            name: `P${index}`, positionCode: index === missing ? '' : positionCode, formationPlace: index === missing ? undefined : index + 1
+        }));
+        const { rows } = buildRows('4-2-3-1', starters);
+        const shown = rows.flatMap(({ slots }) => slots.map(({ player }) => player.name));
+        expect(new Set(shown).size).toBe(11);
+        expect(rows[rows.length - 1].slots.map(({ player }) => player.name)).toEqual(['P0']);
+    });
+});
