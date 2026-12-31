@@ -1,6 +1,6 @@
 import type { LeagueMatch, LiveLeagueMatch, StandingsRow } from '../types';
 import { isFenerbahceTeamName } from '../theme/teamCrest';
-import { getTeamMatches, projectStandings, type ProjectedRow, type ScoreEntries } from './leagueRace';
+import { projectStandings, type ProjectedRow, type ScoreEntries } from './leagueRace';
 
 /** ESPN ids of Galatasaray, Beşiktaş and Trabzonspor; they stay the same every season. */
 export const RIVAL_TEAM_IDS = ['432', '1895', '997'];
@@ -33,25 +33,17 @@ export const pickRivalMatches = (today: LiveLeagueMatch[], now = Date.now()): Li
     .sort((a, b) => Number(b.state === 'live') - Number(a.state === 'live')
         || new Date(a.date).getTime() - new Date(b.date).getTime());
 
-const pointsOf = (matches: LeagueMatch[], teamId: string): number => matches.reduce((total, match) => {
-    const own = (match.home.id === teamId ? match.homeGoals : match.awayGoals) ?? 0;
-    const other = (match.home.id === teamId ? match.awayGoals : match.homeGoals) ?? 0;
-    return total + (own > other ? 3 : own === other ? 1 : 0);
-}, 0);
-
 /**
  * The table is counted from the matches themselves: ESPN's own one may or may not hold
- * today's scores yet. The official rows only add points taken off by the league.
+ * today's scores yet. The official rows only add points taken off by the league, which are
+ * read from the row alone, because its idea of a running match can be an older score.
  */
 const buildTable = (rows: StandingsRow[], played: LeagueMatch[]): ProjectedRow[] => {
-    const start = rows.map((row): StandingsRow => {
-        const counted = getTeamMatches(played, row.team.id).slice(0, row.matches);
-        return {
-            ...row,
-            points: Math.min(0, row.points - pointsOf(counted, row.team.id)),
-            matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDiff: 0
-        };
-    });
+    const start = rows.map((row): StandingsRow => ({
+        ...row,
+        points: Math.min(0, row.points - 3 * row.wins - row.draws),
+        matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDiff: 0
+    }));
     const scores: ScoreEntries = Object.fromEntries(played.map((match) => [
         match.id, { home: match.homeGoals ?? 0, away: match.awayGoals ?? 0 }
     ]));

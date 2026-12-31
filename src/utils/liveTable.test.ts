@@ -53,8 +53,16 @@ describe('buildLiveTable', () => {
         expect(table.now[0]).toMatchObject({ points: 4, matches: 2 });
     });
 
+    it('does not take an older score in the official table for a points deduction', () => {
+        // The official row still says 0-0, the match is 1-0 by now.
+        const behind = [{ ...row('432', 1, 4, 2), wins: 1, draws: 1 }, rows[0], { ...row('9', 3, 1, 3), draws: 1, losses: 2 }];
+        const table = buildLiveTable(behind, season, [today('432', '9', 'live', [1, 0])])!;
+        expect(table.now[0]).toMatchObject({ team: { id: '432' }, points: 6, matches: 2 });
+        expect(table.before.find((item) => item.team.id === '432')?.points).toBe(3);
+    });
+
     it('keeps points taken off by the league', () => {
-        const table = buildLiveTable([rows[0], row('432', 3, -3, 1), rows[2]], season, [today('432', '9', 'live', [1, 0])])!;
+        const table = buildLiveTable([rows[0], { ...row('432', 3, -3, 1), wins: 1 }, rows[2]], season, [today('432', '9', 'live', [1, 0])])!;
         expect(table.now.find((item) => item.team.id === '432')?.points).toBe(0);
     });
 
