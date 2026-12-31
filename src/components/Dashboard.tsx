@@ -163,7 +163,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             // The new season starts on 1 July, but the one that ended is still the last with a table.
             const finishedSeason = getFinishedSeasonStartYear();
             return (
-                <div className="min-h-screen space-y-4 pb-20">
+                <div className="space-y-4 pb-6">
                     <div className="glass-panel w-full rounded-2xl p-6 text-center">
                         <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 p-0.5 shadow-lg shadow-yellow-500/20">
                             <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-950">
@@ -245,7 +245,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     );
 
     return (
-        <div className="min-h-screen pb-20">
+        <div className="pb-6">
             <DashboardMatchHero
                 matchData={matchData}
                 liveMatchState={liveMatchState}

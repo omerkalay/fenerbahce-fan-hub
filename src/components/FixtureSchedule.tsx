@@ -9,7 +9,7 @@ import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
 import type { FixtureMatch, FixtureTeam } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import SeasonSelector from './SeasonSelector';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, ListFilter, RefreshCw, Search, X } from 'lucide-react';
 import { useTheme } from '../contexts/themeContextDef';
 import { resolveTeamCrest } from '../theme/teamCrest';
@@ -268,7 +268,15 @@ function FixtureSchedule() {
     const [nextMatch, ...laterMatches] = lists.upcoming;
     // While a swiped list is still arriving, the tabs already show where it goes.
     const [arrivingFilter, setArrivingFilter] = useState<string | null>(null);
+    /** "Tümü" chosen before its list is there: go to the next match once, when it arrives. */
+    const waitsForListRef = useRef(false);
+    useEffect(() => {
+        if (loading || !waitsForListRef.current) return;
+        waitsForListRef.current = false;
+        pageRef.current?.querySelector('[data-opens-here]')?.scrollIntoView({ block: 'center' });
+    }, [loading]);
     const openFilter = (status: string) => {
+        waitsForListRef.current = loading && status === 'all';
         setStatusFilter(status);
         setArrivingFilter(null);
     };
@@ -313,7 +321,7 @@ function FixtureSchedule() {
         );
     };
     return (
-        <div ref={pageRef} className="min-h-screen pb-24">
+        <div ref={pageRef} className="min-h-screen pb-6">
             <section ref={toolbarRef} className="fixture-toolbar sticky top-0 z-30">
                 <div className="flex h-11 items-center gap-1">
                     {searchOpen ? (

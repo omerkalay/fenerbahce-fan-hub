@@ -400,7 +400,7 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
     };
 
     return (
-        <div className="min-h-screen pb-24">
+        <div className="pb-6">
             <PredictionHowTo />
 
             {matchData && (

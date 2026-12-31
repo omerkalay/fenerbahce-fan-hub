@@ -214,7 +214,7 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
     };
 
     return (
-        <div ref={pageRef} className="min-h-screen pb-24">
+        <div ref={pageRef} className="min-h-screen pb-6">
             <div ref={barRef} className="fixture-toolbar sticky top-0 z-30">
                 <div className="page-tabs" role="tablist" aria-label="İstatistik türü">
                     {TABS.map(({ id, label }) => (

@@ -16,6 +16,8 @@ const MAX_SETTLE_MS = 280;
 /** How far a page gives way when nothing is on that side. */
 const EDGE_RESISTANCE = 0.25;
 const PREPARE_MS = 2_500;
+/** A flick has come to rest after this. */
+const GLIDE_MS = 1_500;
 
 /** Drags an inner pager already took, so the one around it stays still. */
 const takenDrags = new WeakSet<Event>();
@@ -125,6 +127,10 @@ const SwipePager = <Id extends string>({
         let climb = 0;
         /** The same, for a whole page: the site's header leaves together with the page it stands on. */
         let headerLeaves = false;
+        /** The way back: the next page opens at its top and brings the hidden header along. */
+        let headerArrives = false;
+        /** The same while the header is still partly in view: how far everything comes down. */
+        let drop = 0;
         /** Where the page beside starts to show, so that its rows never lie on the header. */
         let besideClip = 0;
 
@@ -139,7 +145,8 @@ const SwipePager = <Id extends string>({
         };
 
         /**
-         * The scroll position the next page opens at: its top, or less while the header is in view.
+         * The scroll position the next page opens at. The site's pages open at the very top, tabs under
+         * a bar where the bar stays put.
          * A page with a data-opens-here element opens with that one in the middle.
          */
         const openingScroll = (id = besideId) => {
@@ -150,6 +157,7 @@ const SwipePager = <Id extends string>({
                 const middle = mark.top - page.getBoundingClientRect().top + mark.height / 2;
                 return Math.max(0, trackTop() + middle - (scroller?.clientHeight ?? window.innerHeight) / 2);
             }
+            if (shell && !headRef) return 0;
             const top = trackTop() - safeTop() - (headRef?.current?.offsetHeight ?? 0);
             return Math.max(0, Math.min(scrollNow(), top));
         };
@@ -166,9 +174,11 @@ const SwipePager = <Id extends string>({
             const part = Math.min(1, Math.abs(x) / width);
             const page = elementOf(latest.current.active);
             const next = elementOf(besideId);
-            move(page, x, ms, -climb * part);
-            move(next, x + besideStep * width, ms);
+            move(page, x, ms, (drop - climb) * part);
+            move(next, x + besideStep * width, ms, -drop * (1 - part));
             if (headerLeaves) move(header, x, ms);
+            if (headerArrives) move(header, x + besideStep * width, ms, scrollNow());
+            if (drop > 0) move(header, 0, ms, drop * part);
             if (climb > 0) {
                 move(header, 0, ms, -climb * part);
                 move(headRef?.current, 0, ms, -climb * part);
@@ -186,7 +196,7 @@ const SwipePager = <Id extends string>({
             element.style.clipPath = '';
         };
         const clearHead = () => {
-            if (climb > 0 || headerLeaves) {
+            if (climb > 0 || drop > 0 || headerLeaves || headerArrives) {
                 [header, headRef?.current].forEach((element) => {
                     if (!element) return;
                     element.style.transition = '';
@@ -194,7 +204,9 @@ const SwipePager = <Id extends string>({
                 });
             }
             climb = 0;
+            drop = 0;
             headerLeaves = false;
+            headerArrives = false;
         };
 
         place.current = () => {
@@ -203,6 +215,10 @@ const SwipePager = <Id extends string>({
             clearHead();
             const jump = openingScroll() - scrollNow();
             element.style.top = `${-jump}px`;
+            if (jump < 0 && shell && !headRef && scrollNow() + jump === 0) {
+                if (-jump < trackTop()) drop = -jump;
+                else headerArrives = true;
+            }
             if (jump > 0 && shell) {
                 const bar = headRef?.current?.getBoundingClientRect();
                 if (bar) {
@@ -215,13 +231,31 @@ const SwipePager = <Id extends string>({
             show(offset);
         };
 
+        /** A list that still glides after a flick would go on gliding in the page that replaces it. */
+        const holdAt = (top: number) => {
+            scrollTo(top);
+            let isHeld = true;
+            const inputs = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+            const back = () => { if (Math.abs(scrollNow() - top) > 1) scrollTo(top); };
+            const letGo = () => {
+                if (!isHeld) return;
+                isHeld = false;
+                target.removeEventListener('scroll', back);
+                inputs.forEach((name) => window.removeEventListener(name, letGo, true));
+            };
+            const target = scroller ?? window;
+            target.addEventListener('scroll', back);
+            inputs.forEach((name) => window.addEventListener(name, letGo, true));
+            window.setTimeout(letGo, GLIDE_MS);
+        };
+
         openAtTop.current = () => {
             if (ownScroll || inPlace) return;
             const { active: id } = latest.current;
             // Under a bar only the pages change; a whole page shows its header again.
             // A list behind another tab also holds the mark, but takes no space.
             const hasMark = Boolean(elementOf(id)?.querySelector('[data-opens-here]')?.getBoundingClientRect().height);
-            scrollTo(headRef || hasMark ? openingScroll(id) : 0);
+            holdAt(headRef || hasMark ? openingScroll(id) : 0);
         };
 
         const rest = () => {
