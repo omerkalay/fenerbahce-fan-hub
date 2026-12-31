@@ -19,7 +19,7 @@ vi.mock('../hooks/useRivalScores', () => ({ useRivalScores: () => ({ matches: []
 vi.mock('../hooks/useLineupChanges', () => ({ useLineupChanges: () => null }));
 vi.mock('./DashboardMatchHero', empty);
 vi.mock('./RivalScores', () => ({ default: () => <p>below the match card</p> }));
-vi.mock('./MatchReactions', empty);
+vi.mock('./MatchReactions', named('MatchReactions'));
 vi.mock('./Birthdays', named('Birthdays'));
 vi.mock('./NationalMatches', named('NationalMatches'));
 vi.mock('./Transfers', named('Transfers'));
@@ -79,12 +79,13 @@ describe('Dashboard lineups', () => {
     const isOnTop = () => Boolean(screen.getByRole('button', { name: /İlk 11/ })
         .compareDocumentPosition(screen.getByText('below the match card')) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    it('keeps the lineups right under the match card until the match ends', () => {
+    it('keeps the lineups near the match card, below the reactions, until the match ends', () => {
         const { rerender } = render(dashboard(1));
         publish(1, true);
         expect(isOnTop()).toBe(true);
         rerender(dashboard(1, 'in'));
         expect(isOnTop()).toBe(true);
+        expect(screen.getByText('MatchReactions').compareDocumentPosition(screen.getByRole('button', { name: /İlk 11/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         rerender(dashboard(1, 'post'));
         expect(isOnTop()).toBe(false);
     });
@@ -94,7 +95,7 @@ describe('Dashboard order', () => {
     it.each(['countdown', 'in', 'post'] as const)('keeps club news below the sections of the match (%s)', (state) => {
         render(dashboard(1, state));
         expect(screen.getAllByTestId('section').map((section) => section.textContent)).toEqual([
-            'OpponentAnalysis', 'ScorePrediction', 'XiPredictionCard', 'ManOfTheMatch',
+            'MatchReactions', 'OpponentAnalysis', 'ScorePrediction', 'XiPredictionCard', 'ManOfTheMatch',
             'FanPolls', 'Birthdays', 'NationalMatches', 'Transfers', 'NextMatchesPanel'
         ]);
     });

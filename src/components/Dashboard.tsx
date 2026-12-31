@@ -215,7 +215,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         && lineupSides[0].source === 'manual'
         && Number(lineupSides[0].matchTeam.id) === 3052;
 
-    // Under the match card until the match ends, then further down with the rest of the match.
+    // Near the match card until the match ends, then further down with the rest of the match.
     const lineupCard = resolvedStartingXI && (
         <button
             type="button"
@@ -265,10 +265,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </p>
             )}
 
-            {liveMatchState !== 'post' && lineupCard}
-
-            <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
-
+            {/* Open from kickoff until shortly after the end, when fans come to react. */}
             {(!safeMode || reactionsPreview) && (
                 <div className="mb-6 empty:hidden">
                     <MatchReactions
@@ -280,6 +277,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                     />
                 </div>
             )}
+
+            {liveMatchState !== 'post' && lineupCard}
+
+            <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
 
             {!safeMode && (
                 <OpponentAnalysis
