@@ -113,7 +113,7 @@ export const AdminFanSheet = ({ fan, questions, onClose }: {
         .map(({ note }) => ({ question, label, note }))));
     const subtitle = [
         fan.lastSeenAt ? `Son giriş ${formatAdminTime(fan.lastSeenAt)}` : null,
-        fan.joinedAt ? `Kayıt ${new Date(fan.joinedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Istanbul' })}` : null
+        fan.joinedAt ? `Kayıt ${new Date(fan.joinedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}` : null
     ].filter(Boolean).join(' · ');
     const off = NOTIFICATION_KEYS.filter((key) => !fan.notifications.includes(key));
 
