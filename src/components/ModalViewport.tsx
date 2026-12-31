@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, type HTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackStep } from '../hooks/useBackStep';
 import { useSwipeDownToClose } from '../hooks/useSwipeDownToClose';
+import { clearSiteNotice } from '../utils/siteNotice';
 import { slideAway } from '../utils/windowExit';
 
 interface ModalViewportProps extends HTMLAttributes<HTMLDivElement> {
@@ -20,6 +21,8 @@ export default function ModalViewport({ className = '', children, onClose, pullT
     const canPull = Boolean(onClose) && pullToClose;
 
     useBackStep(Boolean(onClose), onClose ?? NOTHING);
+
+    useEffect(clearSiteNotice, []);
 
     useLayoutEffect(() => {
         const backdrop = ref.current?.parentElement;

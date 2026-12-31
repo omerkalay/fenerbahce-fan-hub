@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { SITE_NOTICE_EVENT } from '../utils/siteNotice';
+import { SITE_NOTICE_EVENT, type SiteNoticeDetail } from '../utils/siteNotice';
 import CloseButton from './CloseButton';
 
 const VISIBLE_MS = 5_000;
 
 /** The message strip above the bottom menu, on top of every window. */
 const SiteNotice = () => {
-    const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+    const [notice, setNotice] = useState<(SiteNoticeDetail & { id: number }) | null>(null);
 
     useEffect(() => {
         const show = (event: Event) => {
-            const message = (event as CustomEvent<string>).detail;
-            setNotice((current) => ({ id: (current?.id ?? 0) + 1, message }));
+            const { detail } = event as CustomEvent<SiteNoticeDetail>;
+            setNotice((current) => (detail.message ? { ...detail, id: (current?.id ?? 0) + 1 } : null));
         };
         window.addEventListener(SITE_NOTICE_EVENT, show);
         return () => window.removeEventListener(SITE_NOTICE_EVENT, show);
@@ -29,6 +29,18 @@ const SiteNotice = () => {
             {notice && (
                 <div key={notice.id} className="site-notice-box animate-slideUp">
                     <p>{notice.message}</p>
+                    {notice.action && (
+                        <button
+                            type="button"
+                            className="min-h-11 shrink-0 px-3 text-sm font-semibold text-yellow-400"
+                            onClick={() => {
+                                notice.action?.run();
+                                setNotice(null);
+                            }}
+                        >
+                            {notice.action.label}
+                        </button>
+                    )}
                     <CloseButton onClick={() => setNotice(null)} label="Mesajı kapat" />
                 </div>
             )}

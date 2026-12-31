@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ChevronRight, Repeat2, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Repeat2, Trash2, X } from 'lucide-react';
 import ModalViewport from './ModalViewport';
 import PlayerButton from './player/PlayerButton';
 import PlayerImage from './PlayerImage';
@@ -8,6 +8,7 @@ import type { Player } from '../types';
 
 interface PlayerActionSheetProps {
     player: Player;
+    onMove: () => void;
     onReplace: () => void;
     onRemove: () => void;
     onClose: () => void;
@@ -16,7 +17,7 @@ interface PlayerActionSheetProps {
 const ACTION = 'flex h-14 w-full items-center gap-4 px-5 text-left text-base font-semibold text-[var(--app-text)] transition-colors hover:bg-[var(--app-wash)] active:bg-[var(--app-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400';
 
 /** Opens from the bottom when a placed player is tapped on the pitch. */
-const PlayerActionSheet = ({ player, onReplace, onRemove, onClose }: PlayerActionSheetProps) => {
+const PlayerActionSheet = ({ player, onMove, onReplace, onRemove, onClose }: PlayerActionSheetProps) => {
     const sheetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -61,9 +62,13 @@ const PlayerActionSheet = ({ player, onReplace, onRemove, onClose }: PlayerActio
                         <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
+                <button type="button" onClick={onMove} className={ACTION}>
+                    <ArrowLeftRight className="h-[22px] w-[22px] text-[var(--app-accent)]" aria-hidden="true" />
+                    Yerini değiştir
+                </button>
                 <button type="button" onClick={onReplace} className={ACTION}>
                     <Repeat2 className="h-[22px] w-[22px] text-[var(--app-accent)]" aria-hidden="true" />
-                    Değiştir
+                    Başka oyuncu seç
                 </button>
                 <button type="button" onClick={onRemove} className={ACTION}>
                     <Trash2 className="h-[22px] w-[22px] text-[var(--app-accent)]" aria-hidden="true" />

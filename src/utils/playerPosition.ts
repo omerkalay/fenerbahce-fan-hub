@@ -76,3 +76,9 @@ export const groupByPosition = <T extends Pick<Player, 'role' | 'position'>>(pla
         }))
         .filter((group) => group.players.length > 0)
 );
+
+/** Whether two places on the pitch ask for the same job, such as RB and RWB. */
+export const isSameJob = (left: string, right: string): boolean => {
+    const roles = rolesForSlot(right);
+    return rolesForSlot(left).some((role) => roles.includes(role));
+};
