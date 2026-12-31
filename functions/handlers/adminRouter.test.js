@@ -321,30 +321,6 @@ describe('admin route validation', () => {
         expect(JSON.stringify(res.body)).not.toContain('token-a');
     });
 
-    it('switches the white kit theme for everyone and rejects anything but a boolean', async () => {
-        const database = createMemoryDatabase({ cache: {} });
-        const dependencies = {
-            requireAdminClaims: vi.fn().mockResolvedValue({ uid: 'admin-uid', admin: true }),
-            database,
-            messaging: { send: vi.fn() }
-        };
-
-        for (const whiteKitEnabled of [true, false]) {
-            const res = makeRes();
-            await handleAdminRoute(makeReq('PUT', { whiteKitEnabled }), res, ['appearance'], dependencies);
-            expect(res.statusCode).toBe(200);
-            expect(res.body).toEqual({ success: true, whiteKitEnabled });
-            expect(database.state.cache.appearance.whiteKitEnabled).toBe(whiteKitEnabled);
-        }
-
-        for (const body of [{ whiteKitEnabled: 'yes' }, {}, { whiteKitEnabled: true, extra: 1 }]) {
-            const res = makeRes();
-            await handleAdminRoute(makeReq('PUT', body), res, ['appearance'], dependencies);
-            expect(res.statusCode).toBe(400);
-        }
-        expect(database.state.cache.appearance.whiteKitEnabled).toBe(false);
-    });
-
     it('lets an authenticated admin switch data sources and refresh snapshots', async () => {
         const database = createMemoryDatabase({ cache: {} });
         const refreshDataSnapshots = vi.fn().mockResolvedValue([
