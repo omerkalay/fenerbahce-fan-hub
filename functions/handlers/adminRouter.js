@@ -35,7 +35,7 @@ const { parsePublicUrl } = require('../utils/publicFetch');
 const { toImageDataUrl } = require('../utils/shareImage');
 const { getDeviceKey, isGoneTokenCode, listAccountRecipients, listDeviceTokens } = require('../utils/deviceTokens');
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
-const { toFanName } = require('../utils/fanName');
+const { getFanNames } = require('../services/fanNumbers');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const { APP_URL } = require('../constants/site');
 
@@ -1179,11 +1179,11 @@ const getNotificationEligibility = (user, notificationRecord) => {
     return { status: 'eligible', eligible: true };
 };
 
-const sanitizeAdminUser = (user, notificationRecord) => {
+const sanitizeAdminUser = (user, displayName, notificationRecord) => {
     const eligibility = getNotificationEligibility(user, notificationRecord);
     return {
         id: user.uid,
-        displayName: toFanName(user.displayName, user.uid),
+        displayName,
         maskedEmail: maskEmail(user.email),
         photoURL: sanitizePhotoUrl(user.photoURL),
         disabled: user.disabled === true,
@@ -1207,11 +1207,12 @@ const handleNotificationUsersList = async (req, res, database, authService) => {
     }
 
     const result = await authService.listUsers(limit, pageToken);
+    const names = await getFanNames(result.users, { database });
     const users = await Promise.all(result.users.map(async (user) => {
         if (!NOTIFICATION_USER_ID_PATTERN.test(user.uid)) {
             return {
                 id: user.uid,
-                displayName: toFanName(user.displayName, user.uid),
+                displayName: names[user.uid],
                 maskedEmail: maskEmail(user.email),
                 photoURL: sanitizePhotoUrl(user.photoURL),
                 disabled: user.disabled === true,
@@ -1220,7 +1221,7 @@ const handleNotificationUsersList = async (req, res, database, authService) => {
             };
         }
         const snapshot = await database.ref(`notifications/${user.uid}`).once('value');
-        return sanitizeAdminUser(user, snapshot.val() || {});
+        return sanitizeAdminUser(user, names[user.uid], snapshot.val() || {});
     }));
 
     return res.json({ users, nextPageToken: result.pageToken || null });

@@ -1,6 +1,6 @@
 const { db } = require('../config');
 const { ESPN_TEAM_ID, fetchStandingsData } = require('./dataSnapshots');
-const { toScoredName } = require('../utils/fanName');
+const { nameEntries } = require('./fanNumbers');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
 const {
     DEFAULT_TEAM_COUNT,
@@ -59,7 +59,7 @@ const buildSeasonScoreUpdates = ({ seasonStartYear, rounds, rank, teamCount, now
             predictions += 1;
             if (Number(entry?.rank) === rank) exact += 1;
             const current = standings[uid] || { points: 0 };
-            standings[uid] = { name: toScoredName(entry?.name || current.name, uid), points: current.points + points, updatedAt: now };
+            standings[uid] = { name: entry?.name || current.name, points: current.points + points, updatedAt: now };
             updates[`${RANK_ROOT}/${seasonStartYear}/rounds/${round.id}/entries/${uid}/points`] = points;
             updates[`${RANK_HISTORY_ROOT}/${uid}/${seasonStartYear}-${round.id}`] = {
                 seasonStartYear, round: round.id, rank: Number(entry?.rank), actualRank: rank, points, scoredAt: now
@@ -81,7 +81,9 @@ const scoreFinishedSeason = async ({ seasonStartYear, rounds, database, fetchImp
     if (!isLeagueComplete(rows) && now < Date.UTC(seasonStartYear + 1, 7, 1)) return false;
     const rank = Number(rows.find((row) => row.team.id === ESPN_TEAM_ID)?.rank);
     if (!Number.isInteger(rank) || rank < 1) return false;
-    await database.ref().update(buildSeasonScoreUpdates({ seasonStartYear, rounds, rank, teamCount: rows.length, now }));
+    const namedRounds = {};
+    for (const { id } of RANK_ROUNDS) namedRounds[id] = { entries: await nameEntries(rounds?.[id]?.entries, { database }) };
+    await database.ref().update(buildSeasonScoreUpdates({ seasonStartYear, rounds: namedRounds, rank, teamCount: rows.length, now }));
     return true;
 };
 

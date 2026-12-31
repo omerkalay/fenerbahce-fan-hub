@@ -2,7 +2,7 @@ const { requireAuthenticatedUser } = require('./middleware');
 const { savePrediction } = require('../services/predictions');
 const { saveXiPrediction } = require('../services/xiPredictions');
 const { saveRankPrediction } = require('../services/rankPredictions');
-const { toPublicName } = require('../utils/fanName');
+const { getPublicName } = require('../services/fanNumbers');
 
 const MATCH_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -21,7 +21,7 @@ async function handleScorePrediction(req, res) {
     try {
         const outcome = await savePrediction({
             uid: user.uid,
-            name: toPublicName(user.name, user.uid),
+            name: await getPublicName(user),
             matchId: normalizedMatchId,
             fenerbahce,
             opponent
@@ -54,7 +54,7 @@ async function handleXiPrediction(req, res) {
     try {
         const outcome = await saveXiPrediction({
             uid: user.uid,
-            name: toPublicName(user.name, user.uid),
+            name: await getPublicName(user),
             matchId: normalizedMatchId,
             playerIds,
             formation
@@ -78,7 +78,7 @@ async function handleRankPrediction(req, res) {
     try {
         const outcome = await saveRankPrediction({
             uid: user.uid,
-            name: toPublicName(user.name, user.uid),
+            name: await getPublicName(user),
             rank: req.body?.rank
         });
         if (outcome.status !== 200) {

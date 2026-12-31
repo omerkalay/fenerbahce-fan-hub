@@ -33,7 +33,13 @@ const data = {
     }
 };
 const makeDatabase = (state) => ({
-    ref: (path) => ({ once: async () => ({ val: () => path.split('/').reduce((value, key) => value?.[key], state) ?? null }) })
+    ref: (path) => ({
+        once: async () => ({ val: () => path.split('/').reduce((value, key) => value?.[key], state) ?? null }),
+        transaction: async (update) => {
+            const next = update(null);
+            return { committed: true, snapshot: { val: () => next } };
+        }
+    })
 });
 const authService = {
     listUsers: vi.fn().mockResolvedValue({

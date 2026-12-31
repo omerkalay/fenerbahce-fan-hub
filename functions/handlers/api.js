@@ -15,6 +15,7 @@ const { handleOpponentPlayers, handleSquad } = require('./squad');
 const { handlePlayerImage, handleTeamImage } = require('./assets');
 const { handlePollVote } = require('./polls');
 const { handleMotmVote } = require('./motm');
+const { handleFanName } = require('./fanName');
 const { handleRankPrediction, handleScorePrediction, handleXiPrediction } = require('./predictions');
 const { handleShareImage, handleShareReaction } = require('./shares');
 const { handleFanPollVote } = require('./fanPolls');
@@ -138,6 +139,12 @@ const api = onRequest({
                 }
                 return res.status(405).json({ error: 'Method not allowed' });
 
+            case 'fan-name':
+                if (req.method === 'GET') {
+                    return await handleFanName(req, res);
+                }
+                return res.status(405).json({ error: 'Method not allowed' });
+
             case 'share-image':
                 return await handleShareImage(req, res, param);
 
@@ -191,6 +198,7 @@ const api = onRequest({
                         '/score-prediction (POST)',
                         '/xi-prediction (POST)',
                         '/rank-prediction (POST)',
+                        '/fan-name',
                         '/share-image/:id',
                         '/share-reaction (POST)',
                         '/fan-poll-vote (POST)',
