@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { LiveMatchState, MatchData } from '../types';
+import type { LiveMatchData, LiveMatchState, MatchData } from '../types';
 
 const listeners = vi.hoisted(() => new Map<string, (snapshot: { val: () => unknown }) => void>());
 const empty = vi.hoisted(() => () => ({ default: () => null }));
@@ -46,10 +46,10 @@ const match = (id: number) => ({
     id, startTimestamp: 1_800_000_000, tournament: { name: 'Süper Lig' },
     homeTeam: { id: 3052, name: 'Fenerbahçe' }, awayTeam: { id: 3061, name: 'Konyaspor' }
 }) as MatchData;
-const dashboard = (id: number, liveMatchState: LiveMatchState = 'countdown') => (
+const dashboard = (id: number, liveMatchState: LiveMatchState = 'countdown', liveMatchData: LiveMatchData | null = null) => (
     <Dashboard
         matchData={match(id)} next3Matches={[]} loading={false} onRetry={undefined} errorMessage={null} seasonState="active" season={null}
-        liveMatchState={liveMatchState} liveMatchData={null} onCountdownEnd={vi.fn()}
+        liveMatchState={liveMatchState} liveMatchData={liveMatchData} onCountdownEnd={vi.fn()}
     />
 );
 const side = { formation: '4-2-3-1', starters: [{ name: 'Fred', number: 7, position: 'M' }], substitutes: [] };
@@ -96,6 +96,23 @@ describe('Dashboard lineups', () => {
         expect(screen.getByText('MatchReactions').compareDocumentPosition(screen.getByRole('button', { name: /İlk 11/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         rerender(dashboard(1, 'post'));
         expect(isOnTop()).toBe(false);
+    });
+});
+
+describe('Dashboard lineups during the match', () => {
+    const live = (lineups: unknown) => ({ matchState: 'in', lineups }) as LiveMatchData;
+    const card = () => screen.queryByRole('button', { name: /İlk 11/ });
+
+    it('leaves them to the match centre, and keeps them while a side is missing there', () => {
+        const { rerender } = render(dashboard(1, 'in', live({ home: side, away: side })));
+        publish(1, true);
+        expect(card()).toBeNull();
+        rerender(dashboard(1, 'in', live({ home: side, away: null })));
+        expect(card()).toBeVisible();
+        rerender(dashboard(1, 'in', live(null)));
+        expect(card()).toBeVisible();
+        rerender(dashboard(1, 'post', live({ home: side, away: side })));
+        expect(card()).toBeVisible();
     });
 });
 

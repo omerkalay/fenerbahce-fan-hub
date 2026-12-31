@@ -215,10 +215,14 @@ const Dashboard: React.FC<DashboardProps> = ({
         && lineupSides[0].source === 'manual'
         && Number(lineupSides[0].matchTeam.id) === 3052;
 
+    // During the match the match centre has them, so Pano leaves them out once they are there.
+    const liveLineups = liveMatchData?.lineups;
+    const areLineupsInMatchCentre = liveMatchState === 'in' && lineupSides.every(({ side }) => Boolean(liveLineups?.[side]?.starters?.length));
+
     // News only until kickoff.
     const areLineupsNew = liveMatchState !== 'in' && liveMatchState !== 'post';
 
-    // Near the match card until the match ends, then further down with the rest of the match.
+    // Near the match card before the match, further down with the rest of the match after it.
     const lineupCard = resolvedStartingXI && (
         <button
             type="button"
@@ -286,7 +290,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             )}
 
-            {liveMatchState !== 'post' && lineupCard}
+            {liveMatchState !== 'post' && !areLineupsInMatchCentre && lineupCard}
 
             <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
 
