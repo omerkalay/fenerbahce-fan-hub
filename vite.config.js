@@ -90,7 +90,7 @@ export default defineConfig(({ mode }) => {
             '**/firebase-messaging-sw.js',
             '**/firebase-messaging-sw-template.js',
             '**/AdminPanel-*.js',
-            '**/*-vietnamese-*'
+            '**/*Composer-*.js'
           ],
           runtimeCaching: [
             {
