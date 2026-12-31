@@ -5,11 +5,11 @@ const { addFeedItem } = require('./notificationFeed');
 
 const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 
-const buildMotmNotification = (ballot) => {
+const buildMotmNotification = (ballot, opponentName = ballot.opponentName) => {
     const fenerbahce = `Fenerbahçe ${ballot.score?.fenerbahce ?? ''}`.trim();
-    const opponent = `${ballot.score?.opponent ?? ''} ${ballot.opponentName}`.trim();
+    const opponent = `${ballot.score?.opponent ?? ''} ${opponentName}`.trim();
     const scoreLine = ballot.fenerbahceIsHome === false
-        ? `${ballot.opponentName} ${ballot.score?.opponent ?? ''}-${ballot.score?.fenerbahce ?? ''} Fenerbahçe`
+        ? `${opponentName} ${ballot.score?.opponent ?? ''}-${ballot.score?.fenerbahce ?? ''} Fenerbahçe`
         : `${fenerbahce}-${opponent}`;
     return {
         title: '⭐ Maçın Oyuncusunu Seç',
@@ -28,6 +28,7 @@ const buildMotmNotification = (ballot) => {
  */
 const publishMotmBallot = async ({
     finalMatch,
+    opponentName,
     fetchRatings,
     database = db,
     messaging = admin.messaging(),
@@ -64,7 +65,7 @@ const publishMotmBallot = async ({
     if (isMotmOpen(ballot, now)) {
         const notificationRef = matchRef.child('notification');
         if (await acquireNotificationLock(notificationRef, now)) {
-            const data = buildMotmNotification(ballot);
+            const data = buildMotmNotification(ballot, opponentName);
             await addFeedItem({
                 id: data.feedId,
                 kind: 'motm',
