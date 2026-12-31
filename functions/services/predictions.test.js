@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 process.env.FIREBASE_CONFIG = JSON.stringify({
     projectId: 'test-dummy',
@@ -79,8 +79,23 @@ describe('cup matches', () => {
             cupMatch({ type: 'notstarted', code: 0 }, {}, {}),
             cupMatch({ type: 'finished', code: 110 }, { display: 2 }, { display: 1 })
         ];
-        expect(await scoreMissedCupPredictions({ matches, database })).toBe(0);
+        const fetchDetail = vi.fn().mockRejectedValue(new Error('500'));
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        expect(await scoreMissedCupPredictions({ matches, database, fetchDetail, now: KICKOFF + 9 * 3600_000 })).toBe(0);
+        expect(fetchDetail).toHaveBeenCalledTimes(1);
+        await scoreMissedCupPredictions({ matches, database, fetchDetail, now: KICKOFF + 8 * 86400_000 });
+        expect(fetchDetail).toHaveBeenCalledTimes(1);
         expect(database.data.predictions.matches['14000001'].result).toBeUndefined();
+    });
+
+    it('asks the match itself when the list does not know the 90-minute score', async () => {
+        const database = createDatabase(seed());
+        const event = cupMatch({ type: 'finished', code: 110 }, { display: 2 }, { display: 1 });
+        const goal = (time, homeScore, awayScore) => ({ incidentType: 'goal', time, homeScore, awayScore });
+        const incidents = { incidents: [goal(10, 1, 0), goal(80, 1, 1), goal(100, 2, 1)] };
+        const options = { matches: [event], database, fetchDetail: async () => event, fetchIncidents: async () => incidents, now: KICKOFF + 9 * 3600_000 };
+        expect(await scoreMissedCupPredictions(options)).toBe(1);
+        expect(database.data.predictions.matches['14000001'].result).toMatchObject({ fenerbahce: 1, opponent: 1, extraTimeScore: { fenerbahce: 2 } });
     });
 });
 
@@ -165,11 +180,15 @@ describe('scoreMatchPredictions', () => {
         const database = createDatabase();
         const details = { name: 'Ali', scored: { points: 3, exact: true, correct: true }, now: KICKOFF };
         const first = addMatchScore(null, '1', applyScoreToStanding, details);
-        expect(first).toMatchObject({ points: 3, lastMatchId: '1' });
+        expect(first).toMatchObject({ points: 3, countedMatchIds: ['1'] });
         await database.ref('row').set(first);
         const retry = await database.ref('row').transaction((current) => addMatchScore(current, 1, applyScoreToStanding, details));
         expect(retry.committed).toBe(false);
-        expect(addMatchScore(first, '2', applyScoreToStanding, details).points).toBe(6);
+        const second = addMatchScore(first, '2', applyScoreToStanding, details);
+        expect(second.points).toBe(6);
+        // The first match starts over after the second one was scored.
+        expect(addMatchScore(second, '1', applyScoreToStanding, details)).toBeUndefined();
+        expect(addMatchScore({ points: 3, lastMatchId: '1' }, '1', applyScoreToStanding, details)).toBeUndefined();
     });
 
     it('keeps a private history, a monthly table, streaks and the distribution', async () => {
@@ -200,6 +219,12 @@ describe('scoreMatchPredictions', () => {
         });
         expect(await cleanupPredictions({ keepMatchIds: ['c'], database })).toBe(1);
         expect(Object.keys(database.data.predictions.matches)).toEqual(['b', 'c']);
+    });
+
+    it('keeps an unscored match until its result can hardly come anymore', async () => {
+        const database = createDatabase({ predictions: { matches: { a: { meta: { kickoffAt: KICKOFF } } } } });
+        expect(await cleanupPredictions({ database, now: KICKOFF + 8 * 86400_000 })).toBe(0);
+        expect(await cleanupPredictions({ database, now: KICKOFF + 31 * 86400_000 })).toBe(1);
     });
 });
 
