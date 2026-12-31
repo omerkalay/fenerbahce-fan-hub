@@ -3,9 +3,6 @@ import type { RankedEntry } from './predictions';
 
 export const XI_SIZE = 11;
 export const XI_LOCK_BEFORE_KICKOFF_MS = 75 * 60 * 1000;
-export const XI_NEAR_PERFECT_MIN = 9;
-export const XI_NEAR_PERFECT_BONUS = 2;
-export const XI_PERFECT_BONUS = 5;
 /** İlk 11 points count half in the overall table, so score predictions keep their weight. */
 export const XI_OVERALL_WEIGHT = 0.5;
 
@@ -93,9 +90,6 @@ export const buildOverallTable = (
         return next;
     });
 };
-
-export const xiPointsFor = (correct: number): number => correct
-    + (correct === XI_SIZE ? XI_PERFECT_BONUS : correct >= XI_NEAR_PERFECT_MIN ? XI_NEAR_PERFECT_BONUS : 0);
 
 /** Shows half points with a Turkish decimal comma. */
 export const formatPoints = (points: number): string => (
