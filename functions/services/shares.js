@@ -4,6 +4,7 @@ const { parseImageDataUrl, toImageDataUrl } = require('../utils/shareImage');
 const { buildLinkPreview } = require('./linkPreview');
 const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 const SHARES_ROOT = 'shares';
 const SHARE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -19,7 +20,6 @@ const SHARE_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Ids the ready-made emojis are stored under; any other emoji is its own id. */
 const DEFAULT_REACTIONS = { '😂': 'laugh', '🔥': 'fire', '💛': 'heart' };
 const SINGLE_EMOJI = new RegExp('^\\p{RGI_Emoji}$', 'v');
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const ALLOWED_KEYS = {
     image: new Set(['kind', 'caption', 'notify', 'image', 'thumb']),
     link: new Set(['kind', 'caption', 'notify', 'url'])
@@ -189,7 +189,6 @@ const cleanupExpiredShares = async ({ database = db, now = Date.now() } = {}) =>
 };
 
 module.exports = {
-    APP_URL,
     PREDICTOR_SHARE_KIND,
     SHARES_ROOT,
     SHARE_ID_PATTERN,

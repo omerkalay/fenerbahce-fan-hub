@@ -17,27 +17,23 @@ const { isQuietTime } = require('../utils/quietHours');
 const { addFeedItem } = require('./notificationFeed');
 const { fetchEspnJson } = require('./opponentAnalysis');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 const MATCHES_PATH = 'cache/nationalMatches';
 const STATE_PATH = 'ops/nationalMatches';
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const FETCH_CONCURRENCY = 4;
 const LAST_MATCHES_READ = 3;
 
-const mapInBatches = async (items, task) => {
-    const results = [];
-    for (let index = 0; index < items.length; index += FETCH_CONCURRENCY) {
-        results.push(...await Promise.all(items.slice(index, index + FETCH_CONCURRENCY).map(async (item) => {
-            try {
-                return await task(item);
-            } catch (error) {
-                console.error('National match read failed:', error?.message || error);
-                return null;
-            }
-        })));
+/** Reads teams or matches in batches; one that fails becomes null. */
+const mapReads = (items, task) => mapInBatches(items, FETCH_CONCURRENCY, async (item) => {
+    try {
+        return await task(item);
+    } catch (error) {
+        console.error('National match read failed:', error?.message || error);
+        return null;
     }
-    return results;
-};
+});
 
 const fetchSummary = (match, fetchImpl) => fetchEspnJson(`${match.league}/summary?event=${match.id}`, fetchImpl);
 
@@ -82,7 +78,7 @@ const refreshNationalMatches = async ({ squad, database = db, fetchImpl, now = D
     const isListed = (match) => match.date > now - SHOW_AFTER_MS && match.date < now + SHOW_BEFORE_MS;
     const fixtures = new Map();
     const failedTeams = new Set();
-    await mapInBatches(teamIds, async (teamId) => {
+    await mapReads(teamIds, async (teamId) => {
         try {
             const schedule = await fetchEspnJson(`all/teams/${teamId}/schedule?fixture=true`, fetchImpl);
             for (const match of asArray(schedule?.events).map(parseFixture)) {
@@ -106,7 +102,7 @@ const refreshNationalMatches = async ({ squad, database = db, fetchImpl, now = D
 
     const knownTeams = teamIds.filter((teamId) => [...fixtures.values()].some((match) => match.home.id === teamId || match.away.id === teamId));
     const lastSquads = new Map();
-    await mapInBatches(knownTeams, async (teamId) => {
+    await mapReads(knownTeams, async (teamId) => {
         lastSquads.set(teamId, await fetchLastSquad(teamId, ourPlayers, { fetchImpl, now }));
     });
     for (const match of fixtures.values()) {
@@ -122,7 +118,7 @@ const refreshNationalMatches = async ({ squad, database = db, fetchImpl, now = D
     }
 
     const recent = Object.values(matches).filter((match) => match.state === 'post' && match.players && match.date > now - SHOW_AFTER_MS);
-    await mapInBatches(recent, async (match) => {
+    await mapReads(recent, async (match) => {
         const reading = parseNationalSummary(await fetchSummary(match, fetchImpl), ourPlayers);
         // A summary that comes back poorer must not wipe what is already known.
         if (reading?.state === 'post' && reading.players.length > 0) matches[match.id] = applySummary(match, reading, now);
@@ -184,7 +180,7 @@ const updateNationalMatches = async ({ database = db, messaging, fetchImpl, now 
     const due = Object.values(matches).filter((match) => isDue(match, now));
     const updates = {};
 
-    await mapInBatches(due, async (match) => {
+    await mapReads(due, async (match) => {
         if (isGivenUp(match, now)) {
             // ESPN never closed it: a running clock would stay on the page.
             matches[match.id] = { ...match, done: true, ...(match.state === 'post' ? {} : { unplayed: true }) };

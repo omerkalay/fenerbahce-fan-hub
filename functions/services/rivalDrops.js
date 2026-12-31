@@ -12,9 +12,9 @@ const { getSeasonStartYear } = require('../utils/seasonState');
 const { addFeedItem } = require('./notificationFeed');
 const { fetchEspnJson } = require('./opponentAnalysis');
 const { findRecipients, sendToRecipients } = require('./pushDelivery');
+const { APP_URL } = require('../constants/site');
 
 const STATE_PATH = 'ops/rivalDrops';
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 const HOUR_MS = 60 * 60 * 1000;
 /** A result older than this is no news any more, even after a night or an ESPN outage. */
 const NEWS_LIMIT_MS = 20 * HOUR_MS;

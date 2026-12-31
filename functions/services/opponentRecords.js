@@ -1,6 +1,7 @@
 const { db } = require('../config');
 const { fetchEspnJson } = require('./opponentAnalysis');
-const { FIRST_SEASON, loadResults, mapInBatches, readGoals } = require('./pastMeetings');
+const { FIRST_SEASON, loadResults, readGoals } = require('./pastMeetings');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 /** Every club we have met with our record against it. */
 const OPPONENTS_PATH = 'cache/opponents';
@@ -8,6 +9,7 @@ const OPPONENTS_PATH = 'cache/opponents';
 const OPPONENT_MATCHES_ROOT = 'cache/opponentMatches';
 /** The scorers of all seasons are gathered over a few mornings; later there is only the newest match. */
 const MAX_SUMMARIES = 120;
+const FETCH_CONCURRENCY = 6;
 /** ESPN can still correct the goals of a match this new. */
 const RECHECK_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -45,7 +47,7 @@ const refreshOpponentRecords = async ({ seasonStartYear, database = db, fetchJso
     }
 
     const newest = wanted.sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime()).slice(0, MAX_SUMMARIES);
-    await mapInBatches(newest, async (match) => {
+    await mapInBatches(newest, FETCH_CONCURRENCY, async (match) => {
         try {
             const goals = match.fenerbahceScore + match.opponentScore === 0
                 ? []

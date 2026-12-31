@@ -1,4 +1,5 @@
 const { ESPN_COMPETITIONS } = require('../constants/espnCompetitions');
+const { mapInBatches } = require('../utils/mapInBatches');
 
 const FENERBAHCE_ESPN_ID = '436';
 const RESULTS_ROOT = 'cache/fenerbahceResults';
@@ -11,14 +12,6 @@ const FRIENDLY_LEAGUE = 'club.friendly';
 const toInteger = (value) => {
     const number = Number.parseInt(String(value ?? ''), 10);
     return Number.isFinite(number) ? number : null;
-};
-
-const mapInBatches = async (items, task) => {
-    const results = [];
-    for (let index = 0; index < items.length; index += FETCH_CONCURRENCY) {
-        results.push(...await Promise.all(items.slice(index, index + FETCH_CONCURRENCY).map(task)));
-    }
-    return results;
 };
 
 /** The season a date belongs to; the new one starts in July. */
@@ -63,7 +56,7 @@ const fetchSeasonEvents = async (league, seasonStartYear, fetchJson) => {
 };
 
 const fetchSeasonResults = async (seasonStartYear, fetchJson) => {
-    const seasons = await mapInBatches(ESPN_COMPETITIONS, async ({ slug: league }) => {
+    const seasons = await mapInBatches(ESPN_COMPETITIONS, FETCH_CONCURRENCY, async ({ slug: league }) => {
         return (await fetchSeasonEvents(league, seasonStartYear, fetchJson))
             .filter((event) => event?.competitions?.[0]?.status?.type?.completed === true)
             .map((event) => toMeeting(event, event.competitions[0], league))
@@ -138,7 +131,7 @@ const buildPastMeetings = async ({ opponentId, summary, kickoffMs, knownMeetings
         .slice(0, MAX_MEETINGS);
 
     const knownGoals = new Map(knownMeetings.filter((meeting) => meeting?.goals).map((meeting) => [meeting.id, meeting.goals]));
-    const matches = await mapInBatches(latest, async (meeting) => {
+    const matches = await mapInBatches(latest, FETCH_CONCURRENCY, async (meeting) => {
         if (meeting.fenerbahceScore + meeting.opponentScore === 0) return meeting;
         let goals = knownGoals.get(meeting.id) || null;
         if (!goals) {
@@ -164,4 +157,4 @@ const buildPastMeetings = async ({ opponentId, summary, kickoffMs, knownMeetings
     };
 };
 
-module.exports = { RESULTS_ROOT, FIRST_SEASON, fetchSeasonEvents, loadResults, mapInBatches, readGoals, toMeeting, buildPastMeetings };
+module.exports = { RESULTS_ROOT, FIRST_SEASON, fetchSeasonEvents, loadResults, readGoals, toMeeting, buildPastMeetings };

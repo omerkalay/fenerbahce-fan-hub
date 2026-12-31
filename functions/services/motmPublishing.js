@@ -2,8 +2,8 @@ const { admin, db } = require('../config');
 const { MOTM_ROOT, buildMotmBallot, isMotmOpen } = require('../utils/manOfTheMatch');
 const { acquireNotificationLock } = require('./lineupPublishing');
 const { addFeedItem } = require('./notificationFeed');
+const { APP_URL } = require('../constants/site');
 
-const APP_URL = 'https://omerkalay.com/fenerbahce-fan-hub/';
 
 const buildMotmNotification = (ballot, opponentName = ballot.opponentName) => {
     const fenerbahce = `Fenerbahçe ${ballot.score?.fenerbahce ?? ''}`.trim();
