@@ -33,6 +33,10 @@ describe('regional function deployment', () => {
         expect(region(api)).toEqual(['us-central1', 'europe-west1']);
     });
 
+    it('caps how many instances the public API can start', () => {
+        expect(api.__endpoint.maxInstances).toBe(5);
+    });
+
     it('deploys only Europe schedulers with their established schedules', () => {
         const scheduledFunctions = [
             [dailyDataRefreshEurope, '0 3 * * *'],

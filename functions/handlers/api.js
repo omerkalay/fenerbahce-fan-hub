@@ -25,9 +25,14 @@ const { handleAdminRoute } = require('./adminRouter');
 const { version: APP_VERSION } = require('../package.json');
 const { PRIMARY_REGION, US_ROLLBACK_REGION } = require('../regions');
 
+// Upper bound per region, so a traffic spike cannot grow the bill without limit.
+// One instance serves up to 80 requests at once, so this still allows 400 at the same moment.
+const API_MAX_INSTANCES = 5;
+
 // Main API - Express-style routing
 const api = onRequest({
     ...corsOptions,
+    maxInstances: API_MAX_INSTANCES,
     region: [US_ROLLBACK_REGION, PRIMARY_REGION],
     secrets: [rapidApiKey, rapidApiHost, adminRefreshKey]
 }, async (req, res) => {
