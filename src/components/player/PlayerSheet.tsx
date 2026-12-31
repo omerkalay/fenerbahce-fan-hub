@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
 import ModalViewport from '../ModalViewport';
 import PlayerComparison from './PlayerComparison';
@@ -10,6 +10,7 @@ import PlayerBadges from '../match-lineups/PlayerBadges';
 import { PLAYER_SHEET_LAYER } from '../modalLayers';
 import { useBackStep } from '../../hooks/useBackStep';
 import useBodyScrollLock from '../../hooks/useBodyScrollLock';
+import { useSheetFocus } from '../../hooks/useSheetFocus';
 import { usePlayerProfile } from '../../hooks/usePlayerProfile';
 import { useShowMore } from '../../hooks/useShowMore';
 import { formatRating, ratingTone } from '../../utils/lineupContributions';
@@ -135,7 +136,6 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const { season, player, statsState, stat, seasonState, matches, rating, awards, cards, xiPicks, status, marketValue } = profile;
     const showMore = useShowMore();
     const [comparing, setComparing] = useState(false);
-    const sheetRef = useRef<HTMLDivElement>(null);
     const name = localizePlayerName(player?.name || target.name);
     const subtitle = [
         player?.number ? `${player.number} numara` : null,
@@ -153,15 +153,8 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
     const playingTime = summarizePlayingTime(matches, stat);
     const [showMinutes, setShowMinutes] = useState(false);
     useBodyScrollLock(true);
+    const { sheetRef, handleKeyDown } = useSheetFocus(onClose);
     const visibleMatches = showMore.expanded ? matches : matches.slice(0, VISIBLE_MATCHES);
-
-    useEffect(() => {
-        const previouslyFocused = document.activeElement as HTMLElement | null;
-        sheetRef.current?.focus({ preventScroll: true });
-        return () => {
-            previouslyFocused?.focus({ preventScroll: true });
-        };
-    }, []);
 
     const showComparison = (value: boolean) => {
         setComparing(value);
@@ -185,17 +178,7 @@ const PlayerSheet = ({ target, onClose }: PlayerSheetProps) => {
                 tabIndex={-1}
                 className="flex !max-h-[88%] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl outline-none animate-slideUp"
                 onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => {
-                    // Dialogs underneath listen for Escape and trap Tab on the document.
-                    event.stopPropagation();
-                    if (event.key === 'Escape') onClose();
-                    if (event.key !== 'Tab') return;
-                    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button'));
-                    const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
-                    if (document.activeElement !== edge && document.activeElement !== event.currentTarget) return;
-                    event.preventDefault();
-                    (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
-                }}
+                onKeyDown={handleKeyDown}
             >
                 {comparing ? (
                     <PlayerComparison target={target} profile={profile} onBack={() => showComparison(false)} onClose={onClose} />
