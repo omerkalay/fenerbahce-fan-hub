@@ -14,6 +14,7 @@ import { formatAdminTime } from '../../utils/adminTime';
 import { useShowMore } from '../../hooks/useShowMore';
 import ShowMoreButton from '../ShowMoreButton';
 import { AdminFanSheet, AdminNotificationSheet, AdminQuestionSheet, FanFace } from './AdminFanSheets';
+import AdminPushHistory from './AdminPushHistory';
 import { AdminSection } from './AdminUi';
 
 const ANALYTICS_URL = 'https://console.firebase.google.com/project/fb-hub-ed9de/analytics';
@@ -182,6 +183,8 @@ const AdminUsagePanel = () => {
                             })}
                         </ul>
                     </AdminSection>
+
+                    <AdminPushHistory />
 
                     <a
                         href={ANALYTICS_URL}

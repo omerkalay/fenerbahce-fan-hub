@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminUsagePanel from './AdminUsagePanel';
 
-const mocks = vi.hoisted(() => ({ fetchAdminUsage: vi.fn(), fetchAdminFans: vi.fn() }));
+const mocks = vi.hoisted(() => ({ fetchAdminUsage: vi.fn(), fetchAdminFans: vi.fn(), fetchAdminPushHistory: vi.fn() }));
 vi.mock('../../services/admin', () => mocks);
 
 const usage = {
@@ -39,6 +39,7 @@ const directory = {
 describe('AdminUsagePanel', () => {
     beforeEach(() => {
         mocks.fetchAdminFans.mockResolvedValue(directory);
+        mocks.fetchAdminPushHistory.mockResolvedValue({ pushes: [] });
     });
 
     it('shows the usage counts from the admin API', async () => {
@@ -78,5 +79,22 @@ describe('AdminUsagePanel', () => {
         render(<AdminUsagePanel />);
         expect(await screen.findByText(/Liste yüklenemedi/)).toBeTruthy();
         expect(await screen.findByText('42')).toBeTruthy();
+    });
+
+    it('shows how many people a sent push went to', async () => {
+        mocks.fetchAdminUsage.mockResolvedValue(usage);
+        mocks.fetchAdminPushHistory.mockResolvedValue({ pushes: [
+            { id: 'a', kind: 'share', at: 2, title: null, body: 'Derbi haftası', failed: false, delivery: { reached: 14, missed: 2, off: 3 }, devices: null },
+            { id: 'b', kind: 'share', at: 1, title: null, body: null, failed: false, delivery: null, devices: 9 }
+        ] });
+        render(<AdminUsagePanel />);
+
+        const row = await screen.findByRole('button', { name: /Derbi haftası/ });
+        expect(within(row).getByText('14 kişi')).toBeTruthy();
+        expect(within(row).getByText('2 kişiye gitmedi')).toBeTruthy();
+        expect(screen.getByText('9 cihaz')).toBeTruthy();
+        fireEvent.click(row);
+        const sheet = screen.getByRole('dialog', { name: 'Paylaşım' });
+        expect(within(sheet).getByText('Bildirimi kapalı').nextElementSibling?.textContent).toBe('3');
     });
 });

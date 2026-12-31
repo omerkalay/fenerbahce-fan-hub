@@ -30,6 +30,7 @@ const { registerHealthAlertRecipient } = require('../services/healthAlerts');
 const { createShare, listShareReactions, removeShare } = require('../services/shares');
 const { createFanPoll, removeFanPoll } = require('../services/fanPolls');
 const { loadFanDirectory } = require('../services/fanDirectory');
+const { loadPushHistory, summarizePush } = require('../services/pushHistory');
 const { buildLinkPreview } = require('../services/linkPreview');
 const { parsePublicUrl } = require('../utils/publicFetch');
 const { toImageDataUrl } = require('../utils/shareImage');
@@ -889,6 +890,11 @@ const handleFanDirectory = async (_req, res, database, authService) => {
     });
 };
 
+const handlePushHistory = async (_req, res, database) => {
+    res.set('Cache-Control', 'private, no-store');
+    return res.json({ pushes: await loadPushHistory({ database }) });
+};
+
 const handleDataSourcePut = async (req, res, claims, database = db) => {
     const update = normalizeDataSourceUpdate(req.body);
     if (!update) return res.status(400).json({ error: 'Invalid data source update' });
@@ -1132,7 +1138,8 @@ const handleShareCreate = async (req, res, claims, database, messaging, previewL
     await writeAudit(claims.uid, 'share.published', {
         shareId: result.share.id,
         kind: result.share.kind,
-        notified: result.notification?.sent ?? null
+        notified: result.notification?.sent ?? null,
+        push: summarizePush(result.notification, result.share.caption)
     }, database);
     return res.json({ success: true, ...result });
 };
@@ -1157,7 +1164,8 @@ const handleFanPollCreate = async (req, res, claims, database, messaging) => {
     await writeAudit(claims.uid, 'fanPoll.started', {
         pollId: result.poll.id,
         closesAt: result.poll.closesAt,
-        notified: result.notification?.sent ?? null
+        notified: result.notification?.sent ?? null,
+        push: summarizePush(result.notification, result.poll.question)
     }, database);
     return res.json({ success: true, ...result });
 };
@@ -1629,6 +1637,9 @@ async function handleAdminRoute(req, res, segments, dependencies = {}) {
                 return await handleCardsRefresh(req, res, claims, database, dependencies.refreshCardTracking);
             }
             return res.status(405).json({ error: 'Method not allowed' });
+        }
+        if (resource === 'notifications' && rawMatchId === 'history' && segments.length === 2 && req.method === 'GET') {
+            return await handlePushHistory(req, res, database);
         }
         if (resource === 'notifications' && rawMatchId === 'test' && req.method === 'POST') {
             if (segments.length !== 2) return res.status(404).json({ error: 'Admin endpoint not found' });

@@ -18,11 +18,17 @@ const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifi
     .filter(([, data]) => isNotificationOptionOn(data, optionKey))
     .flatMap(([userId, data]) => listAccountRecipients(userId, data));
 
+/** How many fans have a device but turned the option off, so nothing was sent to them. */
+const countFansOff = (allNotifications, optionKey) => Object.entries(allNotifications || {})
+    .filter(([userId, data]) => !isNotificationOptionOn(data, optionKey) && listAccountRecipients(userId, data).length > 0)
+    .length;
+
 /**
  * Sends one data payload to each recipient's device and clears tokens that
- * FCM reports as gone, the same way the reminder scheduler does. `onRefused`
- * gets the recipients whose push surely never left, so it can be sent again;
- * the returned counts go into HTTP answers and name nobody.
+ * FCM reports as gone, the same way the reminder scheduler does. `sent` and
+ * `failed` count devices; `reached` and `missed` count people, reached when
+ * any of their devices accepted. `onRefused` gets the recipients whose push
+ * surely never left, so it can be sent again.
  */
 const sendToRecipients = async ({
     recipients, data, database = db, messaging = admin.messaging(), now = Date.now(), onRefused = () => {}
@@ -36,6 +42,7 @@ const sendToRecipients = async ({
     let sent = 0;
     let failed = 0;
     const invalid = {};
+    const reached = new Set();
 
     for (let start = 0; start < tokens.length; start += BATCH_SIZE) {
         const batch = tokens.slice(start, start + BATCH_SIZE);
@@ -43,6 +50,7 @@ const sendToRecipients = async ({
         response.responses.forEach((result, index) => {
             if (result.success) {
                 sent += 1;
+                unique.get(batch[index]).forEach(({ userId }) => reached.add(userId));
                 return;
             }
             failed += 1;
@@ -59,7 +67,8 @@ const sendToRecipients = async ({
     if (Object.keys(invalid).length > 0) {
         await database.ref().update(invalid);
     }
-    return { sent, failed };
+    const people = new Set(recipients.map(({ userId }) => userId)).size;
+    return { sent, failed, reached: reached.size, missed: people - reached.size };
 };
 
-module.exports = { findRecipients, sendToRecipients };
+module.exports = { countFansOff, findRecipients, sendToRecipients };

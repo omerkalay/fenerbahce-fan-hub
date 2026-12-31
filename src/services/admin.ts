@@ -141,6 +141,21 @@ export interface AdminFanDirectory {
     questions: AdminFanQuestion[];
 }
 
+/** One push the admin sent. Counts only, never who. */
+export interface AdminPush {
+    id: string;
+    kind: 'share' | 'poll' | 'everyone' | 'chosen';
+    at: number;
+    /** Null for shares and polls from before texts were kept. */
+    title: string | null;
+    body: string | null;
+    failed: boolean;
+    /** People; null when nobody counted them. */
+    delivery: { reached: number; missed: number; off: number } | null;
+    /** Older shares and polls only counted devices. */
+    devices: number | null;
+}
+
 export interface AdminLineupDetail {
     match: MatchData;
     detection: {
@@ -290,6 +305,7 @@ export const fetchAdminSession = () => adminRequest<{ authenticated: true; admin
 export const fetchAdminOverview = () => adminRequest<AdminOverview>('overview');
 export const fetchAdminUsage = () => adminRequest<AdminUsage>('usage');
 export const fetchAdminFans = () => adminRequest<AdminFanDirectory>('fans');
+export const fetchAdminPushHistory = () => adminRequest<{ pushes: AdminPush[] }>('notifications/history');
 export const fetchAdminLineup = (matchId: number | string) => adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
 export const fetchAdminPlayerStatus = () => adminRequest<AdminPlayerStatusState>('player-status');
 

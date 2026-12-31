@@ -248,6 +248,7 @@ describe('admin route validation', () => {
             { method: 'POST', segments: ['notification-groups'] },
             { method: 'PUT', segments: ['notification-groups', '550e8400-e29b-41d4-a716-446655440000'] },
             { method: 'DELETE', segments: ['notification-groups', '550e8400-e29b-41d4-a716-446655440000'] },
+            { method: 'GET', segments: ['notifications', 'history'] },
             { method: 'POST', segments: ['notifications', 'test'] },
             { method: 'POST', segments: ['notifications', 'send'] }
         ];
