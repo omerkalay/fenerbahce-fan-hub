@@ -6,19 +6,20 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.69.0-blue)
+![Version](https://img.shields.io/badge/version-2.69.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.69.0
+## What's New in v2.69.1
 
 - **Larger Text** - A bigger text size for the whole site, in the appearance settings
 - **Smoother Swipes** - Pages glide on at the finger's speed and can be caught on the way
 - **Squad Builder** - Swap two placed players, undo clearing, and players find their places when the formation changes
 - **Match Leaders** - One player per side in every row; a tap opens everyone level with them
 - **Safer Cup Nights** - A cup match ends only after a second matching answer, and prediction points are counted once
+- **Steady Windows** - Windows from the bottom no longer close by a stray swipe or tap
 
 <details>
 <summary>Previous: v2.68.0</summary>
@@ -139,10 +140,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - Installable PWA with swipes between pages, pull-down windows and an unread count on the icon
 - Opens without a connection, with the last saved match, fixtures, league table and squad
 - Night look before Champions League, Europa League and Conference League matches; moving, still or plain background; normal or larger text
-- `Beyaz Forma`, a second theme in ivory, navy and gold, is available while an administrator has it switched on
 
 ### Administration (Yönetim)
-- **Site**: Health of the data jobs, the white theme switch, and live or saved data for fixtures, standings and statistics
+- **Site**: Health of the data jobs, and live or saved data for fixtures, standings and statistics
 - **İlk 11**: Review, build, publish or remove the starting eleven
 - **Oyuncular**: Injuries and doubts by hand; league cards and suspensions are counted automatically and can be corrected
 - **Taraftarlar**: Usage numbers, and the list of fans with their notifications, votes and predictions
@@ -233,12 +233,12 @@ fenerbahce-fan-hub/
 │   └── scripts/        # Administrator claim script
 ├── src/
 │   ├── components/     # Screens and windows: admin, clubs, match-lineups, player, statistics, uefa
-│   ├── contexts/       # Sign-in, theme, data source and player card state
+│   ├── contexts/       # Sign-in, data source and player card state
 │   ├── data/           # Formations
 │   ├── dev/            # Live match simulator, left out of production builds
 │   ├── hooks/          # Data loading and interaction hooks
 │   ├── services/       # ESPN, backend, administration and analytics clients
-│   ├── theme/          # Themes, backgrounds and European night looks
+│   ├── theme/          # Backgrounds, crests and European night looks
 │   └── utils/          # Pure helpers
 ├── public/             # Icons, link preview and push service worker template
 ├── rules/              # Database rules tests
@@ -357,4 +357,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.69.0** | December 2026
+**v2.69.1** | December 2026
