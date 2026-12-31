@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/authContextDef';
 import { deleteAdminFanPoll } from '../services/admin';
 import { submitFanPollVote } from '../services/api';
 import { getSignInErrorMessage } from '../utils/authHelpers';
-import { readOwnPollVote, saveOwnPollVote } from '../utils/ownPollVotes';
+import { hasPollVoteOnDevice, readOwnPollVote, saveOwnPollVote } from '../utils/ownPollVotes';
 import { formatPollTimeLeft } from '../utils/fanPolls';
 import type { FanPoll } from '../types';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -22,7 +22,9 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
     const { user, isAdmin, loading: authLoading, signInWithGoogle } = useAuth();
     const uid = user?.uid;
     const [votes, setVotes] = useState<Record<string, number>>({});
-    const [userVote, setUserVote] = useState<string | null>(() => readOwnPollVote(poll.id));
+    const [userVote, setUserVote] = useState<string | null>(null);
+    /** Until the account is known, only whether someone voted here decides how tall the card is. */
+    const [hasVoteOnDevice] = useState(() => hasPollVoteOnDevice(poll.id));
     /** The fan's own choice; until then the card is open only while a vote is wanted. */
     const [expanded, setExpanded] = useState<boolean | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -39,7 +41,6 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
     }), [poll.id]);
 
     useEffect(() => {
-        // Until the account is known, the vote kept on this device decides how tall the card is.
         if (authLoading) return;
         setUserVote(uid ? readOwnPollVote(poll.id, uid) : null);
         if (!uid) return;
@@ -63,7 +64,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
     }, [scrollIntoView]);
 
     const isClosed = poll.closesAt <= now;
-    const showResults = isClosed || Boolean(userVote);
+    const showResults = isClosed || Boolean(userVote) || (authLoading && hasVoteOnDevice);
     const isExpanded = expanded ?? !showResults;
     const totalVotes = poll.options.reduce((total, { key }) => total + (Number(votes[key]) || 0), 0);
     const topVotes = Math.max(0, ...poll.options.map(({ key }) => Number(votes[key]) || 0));
