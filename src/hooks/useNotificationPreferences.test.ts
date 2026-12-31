@@ -322,7 +322,7 @@ describe('useNotificationPreferences', () => {
         let saved = true;
         await act(async () => { saved = await result.current.saveNotifications(); });
         expect(saved).toBe(false);
-        expect(alertSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.stringContaining('henüz yüklenemedi') }));
+        expect(alertSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.objectContaining({ message: expect.stringContaining('henüz yüklenemedi') }) }));
         // It only reads again, nothing is written.
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
         expect(fetchMock.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);

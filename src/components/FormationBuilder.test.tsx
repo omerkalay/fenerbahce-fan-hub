@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FormationBuilder from './FormationBuilder';
 import type { PlayerStatusEntry } from '../types';
-import { FORMATION_STORAGE_KEY } from '../utils/formationStorage';
+import SiteNotice from './SiteNotice';
+import { FORMATION_STORAGE_KEY, readFormationDraft } from '../utils/formationStorage';
 
 const CANONICAL_SLOTS = ['GK', 'RB', 'LB', 'CDM1', 'CB2', 'CB1', 'RAM', 'CDM2', 'ST', 'CAM', 'LAM'];
 const squad = CANONICAL_SLOTS.map((slot, index) => ({
@@ -75,7 +76,7 @@ describe('FormationBuilder touch editing', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Değiştir' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Başka oyuncu seç' }));
         // Nothing leaves the pitch until a new player is picked.
         expect(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' })).toBeInTheDocument();
         fireEvent.click(await screen.findByRole('button', { name: /Test Player 2 Orta saha 2$/ }));
@@ -85,6 +86,31 @@ describe('FormationBuilder touch editing', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Kaldır' }));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.getByLabelText('0/11 oyuncu')).toBeInTheDocument();
+    });
+
+    it('swaps two placed players, brings back a cleared lineup and everyone a formation left out', async () => {
+        localStorage.setItem(FORMATION_STORAGE_KEY, JSON.stringify({ formation: '4-2-3-1', players: squad }));
+        render(<><FormationBuilder /><SiteNotice /></>);
+        await waitFor(() => expect(fetchSquadMock).toHaveBeenCalledOnce());
+        const saved = () => Object.fromEntries((readFormationDraft()?.players ?? []).map(({ slot, id }) => [slot, id]));
+        const before = saved();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player 9, değiştir veya kaldır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Yerini değiştir' }));
+        expect(screen.getByText(/nereye geçsin/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Test Player 10, değiştir veya kaldır' }));
+        expect(saved()).toEqual({ ...before, ST: 10, CAM: 9 });
+
+        const formation = screen.getByRole('combobox');
+        fireEvent.change(formation, { target: { value: '3-5-2' } });
+        expect(Object.keys(saved()).length).toBeLessThan(11);
+        fireEvent.change(formation, { target: { value: '4-2-3-1' } });
+        expect(saved()).toEqual({ ...before, ST: 10, CAM: 9 });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Temizle' }));
+        expect(screen.getByLabelText('0/11 oyuncu')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Geri al' }));
+        expect(saved()).toEqual({ ...before, ST: 10, CAM: 9 });
     });
 
     it('serializes a restored manual draft in canonical wire order', async () => {

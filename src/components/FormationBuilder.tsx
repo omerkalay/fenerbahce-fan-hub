@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { fetchSquad, subscribePlayerStatus } from '../services/api';
 import { Share2 } from 'lucide-react';
 import PillSelect from './PillSelect';
-import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations, getPositionFamily } from '../data/formations';
+import { FORMATION_PLACE_SLOTS, PITCH_SVG, formations } from '../data/formations';
 import LineupCardSheet from './LineupCardSheet';
 import PlayerSelectionModal from './PlayerSelectionModal';
 import PlayerActionSheet from './PlayerActionSheet';
@@ -16,6 +16,7 @@ import useRetryCount from '../hooks/useRetryCount';
 import { readSaved } from '../utils/savedData';
 import { buildAvailabilityMap, getAvailability } from '../utils/playerAvailability';
 import { localizeTeamName } from '../utils/localize';
+import { fitFormation } from '../utils/fitFormation';
 import { placeLineup } from '../utils/placeLineup';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import useRecentStarts from '../hooks/useRecentStarts';
@@ -44,6 +45,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     const recentStarts = useRecentStarts(showPlayerModal);
     const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
     const [actionPosition, setActionPosition] = useState<string | null>(null);
+    const [movingPosition, setMovingPosition] = useState<string | null>(null);
     const [isSharing, setIsSharing] = useState<boolean>(false);
     const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
     const [playerStatuses, setPlayerStatuses] = useState<PlayerStatusEntry[]>([]);
@@ -175,7 +177,44 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         setShowPlayerModal(true);
     };
 
+    const movePlayer = (from: string, to: string) => {
+        setPitchPlayers(({ [from]: player, [to]: other, ...rest }) => ({
+            ...rest,
+            [to]: player,
+            ...(other && { [from]: other })
+        }));
+    };
+
+    // Trying several formations in a row always starts from the lineup the fan made, so nobody drifts away.
+    const arrangedRef = useRef({ formation, players: pitchPlayers });
+    const fittedRef = useRef<PitchPlayers | null>(null);
+    const changeFormation = (next: FormationName) => {
+        if (fittedRef.current !== pitchPlayers) arrangedRef.current = { formation, players: pitchPlayers };
+        const fitted = fitFormation(arrangedRef.current.players, arrangedRef.current.formation, next);
+        fittedRef.current = fitted;
+        setPitchPlayers(fitted);
+        setFormation(next);
+    };
+
+    const clearPitch = () => {
+        const before = { formation, pitchPlayers };
+        setPitchPlayers({});
+        setMovingPosition(null);
+        showSiteNotice('Kadro temizlendi.', {
+            label: 'Geri al',
+            run: () => {
+                setFormation(before.formation);
+                setPitchPlayers(before.pitchPlayers);
+            }
+        });
+    };
+
     const handlePositionClick = (posKey: string) => {
+        if (movingPosition) {
+            if (movingPosition !== posKey) movePlayer(movingPosition, posKey);
+            setMovingPosition(null);
+            return;
+        }
         if (pitchPlayers[posKey]) {
             setActionPosition(posKey);
         } else {
@@ -196,46 +235,6 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
         setShowPlayerModal(false);
         setSelectedPosition(null);
     };
-
-    useEffect(() => {
-        const targetPositionKeys = Object.keys(formations[formation]);
-
-        setPitchPlayers(prev => {
-            const next: PitchPlayers = {};
-            const assignedPlayerIds = new Set<number>();
-
-            // Keep players that already match the new formation positions.
-            for (const key of targetPositionKeys) {
-                const player = prev[key];
-                if (player) {
-                    next[key] = player;
-                    assignedPlayerIds.add(player.id);
-                }
-            }
-
-            // Move hidden players to the first compatible empty slot.
-            for (const [sourceKey, player] of Object.entries(prev)) {
-                if (next[sourceKey] || assignedPlayerIds.has(player.id)) {
-                    continue;
-                }
-
-                const sourceFamily = getPositionFamily(sourceKey);
-                const fallbackKey = targetPositionKeys.find(targetKey => {
-                    if (next[targetKey]) {
-                        return false;
-                    }
-                    return getPositionFamily(targetKey) === sourceFamily;
-                });
-
-                if (fallbackKey) {
-                    next[fallbackKey] = player;
-                    assignedPlayerIds.add(player.id);
-                }
-            }
-
-            return next;
-        });
-    }, [formation]);
 
     const currentPositions = formations[formation];
     const activePositionKeys = Object.keys(currentPositions);
@@ -296,10 +295,20 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
     });
 
     return (
-        <div className="h-full flex flex-col pb-20">
+        <div className="h-full flex flex-col pb-6">
             {/* Controls */}
+            {movingPosition ? (
+                <div className="mb-3 flex h-10 items-center justify-between gap-2 px-1">
+                    <p className="min-w-0 truncate text-sm text-white">
+                        <strong className="text-yellow-400">{pitchPlayers[movingPosition]?.name.split(' ').pop()}</strong> nereye geçsin?
+                    </p>
+                    <button type="button" onClick={() => setMovingPosition(null)} className={`${CONTROL_BUTTON} px-4`}>Vazgeç</button>
+                </div>
+            ) : (
             <div className="mb-3 flex items-center gap-2 px-1">
-                <PillSelect label="Diziliş" className="w-[6.5rem]" value={formation} onChange={(next) => setFormation(next as FormationName)}>
+                <PillSelect label="Diziliş" className="w-[6.5rem]" value={formation} onChange={(next) => {
+                    changeFormation(next as FormationName);
+                }}>
                     {Object.keys(formations).map(f => (
                         <option key={f} value={f}>{f}</option>
                     ))}
@@ -320,7 +329,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                     ) : (
                         <button
                             type="button"
-                            onClick={() => setPitchPlayers({})}
+                            onClick={clearPitch}
                             disabled={!filledSpots}
                             className={`${CONTROL_BUTTON} px-4`}
                         >
@@ -340,6 +349,8 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                     )}
                 </div>
             </div>
+
+            )}
 
             {/* Pitch Container */}
             <div
@@ -382,7 +393,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                                         e.dataTransfer.setData('sourcePosition', posKey);
                                     }}
                                 >
-                                    <div className="w-12 h-12 shrink-0 rounded-full border-2 border-yellow-400 overflow-hidden bg-slate-800 shadow-lg relative z-10 group-hover:scale-110 transition-transform cursor-pointer">
+                                    <div className={`w-12 h-12 shrink-0 rounded-full border-2 overflow-hidden bg-slate-800 shadow-lg relative z-10 ${movingPosition && movingPosition !== posKey ? 'border-white' : 'border-yellow-400'} ${movingPosition === posKey ? 'scale-125' : ''} group-hover:scale-110 transition-transform cursor-pointer`}>
                                         <PlayerImage
                                             src={player.photo}
                                             alt={player.name}
@@ -425,6 +436,10 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
             {actionPosition && pitchPlayers[actionPosition] && (
                 <PlayerActionSheet
                     player={pitchPlayers[actionPosition]}
+                    onMove={() => {
+                        setActionPosition(null);
+                        setMovingPosition(actionPosition);
+                    }}
                     onReplace={() => {
                         setActionPosition(null);
                         openPlayerPicker(actionPosition);
