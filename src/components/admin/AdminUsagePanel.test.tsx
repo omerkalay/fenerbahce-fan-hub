@@ -81,20 +81,21 @@ describe('AdminUsagePanel', () => {
         expect(await screen.findByText('42')).toBeTruthy();
     });
 
-    it('shows how many people a sent push went to', async () => {
+    it('shows who a sent push went to', async () => {
         mocks.fetchAdminUsage.mockResolvedValue(usage);
         mocks.fetchAdminPushHistory.mockResolvedValue({ pushes: [
-            { id: 'a', kind: 'share', at: 2, title: null, body: 'Derbi haftası', failed: false, delivery: { reached: 14, missed: 2, off: 3 }, devices: null },
-            { id: 'b', kind: 'share', at: 1, title: null, body: null, failed: false, delivery: null, devices: 9 }
+            { id: 'a', kind: 'share', at: 2, title: null, body: 'Derbi haftası', failed: false, delivery: { reached: 1, missed: 1, off: 1 }, people: { reached: ['a'], missed: ['gone'], off: ['b'] }, devices: null },
+            { id: 'b', kind: 'share', at: 1, title: null, body: null, failed: false, delivery: null, people: null, devices: 9 }
         ] });
         render(<AdminUsagePanel />);
 
         const row = await screen.findByRole('button', { name: /Derbi haftası/ });
-        expect(within(row).getByText('14 kişi')).toBeTruthy();
-        expect(within(row).getByText('2 kişiye gitmedi')).toBeTruthy();
+        expect(within(row).getByText('1 kişi')).toBeTruthy();
+        expect(within(row).getByText('1 kişiye gitmedi')).toBeTruthy();
         expect(screen.getByText('9 cihaz')).toBeTruthy();
         fireEvent.click(row);
         const sheet = screen.getByRole('dialog', { name: 'Paylaşım' });
-        expect(within(sheet).getByText('Bildirimi kapalı').nextElementSibling?.textContent).toBe('3');
+        const names = within(sheet).getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent);
+        expect(names).toEqual(['Deneme Bir', 'Silinmiş hesap', 'Deneme İki']);
     });
 });

@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const { admin, db } = require('../config');
 const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
-const { countFansOff, findRecipients, sendToRecipients } = require('./pushDelivery');
+const { listFansOff, findRecipients, sendToRecipients } = require('./pushDelivery');
 const { APP_URL } = require('../constants/site');
 
 const FAN_POLLS_ROOT = 'fanPolls';
@@ -40,8 +40,8 @@ const sendFanPollNotification = async ({ poll, database, messaging, now }) => {
     try {
         const records = (await database.ref('notifications').once('value')).val() || {};
         const recipients = findRecipients(records, 'shares');
-        const off = countFansOff(records, 'shares');
-        if (recipients.length === 0) return { sent: 0, failed: 0, reached: 0, missed: 0, off };
+        const off = listFansOff(records, 'shares');
+        if (recipients.length === 0) return { sent: 0, failed: 0, reached: [], missed: [], off };
         const data = {
             title: 'Yeni anket 📊',
             body: poll.question,

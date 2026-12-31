@@ -184,7 +184,7 @@ const AdminUsagePanel = () => {
                         </ul>
                     </AdminSection>
 
-                    <AdminPushHistory />
+                    <AdminPushHistory fans={directory?.fans ?? null} />
 
                     <a
                         href={ANALYTICS_URL}

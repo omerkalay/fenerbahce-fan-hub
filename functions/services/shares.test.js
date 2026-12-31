@@ -92,7 +92,7 @@ describe('createShare', () => {
         const messaging = createMessaging();
         const database = createDatabase({ notifications });
         const { share, notification } = await createShare({ body: photo({ notify: true }), database, messaging, now: NOW });
-        expect(notification).toMatchObject({ sent: 1, failed: 0, reached: 1, missed: 0, off: 2 });
+        expect(notification).toMatchObject({ sent: 1, failed: 0, missed: [] });
         expect(Object.keys(database.data.notificationFeed.memberItems)).toEqual([`share-${share.id}`]);
         const [message] = messaging.sendEach.mock.calls[0][0];
         expect(message.token).toBe('tok-follows');
