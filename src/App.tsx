@@ -31,7 +31,7 @@ import UclNightBackdrop from './components/UclNightBackdrop';
 import ClassicBackdrop from './components/ClassicBackdrop';
 import type { LiveMatchData, LiveMatchState, MatchData, PublishedMatchLineups } from './types';
 import { ADMIN_STATUS_PREVIEW_MODE } from './utils/adminStatusPreview';
-import { useLinkParam } from './utils/appLinks';
+import { openAppLink, useLinkParam } from './utils/appLinks';
 import { trackScreen } from './services/analytics';
 import { lazyWithPreload } from './utils/lazyWithPreload';
 import { findSeasonReport, isYearReportTime } from './utils/seasonReport';
@@ -180,6 +180,8 @@ function AppContent({ runtimeOverrides }: AppProps) {
     clearLinkedTab();
     const tab = LINKED_TABS.get(linkedTab);
     if (tab) openLinkedTab(tab);
+    // Only injury and ban news leads to İstatistikler, and those are listed in its Kadro tab.
+    if (tab === 'statistics') openAppLink('?bolum=kadro');
   }, [clearLinkedTab, linkedTab, openLinkedTab]);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [adminPanelRequested, setAdminPanelRequested] = useState(false);
@@ -370,7 +372,7 @@ function AppContent({ runtimeOverrides }: AppProps) {
     ),
     fixtures: (
       <ErrorBoundary fallbackTitle="Fikstür">
-        <FixtureSchedule />
+        <FixtureSchedule liveMatch={displayLiveMatchData} kickoffMs={displayMatchData ? displayMatchData.startTimestamp * 1000 : null} />
       </ErrorBoundary>
     ),
     statistics: (

@@ -119,5 +119,6 @@ describe('FixtureSchedule competition UI', () => {
         rerender(<NextFixtureMatch match={{ ...upcoming, status: { ...upcoming.status, state: 'in' } }} />);
         expect(screen.getByText('2 : 1')).toBeInTheDocument();
         expect(screen.getByText('Oynanıyor')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Oynanan maç' })).toBeInTheDocument();
     });
 });

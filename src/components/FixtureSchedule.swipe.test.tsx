@@ -3,6 +3,7 @@ import { Activity } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { fetchFenerbahceFixtures } from '../services/api';
+import type { LiveMatchData } from '../types';
 import FixtureSchedule from './FixtureSchedule';
 
 vi.mock('../services/api', () => ({
@@ -36,4 +37,17 @@ it('leaves the scroll of the open page alone when a swipe brings the whole seaso
     rerender(page('hidden'));
     rerender(page('visible'));
     expect(scroll).not.toHaveBeenCalled();
+});
+
+it('shows the live score of the match being played and opens its match centre', async () => {
+    const date = new Date(Date.now() - 3_600_000).toISOString();
+    vi.mocked(fetchFenerbahceFixtures).mockResolvedValue({ matches: [{ ...match, date }, { ...match, id: '2', date: new Date(Date.now() + 4 * 86_400_000).toISOString() }] } as never);
+    const live = {
+        matchId: '99', matchState: 'in', displayClock: "68'", events: [], stats: [],
+        homeTeam: { id: '436', name: 'Fenerbahçe', score: '2' }, awayTeam: { id: '9', name: 'Amed SFK', score: '1' }
+    } as unknown as LiveMatchData;
+    render(<FixtureSchedule liveMatch={live} kickoffMs={Date.parse(date)} />);
+    expect(await screen.findByText("68'")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Maç merkezi' }));
+    expect(screen.getByRole('dialog', { name: 'Maç Merkezi' })).toBeInTheDocument();
 });

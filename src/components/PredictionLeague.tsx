@@ -414,10 +414,16 @@ const PredictionLeague = ({ matchData = null, onOpenBuilder }: PredictionLeagueP
             {matchData && (
                 <>
                     <div className="empty:hidden">
-                        <ScorePrediction matchData={matchData} showHowTo={false} />
+                        <ScorePrediction matchData={null} />
                     </div>
                     <div className="empty:hidden">
-                        <XiPredictionCard matchData={matchData} onOpenBuilder={onOpenBuilder} />
+                        <XiPredictionCard matchData={null} />
+                    </div>
+                    <div className="empty:hidden">
+                        <ScorePrediction matchData={matchData} showResult={false} showHowTo={false} />
+                    </div>
+                    <div className="empty:hidden">
+                        <XiPredictionCard matchData={matchData} showResult={false} onOpenBuilder={onOpenBuilder} />
                     </div>
                 </>
             )}

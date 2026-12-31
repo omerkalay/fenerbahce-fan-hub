@@ -10,6 +10,7 @@ import { loadTextSize, saveTextSize, type TextSize } from '../theme/textSize';
 import { getSignInErrorMessage } from '../utils/authHelpers';
 import useNotificationPreferences from '../hooks/useNotificationPreferences';
 import { useBackStep } from '../hooks/useBackStep';
+import { useLinkParam } from '../utils/appLinks';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import { countEnabledOptions } from '../utils/notificationHelpers';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
@@ -76,6 +77,14 @@ const NotificationSettings = ({ appearanceOnly = false, isCupNight = false }: No
     openDraft();
     setPage('notifications');
   };
+
+  // The list behind the bell leads here.
+  const [requestedPage, clearRequestedPage] = useLinkParam('ayar');
+  useEffect(() => {
+    if (!requestedPage || appearanceOnly || authLoading) return;
+    clearRequestedPage();
+    handleOpenNotifications();
+  });
 
   const handleCloseNotificationAuth = () => {
     setShowNotificationAuth(false);

@@ -13,6 +13,8 @@ interface StartingXIModalProps {
     useSquadPhotos?: boolean;
     /** Fenerbahçe's changes since the last match. */
     changes?: LineupChanges | null;
+    /** False once the match has started. */
+    isNew?: boolean;
 }
 
 const StartingXIModal = ({
@@ -22,6 +24,7 @@ const StartingXIModal = ({
     isSimulation = false,
     useSquadPhotos = true,
     changes = null,
+    isNew = true,
 }: StartingXIModalProps) => {
     useBodyScrollLock(visible);
     if (!visible) return null;
@@ -44,7 +47,7 @@ const StartingXIModal = ({
                 <div className="flex items-center justify-between border-b border-white/10 p-4">
                     <div>
                         <p className="text-lg font-bold text-white">
-                            {isSimulation ? 'Simülasyon İlk 11’i' : singleManualLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
+                            {isSimulation ? 'Simülasyon İlk 11’i' : singleManualLineup ? 'Fenerbahçe İlk 11’i' : isNew ? 'İlk 11’ler Açıklandı' : 'İlk 11’ler'}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-400">
                             {isSimulation

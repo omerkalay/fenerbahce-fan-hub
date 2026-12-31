@@ -9,7 +9,10 @@ import { localizeTeamName } from '../utils/localize';
 import type { MatchData, XiPredictionEntry, XiPredictionMeta, XiPredictionResult } from '../types';
 
 interface XiPredictionCardProps {
+    /** The match to predict; null shows only how the last prediction ended. */
     matchData: MatchData | null;
+    /** False where the result of the last match has its own place. */
+    showResult?: boolean;
     onOpenBuilder?: () => void;
 }
 
@@ -19,7 +22,7 @@ const FENERBAHCE_ID = 3052;
  * The home screen's İlk 11 tahmini card: a shortcut to the builder before the
  * lock, the fan's status until kickoff, and their result for a day after it.
  */
-const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) => {
+const XiPredictionCard = ({ matchData, showResult = true, onOpenBuilder }: XiPredictionCardProps) => {
     const { user } = useAuth();
     const [now, setNow] = useState(() => Date.now());
     const [entry, setEntry] = useState<XiPredictionEntry | null>(null);
@@ -87,7 +90,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
         }, () => setCount(0));
     }, [matchId, predictable]);
 
-    const showLatest = Boolean(latest && now < Number(latest.meta.kickoffAt) + PREDICTION_RESULT_VISIBLE_MS && latestId !== matchId);
+    const showLatest = Boolean(showResult && latest && now < Number(latest.meta.kickoffAt) + PREDICTION_RESULT_VISIBLE_MS);
     const kickoffMs = matchData ? matchData.startTimestamp * 1000 : 0;
     const locked = now >= kickoffMs - XI_LOCK_BEFORE_KICKOFF_MS;
     const showCurrent = Boolean(matchData && predictable && matchId !== latestId && (!locked || entry));
@@ -106,7 +109,7 @@ const XiPredictionCard = ({ matchData, onOpenBuilder }: XiPredictionCardProps) =
                             <ClipboardList className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <h3 className="text-base font-bold text-white">İlk 11 Tahmini</h3>
+                            <h3 className="text-base font-bold text-white">İlk 11 Tahmini Sonucu</h3>
                             <p className="truncate text-xs text-slate-400">
                                 Fenerbahçe - {localizeTeamName(latest.meta.opponentName)} · {latest.entry.correct}/{XI_SIZE} doğru
                             </p>

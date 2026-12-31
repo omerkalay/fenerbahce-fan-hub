@@ -21,10 +21,12 @@ vi.mock('firebase/database', () => ({
 }));
 
 vi.mock('./ScorePrediction', () => ({
-    default: ({ matchData }: { matchData: { id: number } }) => <div>Skor tahmini kartı {matchData.id}</div>
+    default: ({ matchData }: { matchData: { id: number } | null }) => <div>{matchData ? `Skor tahmini kartı ${matchData.id}` : 'Son skor sonucu'}</div>
 }));
 vi.mock('./XiPredictionCard', () => ({
-    default: ({ onOpenBuilder }: { onOpenBuilder?: () => void }) => <button type="button" onClick={onOpenBuilder}>İlk 11 kartı</button>
+    default: ({ matchData, onOpenBuilder }: { matchData: { id: number } | null; onOpenBuilder?: () => void }) => (
+        matchData ? <button type="button" onClick={onOpenBuilder}>İlk 11 kartı</button> : <div>Son İlk 11 sonucu</div>
+    )
 }));
 
 vi.mock('./RankPredictionCard', () => ({ default: () => <div>Sezon sonu kartı</div> }));
@@ -162,7 +164,10 @@ describe('PredictionLeague', () => {
     it('explains both games at the top of the page', () => {
         render(<PredictionLeague matchData={{ id: 42 } as never} />);
         const howTo = screen.getByRole('button', { name: 'Nasıl oynanır?' });
-        expect(howTo.compareDocumentPosition(screen.getByText('Skor tahmini kartı 42')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const order = [howTo, ...['Son skor sonucu', 'Son İlk 11 sonucu', 'Skor tahmini kartı 42', 'İlk 11 kartı'].map((text) => screen.getByText(text))];
+        order.slice(1).forEach((card, index) => {
+            expect(order[index].compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
         fireEvent.click(howTo);
         expect(screen.getByText(/ilk düdükle tahminler kilitlenir/)).toBeInTheDocument();
         expect(screen.getByText(/9 ya da 10 doğruya \+2/)).toBeInTheDocument();
