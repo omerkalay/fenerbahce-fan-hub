@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import BottomSheet from './BottomSheet';
+import ProfileRow from './ProfileRow';
 import TeamCrest from './TeamCrest';
 import ClockNote from './ClockNote';
 import { SquadHeadValue } from './HeadValue';
@@ -28,13 +28,6 @@ const Figure = ({ label, value }: { label: string; value: number }) => (
     <div className="min-w-0 flex-1 text-center">
         <dd className="text-2xl font-bold tabular-nums text-[var(--app-text)]">{value}</dd>
         <dt className="mt-0.5 text-xs text-[var(--app-muted)]">{label}</dt>
-    </div>
-);
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="flex items-center justify-between gap-4 border-b border-[var(--app-border)] py-3 text-sm last:border-0">
-        <dt className="text-[var(--app-text-soft)]">{label}</dt>
-        <dd className="shrink-0 font-bold tabular-nums text-[var(--app-text)]">{children}</dd>
     </div>
 );
 
@@ -132,12 +125,12 @@ export const TeamProfile = ({ row, rows, leagueSlug, seasonStartYear }: TeamProf
             {failed && <p className="py-6 text-center text-sm text-[var(--app-muted)]">Maçlar şu anda yüklenemedi.</p>}
 
             <dl className="mt-4 border-t border-[var(--app-border)]">
-                <Row label="Attığı gol">{row.goalsFor}</Row>
-                <Row label="Yediği gol">{row.goalsAgainst}</Row>
+                <ProfileRow label="Attığı gol">{row.goalsFor}</ProfileRow>
+                <ProfileRow label="Yediği gol">{row.goalsAgainst}</ProfileRow>
                 {profile && (
                     <>
-                        <Row label="İç sahada">{formatRecord(profile.home)}</Row>
-                        <Row label="Deplasmanda">{formatRecord(profile.away)}</Row>
+                        <ProfileRow label="İç sahada">{formatRecord(profile.home)}</ProfileRow>
+                        <ProfileRow label="Deplasmanda">{formatRecord(profile.away)}</ProfileRow>
                     </>
                 )}
             </dl>

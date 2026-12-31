@@ -2,8 +2,9 @@ import CloseButton from './CloseButton';
 import MatchCardSheet from './MatchCardSheet';
 import ShareCardButton from './ShareCardButton';
 import ModalViewport from './ModalViewport';
-import { useEffect, useMemo, useRef, useState, useEffectEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import LiveMatchScore from './LiveMatchScore';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getCurrentSeasonStartYear } from '../utils/seasons';
 import { matchVenueName } from '../utils/matchVenue';
 import type { EspnFixtureMatch, LiveMatchData, MatchSummaryData, MotmResultSummary } from '../types';
@@ -73,44 +74,7 @@ function MatchSummaryModal({
         };
     }, [activeSummaryData, activeSummaryMatch, summaryAwayLogo, summaryHomeLogo]);
 
-    // The parent re-renders with every live update; that must not move the focus again.
-    const closeFromKeyboard = useEffectEvent(() => onClose());
-
-    useEffect(() => {
-        if (!visible) return;
-        const previouslyFocused = document.activeElement as HTMLElement | null;
-        closeButtonRef.current?.focus();
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeFromKeyboard();
-                return;
-            }
-
-            if (event.key !== 'Tab' || !dialogRef.current) return;
-            const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-                'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            ));
-            if (focusable.length === 0) return;
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-            previouslyFocused?.focus();
-        };
-    }, [visible]);
+    useDialogFocus(visible, dialogRef, closeButtonRef, onClose);
 
     if (!activeSummaryMatch) return null;
 
