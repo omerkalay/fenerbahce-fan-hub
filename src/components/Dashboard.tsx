@@ -23,7 +23,7 @@ import StartingXIModal from './StartingXIModal';
 import TeamLogo from './TeamLogo';
 import Transfers from './Transfers';
 import { database } from '../firebase';
-import { findVenue } from '../utils/liveTeam';
+import { findVenue, isKnockoutMatch } from '../utils/liveTeam';
 import { useLinkParam } from '../utils/appLinks';
 import { useLineupChanges } from '../hooks/useLineupChanges';
 import { useRivalScores } from '../hooks/useRivalScores';
@@ -294,6 +294,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     key={matchData.id}
                     matchId={matchData.id}
                     venue={findVenue(matchData)}
+                    isKnockout={isKnockoutMatch(matchData)}
                     kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
                 />
             )}

@@ -9,13 +9,15 @@ interface MatchChancesProps {
     opponentId?: string | null;
     opponentName: string;
     venue: MatchVenue;
+    /** A draw does not end such a match, so the chances say what they are for. */
+    isKnockout?: boolean;
 }
 
 const BAR = ['bg-yellow-400', 'bg-slate-600', 'bg-slate-400'];
 const ALIGN = ['', 'items-center', 'items-end'];
 
 /** How likely each result of the next match is, counted on the phone from real results. */
-const MatchChances = ({ league, opponentId, opponentName, venue }: MatchChancesProps) => {
+const MatchChances = ({ league, opponentId, opponentName, venue, isKnockout = false }: MatchChancesProps) => {
     const [chances, setChances] = useState<[number, number, number] | null>(null);
 
     useEffect(() => {
@@ -45,7 +47,7 @@ const MatchChances = ({ league, opponentId, opponentName, venue }: MatchChancesP
                     </div>
                 ))}
             </dl>
-            <p className="mt-2 text-xs text-[var(--app-muted)]">90 dakika için, iki takımın attığı ve yediği gollerden</p>
+            {isKnockout && <p className="mt-2 text-xs text-[var(--app-muted)]">90 dakika sonucu</p>}
         </section>
     );
 };

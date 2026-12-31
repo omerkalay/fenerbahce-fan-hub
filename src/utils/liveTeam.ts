@@ -38,6 +38,9 @@ export const isDomesticCup = (match: MatchData | null | undefined): boolean => (
     DOMESTIC_CUP_IDS.has(Number(match?.tournament?.uniqueTournament?.id))
 );
 
+/** A match that goes on after a draw, or can. League and group rounds only have a number, knockout rounds a name. */
+export const isKnockoutMatch = (match: MatchData): boolean => Boolean(match.roundInfo?.name);
+
 /** Where Fenerbahçe play; Süper Kupa and every cup final are on neutral ground. */
 export const findVenue = (match: MatchData): MatchVenue => {
     const isSuperCup = Number(match.tournament?.uniqueTournament?.id) === SUPER_CUP_ID;

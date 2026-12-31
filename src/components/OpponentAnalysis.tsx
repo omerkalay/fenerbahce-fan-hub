@@ -22,6 +22,7 @@ interface OpponentAnalysisProps {
     /** The card is for the build-up only and hides once the match starts. */
     kickoffMs: number | null;
     venue?: MatchVenue;
+    isKnockout?: boolean;
     preview?: OpponentAnalysisData | null;
 }
 
@@ -90,7 +91,7 @@ const MeetingLine = ({ result, date, children }: { result: FormResultCode; date:
     </li>
 );
 
-const OpponentAnalysis = ({ matchId, kickoffMs, venue = 'neutral', preview }: OpponentAnalysisProps) => {
+const OpponentAnalysis = ({ matchId, kickoffMs, venue = 'neutral', isKnockout = false, preview }: OpponentAnalysisProps) => {
     const [analysis, setAnalysis] = useState<OpponentAnalysisData | null>(
         () => (preview === undefined ? readDeviceCopy(COPY_NAME) : preview),
     );
@@ -164,7 +165,7 @@ const OpponentAnalysis = ({ matchId, kickoffMs, venue = 'neutral', preview }: Op
             {expanded && (
                 <BottomSheet title="Rakip Analizi" subtitle={[opponentName, opponentStanding].filter(Boolean).join(' · ')} onClose={() => setExpanded(false)}>
                     <div className="space-y-6 px-5 pb-3 pt-1">
-                        <MatchChances league={analysis.league} opponentId={analysis.opponent?.id} opponentName={opponentName} venue={venue} />
+                        <MatchChances league={analysis.league} opponentId={analysis.opponent?.id} opponentName={opponentName} venue={venue} isKnockout={isKnockout} />
                         <SquadValueComparison opponentId={analysis.opponent?.id} opponentLogo={analysis.opponent?.logo} />
                         <OpponentLeaguePlaces opponentId={analysis.opponent?.id} opponentName={opponentName} />
                         <OpponentSquad teamId={analysis.opponent?.id} lineup={analysis.lastLineup} scorers={analysis.topScorers} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchData } from '../types';
-import { describeLiveClock, findVenue } from './liveTeam';
+import { describeLiveClock, findVenue, isKnockoutMatch } from './liveTeam';
 
 describe('describeLiveClock', () => {
     it.each([
@@ -25,5 +25,10 @@ describe('findVenue', () => {
         expect(findVenue(match(3051, 52))).toBe('away');
         expect(findVenue(match(3051, 505, 'Semifinals'))).toBe('neutral');
         expect(findVenue(match(3052, 96, 'Final'))).toBe('neutral');
+    });
+
+    it('tells a knockout round from a league round, which only has a number', () => {
+        expect(isKnockoutMatch(match(3051, 505, 'Semifinals'))).toBe(true);
+        expect(isKnockoutMatch({ ...match(3052, 52), roundInfo: { round: 17 } })).toBe(false);
     });
 });
