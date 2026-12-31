@@ -9,6 +9,7 @@ import {
     type User,
 } from 'firebase/auth';
 import { stopDeviceNotifications } from '../utils/deviceSignOut';
+import { forgetOwnPollVotes } from '../utils/ownPollVotes';
 import { AuthContext } from './authContextDef';
 import { isStandaloneDisplayMode } from '../utils/installNotice';
 
@@ -235,6 +236,7 @@ export const AuthProvider = ({ children, enabled = true }: { children: ReactNode
         setIsAdmin(false);
         await stopDeviceNotifications(auth.currentUser);
         await firebaseSignOut(auth);
+        forgetOwnPollVotes();
     }, [clearRedirectPending, enabled]);
 
     return (

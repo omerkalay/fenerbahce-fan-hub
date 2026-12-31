@@ -74,6 +74,15 @@ describe('FanPolls', () => {
         expect(optionButton(/^Sol bek/)).toBeEnabled();
     });
 
+    it('keeps the height of a voted poll until the account is known, without showing the choice', () => {
+        authLoading = true;
+        localStorage.setItem('fb_copy_pollVotes', JSON.stringify([{ pollId: 'a', uid: 'other', option: 'o1' }]));
+        render(<FanPolls />);
+        publish(poll('a'));
+        expect(screen.getByRole('button', { expanded: false })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Sol bek/ })).not.toBeInTheDocument();
+    });
+
     it('hides the result until the fan votes', async () => {
         submitVote.mockResolvedValue({ userVote: 'o1', votes: { o1: 3, o2: 1 } });
         render(<FanPolls />);

@@ -10,10 +10,16 @@ const readVotes = (): OwnPollVote[] => {
     return Array.isArray(votes) ? votes : [];
 };
 
-/** The fan's vote as this device last saw it; without `uid`, whoever voted here last. */
-export const readOwnPollVote = (pollId: string, uid?: string): string | null => (
-    readVotes().filter((vote) => vote.pollId === pollId && (!uid || vote.uid === uid)).pop()?.option ?? null
+/** The fan's vote as this device last saw it. */
+export const readOwnPollVote = (pollId: string, uid: string): string | null => (
+    readVotes().find((vote) => vote.pollId === pollId && vote.uid === uid)?.option ?? null
 );
+
+/** Whether someone voted here, for the height of the card before the account is known. */
+export const hasPollVoteOnDevice = (pollId: string): boolean => readVotes().some((vote) => vote.pollId === pollId);
+
+/** Signing out leaves no votes behind on a shared phone. */
+export const forgetOwnPollVotes = (): void => saveDeviceCopy(COPY_NAME, null);
 
 export const saveOwnPollVote = (pollId: string, uid: string, option: string): void => {
     const others = readVotes().filter((vote) => vote.pollId !== pollId || vote.uid !== uid);
