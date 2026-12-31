@@ -213,10 +213,13 @@ const scoreMissedCupPredictions = async ({ matches, database = db, now = Date.no
 
 /** Drops per-match prediction records other than the latest scored and upcoming ones. */
 const cleanupPredictions = async ({ keepMatchIds = [], database = db } = {}) => {
-    const root = (await database.ref(PREDICTIONS_ROOT).once('value')).val() || {};
-    const keep = new Set([...keepMatchIds, root.latest].filter((id) => id != null).map(String));
+    // Not the whole root: every fan's history grows beside the matches.
+    const [latest, matches] = await Promise.all(['latest', 'matches'].map(async (key) => (
+        (await database.ref(`${PREDICTIONS_ROOT}/${key}`).once('value')).val()
+    )));
+    const keep = new Set([...keepMatchIds, latest].filter((id) => id != null).map(String));
     const deletes = {};
-    for (const [matchId, entry] of Object.entries(root.matches || {})) {
+    for (const [matchId, entry] of Object.entries(matches || {})) {
         if (keep.has(matchId)) continue;
         if (entry?.result || Number(entry?.meta?.kickoffAt) < Date.now() - 3 * 24 * 60 * 60 * 1000) {
             deletes[`${PREDICTIONS_ROOT}/matches/${matchId}`] = null;

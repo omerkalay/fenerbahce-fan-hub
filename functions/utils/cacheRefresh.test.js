@@ -101,4 +101,11 @@ describe('cacheRefresh', () => {
         expect(refreshed.nextMatch.id).toBe(3);
         expect(refreshed.next3Matches.map(({ id }) => id)).toEqual([3]);
     });
+
+    it('takes an empty answer for a broken one while a match is still to come', () => {
+        const initial = createRefreshCache({ existingCache: { nextMatch: oldMatch } });
+        const kickoff = oldMatch.startTimestamp * 1000;
+        expect(() => applyMatchFetchSuccess(initial, [], { now: kickoff - 1 })).toThrow();
+        expect(applyMatchFetchSuccess(initial, [], { now: kickoff + 1 })).toMatchObject({ nextMatch: null, matchFetchStatus: 'ok' });
+    });
 });
