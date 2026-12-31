@@ -94,6 +94,24 @@ describe('useNotificationTokenSync', () => {
         expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['the server refuses the token', 'new-token', null, { storedToken: null }],
+        ['no token can be made', null, null, { storedToken: null }],
+        ['the token of a device on record cannot be read', null, 'old-token', null],
+    ])('says whether the device is unregistered when %s', async (_case, token, stored, expected) => {
+        const user = makeUser();
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockAcquireFcmToken.mockResolvedValue(token);
+        mockLoadFcmToken.mockReturnValue(stored);
+        mockLoadSavedOptionsRaw.mockReturnValue({ generalNotifications: true });
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, status: 503 });
+
+        const { result } = renderHook(() => useNotificationTokenSync(true, user));
+
+        await waitFor(() => expect(console.error).toHaveBeenCalled());
+        await waitFor(() => expect(result.current).toEqual(expected));
+    });
+
     it('persists token after successful sync', async () => {
         const user = makeUser();
         mockAcquireFcmToken.mockResolvedValue('new-token');

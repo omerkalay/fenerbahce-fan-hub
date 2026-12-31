@@ -6,13 +6,14 @@ import type { FanPoll } from '../types';
 let isAdmin = false;
 let authLoading = false;
 let user: { uid: string; getIdToken: () => Promise<string> } | null = null;
+let signedOut = false;
 let ownVote: string | null = null;
 const listeners = new Map<string, (snapshot: { val: () => unknown }) => void>();
 const submitVote = vi.fn();
 const deletePoll = vi.fn();
 
 vi.mock('../contexts/authContextDef', () => ({ useAuth: () => ({ isAdmin, user, loading: authLoading, signInWithGoogle: vi.fn() }) }));
-vi.mock('../firebase', () => ({ database: {} }));
+vi.mock('../firebase', () => ({ database: {}, auth: { get currentUser() { return signedOut ? null : user; } } }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     onValue: (path: string, callback: (snapshot: { val: () => unknown }) => void) => {
@@ -24,6 +25,7 @@ vi.mock('firebase/database', () => ({
 vi.mock('../services/api', () => ({ submitFanPollVote: (...args: unknown[]) => submitVote(...args) }));
 vi.mock('../services/admin', () => ({ deleteAdminFanPoll: (...args: unknown[]) => deletePoll(...args) }));
 
+const { hasPollVoteOnDevice } = await import('../utils/ownPollVotes');
 const { default: FanPolls } = await import('./FanPolls');
 
 const DAY = 86_400_000;
@@ -42,6 +44,7 @@ describe('FanPolls', () => {
         isAdmin = false;
         user = { uid: 'fan', getIdToken: async () => 'token' };
         ownVote = null;
+        signedOut = false;
         listeners.clear();
         vi.clearAllMocks();
         window.history.replaceState(null, '', '/');
@@ -95,6 +98,18 @@ describe('FanPolls', () => {
         expect(submitVote).toHaveBeenCalledWith('a', 'o1', 'token');
         expect(optionButton(/^Stoper Senin oyun/)).toBeDisabled();
         expect(screen.queryByText('Anketi kaldır')).not.toBeInTheDocument();
+    });
+
+    it('keeps no vote on the phone when the answer comes after signing out', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        submitVote.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        const { unmount } = render(<FanPolls />);
+        publish(poll('a'));
+        await act(async () => { fireEvent.click(optionButton(/^Stoper/)); });
+        signedOut = true;
+        unmount();
+        await act(async () => answer({ userVote: 'o1', votes: { o1: 1 } }));
+        expect(hasPollVoteOnDevice('a')).toBe(false);
     });
 
     it('asks a signed-out fan to sign in first', () => {

@@ -72,6 +72,7 @@ vi.mock('./useNotificationTokenSync', () => ({
 }));
 
 import useNotificationPreferences from './useNotificationPreferences';
+import useNotificationTokenSync from './useNotificationTokenSync';
 
 function makeUser(uid = 'user-1'): User {
     return {
@@ -137,6 +138,23 @@ describe('useNotificationPreferences', () => {
         const { result } = renderHook(() => useNotificationPreferences(user));
         await waitFor(() => expect(result.current.hasActiveNotifications).toBe(true));
         expect(result.current.isDeviceOff).toBe(expected);
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the device off until its token is on record', async () => {
+        vi.stubGlobal('Notification', { permission: 'granted' });
+        vi.mocked(useNotificationTokenSync).mockReturnValue({ storedToken: null });
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: true, status: 200, json: async () => ({ options: { generalNotifications: true } }),
+        });
+        const user = makeUser();
+        const { result, rerender } = renderHook(() => useNotificationPreferences(user));
+        await waitFor(() => expect(result.current.isDeviceOff).toBe(true));
+        mockLoadFcmToken.mockReturnValue('new-token' as unknown as null);
+        rerender();
+        expect(result.current.isDeviceOff).toBe(false);
+        mockLoadFcmToken.mockReturnValue(null);
+        vi.mocked(useNotificationTokenSync).mockReset();
         vi.unstubAllGlobals();
     });
 

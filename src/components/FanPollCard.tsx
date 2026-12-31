@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { get, onValue, ref } from 'firebase/database';
 import { BarChart3, ChevronDown } from 'lucide-react';
-import { database } from '../firebase';
+import { auth, database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { deleteAdminFanPoll } from '../services/admin';
 import { submitFanPollVote } from '../services/api';
@@ -12,6 +12,9 @@ import type { FanPoll } from '../types';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import PollOption from './PollOption';
 import { errorText } from '../utils/errorText';
+
+/** An answer can arrive after the fan signed out; it must leave nothing behind on the phone. */
+const isStillSignedIn = (uid: string): boolean => auth.currentUser?.uid === uid;
 
 interface FanPollCardProps {
     poll: FanPoll;
@@ -48,7 +51,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
         let active = true;
         get(ref(database, `fanPolls/ballots/${poll.id}/users/${uid}`))
             .then((snapshot) => {
-                if (!active || !snapshot.val()) return;
+                if (!active || !snapshot.val() || !isStillSignedIn(uid)) return;
                 setUserVote(String(snapshot.val()));
                 saveOwnPollVote(poll.id, uid, String(snapshot.val()));
             })
@@ -83,6 +86,7 @@ const FanPollCard = ({ poll, now, scrollIntoView }: FanPollCardProps) => {
             const result = await submitFanPollVote(poll.id, option, await user.getIdToken());
             setExpanded(true);
             setVotes(result.votes);
+            if (!isStillSignedIn(user.uid)) return;
             setUserVote(result.userVote);
             saveOwnPollVote(poll.id, user.uid, result.userVote);
         } catch (voteError) {
