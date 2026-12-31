@@ -53,12 +53,13 @@ const VENUE_FILTERS: FilterItem[] = [
 // ─── Helpers ─────────────────────────────────────────────
 
 
-const formatMatchDate = (date: string): { full: string; compact: string; time: string } => {
+const formatMatchDate = (date: string): { full: string; compact: string; weekday: string; time: string } => {
     const value = new Date(date);
 
     return {
         full: value.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
         compact: value.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
+        weekday: value.toLocaleDateString('tr-TR', { weekday: 'long' }),
         time: value.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
     };
 };
@@ -173,6 +174,7 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
                 <p className="shrink-0 whitespace-nowrap text-slate-400">
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
+                    {!scored && match.timeValid && ` ${dateInfo.weekday}`}
                     {!match.timeValid && ', Saat belirlenmedi'}
                 </p>
             </div>
