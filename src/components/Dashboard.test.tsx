@@ -7,6 +7,12 @@ const listeners = vi.hoisted(() => new Map<string, (snapshot: { val: () => unkno
 const empty = vi.hoisted(() => () => ({ default: () => null }));
 const named = vi.hoisted(() => (name: string) => () => ({ default: () => <p data-testid="section">{name}</p> }));
 
+const prediction = vi.hoisted(() => (name: string) => () => ({
+    default: ({ matchData, showResult = true }: { matchData: unknown; showResult?: boolean }) => (
+        <p data-testid="section">{name} {[showResult && 'result', matchData && 'next match'].filter(Boolean).join(' + ')}</p>
+    )
+}));
+
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
@@ -25,8 +31,8 @@ vi.mock('./NationalMatches', named('NationalMatches'));
 vi.mock('./Transfers', named('Transfers'));
 vi.mock('./FanPolls', named('FanPolls'));
 vi.mock('./OpponentAnalysis', named('OpponentAnalysis'));
-vi.mock('./ScorePrediction', named('ScorePrediction'));
-vi.mock('./XiPredictionCard', named('XiPredictionCard'));
+vi.mock('./ScorePrediction', prediction('ScorePrediction'));
+vi.mock('./XiPredictionCard', prediction('XiPredictionCard'));
 vi.mock('./ManOfTheMatch', named('ManOfTheMatch'));
 vi.mock('./NextMatchesPanel', named('NextMatchesPanel'));
 vi.mock('./DashboardStandingsPanel', empty);
@@ -83,8 +89,10 @@ describe('Dashboard lineups', () => {
         const { rerender } = render(dashboard(1));
         publish(1, true);
         expect(isOnTop()).toBe(true);
+        expect(screen.getByRole('button', { name: /İlk 11’ler Açıklandı/ })).toBeVisible();
         rerender(dashboard(1, 'in'));
         expect(isOnTop()).toBe(true);
+        expect(screen.queryByText(/Açıklandı/)).toBeNull();
         expect(screen.getByText('MatchReactions').compareDocumentPosition(screen.getByRole('button', { name: /İlk 11/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         rerender(dashboard(1, 'post'));
         expect(isOnTop()).toBe(false);
@@ -95,7 +103,8 @@ describe('Dashboard order', () => {
     it.each(['countdown', 'in', 'post'] as const)('keeps club news below the sections of the match (%s)', (state) => {
         render(dashboard(1, state));
         expect(screen.getAllByTestId('section').map((section) => section.textContent)).toEqual([
-            'MatchReactions', 'OpponentAnalysis', 'ScorePrediction', 'XiPredictionCard', 'ManOfTheMatch',
+            'MatchReactions', 'ScorePrediction result', 'XiPredictionCard result', 'ManOfTheMatch',
+            'OpponentAnalysis', 'ScorePrediction next match', 'XiPredictionCard next match',
             'FanPolls', 'Birthdays', 'NationalMatches', 'Transfers', 'NextMatchesPanel'
         ]);
     });

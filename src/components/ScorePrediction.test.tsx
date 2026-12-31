@@ -97,7 +97,7 @@ describe('ScorePrediction', () => {
         expect(await screen.findByText(`+${prediction.points} puan`)).toBeInTheDocument();
         expect(screen.getByText(verdict)).toBeInTheDocument();
         // The teams stand in the order of the score.
-        expect(screen.getByText('Kasımpaşa - Fenerbahçe sonuçlandı')).toBeInTheDocument();
+        expect(screen.getByText('Kasımpaşa - Fenerbahçe')).toBeInTheDocument();
         expect(screen.getByText('1-3', { selector: 'p:nth-child(2) span' })).toBeInTheDocument();
         expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
     });

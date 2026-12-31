@@ -3,10 +3,12 @@ import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
 import TeamButton from './clubs/TeamButton';
+import LiveMatchModal from './LiveMatchModal';
 import MatchSummaryModal from './MatchSummaryModal';
-import { localizeTeamName } from '../utils/localize';
+import { describeLiveClock } from '../utils/liveTeam';
+import { localizeCompetitionName, localizeTeamName } from '../utils/localize';
 import { FENERBAHCE_ESPN_ID } from '../utils/uefaTies';
-import type { FixtureMatch, FixtureTeam } from '../types';
+import type { FixtureMatch, FixtureTeam, LiveMatchData } from '../types';
 import { useMotmResults } from '../hooks/useMotmResults';
 import SeasonSelector from './SeasonSelector';
 import { useEffect, useRef, useState } from 'react';
@@ -33,6 +35,13 @@ interface TeamInlineProps {
 interface FixtureMatchCardProps {
     match: FixtureMatch;
     onOpenSummary?: ((match: FixtureMatch) => void) | null;
+    live?: LiveRow | null;
+}
+
+/** What the match being played shows in its row. */
+interface LiveRow {
+    clock: string;
+    onOpen: () => void;
 }
 
 // ─── Filter constants ────────────────────────────────────
@@ -64,6 +73,34 @@ const formatMatchDate = (date: string): { full: string; compact: string; weekday
 };
 
 const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed || match.status.state === 'in';
+
+/** ESPN and SofaScore give one match different ids, and Fenerbahçe never play twice in this time. */
+const SAME_MATCH_MS = 12 * 60 * 60 * 1000;
+
+const withLiveScore = (match: FixtureMatch, live: LiveMatchData): FixtureMatch => ({
+    ...match,
+    status: { ...match.status, state: 'in' },
+    homeTeam: { ...match.homeTeam, score: live.homeTeam?.score ?? '0' },
+    awayTeam: { ...match.awayTeam, score: live.awayTeam?.score ?? '0' },
+});
+
+const DetailsLink = ({ label, onClick }: { label: string; onClick: () => void }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
+    >
+        {label}
+        <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
+    </button>
+);
+
+const LiveClock = ({ clock }: { clock: string }) => (
+    <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-yellow-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-yellow-400 motion-safe:animate-live-dot" aria-hidden="true" />
+        {clock || 'Canlı'}
+    </span>
+);
 
 // ─── Sub-components ──────────────────────────────────────
 
@@ -122,7 +159,7 @@ const NextMatchTeam = ({ match, team, isFenerbahce }: { match: FixtureMatch; tea
  * The next match in the list of the whole season, between two yellow lines so it is found at once.
  * SwipePager opens the list here; scrolling to it from an effect would move the page a swipe starts on.
  */
-export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
+export const NextFixtureMatch = ({ match, live = null }: { match: FixtureMatch; live?: LiveRow | null }) => {
     const isLive = isScoredMatch(match);
     const day = new Date(match.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
     const competition = (match.competitionLabel || match.competitionName).replace(/^UEFA /, '');
@@ -131,8 +168,8 @@ export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
     return (
         <article data-opens-here className="-mx-4 -mt-px border-y-2 border-yellow-400 px-4 py-6">
             <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-base font-bold text-yellow-400">Sıradaki maç</h3>
-                <span className="text-xs text-slate-300">{isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
+                <h3 className="text-base font-bold text-yellow-400">{isLive ? 'Oynanan maç' : 'Sıradaki maç'}</h3>
+                <span className="text-xs text-slate-300">{live ? <LiveClock clock={live.clock} /> : isLive ? 'Oynanıyor' : describeDaysLeft(match.date)}</span>
             </div>
             <div className="mt-4 flex items-start">
                 <NextMatchTeam match={match} team={match.homeTeam} isFenerbahce={match.isFbHome} />
@@ -142,13 +179,14 @@ export const NextFixtureMatch = ({ match }: { match: FixtureMatch }) => {
                 <NextMatchTeam match={match} team={match.awayTeam} isFenerbahce={!match.isFbHome} />
             </div>
             <p className="mt-4 text-center text-xs text-slate-300">
-                {[day, !match.timeValid && 'Saat belirlenmedi', competition, match.roundLabel].filter(Boolean).join(' · ')}
+                {[day, !match.timeValid && 'Saat belirlenmedi', competition, localizeCompetitionName(match.roundLabel ?? '')].filter(Boolean).join(' · ')}
             </p>
+            {live && <div className="mt-4 flex justify-center"><DetailsLink label="Maç merkezi" onClick={live.onOpen} /></div>}
         </article>
     );
 };
 
-export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCardProps) => {
+export const FixtureMatchCard = ({ match, onOpenSummary = null, live = null }: FixtureMatchCardProps) => {
     const dateInfo = formatMatchDate(match.date);
     const scored = isScoredMatch(match);
     const isFinished = match.status.completed || match.status.state === 'post';
@@ -163,16 +201,16 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
                 {match.roundLabel && (
                     <>
                         <span className="text-slate-600" aria-hidden="true">·</span>
-                        <span className="min-w-0 truncate text-slate-400">{match.roundLabel}</span>
+                        <span className="min-w-0 truncate text-slate-400">{localizeCompetitionName(match.roundLabel)}</span>
                     </>
                 )}
                 <span className="text-slate-600" aria-hidden="true">·</span>
-                <p className="shrink-0 whitespace-nowrap text-slate-400">
+                {live ? <LiveClock clock={live.clock} /> : <p className="shrink-0 whitespace-nowrap text-slate-400">
                     <span className="hidden sm:inline">{dateInfo.full}</span>
                     <span className="sm:hidden">{dateInfo.compact}</span>
                     {!scored && match.timeValid && ` ${dateInfo.weekday}`}
                     {!match.timeValid && ', Saat belirlenmedi'}
-                </p>
+                </p>}
             </div>
 
             <div className="grid grid-cols-[minmax(0,1fr)_4.25rem_minmax(0,1fr)] items-center max-[374px]:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] large:grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)]">
@@ -205,17 +243,10 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
                 />
             </div>
 
-            {isFinished && onOpenSummary && match.summaryAvailable && (
-                <div className="mt-3 flex justify-center">
-                    <button
-                        type="button"
-                        onClick={() => onOpenSummary(match)}
-                        className="relative inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-white transition-colors after:absolute after:-inset-x-3 after:-inset-y-3.5 after:content-[''] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-                    >
-                        Maç detayı
-                        <ChevronRight className="-mr-1 h-4 w-4 text-slate-400" aria-hidden="true" />
-                    </button>
-                </div>
+            {live ? (
+                <div className="mt-3 flex justify-center"><DetailsLink label="Maç merkezi" onClick={live.onOpen} /></div>
+            ) : isFinished && onOpenSummary && match.summaryAvailable && (
+                <div className="mt-3 flex justify-center"><DetailsLink label="Maç detayı" onClick={() => onOpenSummary(match)} /></div>
             )}
         </article>
     );
@@ -223,7 +254,13 @@ export const FixtureMatchCard = ({ match, onOpenSummary = null }: FixtureMatchCa
 
 // ─── Main component ──────────────────────────────────────
 
-function FixtureSchedule() {
+interface FixtureScheduleProps {
+    /** The match on the home screen's card, while it is played and right after. */
+    liveMatch?: LiveMatchData | null;
+    kickoffMs?: number | null;
+}
+
+function FixtureSchedule({ liveMatch = null, kickoffMs = null }: FixtureScheduleProps) {
     const {
         loading,
         error,
@@ -248,7 +285,7 @@ function FixtureSchedule() {
         setCompetitionFilter,
         activeAdvancedFilterCount,
         clearAdvancedFilters,
-        lists,
+        lists: loadedLists,
         visibleMatchCount,
         activeSummaryMatch,
         activeSummaryData,
@@ -263,6 +300,17 @@ function FixtureSchedule() {
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
     const pageRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLElement>(null);
+    const [showLiveMatch, setShowLiveMatch] = useState(false);
+    // The list is read once per visit, so the score of the match being played comes from its own source.
+    const playing = liveMatch?.matchState === 'in' && kickoffMs !== null ? liveMatch : null;
+    const isPlaying = (match: FixtureMatch) => playing !== null && kickoffMs !== null
+        && !match.status.completed && Math.abs(Date.parse(match.date) - kickoffMs) < SAME_MATCH_MS;
+    const lists = playing
+        ? { ...loadedLists, upcoming: loadedLists.upcoming.map((match) => (isPlaying(match) ? withLiveScore(match, playing) : match)) }
+        : loadedLists;
+    const liveRowOf = (match: FixtureMatch): LiveRow | null => (
+        playing && isPlaying(match) ? { clock: describeLiveClock(playing), onOpen: () => setShowLiveMatch(true) } : null
+    );
     const [nextMatch, ...laterMatches] = lists.upcoming;
     // While a swiped list is still arriving, the tabs already show where it goes.
     const [arrivingFilter, setArrivingFilter] = useState<string | null>(null);
@@ -291,7 +339,7 @@ function FixtureSchedule() {
         }
         if (status !== 'all') {
             return matches.map((match) => (
-                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} />
+                <FixtureMatchCard key={`${match.source}-${match.id}`} match={match} onOpenSummary={openSummaryModal} live={liveRowOf(match)} />
             ));
         }
         return (
@@ -305,7 +353,7 @@ function FixtureSchedule() {
                 )}
 
                 {nextMatch && (
-                    <NextFixtureMatch match={nextMatch} />
+                    <NextFixtureMatch match={nextMatch} live={liveRowOf(nextMatch)} />
                 )}
 
                 {laterMatches.length > 0 && (
@@ -502,6 +550,7 @@ function FixtureSchedule() {
                 </section>
             )}
 
+            <LiveMatchModal visible={showLiveMatch && liveMatch !== null} liveMatchData={liveMatch} onClose={() => setShowLiveMatch(false)} />
             <MatchSummaryModal
                 activeSummaryMatch={activeSummaryMatch}
                 activeSummaryData={activeSummaryData}

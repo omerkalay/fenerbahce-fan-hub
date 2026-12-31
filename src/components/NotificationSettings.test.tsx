@@ -77,6 +77,15 @@ describe('NotificationSettings general settings flow', () => {
     window.localStorage.clear();
   });
 
+  it('opens the notification page for the link in the list behind the bell', () => {
+    mockUser = { uid: 'fan' } as User;
+    window.history.replaceState(null, '', '/?ayar=bildirim');
+    render(<NotificationSettings />);
+    expect(mockOpenDraft).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+
   it('shows only the appearance page in appearance-only mode', () => {
     render(<NotificationSettings appearanceOnly />);
 

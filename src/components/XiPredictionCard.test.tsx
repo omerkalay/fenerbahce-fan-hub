@@ -49,7 +49,7 @@ describe('XiPredictionCard', () => {
         stored.set('predictions/xi/matches/13999999/meta', { matchId: '13999999', kickoffAt, opponentName: 'Kasımpaşa', fenerbahceIsHome: true, lockAt: 0, seasonStartYear: 2026 });
         stored.set('predictions/xi/matches/13999999/result', { predictions: 12, perfect: 1, averageCorrect: 7.4, scoredAt: 1 });
         stored.set('predictions/xi/matches/13999999/entries/fan', { players: [], correct: 9, points: 11 });
-        render(<XiPredictionCard matchData={match(5 * 3_600_000)} />);
+        render(<XiPredictionCard matchData={null} />);
         await waitFor(() => expect(listeners.has('predictions/xi/latest')).toBe(true));
         act(() => listeners.get('predictions/xi/latest')?.({ val: () => '13999999', exists: () => true }));
         expect(await screen.findByText('+11 puan')).toBeInTheDocument();

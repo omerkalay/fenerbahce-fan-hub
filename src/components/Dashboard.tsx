@@ -71,7 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     onOpenBuilder,
 }) => {
     const [showLiveMatchModal, setShowLiveMatchModal] = useState(false);
-    const [liveModalSection, setLiveModalSection] = useState<'events' | 'lineups'>('events');
+    const [liveModalSection, setLiveModalSection] = useState<'events' | 'stats' | 'lineups'>('events');
     const [showMatchCard, setShowMatchCard] = useState(false);
     const [showStandingsModal, setShowStandingsModal] = useState(false);
     const [standingsLeague, setStandingsLeague] = useState('');
@@ -215,6 +215,9 @@ const Dashboard: React.FC<DashboardProps> = ({
         && lineupSides[0].source === 'manual'
         && Number(lineupSides[0].matchTeam.id) === 3052;
 
+    // News only until kickoff.
+    const areLineupsNew = liveMatchState !== 'in' && liveMatchState !== 'post';
+
     // Near the match card until the match ends, then further down with the rest of the match.
     const lineupCard = resolvedStartingXI && (
         <button
@@ -224,9 +227,13 @@ const Dashboard: React.FC<DashboardProps> = ({
         >
             <span className="flex items-center justify-between gap-3">
                 <span className="text-base font-bold text-white">
-                    {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : 'İlk 11’ler Açıklandı'}
-                    <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
-                    <span className="sr-only">{safeMode ? 'Yerel' : 'Yeni'}</span>
+                    {safeMode ? 'Simülasyon İlk 11’i' : singleManualFenerLineup ? 'Fenerbahçe İlk 11’i' : areLineupsNew ? 'İlk 11’ler Açıklandı' : 'İlk 11’ler'}
+                    {areLineupsNew && (
+                        <>
+                            <span className="ml-2 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
+                            <span className="sr-only">{safeMode ? 'Yerel' : 'Yeni'}</span>
+                        </>
+                    )}
                 </span>
                 <Maximize2 className="h-[18px] w-[18px] shrink-0 text-slate-400" aria-hidden="true" />
             </span>
@@ -249,7 +256,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                 liveMatchData={liveMatchData}
                 onCountdownEnd={onCountdownEnd}
                 onOpenDetails={() => {
-                    setLiveModalSection('events');
+                    // A finished match opens on its statistics, as it does in Fikstür; cup matches have none.
+                    setLiveModalSection(liveMatchState === 'post' && liveMatchData?.source !== 'sofascore' ? 'stats' : 'events');
                     setShowLiveMatchModal(true);
                 }}
                 onOpenLineups={() => {
@@ -282,6 +290,27 @@ const Dashboard: React.FC<DashboardProps> = ({
 
             <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
 
+            {/* How the last match ended for the fan, then everything about the next one. */}
+            {!safeMode && (
+                <div className="empty:hidden">
+                    <ScorePrediction matchData={null} />
+                </div>
+            )}
+
+            {!safeMode && (
+                <div className="empty:hidden">
+                    <XiPredictionCard matchData={null} />
+                </div>
+            )}
+
+            {(!safeMode || motmPreview) && (
+                <div className="empty:hidden">
+                    <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
+                </div>
+            )}
+
+            {liveMatchState === 'post' && lineupCard}
+
             {!safeMode && (
                 <OpponentAnalysis
                     key={matchData.id}
@@ -294,23 +323,15 @@ const Dashboard: React.FC<DashboardProps> = ({
 
             {!safeMode && (
                 <div className="empty:hidden">
-                    <ScorePrediction matchData={matchData} />
+                    <ScorePrediction matchData={matchData} showResult={false} />
                 </div>
             )}
 
             {!safeMode && (
                 <div className="empty:hidden">
-                    <XiPredictionCard matchData={matchData} onOpenBuilder={onOpenBuilder} />
+                    <XiPredictionCard matchData={matchData} showResult={false} onOpenBuilder={onOpenBuilder} />
                 </div>
             )}
-
-            {(!safeMode || motmPreview) && (
-                <div className="empty:hidden">
-                    <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
-                </div>
-            )}
-
-            {liveMatchState === 'post' && lineupCard}
 
             {/* Club news stays below everything about the match on the card. */}
             {!safeMode && <FanPolls />}
@@ -346,6 +367,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     onClose={() => setShowStartingXIModal(false)}
                     isSimulation={safeMode}
                     changes={lineupChanges}
+                    isNew={areLineupsNew}
                     useSquadPhotos={!safeMode}
                 />
             )}

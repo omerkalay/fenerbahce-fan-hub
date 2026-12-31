@@ -58,4 +58,11 @@ describe('Statistics', () => {
             expect(screen.getByText(`${title} 2025`)).toBeVisible();
         });
     });
+
+    it('opens the Kadro tab for injury and ban news', () => {
+        window.history.replaceState(null, '', '/?bolum=kadro');
+        render(<Statistics />);
+        expect(screen.getByRole('tab', { name: 'Kadro' })).toHaveAttribute('aria-selected', 'true');
+        expect(window.location.search).toBe('');
+    });
 });

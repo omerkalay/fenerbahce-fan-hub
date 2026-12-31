@@ -8,6 +8,7 @@ import PlayerStatusSection from './statistics/PlayerStatusSection';
 import SeasonSelector from './SeasonSelector';
 import SwipePager from './SwipePager';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions } from '../utils/seasons';
+import { useLinkParam } from '../utils/appLinks';
 import { useDataSource } from '../contexts/dataSourceContextDef';
 import { readCachedStatistics } from '../services/api/data-source';
 import PlayerSearch from './player/PlayerSearch';
@@ -48,6 +49,13 @@ const Statistics: React.FC<{ seasonState?: SeasonState }> = ({ seasonState = 'un
         setArrivingTab(null);
         setTab(id);
     };
+
+    const [linkedTab, clearLinkedTab] = useLinkParam('bolum');
+    useEffect(() => {
+        if (!linkedTab) return;
+        clearLinkedTab();
+        if (linkedTab === 'kadro') openTab('squad');
+    }, [clearLinkedTab, linkedTab]);
 
     const { modes } = useDataSource();
     const [selectedSeasonStartYear, setSelectedSeasonStartYear] = useState<number>(() => getCurrentSeasonStartYear());

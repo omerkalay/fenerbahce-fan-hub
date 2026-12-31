@@ -26,7 +26,10 @@ import type {
 import { errorText } from '../utils/errorText';
 
 interface ScorePredictionProps {
+    /** The match to predict; null shows only how the last prediction ended. */
     matchData: MatchData | null;
+    /** False where the result of the last match has its own place. */
+    showResult?: boolean;
     /** The league tab shows its own explainer, so it hides this one. */
     showHowTo?: boolean;
 }
@@ -155,14 +158,14 @@ const Counter = ({ label, value, onChange, disabled }: {
     </div>
 );
 
-const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactNode }) => (
-    <section className="page-section" aria-label="Skor tahmini">
+const CardShell = ({ title = 'Skor Tahmini', subtitle, children }: { title?: string; subtitle: string; children?: ReactNode }) => (
+    <section className="page-section" aria-label={title}>
         <div className="flex items-center gap-3">
             <div className="rounded-full bg-white/10 p-2 text-yellow-400">
                 <Target className="h-5 w-5" />
             </div>
             <div className="min-w-0 text-left">
-                <h3 className="text-base font-bold text-white">Skor Tahmini</h3>
+                <h3 className="text-base font-bold text-white">{title}</h3>
                 <p className="truncate text-xs text-slate-400">{subtitle}</p>
             </div>
         </div>
@@ -170,7 +173,7 @@ const CardShell = ({ subtitle, children }: { subtitle: string; children?: ReactN
     </section>
 );
 
-const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) => {
+const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: ScorePredictionProps) => {
     const { user, loading: authLoading, signInWithGoogle } = useAuth();
     const [now, setNow] = useState(() => Date.now());
     const [latestId, setLatestId] = useState<string | null>(null);
@@ -293,7 +296,8 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
     }, [matchId, predictable, kickoffPassed]);
 
     const showLatest = Boolean(
-        latestMeta
+        showResult
+        && latestMeta
         && latestResult
         && latestEntry
         && now < Number(latestMeta.kickoffAt) + PREDICTION_RESULT_VISIBLE_MS
@@ -340,7 +344,7 @@ const ScorePrediction = ({ matchData, showHowTo = true }: ScorePredictionProps) 
         const teams = ['Fenerbahçe', localizeTeamName(latestMeta.opponentName)];
         if (!home) teams.reverse();
         return (
-            <CardShell subtitle={`${teams.join(' - ')} sonuçlandı`}>
+            <CardShell title="Skor Tahmini Sonucu" subtitle={teams.join(' - ')}>
                 <div className="flex items-center justify-between gap-3">
                     <div className="text-sm text-slate-300">
                         <p>Tahminin <span className="font-bold text-white">{formatScore(latestEntry, home)}</span></p>
