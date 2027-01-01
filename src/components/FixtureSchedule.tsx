@@ -1,4 +1,4 @@
-import { useFixtureData } from '../hooks/useFixtureData';
+import { isMatchAt, useFixtureData } from '../hooks/useFixtureData';
 import ClockNote from './ClockNote';
 import CloseButton from './CloseButton';
 import SwipePager from './SwipePager';
@@ -73,16 +73,6 @@ const formatMatchDate = (date: string): { full: string; compact: string; weekday
 };
 
 const isScoredMatch = (match: FixtureMatch): boolean => match.status.completed || match.status.state === 'in';
-
-/** ESPN and SofaScore give one match different ids, and Fenerbahçe never play twice in this time. */
-const SAME_MATCH_MS = 12 * 60 * 60 * 1000;
-
-const withLiveScore = (match: FixtureMatch, live: LiveMatchData): FixtureMatch => ({
-    ...match,
-    status: { ...match.status, state: 'in' },
-    homeTeam: { ...match.homeTeam, score: live.homeTeam?.score ?? '0' },
-    awayTeam: { ...match.awayTeam, score: live.awayTeam?.score ?? '0' },
-});
 
 const DetailsLink = ({ label, onClick }: { label: string; onClick: () => void }) => (
     <button
@@ -285,7 +275,7 @@ function FixtureSchedule({ liveMatch = null, kickoffMs = null }: FixtureSchedule
         setCompetitionFilter,
         activeAdvancedFilterCount,
         clearAdvancedFilters,
-        lists: loadedLists,
+        lists,
         visibleMatchCount,
         activeSummaryMatch,
         activeSummaryData,
@@ -295,21 +285,15 @@ function FixtureSchedule({ liveMatch = null, kickoffMs = null }: FixtureSchedule
         summaryAwayLogo,
         openSummaryModal,
         closeSummaryModal,
-    } = useFixtureData();
+    } = useFixtureData(liveMatch, kickoffMs);
     const motmResults = useMotmResults();
     const [searchOpen, setSearchOpen] = useState(() => searchTerm !== '');
     const pageRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLElement>(null);
     const [showLiveMatch, setShowLiveMatch] = useState(false);
-    // The list is read once per visit, so the score of the match being played comes from its own source.
-    const playing = liveMatch?.matchState === 'in' && kickoffMs !== null ? liveMatch : null;
-    const isPlaying = (match: FixtureMatch) => playing !== null && kickoffMs !== null
-        && !match.status.completed && Math.abs(Date.parse(match.date) - kickoffMs) < SAME_MATCH_MS;
-    const lists = playing
-        ? { ...loadedLists, upcoming: loadedLists.upcoming.map((match) => (isPlaying(match) ? withLiveScore(match, playing) : match)) }
-        : loadedLists;
+    const playing = liveMatch?.matchState === 'in' ? liveMatch : null;
     const liveRowOf = (match: FixtureMatch): LiveRow | null => (
-        playing && isPlaying(match) ? { clock: describeLiveClock(playing), onOpen: () => setShowLiveMatch(true) } : null
+        playing && kickoffMs !== null && isMatchAt(match, kickoffMs) ? { clock: describeLiveClock(playing), onOpen: () => setShowLiveMatch(true) } : null
     );
     const [nextMatch, ...laterMatches] = lists.upcoming;
     // While a swiped list is still arriving, the tabs already show where it goes.

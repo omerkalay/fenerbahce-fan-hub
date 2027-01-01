@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFixtureData } from './useFixtureData';
 import { fetchFenerbahceFixtures, fetchMatchSummary } from '../services/api';
-import type { FixtureMatch, MatchSummaryData } from '../types';
+import type { FixtureMatch, LiveMatchData, MatchSummaryData } from '../types';
 
 vi.mock('../services/api', () => ({ fetchFenerbahceFixtures: vi.fn(), fetchMatchSummary: vi.fn() }));
 vi.mock('../contexts/dataSourceContextDef', () => ({ useDataSource: () => ({ modes: { fixtures: 'espn' } }) }));
@@ -77,5 +77,33 @@ describe('useFixtureData summary requests', () => {
         expect(fetchFenerbahceFixtures).toHaveBeenCalledTimes(calls + 1);
         expect(result.current.visibleMatchCount).toBe(1);
         expect(result.current.error).toBeNull();
+    });
+
+    it('moves the match to the played ones after the whistle, with its penalties', async () => {
+        const date = '2027-01-05T17:30:00Z';
+        const upcoming = { id: 'sofa', date, status: { state: 'pre', completed: false }, homeTeam: { name: 'A' }, awayTeam: { name: 'Fenerbahçe' } } as unknown as FixtureMatch;
+        vi.mocked(fetchFenerbahceFixtures).mockResolvedValue({ source: 'espn', seasonStartYear: 2026, season: null, team: null, matches: [upcoming] });
+        const live = (matchState: 'in' | 'post') => ({
+            matchState, homeTeam: { name: 'A', score: '1' }, awayTeam: { name: 'Fenerbahçe', score: '1' }, shootout: { home: 3, away: 5 }
+        }) as LiveMatchData;
+        const { result, rerender } = renderHook(({ state }) => useFixtureData(live(state), Date.parse(date)), { initialProps: { state: 'in' as 'in' | 'post' } });
+        await act(async () => {});
+        expect(result.current.lists.upcoming[0]).toMatchObject({ status: { state: 'in' }, homeTeam: { score: '1' } });
+        rerender({ state: 'post' });
+        expect(result.current.lists.upcoming).toEqual([]);
+        expect(result.current.lists.played[0]).toMatchObject({ shootout: { home: 3, away: 5 }, awayTeam: { score: '1' } });
+    });
+
+    it('drops a refresh that answers after another season was picked', async () => {
+        const list = (year: number, id: string) => ({ source: 'espn' as const, seasonStartYear: year, season: null, team: null, matches: [fixture(id)] });
+        const { result } = renderHook(() => useFixtureData());
+        await act(async () => {});
+        const late = deferred<ReturnType<typeof list>>();
+        vi.mocked(fetchFenerbahceFixtures).mockReturnValueOnce(late.promise).mockResolvedValue(list(2024, 'old'));
+        act(() => { void result.current.handleRefresh(); });
+        await act(async () => { result.current.setSelectedSeasonStartYear(2024); });
+        await act(async () => { late.resolve(list(2026, 'new')); });
+        expect(result.current.lists.played.map(({ id }) => id)).toEqual(['old']);
+        expect(result.current.isRefreshing).toBe(false);
     });
 });

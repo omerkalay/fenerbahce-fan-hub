@@ -11,6 +11,8 @@ const hasStarted = (match: MatchData | null | undefined): boolean => Boolean(
 const OLD_SCORE_MS = 2 * 60_000;
 /** One more look after the end: the last scorer can come late, or extra time can follow. */
 const FINAL_LOOK_MS = 4 * 60_000;
+/** Timers cannot wait longer than about 24 days. */
+const MAX_WAIT_MS = 24 * 60 * 60_000;
 /** The server answers, but its source has stopped, so the score only looks current. */
 const describeOldScore = (scoreAgeMs?: number): string | null => (scoreAgeMs
   ? `Skor saat ${new Date(Date.now() - scoreAgeMs).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla. Yenisi gelince burada görünür.`
@@ -47,7 +49,19 @@ export function useLiveMatchState(
     }
     if (!hasStarted(match) && countdownEndedFor !== matchKey) {
       setLiveMatchState('countdown');
-      return;
+      // The countdown on Pano stands still while another tab is open, so the start is watched here.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const watchStart = () => {
+        clearTimeout(timer);
+        if (hasStarted(match)) setCountdownEndedFor(matchKey);
+        else timer = setTimeout(watchStart, Math.min(match.startTimestamp * 1000 - Date.now(), MAX_WAIT_MS));
+      };
+      watchStart();
+      document.addEventListener('visibilitychange', watchStart);
+      return () => {
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', watchStart);
+      };
     }
 
     setLiveMatchState('checking');
