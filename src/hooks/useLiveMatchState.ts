@@ -9,6 +9,11 @@ const hasStarted = (match: MatchData | null | undefined): boolean => Boolean(
 );
 /** One missed update is normal; a score this old deserves a warning. */
 const OLD_SCORE_MS = 2 * 60_000;
+const POLL_MS = 30_000;
+/** A phone that wakes up often loses its first request, so an old score is asked for again soon. */
+const QUICK_RETRY_MS = 4_000;
+/** A request older than this when the page comes back was frozen with the phone. */
+const FROZEN_REQUEST_MS = 3_000;
 /** One more look after the end: the last scorer can come late, or extra time can follow. */
 const FINAL_LOOK_MS = 4 * 60_000;
 /** Timers cannot wait longer than about 24 days. */
@@ -72,11 +77,15 @@ export function useLiveMatchState(
     let endedAt = 0;
     let nextPoll: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | null = null;
+    let requestedAt = 0;
+    let retriedSoon = false;
 
     const poll = async () => {
       if (cancelled || stopped || request || isPageHidden()) return;
       const controller = new AbortController();
       request = controller;
+      requestedAt = Date.now();
+      let wait = POLL_MS;
       // Covers both response headers and JSON decoding, not just fetch resolution.
       const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
@@ -84,6 +93,7 @@ export function useLiveMatchState(
         if (!response.ok) throw new Error(`Live match request failed: ${response.status}`);
         const data: LiveMatchData = await response.json();
         if (cancelled || controller.signal.aborted) return;
+        retriedSoon = false;
 
         if (endedAt && !isLiveMatchForScheduledMatch(data, match)) {
           // The server has put the match away; the end stays on the screen.
@@ -109,24 +119,37 @@ export function useLiveMatchState(
           stopped = endedAt > 0 && Date.now() - endedAt >= FINAL_LOOK_MS;
         }
       } catch {
+        // The page came back and asked anew.
+        if (request !== controller) return;
         const isScoreRecent = hasLiveData && navigator.onLine && Date.now() - lastScoreAt < OLD_SCORE_MS;
         if (!cancelled && !endedAt && !isScoreRecent) {
+          if (!retriedSoon) wait = QUICK_RETRY_MS;
+          retriedSoon = true;
           setLiveMatchError(hasLiveData
             ? 'Canlı maç verisi yenilenemedi. Son alınan bilgiler gösteriliyor.'
             : 'Canlı maç verisi alınamadı. Yeniden deneniyor.');
         }
       } finally {
         clearTimeout(timeout);
-        request = null;
-        if (!cancelled && !stopped && !isPageHidden()) {
-          nextPoll = setTimeout(() => { void poll(); }, endedAt ? FINAL_LOOK_MS : 30_000);
+        if (request === controller) {
+          request = null;
+          if (!cancelled && !stopped && !isPageHidden()) {
+            nextPoll = setTimeout(() => { void poll(); }, endedAt ? FINAL_LOOK_MS : wait);
+          }
         }
       }
     };
 
     const handleResume = () => {
       clearTimeout(nextPoll);
-      if (!isPageHidden()) void poll();
+      if (isPageHidden()) return;
+      retriedSoon = false;
+      if (request && Date.now() - requestedAt > FROZEN_REQUEST_MS) {
+        const frozen = request;
+        request = null;
+        frozen.abort();
+      }
+      void poll();
     };
     void poll();
     document.addEventListener('visibilitychange', handleResume);
