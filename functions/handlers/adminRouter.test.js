@@ -501,6 +501,51 @@ describe('admin route validation', () => {
         expect(res.body.published.sources).toEqual({ home: 'manual', away: null });
     });
 
+    it('announces a hand-published lineup without waiting for the prediction totals, unless it was taken back', async () => {
+        const starters = ['GK', 'RB', 'LB', 'CDM1', 'CB2', 'CB1', 'RAM', 'CDM2', 'ST', 'CAM', 'LAM']
+            .map((slot, index) => ({ slot, name: `Player ${index + 1}`, position: 'Midfielder', id: index + 1, number: index + 1 }));
+        const publish = async ({ kickoffInMs, takeBack }) => {
+            const database = createMemoryDatabase({
+                cache: {
+                    nextMatch: {
+                        id: 401888314,
+                        startTimestamp: (Date.now() + kickoffInMs) / 1000,
+                        homeTeam: { id: 436, name: 'Fenerbahçe' },
+                        awayTeam: { id: 100, name: 'Opponent' }
+                    },
+                    next3Matches: []
+                },
+                ops: {
+                    adminDrafts: { 'admin-uid': { '401888314': { formation: '4-2-3-1', players: starters } } },
+                    adminSettings: { lineups: { autoPublishLineups: true, autoPushLineups: true } }
+                }
+            });
+            let release;
+            const gate = new Promise((resolve) => { release = resolve; });
+            const slow = { ...database, ref: (path) => {
+                const ref = database.ref(path);
+                if (path === 'predictions/xi/matches/401888314') return { ...ref, once: async () => { await gate; return ref.once('value'); } };
+                if (path === 'ops/adminSettings/lineups' && takeBack) return { ...ref, once: async () => {
+                    delete database.state.cache.matchLineups;
+                    return ref.once('value');
+                } };
+                return ref;
+            } };
+            const send = vi.fn().mockResolvedValue('message');
+            const request = handleAdminRoute(makeReq('POST', { mode: 'manual' }), makeRes(), ['lineups', '401888314', 'publish'], {
+                requireAdminClaims: vi.fn().mockResolvedValue({ uid: 'admin-uid', admin: true }), database: slow, messaging: { send }
+            });
+            await new Promise((resolve) => { setTimeout(resolve, 30); });
+            const sentBeforeTotals = send.mock.calls.length;
+            release();
+            await request;
+            return [sentBeforeTotals, send.mock.calls.length];
+        };
+        expect(await publish({ kickoffInMs: 3_600_000 })).toEqual([1, 1]);
+        expect(await publish({ kickoffInMs: -1000 })).toEqual([0, 0]);
+        expect(await publish({ kickoffInMs: 3_600_000, takeBack: true })).toEqual([0, 0]);
+    });
+
     it('lets an authenticated admin save and atomically publish a revisioned status draft', async () => {
         const database = createMemoryDatabase({
             cache: { squad: [{ id: 43601, name: 'Squad Player' }] },
