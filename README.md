@@ -6,14 +6,15 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.71.0-blue)
+![Version](https://img.shields.io/badge/version-2.71.1-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.71.0
+## What's New in v2.71.1
 
+- **Private Predictions** - The public tables no longer hold which matches a fan predicted (v2.71.1)
 - **Safer Cup Nights** - Missing, early or corrected answers about a cup match no longer give wrong points, and a corrected result corrects them
 - **Every Goal Told** - Goals scored close together each get their own notification, and a result notification that was refused is sent again
 - **Live From Kickoff** - The score starts by itself on every page, and a finished match moves to the played ones with its penalties
@@ -363,4 +364,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.71.0** | January 2027
+**v2.71.1** | January 2027
