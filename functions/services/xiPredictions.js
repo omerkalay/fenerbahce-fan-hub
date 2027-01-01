@@ -2,7 +2,8 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { buildPredictionMeta } = require('./predictions');
 const { nameEntries } = require('./fanNumbers');
-const { addMatchScore, getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
+const { countMatch } = require('./standings');
+const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
     XI_LOCK_BEFORE_KICKOFF_MS,
     XI_ROOT,
@@ -165,13 +166,14 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
                 seasonStartYear: seasonStartYear ?? null
             };
             const name = entry?.name;
-            if (seasonStartYear != null) {
-                await database.ref(`predictions/xiLeaderboard/${seasonStartYear}/${uid}`)
-                    .transaction((current) => addMatchScore(current, matchId, applyXiScoreToStanding, { name, scored, now }));
-            }
-            if (monthKey) {
-                await database.ref(`predictions/xiMonthly/${monthKey}/${uid}`)
-                    .transaction((current) => addMatchScore(current, matchId, applyXiScoreToStanding, { name, scored, now }));
+            const tables = [
+                ...(seasonStartYear != null ? [`xiLeaderboard/${seasonStartYear}`] : []),
+                ...(monthKey ? [`xiMonthly/${monthKey}`] : [])
+            ];
+            for (const table of tables) {
+                Object.assign(updates, await countMatch({
+                    table, uid, matchId, applyScore: applyXiScoreToStanding, details: { name, scored, now }, database
+                }));
             }
         }
 

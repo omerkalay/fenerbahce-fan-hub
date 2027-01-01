@@ -4,7 +4,6 @@ const { isDomesticCupMatch, isMatchCompleted, isSuperCupMatch } = require('../ut
 const { getCupRegulationScore, readCupDetail } = require('../utils/cupLive');
 const {
     PREDICTIONS_ROOT,
-    addMatchScore,
     applyScoreToStanding,
     buildPredictionDistribution,
     getMonthKeyForMs,
@@ -15,6 +14,7 @@ const {
     withPlayedStreaks
 } = require('../utils/scorePredictions');
 const { nameEntries } = require('./fanNumbers');
+const { buildStandingUpdates, countMatch, readStanding } = require('./standings');
 const { fetchMatchDetail, fetchMatchIncidents } = require('./sofascore');
 
 /** SofaScore's status of a match that a shootout ended. */
@@ -36,13 +36,13 @@ const describePenalties = ({ shootout = null, winner = null }) => {
 };
 
 /** The tables a match counts in, and which of a fan's matches belong to each. */
-const listPeriods = ({ uid, seasonStartYear, monthKey }) => [
+const listPeriods = ({ seasonStartYear, monthKey }) => [
     ...(seasonStartYear != null ? [{
-        path: `${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`,
+        table: `leaderboard/${seasonStartYear}`,
         isSamePeriod: (row) => row.seasonStartYear === seasonStartYear
     }] : []),
     ...(monthKey ? [{
-        path: `${PREDICTIONS_ROOT}/monthly/${monthKey}/${uid}`,
+        table: `monthly/${monthKey}`,
         isSamePeriod: (row) => getMonthKeyForMs(row.kickoffAt) === monthKey
     }] : [])
 ];
@@ -166,11 +166,11 @@ const scoreMatchPredictions = async ({
             updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
             const history = (await database.ref(`${PREDICTIONS_ROOT}/history/${uid}`).once('value')).val() || {};
             const isLate = Object.values(history).some((played) => Number(played?.kickoffAt) > Number(meta.kickoffAt));
-            for (const { path, isSamePeriod } of listPeriods({ uid, seasonStartYear, monthKey })) {
-                await database.ref(path).transaction((current) => {
-                    const added = addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now });
-                    return added && isLate ? withPlayedStreaks(added, listPlayed(history, matchId, row, isSamePeriod)) : added;
-                });
+            for (const { table, isSamePeriod } of listPeriods({ seasonStartYear, monthKey })) {
+                Object.assign(updates, await countMatch({
+                    table, uid, matchId, applyScore: applyScoreToStanding, details: { name, scored, now }, database,
+                    adjust: (added) => (isLate ? withPlayedStreaks(added, listPlayed(history, matchId, row, isSamePeriod)) : added)
+                }));
             }
         }
 
@@ -248,12 +248,12 @@ const correctMatchPredictions = async ({
             exact: after.exact
         };
         updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
-        for (const { path, isSamePeriod } of listPeriods({ uid, ...periods })) {
-            const standing = await read(path);
+        for (const { table, isSamePeriod } of listPeriods(periods)) {
+            const standing = await readStanding({ table, uid, database });
             if (!standing) continue;
-            updates[path] = withPlayedStreaks(
+            Object.assign(updates, buildStandingUpdates(table, uid, withPlayedStreaks(
                 replaceMatchScore(standing, { before, after, now }), listPlayed(history, matchId, row, isSamePeriod)
-            );
+            )));
         }
     }
     const { extraTimeScore: _extraTime, penalties: _penalties, ...rest } = known;
