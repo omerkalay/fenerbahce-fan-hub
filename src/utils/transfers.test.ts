@@ -22,9 +22,22 @@ describe('findOpenPeriod', () => {
     });
 });
 
-it('names the last day only when it was announced', () => {
-    expect(describePeriod({ window: 'winter', seasonStartYear: 2026 })).toBe('Dönem 5 Şubat’ta kapanıyor');
-    expect(describePeriod({ window: 'summer', seasonStartYear: 2027 })).toBe('Yaz transfer dönemi');
+const countries = { TUR: [{ opens: '2027-06-21', closes: '2027-09-03' }, { opens: '2028-01-10', closes: '2028-02-07' }] };
+
+it('follows the saved dates', () => {
+    expect(findOpenPeriod(at('2027-09-03'), 'active', countries)?.window).toBe('summer');
+    expect(findOpenPeriod(at('2027-09-04'), 'active', countries)).toBeNull();
+    expect(findOpenPeriod(at('2028-02-08'), 'active', countries)).toBeNull();
+});
+
+it('names the first and last day only when they were announced', () => {
+    const winter = { window: 'winter', seasonStartYear: 2026 } as const;
+    const summer = { window: 'summer', seasonStartYear: 2027 } as const;
+    expect(describePeriod(winter, at('2027-01-10'))).toBe('Dönem 5 Şubat’ta kapanıyor');
+    expect(describePeriod(summer, at('2027-06-10'))).toBe('Yaz transfer dönemi');
+    expect(describePeriod(summer, at('2027-06-10'), countries)).toBe('Dönem 21 Haziran’da açılıyor');
+    expect(describePeriod(summer, at('2027-06-21'), countries)).toBe('Dönem 3 Eylül’de kapanıyor');
+    expect(describePeriod({ ...winter, seasonStartYear: 2027 }, at('2028-01-05'), countries)).toBe('Dönem 10 Ocak’ta açılıyor');
 });
 
 it('counts late May for the next season, as the server does', () => {

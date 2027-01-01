@@ -5,12 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Transfer } from '../types';
 import Transfers from './Transfers';
 
-const stored = vi.hoisted(() => ({ value: null as unknown }));
+const stored = vi.hoisted(() => ({ value: null as unknown, countries: null as unknown }));
 vi.mock('../services/api', () => ({ fetchPlayerDirectory: vi.fn().mockResolvedValue([]) }));
 vi.mock('../firebase', () => ({ database: {} }));
 vi.mock('firebase/database', () => ({
     ref: vi.fn((_database: unknown, path: string) => path),
-    onValue: vi.fn((path: string, next) => { if (stored.value !== undefined) next({ val: () => (path === 'cache/transfers' ? stored.value : null) }); return vi.fn(); })
+    onValue: vi.fn((path: string, next) => { if (stored.value !== undefined) next({ val: () => (path === 'cache/transfers' ? stored.value : path === 'cache/transferWindows/countries' ? stored.countries : null) }); return vi.fn(); })
 }));
 
 const move = (extra: Partial<Transfer>): Transfer => ({ kind: 'in', name: 'Mason Greenwood', clubId: '176', clubName: 'Marseille', seasonStartYear: 2026, window: 'summer', ...extra });
@@ -21,7 +21,7 @@ const moves = {
 };
 const setDate = (date: string) => vi.setSystemTime(new Date(`${date}T12:00:00+03:00`));
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); stored.value = { updatedAt: 1, moves }; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); stored.value = { updatedAt: 1, moves }; stored.countries = null; });
 afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 it('shows the open window on the home screen and the season behind it', async () => {
@@ -63,4 +63,21 @@ it('draws the last answer with the page', () => {
     stored.value = undefined;
     render(<Transfers seasonState="active" place="home" />);
     expect(screen.getByText('Gitti')).toBeInTheDocument();
+});
+
+it('lists when the other leagues close, also before the first transfer', async () => {
+    setDate('2027-02-03');
+    stored.value = { updatedAt: 1 };
+    stored.countries = {
+        TUR: [{ opens: '2027-01-01', closes: '2027-02-05' }],
+        ENG: [{ opens: '2027-01-01', closes: '2027-02-01' }],
+        USA: [{ opens: '2027-01-29', closes: '2027-03-25' }]
+    };
+    render(<Transfers seasonState="active" place="home" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Bütün transferleri aç' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Kapanış günleri' }));
+    const sheet = within(screen.getByRole('dialog'));
+    expect(sheet.getByText('2 gün kaldı')).toBeInTheDocument();
+    expect(sheet.getByText('25 Mart')).toBeInTheDocument();
+    expect(sheet.getByText('Kapandı').closest('li')).toHaveTextContent('İngiltere');
 });
