@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeftRight, ChevronRight, Repeat2, Trash2, X } from 'lucide-react';
+import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import ModalViewport from './ModalViewport';
 import PlayerButton from './player/PlayerButton';
 import PlayerImage from './PlayerImage';
@@ -18,6 +19,7 @@ const ACTION = 'flex h-14 w-full items-center gap-4 px-5 text-left text-base fon
 
 /** Opens from the bottom when a placed player is tapped on the pitch. */
 const PlayerActionSheet = ({ player, onMove, onReplace, onRemove, onClose }: PlayerActionSheetProps) => {
+    useBodyScrollLock(true);
     const sheetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {

@@ -72,6 +72,8 @@ describe('FormationBuilder touch editing', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Test Goalkeeper, değiştir veya kaldır' }));
         const panel = screen.getByRole('dialog', { name: 'Test Goalkeeper' });
+        // The page behind stays still.
+        expect(document.body.style.overflow).toBe('hidden');
         fireEvent.keyDown(panel, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
