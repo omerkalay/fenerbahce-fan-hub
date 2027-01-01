@@ -163,6 +163,7 @@ describe('a Süper Kupa night with broken answers', () => {
         incidents = [goal(11, 1, 0, 'Salah'), goal(77, 1, 1, 'Muriqi'), late];
         event = answer(110, 1, 2, { winnerCode: 2 });
         await play(150, 151);
+        expect(pushes.join()).not.toContain("0'");
         expect(ends('fan')).toEqual(['fan: 🏁 Maç sonu | Trabzonspor 1-2 Fenerbahçe · Kazandık! 💛💙']);
         expect(database.read(`predictions/matches/${ID}/result`)).toBeNull();
         late.time = 101;

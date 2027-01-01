@@ -205,7 +205,9 @@ const getCupRegulationScore = ({ event = null, incidents = null, score, needsWin
     return needsWinner && !isLevel(counted) ? null : counted;
 };
 
+/** Empty while SofaScore has not sent the minute yet; "0'" would go into the push. */
 const formatMinute = (incident) => {
+    if (!minuteOf(incident)) return '';
     const added = addedOf(incident);
     return `${minuteOf(incident)}'${added > 0 ? `+${added}'` : ''}`;
 };
