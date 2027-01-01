@@ -189,6 +189,20 @@ describe('scoreMatchPredictions', () => {
         expect(database.data.predictions.history.outcome['14000001']).toMatchObject({ actualFenerbahce: 1, actualOpponent: 0, extraTimeScore });
     });
 
+    it('shows nobody which matches a fan took part in, and counts them once after a run cut short', async () => {
+        const database = seeded();
+        const ref = database.ref;
+        database.ref = (path) => (path ? ref(path) : { update: async () => { throw new Error('down'); } });
+        const score = { matchId: 14000001, regulationScore: { fenerbahce: 2, opponent: 1 }, database };
+        await expect(scoreMatchPredictions({ ...score, now: KICKOFF })).rejects.toThrow('down');
+        database.ref = ref;
+        await scoreMatchPredictions({ ...score, now: KICKOFF + 600_000 });
+        const { leaderboard, monthly, standings } = database.data.predictions;
+        expect(leaderboard[2026].exact).toMatchObject({ points: 7, played: 3 });
+        expect(standings.leaderboard[2026].exact.countedMatchIds).toEqual(['14000001']);
+        expect(JSON.stringify([leaderboard, monthly])).not.toMatch(/14000001|updatedAt/);
+    });
+
     it('waits while the 90-minute score is unknown', async () => {
         const database = seeded();
         expect(await scoreMatchPredictions({ matchId: 14000001, regulationScore: null, database, now: KICKOFF })).toBeNull();

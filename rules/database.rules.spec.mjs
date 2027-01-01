@@ -284,6 +284,8 @@ test('score predictions are owner-only while results and the leaderboard are pub
   await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/count')));
   await assertSucceeds(get(ref(publicDatabase, 'predictions/matches/700001/result')));
   await assertSucceeds(get(ref(publicDatabase, 'predictions/leaderboard/2026')));
+  await assertFails(get(ref(publicDatabase, 'predictions/standings')));
+  await assertFails(get(ref(ownerDatabase, 'predictions/standings/leaderboard/2026/uid-a')));
   await assertFails(get(ref(publicDatabase, 'predictions/matches/700001/entries/uid-a')));
   await assertSucceeds(get(ref(ownerDatabase, 'predictions/matches/700001/entries/uid-a')));
   await assertFails(get(ref(otherDatabase, 'predictions/matches/700001/entries/uid-a')));
