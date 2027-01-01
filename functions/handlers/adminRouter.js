@@ -8,6 +8,7 @@ const {
     addLineupFeedItem,
     sendStartingLineupPush
 } = require('../services/lineupPublishing');
+const { refreshXiPicks } = require('../services/xiPredictions');
 const { addFeedItem } = require('../services/notificationFeed');
 const { checkTopicPeople } = require('../services/pushDelivery');
 const { isFenerbahceName } = require('../utils/lineupAutomation');
@@ -1040,6 +1041,7 @@ const handlePublish = async (req, res, claims, matchId, match, database = db, me
         await releaseLineupWriteLock(database, matchId, operationId);
     }
 
+    await refreshXiPicks({ matchId, database });
     const settings = await getLineupSettings(database);
     const matchTime = Number(match.startTimestamp) * 1000;
     const isBeforeKickoff = Number.isFinite(matchTime) && now < matchTime;
@@ -1077,6 +1079,7 @@ const handleRelease = async (req, res, claims, matchId, _match, database = db) =
     } finally {
         await releaseLineupWriteLock(database, matchId, operationId);
     }
+    await refreshXiPicks({ matchId, database });
     return res.json({ success: true, manualLocked: false });
 };
 
@@ -1102,6 +1105,7 @@ const handleUnpublish = async (req, res, claims, matchId, _match, database = db)
     } finally {
         await releaseLineupWriteLock(database, matchId, operationId);
     }
+    await refreshXiPicks({ matchId, database });
     return res.json({ success: true, published: null, manualLocked: true });
 };
 

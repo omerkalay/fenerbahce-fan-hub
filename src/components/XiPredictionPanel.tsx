@@ -15,6 +15,8 @@ import { errorText } from '../utils/errorText';
 
 interface XiPredictionPanelProps {
     players: Player[];
+    /** The place of each player, in the same order. */
+    slots: string[];
     formation: string;
     availability?: AvailabilityMap;
 }
@@ -38,7 +40,7 @@ const sameLineup = (entry: XiPredictionEntry | null, players: Player[]) => {
  * Lets a fan send the eleven on the builder's pitch as their İlk 11 tahmini
  * for the next league or European match.
  */
-const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPanelProps) => {
+const XiPredictionPanel = ({ players, slots, formation, availability }: XiPredictionPanelProps) => {
     const { user, signInWithGoogle } = useAuth();
     const [match, setMatch] = useState<MatchData | null>(null);
     const [entry, setEntry] = useState<XiPredictionEntry | null>(null);
@@ -102,7 +104,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
         }
         setSaving(true);
         try {
-            const saved = await submitXiPrediction(matchId, players.map((player) => player.id), formation, await user.getIdToken());
+            const saved = await submitXiPrediction(matchId, players.map((player) => player.id), formation, slots, await user.getIdToken());
             setEntry({
                 players: players.map((player) => ({ id: player.id, name: player.name, number: player.number ?? null })),
                 formation: saved.formation,
@@ -150,7 +152,7 @@ const XiPredictionPanel = ({ players, formation, availability }: XiPredictionPan
             )}
             {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
             <p className="text-xs text-slate-400">
-                Her doğru oyuncu 1 puan · 9 ve üstü doğruya +2, 11'de 11'e +5 · Maçtan 75 dakika önce ya da ilk 11 açıklanınca kilitlenir
+                Maçtan 75 dakika önce ya da ilk 11 açıklanınca kilitlenir
             </p>
         </section>
     );

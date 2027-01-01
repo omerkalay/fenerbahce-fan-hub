@@ -7,6 +7,7 @@ const {
     updateDetectionState
 } = require('../utils/lineupAutomation');
 const { addFeedItem } = require('./notificationFeed');
+const { refreshXiPicks } = require('./xiPredictions');
 
 const DEFAULT_LINEUP_SETTINGS = Object.freeze({
     autoPublishLineups: false,
@@ -295,6 +296,7 @@ const observeEspnLineups = async ({
             if (!merged) return { status: 'ready', published: false, reason: 'manual-lock' };
             const updated = hasPublicLineupChanged(existing, merged);
             if (updated) await database.ref(`cache/matchLineups/${matchId}`).set(merged);
+            await refreshXiPicks({ matchId, database });
             return {
                 status: 'ready',
                 published: true,
@@ -322,6 +324,8 @@ const observeEspnLineups = async ({
     if (settings.autoPushLineups && matchState === 'pre' && now < matchTime) {
         notification = await sendStartingLineupPush({ database, messaging, matchId, now });
     }
+
+    await refreshXiPicks({ matchId, database });
 
     return { status: 'ready', published: true, notification };
 };

@@ -43,6 +43,7 @@ const resetMovedMatches = async ({ matches, database = db, now = Date.now() }) =
             ...(isStale(lineupAt) || isStale(detectedAt) ? {
                 [`cache/matchLineups/${id}`]: null,
                 [`ops/lineups/${id}`]: null,
+                ...(xiMeta ? { [`cache/xiPicks/${xiMeta.seasonStartYear ?? seasonStartYear}/${id}`]: null } : {}),
                 ...buildFeedRemoval(`lineup-${id}`)
             } : {}),
             ...(isStale(alertsAt) ? { [`${LIVE_ALERTS_ROOT}/${id}`]: null } : {})

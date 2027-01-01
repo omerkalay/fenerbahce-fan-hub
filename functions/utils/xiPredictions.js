@@ -35,18 +35,17 @@ const rateSamePlayer = (player, starter) => {
     return hasSameNumber ? 1 : 0;
 };
 
-/** Ids of the squad players behind the official starters; the surest pairs are made first. */
-const findStarterIds = (starters, squad) => {
+/** The official starters with the squad player behind each one, if known; the surest pairs are made first. */
+const identifyStarters = (starters, squad) => {
     const pairs = starters
         .flatMap((starter) => squad.map((player) => ({ starter, player, rating: rateSamePlayer(player, starter) })))
         .filter(({ rating }) => rating > 0)
         .sort((left, right) => right.rating - left.rating);
     const found = new Map();
     for (const { starter, player } of pairs) {
-        const id = String(player.id);
-        if (!found.has(id) && ![...found.values()].includes(starter)) found.set(id, starter);
+        if (!found.has(starter) && ![...found.values()].includes(player.id)) found.set(starter, player.id);
     }
-    return new Set(found.keys());
+    return starters.map((starter) => ({ id: found.get(starter) ?? null, name: String(starter?.name || '') }));
 };
 
 /** Correct starters earn a point each; 9 or 10 add 2 and all 11 add 5. */
@@ -57,7 +56,7 @@ const xiPointsFor = (correct) => correct
 const scoreXiPrediction = (players, starters, squad = []) => {
     const picked = new Map((Array.isArray(players) ? players : []).map((player) => [String(player?.id), player]));
     const known = new Map([...squad.map((player) => [String(player?.id), player]), ...picked]);
-    const starterIds = findStarterIds(Array.isArray(starters) ? starters : [], [...known.values()]);
+    const starterIds = new Set(identifyStarters(Array.isArray(starters) ? starters : [], [...known.values()]).map(({ id }) => String(id)));
     const correct = [...picked.keys()].filter((id) => starterIds.has(id)).length;
     return { correct, points: xiPointsFor(correct), perfect: correct === XI_SIZE };
 };
@@ -78,6 +77,7 @@ module.exports = {
     XI_ROOT,
     XI_SIZE,
     applyXiScoreToStanding,
+    identifyStarters,
     scoreXiPrediction,
     xiPointsFor
 };

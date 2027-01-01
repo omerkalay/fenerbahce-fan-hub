@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'test-dummy', databaseURL: 'https://test-dummy.firebaseio.com' });
 process.env.GCLOUD_PROJECT = 'test-dummy';
 
-const { saveXiPrediction, scoreXiPredictions, cleanupXiPredictions, fenerbahceStartersFromLineups, syncXiPicks } = await import('./xiPredictions.js');
+const { saveXiPrediction, scoreXiPredictions, cleanupXiPredictions, fenerbahceStartersFromLineups, refreshXiPicks, syncXiPicks } = await import('./xiPredictions.js');
 const { archiveSquadPlayers, listFormerPlayers } = await import('./playerArchive.js');
 
 const createDatabase = (initial = {}) => {
@@ -52,6 +52,13 @@ describe('saveXiPrediction', () => {
         expect(match.entries.fan.players).toHaveLength(11);
         expect(match.meta.lockAt).toBe(KICKOFF - 75 * 60_000);
 
+        const slots = ['GK', 'LB', 'CB1', 'CB2', 'RB', 'CDM1', 'CDM2', 'LAM', 'CAM', 'RAM', 'ST'];
+        const save = (places) => saveXiPrediction({ uid: 'fan', matchId: '14000001', playerIds: eleven, slots: places, database, now: KICKOFF - 2 * 3_600_000 });
+        await save(slots);
+        expect(match.entries.fan.players[10]).toMatchObject({ id: 110, slot: 'ST' });
+        await save([...slots.slice(0, 10), '<b>']);
+        expect(match.entries.fan.players[10].slot).toBeUndefined();
+
         expect((await saveXiPrediction({ uid: 'fan', matchId: '14000001', playerIds: eleven, database, now: KICKOFF - 75 * 60_000 })).status).toBe(409);
         expect((await saveXiPrediction({ uid: 'fan', matchId: '14000001', playerIds: eleven.slice(0, 10), database, now: KICKOFF - 3_600_000 * 2 })).status).toBe(400);
         expect((await saveXiPrediction({ uid: 'fan', matchId: '14000001', playerIds: [...eleven.slice(0, 10), 999], database, now: KICKOFF - 3_600_000 * 2 })).status).toBe(400);
@@ -81,11 +88,11 @@ describe('scoreXiPredictions', () => {
         expect(xiHistory.b['14000001']).toMatchObject({ correct: 8, points: 8, opponentName: 'Konyaspor' });
         expect(xi.latest).toBe('14000001');
 
-        const picks = { predictions: 2, picks: expect.objectContaining({ 100: 2, 108: 1, 111: 1 }) };
-        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(picks);
-        delete database.data.cache.xiPicks;
+        // Two predictions are too few to publish who was picked.
+        const totals = { predictions: 2, starters: squad.slice(0, 11).map(({ id, name }) => ({ id, name })) };
+        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(totals);
         expect(await syncXiPicks({ database })).toBe(1);
-        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(picks);
+        expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(totals);
 
         expect(await cleanupXiPredictions({ database, now: KICKOFF })).toBe(0);
         database.data.predictions.xi.latest = 'other';
@@ -108,6 +115,54 @@ describe('scoreXiPredictions', () => {
 
     it('needs a full lineup', () => {
         expect(fenerbahceStartersFromLineups({ home: { starters: [{ name: 'X' }] } }, 'home')).toBeNull();
+    });
+});
+
+describe('refreshXiPicks', () => {
+    const lineup = (players) => ({ lineups: { home: { teamName: 'Fenerbahçe', starters: players.map(({ name, number }) => ({ name, jersey: String(number) })) } } });
+    const totalsOf = (database) => database.data.cache.xiPicks?.[2026]?.['14000001'];
+    const predict = async (fans) => {
+        const database = createDatabase({ cache: { nextMatch, squad } });
+        for (let fan = 0; fan < fans; fan += 1) {
+            await saveXiPrediction({ uid: `fan${fan}`, name: 'Fan', matchId: '14000001', playerIds: eleven, database, now: KICKOFF - 2 * 3_600_000 });
+        }
+        return database;
+    };
+
+    it('publishes the totals with the lineup, follows a late change, and takes them back with it', async () => {
+        const database = await predict(5);
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(false);
+        expect(totalsOf(database)).toBeUndefined();
+
+        database.data.cache.matchLineups = { 14000001: lineup(squad.slice(0, 11)) };
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(true);
+        expect(totalsOf(database)).toMatchObject({ predictions: 5, picks: { 100: 5, 110: 5 } });
+        expect(JSON.stringify(totalsOf(database))).not.toContain('fan');
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(false);
+
+        database.data.cache.matchLineups[14000001] = lineup(squad.slice(1, 12));
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(true);
+        expect(totalsOf(database).starters.map(({ id }) => id)).toEqual(squad.slice(1, 12).map(({ id }) => id));
+
+        delete database.data.cache.matchLineups;
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(true);
+        expect(totalsOf(database)).toBeUndefined();
+    });
+
+    it('keeps single elevens private, leaves scored matches alone and never throws', async () => {
+        const database = await predict(4);
+        database.data.cache.matchLineups = { 14000001: lineup(squad.slice(0, 11)) };
+        await refreshXiPicks({ matchId: '14000001', database });
+        expect(totalsOf(database)).toMatchObject({ predictions: 4 });
+        expect(totalsOf(database).picks).toBeUndefined();
+
+        database.data.predictions.xi.matches['14000001'].result = { predictions: 4 };
+        delete database.data.cache.matchLineups;
+        expect(await refreshXiPicks({ matchId: '14000001', database })).toBe(false);
+        expect(totalsOf(database)).toBeDefined();
+
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(await refreshXiPicks({ matchId: '1', database: { ref: () => { throw new Error('down'); } } })).toBe(false);
     });
 });
 

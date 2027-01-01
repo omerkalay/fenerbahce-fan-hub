@@ -42,7 +42,7 @@ async function handleXiPrediction(req, res) {
         return;
     }
 
-    const { matchId, playerIds, formation } = req.body || {};
+    const { matchId, playerIds, formation, slots } = req.body || {};
     const normalizedMatchId = String(matchId || '').trim();
     if (!MATCH_ID_PATTERN.test(normalizedMatchId)) {
         return res.status(400).json({ error: 'Invalid match ID' });
@@ -57,7 +57,8 @@ async function handleXiPrediction(req, res) {
             name: await getPublicName(user),
             matchId: normalizedMatchId,
             playerIds,
-            formation
+            formation,
+            slots
         });
         if (outcome.status !== 200) {
             return res.status(outcome.status).json({ error: outcome.error });
