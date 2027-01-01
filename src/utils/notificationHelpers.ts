@@ -102,13 +102,13 @@ export const acquireFcmToken = async (): Promise<string | null> => {
     }
 };
 
-/** Makes this browser's push token useless. Call only with notification permission. */
+/** Makes this browser's push token useless, or throws. Call only with notification permission. */
 export const discardFcmToken = async (): Promise<void> => {
     // Getting the token first ties messaging to the site's own service worker;
     // deleteToken would otherwise register a default one that doesn't exist here.
-    if (!await acquireFcmToken()) return;
+    if (!await acquireFcmToken()) throw new Error('No push token to discard');
     const { getFirebaseMessaging } = await import('../firebase');
     const { deleteToken } = await import('firebase/messaging');
     const messaging = await getFirebaseMessaging();
-    if (messaging) await deleteToken(messaging);
+    if (!messaging || !await deleteToken(messaging)) throw new Error('The push token was not discarded');
 };

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 
 const mockAcquireFcmToken = vi.fn();
@@ -32,6 +32,7 @@ vi.mock('../utils/notificationStorage', () => ({
 }));
 
 import useNotificationTokenSync from './useNotificationTokenSync';
+import { takeSettingsTurn } from '../utils/settingsTurn';
 
 function makeUser(uid = 'user-1'): User {
     return {
@@ -44,6 +45,7 @@ describe('useNotificationTokenSync', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         globalThis.fetch = vi.fn();
+        vi.stubGlobal('PushManager', class {});
 
         Object.defineProperty(window, 'Notification', {
             value: { permission: 'granted' },
@@ -58,6 +60,7 @@ describe('useNotificationTokenSync', () => {
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
 
@@ -110,6 +113,38 @@ describe('useNotificationTokenSync', () => {
 
         await waitFor(() => expect(console.error).toHaveBeenCalled());
         await waitFor(() => expect(result.current).toEqual(expected));
+    });
+
+    it('says that a device on record lost its push support', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        Reflect.deleteProperty(window, 'PushManager');
+        mockLoadFcmToken.mockReturnValue('old-token');
+        const user = makeUser();
+        const { result } = renderHook(() => useNotificationTokenSync(true, user));
+        await waitFor(() => expect(result.current).toEqual({ storedToken: 'old-token' }));
+        expect(mockAcquireFcmToken).not.toHaveBeenCalled();
+    });
+
+    it('leaves the device to a save that is under way, or sends its choices after it', async () => {
+        const user = makeUser();
+        mockAcquireFcmToken.mockResolvedValue('new-token');
+        mockLoadFcmToken.mockReturnValue(null);
+        mockLoadSavedOptionsRaw.mockReturnValue({ liveMatchEvents: false });
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, status: 200 });
+        for (const isRegistered of [true, false]) {
+            mockLoadFcmToken.mockReturnValue(null);
+            const save = takeSettingsTurn();
+            const { unmount } = renderHook(() => useNotificationTokenSync(true, user));
+            await act(async () => {});
+            expect(globalThis.fetch).not.toHaveBeenCalled();
+            mockLoadSavedOptionsRaw.mockReturnValue({ liveMatchEvents: true });
+            if (isRegistered) mockLoadFcmToken.mockReturnValue('new-token');
+            await act(async () => { save.done(); });
+            expect(globalThis.fetch).toHaveBeenCalledTimes(isRegistered ? 0 : 1);
+            unmount();
+        }
+        const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+        expect(JSON.parse(init.body).options.liveMatchEvents).toBe(true);
     });
 
     it('persists token after successful sync', async () => {
