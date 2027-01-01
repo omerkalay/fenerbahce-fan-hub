@@ -23,7 +23,7 @@ const fifaPage = (own, others = WINTER) => {
     return `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { blocks: [{ groups }] } })}</script></html>`;
 };
 const TITLE_2027 = '2027-2028 Sezonu Transfer ve Tescil D&ouml;nemleri Belirlendi';
-const tffList = (title = '2026-2027 Sezonu Amatör Transfer ve Tescil Dönemleri Belirlendi') => `<a href='/default.aspx?pageID=687&ftxtID=60001'>\r\n  ${title}\r\n </a>`;
+const tffList = (title = '2026-2027 Sezonu Amatör Transfer ve Tescil Dönemleri Belirlendi', id = 60001) => `<a href='/default.aspx?pageID=687&ftxtID=${id}'>\r\n  ${title}\r\n </a>`;
 const ANNOUNCEMENT = '<p>2027-2028 futbol sezonunda 1. Transfer ve Tescil D&ouml;neminin 21&nbsp;Haziran 2027 tarihinde başlayıp, 3 Eyl&uuml;l 2027 tarihinde sona ermesine ve 2. Transfer ve Tescil Döneminin <b>3 Ocak 2028</b> tarihinde başlayıp 4 Şubat 2028 tarihinde sona ermesine karar verilmiştir.</p>';
 
 /** Node cannot write windows-1254, which the TFF uses. */
@@ -49,12 +49,14 @@ describe('reading the pages', () => {
         expect(countries.ENG).toEqual([{ opens: '2027-01-01', closes: '2027-02-05' }]);
         expect(countries.TUR).toEqual([{ opens: '2027-01-13', closes: '2027-02-09' }]);
         expect(() => parseFifaPage('<html>Access denied</html>')).toThrow('no data');
+        expect(parseFifaPage(fifaPage([['2027-01-01', '2027-02-31']])).TUR).toBeUndefined();
     });
 
     it('reads the TFF announcement and leaves amateur ones out', () => {
-        expect(parseTffList(tffList())).toEqual([]);
-        expect(parseTffList(tffList(TITLE_2027))).toEqual([{ seasonStartYear: 2027, id: '60001' }]);
-        expect(parseTffList(tffList('2023-2024 Futbol Sezonu Transfer ve Tescil Dönemleri Belirlendi'))).toHaveLength(1);
+        expect(parseTffList(tffList())).toEqual({});
+        expect(parseTffList(tffList(TITLE_2027))).toEqual({ 2027: 60001 });
+        expect(() => parseTffList('<html>Bakım çalışması</html>')).toThrow('no announcements');
+        expect(parseTffList(tffList('2023-2024 Futbol Sezonu Transfer ve Tescil Dönemleri Belirlendi'))).toEqual({ 2023: 60001 });
         expect(parseTffAnnouncement(ANNOUNCEMENT, 2027)).toEqual([{ opens: '2027-06-21', closes: '2027-09-03' }, { opens: '2028-01-03', closes: '2028-02-04' }]);
         expect(() => parseTffAnnouncement(ANNOUNCEMENT, 2026)).toThrow('could not be read');
     });
@@ -78,7 +80,38 @@ describe('refreshTransferWindows', () => {
         expect(own(database)[0]).toEqual({ opens: '2027-06-21', closes: '2027-09-03' });
         await refresh('2027-06-10', '2027-09-03');
         await refresh('2027-08-20', '2027-09-10');
-        expect(own(database)[0].closes).toBe('2027-09-10');
+        // The last day follows FIFA by now; its first day never was the announced one.
+        expect(own(database)[0]).toEqual({ opens: '2027-06-21', closes: '2027-09-10' });
+    });
+
+    it('reads a newer announcement of the same season, and the others when one is broken', async () => {
+        const database = createDatabase();
+        const refresh = (day, list, detailOf) => refreshTransferWindows({
+            database,
+            now: at(day),
+            fetchImpl: (url) => fetchOf({ list, fifa: fifaPage([WINTER]), detail: detailOf(url) })(url)
+        });
+        await refresh('2027-06-02', tffList(TITLE_2027), () => ANNOUNCEMENT);
+        const both = tffList(TITLE_2027, 60002) + tffList(TITLE_2027) + tffList('2028-2029 Sezonu Transfer ve Tescil Dönemleri Belirlendi', 60003);
+        const later = ANNOUNCEMENT.replace('3 Eyl&uuml;l', '10 Eylül');
+        await expect(refresh('2027-06-05', both, (url) => (url.endsWith('60002') ? later : null))).rejects.toThrow('www.tff.org responded 403');
+        expect(own(database).map(({ closes }) => closes)).toEqual(['2027-09-10', '2028-02-04']);
+    });
+
+    it('keeps a window that is missing from a half-filled page, and says so', async () => {
+        const database = createDatabase();
+        await refreshTransferWindows({ database, now: at('2027-01-02'), fetchImpl: fetchOf({ fifa: fifaPage([WINTER]) }) });
+        const summer = ['2027-07-01', '2027-08-31'];
+        await expect(refreshTransferWindows({ database, now: at('2027-01-03'), fetchImpl: fetchOf({ fifa: fifaPage([WINTER], summer) }) }))
+            .rejects.toThrow('FIFA page misses a window of ENG');
+        expect(database.data[WINDOWS_PATH].countries.ENG).toEqual([{ opens: '2027-01-01', closes: '2027-02-05' }, { opens: summer[0], closes: summer[1] }]);
+    });
+
+    it('goes on from what v2.72.0 saved', async () => {
+        const database = createDatabase({ [SEASONS_PATH]: { 2026: [{ opens: '2027-01-01', closes: '2027-02-05', agreed: true }] } });
+        await refreshTransferWindows({ database, now: at('2027-01-03'), fetchImpl: fetchOf({ fifa: fifaPage([WINTER]) }) });
+        expect(own(database)).toEqual([{ opens: '2027-01-01', closes: '2027-02-05' }]);
+        expect(database.data[SEASONS_PATH][2026].id).toBe(50633);
     });
 
     it('keeps the last good dates and reports a source that fails', async () => {
