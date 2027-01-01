@@ -38,4 +38,16 @@ describe('push delivery to several devices', () => {
         expect(result).toEqual({ sent: 1, failed: 1 });
         expect(update).toHaveBeenCalledWith({ [`notifications/fan/devices/${getDeviceKey('laptop')}`]: null });
     });
+
+    it('reports only the pushes that surely never left as refused, and not in the answer', async () => {
+        const codes = ['messaging/server-unavailable', 'messaging/message-rate-exceeded', 'app/invalid-credential', 'messaging/internal-error', 'app/network-error'];
+        const refused = [];
+        const answer = await sendToRecipients({
+            onRefused: (devices) => refused.push(...devices),
+            recipients: codes.map((token) => ({ userId: 'fan', token })), data: {}, database: {},
+            messaging: { sendEach: async () => ({ responses: codes.map((code) => ({ success: false, error: { code } })) }) }
+        });
+        expect(answer).toEqual({ sent: 0, failed: 5 });
+        expect(refused.map(({ token }) => token)).toEqual(codes.slice(0, 3));
+    });
 });
