@@ -60,7 +60,7 @@ describe('player season', () => {
     });
 
     it('counts how many predictions included the player', () => {
-        const picks = { 1: { predictions: 4, picks: { 7: 3 } }, 2: { predictions: 6 } };
+        const picks = { 1: { predictions: 4, picks: { 7: 3 } }, 2: { predictions: 6, picks: { 8: 6 } }, 3: { predictions: 2 } };
         expect(summarizeXiPicks(picks, 7)).toEqual({ picked: 3, predictions: 10, percent: 30 });
         expect(summarizeXiPicks({}, 7)).toBeNull();
         expect(summarizeXiPicks(picks, undefined)).toBeNull();

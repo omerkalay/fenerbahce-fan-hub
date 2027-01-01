@@ -125,12 +125,14 @@ export const summarizePlayingTime = (matches: PlayerProfileMatch[], stat: Player
     };
 };
 
-/** Share of the season's scored İlk 11 predictions that included the player. */
+/** Share of the season's İlk 11 predictions that included the player. */
 export const summarizeXiPicks = (records: Record<string, XiPicksRecord>, playerId: number | undefined) => {
     if (playerId == null) return null;
     let predictions = 0;
     let picked = 0;
     for (const record of Object.values(records)) {
+        // Matches with few predictions don't tell who was picked.
+        if (!record.picks) continue;
         predictions += Number(record.predictions) || 0;
         picked += Number(record.picks?.[playerId]) || 0;
     }

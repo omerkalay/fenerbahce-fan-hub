@@ -32,6 +32,7 @@ export const submitXiPrediction = async (
     matchId: string,
     playerIds: number[],
     formation: string,
+    slots: string[],
     idToken: string
 ): Promise<{ playerIds: string[]; formation: string | null; updatedAt: number }> => {
     const response = await fetch(`${BACKEND_URL}/xi-prediction`, {
@@ -40,7 +41,7 @@ export const submitXiPrediction = async (
             'Content-Type': 'application/json',
             Authorization: `Bearer ${idToken}`
         },
-        body: JSON.stringify({ matchId, playerIds, formation })
+        body: JSON.stringify({ matchId, playerIds, formation, slots })
     });
 
     const payload = await response.json().catch(() => null);

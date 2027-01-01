@@ -420,7 +420,7 @@ const FormationBuilder = ({ adminMode = false, initialDraft = null, onDraftChang
                 })}
             </div>
 
-            {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} formation={formation} availability={availability} />}
+            {!adminMode && <XiPredictionPanel players={Object.values(pitchPlayers)} slots={Object.keys(pitchPlayers)} formation={formation} availability={availability} />}
 
             {/* Dragging needs a mouse; on touch the + on the pitch opens the picker. */}
             {!adminMode && !isTouchDevice && (

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
 import type { MatchData } from '../types';
+import { getCurrentSeasonStartYear } from '../utils/seasons';
 
 let mockUser: User | null = null;
 const listeners = new Map<string, (snapshot: { val: () => unknown; exists: () => boolean }) => void>();
@@ -18,6 +19,17 @@ vi.mock('firebase/database', () => ({
     },
     get: async (path: string) => ({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) })
 }));
+
+vi.mock('../services/api', () => ({
+    fetchPlayerDirectory: async () => names.map((name, index) => ({ id: index + 1, name, number: index + 1, position: 'M' }))
+}));
+
+// The last three are not in the fan's eleven.
+const names = ['Ederson', 'Mert Müldür', 'Milan Škriniar', 'Nathan Aké', 'Archie Brown', 'Fred', 'İsmail Yüksek',
+    'Mason Greenwood', 'Marco Asensio', 'Kerem Aktürkoğlu', 'Vedat Muriqi', 'Nélson Semedo', 'Oğuz Aydın', 'Levent Mercan', 'Anderson Talisca'];
+const eleven = { formation: '4-2-3-1', players: names.slice(0, 11).map((name, index) => ({ id: index + 1, name, number: index + 1 })) };
+const starters = (ids: number[]) => ids.map((id) => ({ id, name: names[id - 1] }));
+const SEASON = getCurrentSeasonStartYear();
 
 const { default: XiPredictionCard } = await import('./XiPredictionCard');
 
@@ -53,7 +65,36 @@ describe('XiPredictionCard', () => {
         await waitFor(() => expect(listeners.has('predictions/xi/latest')).toBe(true));
         act(() => listeners.get('predictions/xi/latest')?.({ val: () => '13999999', exists: () => true }));
         expect(await screen.findByText('+11 puan')).toBeInTheDocument();
-        expect(screen.getByText(/9\/11 doğru/)).toBeInTheDocument();
+        expect(screen.getByText('11 oyuncudan 9’unu bildin')).toBeInTheDocument();
         expect(screen.getByText(/ortalama 7,4 doğru · 1 kişi 11'de 11/)).toBeInTheDocument();
+    });
+
+    const announce = async (picks: unknown) => {
+        stored.set('predictions/xi/matches/14000001/entries/fan', eleven);
+        render(<XiPredictionCard matchData={match(50 * 60_000)} showResult={false} />);
+        expect(await screen.findByText(/Tahminin kilitlendi/)).toBeInTheDocument();
+        const path = `cache/xiPicks/${SEASON}/14000001`;
+        await waitFor(() => expect(listeners.has(path)).toBe(true));
+        act(() => listeners.get(path)?.({ val: () => picks, exists: () => true }));
+    };
+
+    it('shows how the eleven did once the lineup is out, and opens it on the pitch', async () => {
+        await announce({ predictions: 14, picks: { 1: 14, 2: 5, 12: 9 }, starters: starters([1, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]) });
+        const card = await screen.findByRole('button', { name: /11 oyuncudan 9’unu bildin/ });
+        expect(card).toHaveTextContent('+11 puan');
+        expect(card).toHaveTextContent('Başlamadı: Müldür, Aktürkoğlu');
+        expect(card).toHaveTextContent('Sende yoktu: Semedo, Aydın');
+        fireEvent.click(card);
+        const sheet = screen.getByRole('dialog', { name: 'İlk 11 tahminin' });
+        expect(sheet).toHaveTextContent('Ederson%100');
+        expect(sheet).toHaveTextContent('Nélson Semedo%64');
+    });
+
+    it('leaves the names out when four or more are wrong, and percentages while few predicted', async () => {
+        await announce({ predictions: 3, starters: starters([1, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15]) });
+        const card = await screen.findByRole('button', { name: /11 oyuncudan 7’sini bildin/ });
+        expect(card).not.toHaveTextContent('Başlamadı');
+        fireEvent.click(card);
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('%');
     });
 });

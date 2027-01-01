@@ -832,7 +832,10 @@ export interface PlayerMatchRecord {
 
 export interface XiPicksRecord {
   predictions: number;
+  /** Missing while too few fans predicted to keep each eleven private. */
   picks?: Record<string, number>;
+  /** The official eleven, known once the lineup is out. */
+  starters?: Array<{ id?: number | null; name: string }>;
 }
 
 /** League cards by squad player id. */
@@ -941,6 +944,8 @@ export interface XiPredictionPlayer {
   id: number;
   name: string;
   number?: number | null;
+  /** Place in the formation, missing in older predictions. */
+  slot?: string;
 }
 
 export interface XiPredictionEntry {
