@@ -6,7 +6,8 @@ import { useAuth } from '../contexts/authContextDef';
 import { PREDICTION_RESULT_VISIBLE_MS, isXiPredictableMatch } from '../utils/predictions';
 import { XI_LOCK_BEFORE_KICKOFF_MS } from '../utils/xiPredictions';
 import { localizeTeamName } from '../utils/localize';
-import { getCurrentSeasonStartYear } from '../utils/seasons';
+import { useOwnXiPrediction } from '../hooks/useOwnXiPrediction';
+import { getMatchSeasonStartYear } from '../utils/seasons';
 import { buildXiOutcome } from '../utils/xiOutcome';
 import { fetchPlayerDirectory } from '../services/api';
 import XiOutcomeCard from './XiOutcomeCard';
@@ -29,15 +30,18 @@ const FENERBAHCE_ID = 3052;
 const XiPredictionCard = ({ matchData, showResult = true, onOpenBuilder }: XiPredictionCardProps) => {
     const { user } = useAuth();
     const [now, setNow] = useState(() => Date.now());
-    const [entry, setEntry] = useState<XiPredictionEntry | null>(null);
     const [count, setCount] = useState(0);
     const [latestId, setLatestId] = useState<string | null>(null);
-    const [latest, setLatest] = useState<{ meta: XiPredictionMeta; result: XiPredictionResult; entry: XiPredictionEntry; picks: XiPicksRecord | null } | null>(null);
+    const [loadedLatest, setLatest] = useState<{ key: string; meta: XiPredictionMeta; result: XiPredictionResult; entry: XiPredictionEntry; picks: XiPicksRecord | null } | null>(null);
     const [picks, setPicks] = useState<XiPicksRecord | null>(null);
     const [squad, setSquad] = useState<Player[]>([]);
 
     const matchId = matchData?.id != null ? String(matchData.id) : null;
     const predictable = isXiPredictableMatch(matchData);
+    const { entry } = useOwnXiPrediction(predictable ? matchId : null, user?.uid);
+    // A result belongs to one fan and one match; what another account left is not shown.
+    const latestKey = `${user?.uid}/${latestId}`;
+    const latest = loadedLatest?.key === latestKey ? loadedLatest : null;
 
     useEffect(() => {
         setNow(Date.now());
@@ -68,32 +72,16 @@ const XiPredictionCard = ({ matchData, showResult = true, onOpenBuilder }: XiPre
                     if (active) setLatest(null);
                     return;
                 }
-                const season = meta.seasonStartYear ?? getCurrentSeasonStartYear(new Date(Number(meta.kickoffAt)));
+                const season = meta.seasonStartYear ?? getMatchSeasonStartYear(Number(meta.kickoffAt));
                 // Without the public totals the card still has its numbers.
                 const totals = await get(ref(database, `cache/xiPicks/${season}/${latestId}`)).then((snapshot) => snapshot.val() as XiPicksRecord | null).catch(() => null);
-                if (active) setLatest({ meta, result, entry: own, picks: totals });
+                if (active) setLatest({ key: latestKey, meta, result, entry: own, picks: totals });
             })
             .catch((loadError) => console.error('Latest XI prediction lookup failed:', loadError));
         return () => {
             active = false;
         };
-    }, [latestId, user]);
-
-    useEffect(() => {
-        if (!matchId || !predictable || !user) {
-            setEntry(null);
-            return;
-        }
-        let active = true;
-        get(ref(database, `predictions/xi/matches/${matchId}/entries/${user.uid}`))
-            .then((snapshot) => {
-                if (active) setEntry(snapshot.val() as XiPredictionEntry | null);
-            })
-            .catch((loadError) => console.error('Own XI prediction lookup failed:', loadError));
-        return () => {
-            active = false;
-        };
-    }, [matchId, predictable, user]);
+    }, [latestId, latestKey, user]);
 
     useEffect(() => {
         if (!matchId || !predictable) return;
@@ -108,7 +96,7 @@ const XiPredictionCard = ({ matchData, showResult = true, onOpenBuilder }: XiPre
     useEffect(() => {
         setPicks(null);
         if (!matchId || !hasEntry) return;
-        const season = getCurrentSeasonStartYear(new Date(kickoffSeconds * 1000));
+        const season = getMatchSeasonStartYear(kickoffSeconds * 1000);
         return onValue(ref(database, `cache/xiPicks/${season}/${matchId}`), (snapshot) => {
             setPicks(snapshot.val() as XiPicksRecord | null);
         }, () => setPicks(null));

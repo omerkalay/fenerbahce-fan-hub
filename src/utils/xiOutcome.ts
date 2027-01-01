@@ -41,6 +41,10 @@ export const describeCorrect = (correct: number): string => {
     return `11 oyuncudan ${correct}${ACCUSATIVE[correct]} bildin`;
 };
 
+/** Saved formation names used to be cut after 16 letters, one short of the diamond. */
+export const findFormation = (name: string | null | undefined): string | null =>
+    Object.keys(formations).find((key) => key === name || (name?.length === 16 && key.startsWith(name))) ?? null;
+
 const percentOf = (value: string) => Number.parseFloat(value);
 
 /** Slot of every picked player. Predictions saved before places were kept get the ones the players fit best. */
@@ -78,12 +82,13 @@ const lineTops = (slots: string[], positions: Record<string, { top: string }>): 
 
 /** The fan's eleven against the official one; null while either of them is not complete. */
 export const buildXiOutcome = (entry: XiPredictionEntry | null, record: XiPicksRecord | null, squad: Player[]): XiOutcome | null => {
-    const players = Object.values(entry?.players ?? {});
-    const starters = Object.values(record?.starters ?? {});
-    if (!entry || !record || players.length !== XI_SIZE || starters.length !== XI_SIZE) return null;
+    const players = Object.values(entry?.players ?? {}).filter((player) => player?.id != null);
+    const starters = Object.values(record?.starters ?? {}).filter((starter) => starter?.name);
+    const pickedIds = new Set(players.map(({ id }) => String(id)));
+    if (!entry || !record || players.length !== XI_SIZE || pickedIds.size !== XI_SIZE || starters.length !== XI_SIZE) return null;
 
     const byId = new Map(squad.map((player) => [String(player.id), player]));
-    const nameOf = (id: number | null | undefined, name: string) => localizePlayerName(byId.get(String(id))?.name ?? name);
+    const nameOf = (id: number | null | undefined, name: string) => localizePlayerName(byId.get(String(id))?.name ?? name ?? '');
     const everyone = new Map([...players, ...starters].map((player) => [String(player.id ?? player.name), nameOf(player.id, player.name)]));
     const surnameOf = (name: string) => name.split(' ').pop() || name;
     const surnames = [...everyone.values()].map(surnameOf);
@@ -105,13 +110,12 @@ export const buildXiOutcome = (entry: XiPredictionEntry | null, record: XiPicksR
         };
     };
 
-    const formation = entry.formation && entry.formation in formations ? entry.formation : '4-2-3-1';
+    const formation = findFormation(entry.formation) ?? '4-2-3-1';
     const positions = (formations as Record<string, Record<string, { top: string; left: string }>>)[formation];
     const slots = Object.keys(positions);
     const places = placePicks(players, slots, byId);
     const tops = lineTops(slots, positions);
     const starterIds = new Set(starters.filter(({ id }) => id != null).map(({ id }) => String(id)));
-    const pickedIds = new Set(players.map(({ id }) => String(id)));
 
     const picks = players
         .map((player, index) => ({

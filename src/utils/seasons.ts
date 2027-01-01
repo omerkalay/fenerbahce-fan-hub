@@ -10,6 +10,12 @@ export const getCurrentSeasonStartYear = (referenceDate = new Date()): number =>
   return month >= 6 ? year : year - 1;
 };
 
+/** Season of a match as the server files it: by UTC, whatever zone the phone is in. */
+export const getMatchSeasonStartYear = (kickoffMs: number): number => {
+  const kickoff = new Date(kickoffMs);
+  return kickoff.getUTCMonth() >= 6 ? kickoff.getUTCFullYear() : kickoff.getUTCFullYear() - 1;
+};
+
 /** The season that ended last, asked between its last match in May and the new one's first in August. */
 export const getFinishedSeasonStartYear = (referenceDate = new Date()): number =>
   referenceDate.getFullYear() - 1;

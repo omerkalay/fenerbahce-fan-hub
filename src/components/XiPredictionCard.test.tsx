@@ -15,6 +15,7 @@ vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     onValue: (path: string, callback: (snapshot: { val: () => unknown; exists: () => boolean }) => void) => {
         listeners.set(path, callback);
+        if (path.includes('/entries/') && !path.includes('broken')) callback({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) });
         return vi.fn();
     },
     get: async (path: string) => ({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) })
@@ -66,6 +67,7 @@ describe('XiPredictionCard', () => {
         act(() => listeners.get('predictions/xi/latest')?.({ val: () => '13999999', exists: () => true }));
         expect(await screen.findByText('+11 puan')).toBeInTheDocument();
         expect(screen.getByText('11 oyuncudan 9’unu bildin')).toBeInTheDocument();
+        expect(screen.getByText('Fenerbahçe - Kasımpaşa')).toBeInTheDocument();
         expect(screen.getByText(/ortalama 7,4 doğru · 1 kişi 11'de 11/)).toBeInTheDocument();
     });
 
@@ -88,6 +90,25 @@ describe('XiPredictionCard', () => {
         const sheet = screen.getByRole('dialog', { name: 'İlk 11 tahminin' });
         expect(sheet).toHaveTextContent('Ederson%100');
         expect(sheet).toHaveTextContent('Nélson Semedo%64');
+    });
+
+    it('follows a prediction changed on another device, and never shows the eleven of the account before', async () => {
+        const all = starters([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        stored.set('predictions/xi/matches/14000001/entries/fan', eleven);
+        const props = { matchData: match(50 * 60_000), showResult: false };
+        const { rerender } = render(<XiPredictionCard {...props} />);
+        const path = `cache/xiPicks/${SEASON}/14000001`;
+        await waitFor(() => expect(listeners.has(path)).toBe(true));
+        act(() => listeners.get(path)?.({ val: () => ({ predictions: 1, starters: all }), exists: () => true }));
+        expect(await screen.findByRole('button', { name: /hepsini bildin/ })).toBeInTheDocument();
+
+        const changed = { ...eleven, players: [...eleven.players.slice(0, 10), { id: 15, name: 'Anderson Talisca', number: 15 }] };
+        act(() => listeners.get('predictions/xi/matches/14000001/entries/fan')?.({ val: () => changed, exists: () => true }));
+        expect(screen.getByRole('button', { name: /11 oyuncudan 10’unu bildin/ })).toBeInTheDocument();
+
+        mockUser = { uid: 'broken' } as unknown as User;
+        rerender(<XiPredictionCard {...props} />);
+        expect(screen.queryByRole('button', { name: /bildin/ })).not.toBeInTheDocument();
     });
 
     it('leaves the names out when four or more are wrong, and percentages while few predicted', async () => {

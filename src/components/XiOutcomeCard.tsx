@@ -109,7 +109,9 @@ const XiOutcomeCard = ({ title, subtitle, correct, points, outcome, footer }: Xi
                         <span className="block">Sende yoktu: <span className="font-semibold text-white">{namesOf(outcome.missed)}</span></span>
                     </span>
                 )}
-                {footer && <span className="block pt-3 text-xs text-slate-400">{footer}</span>}
+                {/* Without details there is no sheet to name the match. */}
+                {!outcome && <span className="block pt-3 text-xs text-slate-400">{subtitle}</span>}
+                {footer && <span className={`block text-xs ${outcome ? 'pt-3' : 'pt-1'} text-slate-400`}>{footer}</span>}
             </button>
             {isOpen && outcome && <XiOutcomeSheet outcome={outcome} subtitle={subtitle} onClose={() => setIsOpen(false)} />}
         </>

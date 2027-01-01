@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get, onValue, ref } from 'firebase/database';
+import { onValue, ref } from 'firebase/database';
 import { CheckCircle } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
@@ -9,6 +9,8 @@ import { getSignInErrorMessage } from '../utils/authHelpers';
 import { isXiPredictableMatch } from '../utils/predictions';
 import { localizeTeamName } from '../utils/localize';
 import { getAvailability, isLeagueMatch, type AvailabilityMap } from '../utils/playerAvailability';
+import { findFormation } from '../utils/xiOutcome';
+import { useOwnXiPrediction } from '../hooks/useOwnXiPrediction';
 import { XI_LOCK_BEFORE_KICKOFF_MS, XI_SIZE } from '../utils/xiPredictions';
 import type { MatchData, Player, XiPredictionEntry } from '../types';
 import { errorText } from '../utils/errorText';
@@ -30,10 +32,13 @@ const formatLockTime = (timestamp: number) => withClock(new Date(timestamp).toLo
     minute: '2-digit'
 }));
 
-const sameLineup = (entry: XiPredictionEntry | null, players: Player[]) => {
+/** Same players in the same places; a prediction saved before places were kept only has its players. */
+const sameLineup = (entry: XiPredictionEntry | null, players: Player[], slots: string[], formation: string) => {
     if (!entry) return false;
-    const saved = new Set((entry.players || []).map((player) => String(player.id)));
-    return saved.size === players.length && players.every((player) => saved.has(String(player.id)));
+    const saved = new Map(Object.values(entry.players ?? {}).filter(Boolean).map((player) => [String(player.id), player.slot]));
+    return saved.size === players.length
+        && (!entry.formation || findFormation(entry.formation) === formation)
+        && players.every((player, index) => saved.has(String(player.id)) && (saved.get(String(player.id)) ?? slots[index]) === slots[index]);
 };
 
 /**
@@ -43,7 +48,6 @@ const sameLineup = (entry: XiPredictionEntry | null, players: Player[]) => {
 const XiPredictionPanel = ({ players, slots, formation, availability }: XiPredictionPanelProps) => {
     const { user, signInWithGoogle } = useAuth();
     const [match, setMatch] = useState<MatchData | null>(null);
-    const [entry, setEntry] = useState<XiPredictionEntry | null>(null);
     const [now, setNow] = useState(() => Date.now());
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -60,21 +64,7 @@ const XiPredictionPanel = ({ players, slots, formation, availability }: XiPredic
 
     const matchId = match?.id != null ? String(match.id) : null;
 
-    useEffect(() => {
-        if (!matchId || !user) {
-            setEntry(null);
-            return;
-        }
-        let active = true;
-        get(ref(database, `predictions/xi/matches/${matchId}/entries/${user.uid}`))
-            .then((snapshot) => {
-                if (active) setEntry(snapshot.val() as XiPredictionEntry | null);
-            })
-            .catch((loadError) => console.error('Own XI prediction lookup failed:', loadError));
-        return () => {
-            active = false;
-        };
-    }, [matchId, user]);
+    const { entry, setEntry } = useOwnXiPrediction(matchId, user?.uid);
 
     if (!match || !matchId || !isXiPredictableMatch(match)) return null;
 
@@ -83,7 +73,7 @@ const XiPredictionPanel = ({ players, slots, formation, availability }: XiPredic
     const fenerbahceIsHome = match.homeTeam.id === FENERBAHCE_ID;
     const opponent = localizeTeamName((fenerbahceIsHome ? match.awayTeam : match.homeTeam).name);
     const complete = players.length === XI_SIZE;
-    const unchanged = sameLineup(entry, players);
+    const unchanged = sameLineup(entry, players, slots, formation);
 
     const missing = players.flatMap((player) => {
         const status = getAvailability(availability, player)?.status;
@@ -106,7 +96,7 @@ const XiPredictionPanel = ({ players, slots, formation, availability }: XiPredic
         try {
             const saved = await submitXiPrediction(matchId, players.map((player) => player.id), formation, slots, await user.getIdToken());
             setEntry({
-                players: players.map((player) => ({ id: player.id, name: player.name, number: player.number ?? null })),
+                players: players.map((player, index) => ({ id: player.id, name: player.name, number: player.number ?? null, slot: slots[index] })),
                 formation: saved.formation,
                 updatedAt: saved.updatedAt
             });

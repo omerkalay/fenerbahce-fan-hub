@@ -37,6 +37,21 @@ describe('buildXiOutcome', () => {
         tops.slice(1).forEach((top, index) => expect(tops[index] - top).toBeGreaterThanOrEqual(15));
     });
 
+    it('knows the diamond from before its name was saved whole', () => {
+        const slots = Object.keys(formations['4-1-2-1-2 Diamond']);
+        const placed = players.map((player, index) => ({ ...player, slot: slots[index] }));
+        const draw = (formation: string) => buildXiOutcome({ players: placed, formation }, { predictions: 1, starters }, squad)!.picks.map(({ id, left, top }) => [id, left, top]);
+        expect(draw('4-1-2-1-2 Diamon')).toEqual(draw('4-1-2-1-2 Diamond'));
+        expect(draw('4-1-2-1-2 Diamond')).not.toEqual(draw('4-2-3-1'));
+    });
+
+    it('shows nothing for a broken record', () => {
+        const broken = (change: unknown) => [...players.slice(0, 10), change] as typeof players;
+        expect(buildXiOutcome({ players: broken(null) }, { predictions: 1, starters }, squad)).toBeNull();
+        expect(buildXiOutcome({ players: broken(players[0]) }, { predictions: 1, starters }, squad)).toBeNull();
+        expect(buildXiOutcome({ players }, { predictions: 1, starters: broken(null) }, squad)).toBeNull();
+    });
+
     it('counts a starter nobody knows as missed, and waits for a full lineup', () => {
         const unknown = [...starters.slice(0, 10), { name: 'Yeni Transfer' }];
         const outcome = buildXiOutcome({ players }, { predictions: 6, picks: { 1: 3 }, starters: unknown }, squad)!;
