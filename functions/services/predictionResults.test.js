@@ -27,6 +27,7 @@ const createDatabase = (data) => ({
     data,
     ref: (path) => ({
         once: async () => ({ val: () => data[path] ?? null }),
+        set: async (value) => { data[path] = value; },
         transaction: async (update) => {
             const next = update(data[path] ?? null);
             if (next === undefined) return { committed: false };
@@ -87,6 +88,62 @@ describe('publishPredictionResults', () => {
             title: 'Tam bildin, +3 puan', feedId: 'live-7-fulltime'
         });
         expect(database.data['notificationFeed/items']).toBeUndefined();
+    });
+
+    describe('after a failed send', () => {
+        const path = 'predictions/matches/7';
+        // The fake database keeps each path on its own, so the match is put together before each run.
+        const createRuns = (answer) => {
+            const devices = { ali: { fcmToken: 'tok-ali', defaultOptions: { predictionResult: true }, devices: { a: { token: 'tok-ali', updatedAt: 2 }, b: { token: 'tok-ali-2', updatedAt: 1 } } } };
+            const database = createDatabase({ [path]: match, notifications: { ...notifications, ...devices } });
+            const sent = [];
+            let run = 0;
+            const messaging = { sendEach: async (messages) => ({ responses: messages.map(({ token }) => {
+                sent.push(`${run} ${token}`);
+                const code = answer(run, token);
+                return code ? { success: false, error: { code } } : { success: true };
+            }) }) };
+            const next = async () => {
+                run += 1;
+                database.data[path] = { ...match, resultPushedAt: database.data[`${path}/resultPushedAt`], resultPushWaiting: database.data[`${path}/resultPushWaiting`] };
+                return publishPredictionResults({ matchId: 7, database, messaging, now: run * 60_000 });
+            };
+            return { next, sent };
+        };
+
+        it('sends again only to the device that was refused, and only until it arrives', async () => {
+            const { next, sent } = createRuns((run, token) => (run <= 2 && token === 'tok-ali-2' ? 'messaging/server-unavailable' : null));
+            expect([await next(), await next(), await next(), await next()]).toEqual([2, 0, 1, 0]);
+            expect(sent.sort()).toEqual(['1 tok-ali', '1 tok-ali-2', '1 tok-can', '2 tok-ali-2', '3 tok-ali-2']);
+        });
+
+        it('never repeats a push that may have arrived', async () => {
+            const { next, sent } = createRuns(() => 'app/network-error');
+            await next();
+            await next();
+            expect(sent).toHaveLength(3);
+        });
+
+        it('gives up after three more tries', async () => {
+            const { next, sent } = createRuns((_, token) => (token === 'tok-can' ? 'messaging/server-unavailable' : null));
+            for (let index = 0; index < 6; index += 1) await next();
+            expect(sent.filter((entry) => entry.endsWith('tok-can'))).toHaveLength(4);
+        });
+
+        it('sends once when two runs take the same waiting devices', async () => {
+            const { next, sent } = createRuns((run, token) => (run === 1 && token === 'tok-can' ? 'messaging/server-unavailable' : null));
+            await next();
+            await Promise.all([next(), next()]);
+            expect(sent.filter((entry) => entry.endsWith('tok-can'))).toHaveLength(2);
+        });
+    });
+
+    it('keeps the push for the next run when the tables cannot be read', async () => {
+        const database = createDatabase({ 'predictions/matches/7': match, notifications });
+        const { ref } = database;
+        database.ref = (path) => (path.includes('leaderboard') ? { once: async () => { throw new Error('down'); } } : ref(path));
+        await expect(publishPredictionResults({ matchId: 7, database, messaging: {}, now: 1 })).rejects.toThrow('down');
+        expect(database.data['predictions/matches/7/resultPushedAt']).toBeUndefined();
     });
 
     it('waits until the match has been scored', async () => {

@@ -3,6 +3,15 @@ const { buildGoneTokenUpdates, isGoneTokenCode, listAccountRecipients } = requir
 const { isNotificationOptionOn } = require('../utils/notificationDefaults');
 
 const BATCH_SIZE = 500;
+/**
+ * FCM turned the push down, or the server could not sign in to ask at all. After
+ * any other error, such as a lost connection, the push may have arrived.
+ */
+const REFUSED_CODES = new Set([
+    'messaging/server-unavailable',
+    'messaging/message-rate-exceeded',
+    'app/invalid-credential'
+]);
 
 /** Lists every device of the signed-in fans whose notification option is on. */
 const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifications || {})
@@ -11,9 +20,13 @@ const findRecipients = (allNotifications, optionKey) => Object.entries(allNotifi
 
 /**
  * Sends one data payload to each recipient's device and clears tokens that
- * FCM reports as gone, the same way the reminder scheduler does.
+ * FCM reports as gone, the same way the reminder scheduler does. `onRefused`
+ * gets the recipients whose push surely never left, so it can be sent again;
+ * the returned counts go into HTTP answers and name nobody.
  */
-const sendToRecipients = async ({ recipients, data, database = db, messaging = admin.messaging(), now = Date.now() }) => {
+const sendToRecipients = async ({
+    recipients, data, database = db, messaging = admin.messaging(), now = Date.now(), onRefused = () => {}
+}) => {
     const unique = new Map();
     for (const recipient of recipients) {
         if (!unique.has(recipient.token)) unique.set(recipient.token, []);
@@ -34,6 +47,7 @@ const sendToRecipients = async ({ recipients, data, database = db, messaging = a
             }
             failed += 1;
             const code = result.error?.code || result.error?.errorInfo?.code;
+            if (REFUSED_CODES.has(code)) onRefused(unique.get(batch[index]));
             if (isGoneTokenCode(code)) {
                 for (const recipient of unique.get(batch[index])) {
                     Object.assign(invalid, buildGoneTokenUpdates({ ...recipient, code, now }));
