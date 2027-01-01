@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { announceNewStandings } from '../utils/savedData';
 import { fetchLeagueFixtures, fetchTodaysLeagueMatches } from '../services/api';
 import { buildLiveTable, getLiveScores, getNextPollDelay, isRecentMatch, type LiveTable } from '../utils/liveTable';
 import type { LeagueMatch, LiveLeagueMatch, LiveStandings, StandingsRow } from '../types';
@@ -53,6 +54,19 @@ export const useLiveTable = (
     const [season, setSeason] = useState<{ key: string; matches: LeagueMatch[] } | null>(null);
     const key = `${slug}:${seasonStartYear}`;
     const active = useMemo(() => today.some((match) => isRecentMatch(match)), [today]);
+
+    // Once the last match is over, and again when this table goes away, the official one has to hold the new points.
+    const live = useMemo(() => today.some((match) => match.state === 'live'), [today]);
+    const phase = live ? 2 : active ? 1 : 0;
+    const lastPhaseRef = useRef(phase);
+    useEffect(() => {
+        const isNewlyOver = phase < lastPhaseRef.current;
+        lastPhaseRef.current = phase;
+        if (!isNewlyOver) return;
+        // The matches behind the table go along, for the screens that count with both.
+        void fetchLeagueFixtures(seasonStartYear, slug, { force: true });
+        announceNewStandings();
+    }, [phase, seasonStartYear, slug]);
 
     // The season list is large, so it is only read once a match is on.
     useEffect(() => {

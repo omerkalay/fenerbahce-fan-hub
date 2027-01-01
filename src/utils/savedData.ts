@@ -97,6 +97,15 @@ export const getStaleResources = () => staleResources;
 /** Grows each time the connection may be back; use it to load again. */
 export const getRetryCount = () => retryCount;
 
+let standingsRound = 0;
+/** A match has just ended, so the table read earlier is out of date. */
+export const announceNewStandings = () => {
+    standingsRound += 1;
+    notify();
+};
+/** Grows with each ended match; use it to read the table again. */
+export const getStandingsRound = () => standingsRound;
+
 interface RefreshResult<T> {
     /** What the request gave, or null when it failed. */
     data: T | null;

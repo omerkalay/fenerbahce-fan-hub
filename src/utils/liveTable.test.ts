@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeagueMatch, LiveLeagueMatch, StandingsRow } from '../types';
-import { buildLiveTable, describePlace, getLiveScores, getNextPollDelay, pickRivalMatches } from './liveTable';
+import { buildLiveTable, describePlace, getLiveScores, getNextPollDelay, pickRivalMatches, withoutRunningMatches } from './liveTable';
 
 const NOW = Date.parse('2027-01-15T18:00:00Z');
 const HOUR = 3_600_000;
@@ -93,5 +93,16 @@ describe('getNextPollDelay', () => {
         expect(getNextPollDelay([today('432', '9', 'pre', [0, 0], 0.1)], NOW)).toBe(60_000);
         expect(getNextPollDelay([today('432', '9', 'finished', [0, 0], 3)], NOW)).toBe(HOUR);
         expect(getNextPollDelay([], NOW)).toBeNull();
+    });
+});
+
+describe('withoutRunningMatches', () => {
+    it('leaves a running match out of a table that already holds it', () => {
+        const running = { ...done('3', '9', '432', 1, 0), completed: false, date: new Date(NOW - HOUR).toISOString() };
+        const early = [row('9', 1, 3, 3), row('436', 2, 3, 1), row('432', 3, 3, 2)].map((entry) => ({ ...entry, wins: 1 }));
+        const table = withoutRunningMatches(early, [...season, running], NOW);
+        expect(Object.fromEntries(table.map((entry) => [entry.team.id, [entry.points, entry.matches]])))
+            .toEqual({ 436: [3, 1], 432: [3, 1], 9: [0, 2] });
+        expect(withoutRunningMatches(early, season, NOW)).toBe(early);
     });
 });

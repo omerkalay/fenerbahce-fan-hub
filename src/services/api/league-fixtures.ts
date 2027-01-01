@@ -144,10 +144,11 @@ const loadLeagueFixtures = async (seasonStartYear: number, slug: string): Promis
 /** Every match behind a league table, straight from ESPN (no RapidAPI call). Read once a day per page. */
 export const fetchLeagueFixtures = (
     seasonStartYear = getCurrentSeasonStartYear(),
-    slug = SUPER_LIG
+    slug = SUPER_LIG,
+    options: { force?: boolean } = {}
 ): Promise<LeagueMatch[] | null> => runSessionRequest(
     `espn-league-fixtures:${slug}:${seasonStartYear}:${getUtcDay()}`,
     () => loadLeagueFixtures(seasonStartYear, slug),
-    false,
+    options.force === true,
     (data) => data !== null
 );

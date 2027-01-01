@@ -50,6 +50,17 @@ const buildTable = (rows: StandingsRow[], played: LeagueMatch[]): ProjectedRow[]
     return projectStandings(start, played.map((match) => ({ ...match, completed: false })), scores);
 };
 
+/**
+ * The official rows, or the table counted from the finished matches alone while one is
+ * being played: ESPN's own table may already hold that match, which would count it twice.
+ */
+export const withoutRunningMatches = (rows: StandingsRow[], season: LeagueMatch[], now = Date.now()): StandingsRow[] => {
+    const isRunning = season.some((match) => !match.completed && !match.postponed && Date.parse(match.date) <= now);
+    const finished = season.filter((match) => match.completed);
+    if (!isRunning || finished.length === 0) return rows;
+    return buildTable(rows, finished).map(({ previousRank: _previousRank, addedPoints: _addedPoints, ...row }) => row);
+};
+
 export interface LiveTable {
     now: ProjectedRow[];
     /** The same table without today's matches. */

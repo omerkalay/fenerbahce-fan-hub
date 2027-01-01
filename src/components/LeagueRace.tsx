@@ -8,6 +8,7 @@ import { useDataSource } from '../contexts/dataSourceContextDef';
 import { useShowMore } from '../hooks/useShowMore';
 import { isFenerbahceTeamName, resolveTeamCrest } from '../theme/teamCrest';
 import { clampGoals } from '../utils/predictions';
+import { withoutRunningMatches } from '../utils/liveTable';
 import { localizeTeamName } from '../utils/localize';
 import {
     getPendingMatches,
@@ -413,7 +414,7 @@ const LeagueRace = ({ view, seasonStartYear, entries, onEntriesChange }: LeagueR
             : fetchEspnStandings('super-lig', seasonStartYear);
         Promise.all([standings, fetchLeagueFixtures(seasonStartYear)]).then(([table, matches]) => {
             if (cancelled) return;
-            setData(table?.rows.length && matches ? { rows: table.rows, matches } : null);
+            setData(table?.rows.length && matches ? { rows: withoutRunningMatches(table.rows, matches), matches } : null);
             setLoading(false);
         });
         return () => { cancelled = true; };
