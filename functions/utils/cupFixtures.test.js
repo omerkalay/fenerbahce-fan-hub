@@ -92,6 +92,24 @@ describe('cupFixtures', () => {
         expect(isTurkeyCupMatch(superCup)).toBe(false);
     });
 
+    it('keeps the kicks counted live only for a match that can have ended with them', () => {
+        const timestamp = Date.UTC(2027, 0, 5) / 1000;
+        const play = (code, home, away, winnerCode) => ({
+            ...buildMatch({ id: 12, timestamp, status: { type: 'finished', code } }), homeScore: home, awayScore: away, winnerCode
+        });
+        const known = play(120, { current: 1, display: 1, penalties: 3 }, { current: 1, display: 1, penalties: 4 }, 2);
+        const read = (answer) => {
+            const [{ homeScore, awayScore }] = mergeCupFixtureMatches([known], [answer], 2026);
+            return [homeScore.display, awayScore.display, homeScore.penalties, awayScore.penalties];
+        };
+        expect(read(play(120, { current: 4 }, { current: 5 }))).toEqual([1, 1, 3, 4]);
+        expect(read(play(120, { current: 1 }, { current: 1 }, 2))).toEqual([1, 1, 3, 4]);
+        expect(read(play(120, { current: 1, display: 1, penalties: 3 }, { current: 1, display: 1, penalties: 3 }, 2))).toEqual([1, 1, 3, 4]);
+        expect(read(play(100, { current: 2 }, { current: 1 }, 1))).toEqual([2, 1, undefined, undefined]);
+        expect(read(play(120, { current: 1, penalties: 5 }, { current: 1, penalties: 4 }, 1))).toEqual([1, 1, 5, 4]);
+        expect(read(play(100, { current: 1, penalties: 0 }, { current: 2, penalties: 0 }, 2))).toEqual([1, 2, undefined, undefined]);
+    });
+
     it('requests result refresh only for started, unfinished cup fixtures', () => {
         const started = buildMatch({ id: 30, timestamp: 1_800_000_000 });
         const finished = buildMatch({

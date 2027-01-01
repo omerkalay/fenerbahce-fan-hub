@@ -166,7 +166,10 @@ describe('cup live score', () => {
 
     it('stops at once for a postponed match', async () => {
         fetchDetail.mockResolvedValue({ status: { code: 60, type: 'postponed' } });
+        database.data['cache/nextMatch'] = match;
         expect(await run(0)).toBe('not-played');
+        // The next refresh then lets go of it.
+        expect(database.data['cache/nextMatch'].status.type).toBe('postponed');
         expect(await run(3)).toBe('cup-done');
         expect(database.data['cache/liveMatch']).toBeUndefined();
     });

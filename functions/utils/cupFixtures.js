@@ -1,4 +1,4 @@
-const { withDisplayedGoals } = require('./cupLive');
+const { AFTER_SHOOTOUT, hasPossibleShootout, readGoals, toFixtureScores } = require('./cupLive');
 
 const TURKEY_CUP_UNIQUE_TOURNAMENT_ID = 96;
 const SUPER_CUP_UNIQUE_TOURNAMENT_ID = 505;
@@ -63,16 +63,28 @@ const sortMatchesChronologically = (matches) => asArray(matches)
     .slice()
     .sort((a, b) => getMatchTimestamp(a) - getMatchTimestamp(b));
 
-/** The live match can have counted the kicks from the incidents, which the fixture list does not have. */
-const keepKnownShootout = (match, known) => {
-    const isKnown = known?.homeScore?.penalties != null && known?.awayScore?.penalties != null;
-    if (!isKnown || match.homeScore?.penalties != null || !isMatchCompleted(match)) return match;
-    return {
+const readDisplay = (match) => (match?.homeScore?.display != null && match?.awayScore?.display != null
+    ? { home: Number(match.homeScore.display), away: Number(match.awayScore.display) } : null);
+
+/**
+ * A fixture from a new answer. The live match can have counted the kicks from
+ * the incidents, which the fixture list does not have, so they are kept as long
+ * as the match can still have ended with them.
+ */
+const toCupFixture = (answer, known) => {
+    const match = toFixtureScores(answer);
+    if (!known || !isMatchCompleted(match) || hasPossibleShootout(match)) return match;
+    const goals = readDisplay(match);
+    const isAfterShootout = Number(match.status?.code) === AFTER_SHOOTOUT || (goals && goals.home === goals.away);
+    const merged = {
         ...match,
-        homeScore: { ...match.homeScore, penalties: known.homeScore.penalties },
-        awayScore: { ...match.awayScore, penalties: known.awayScore.penalties },
+        homeScore: { ...match.homeScore, penalties: known.homeScore?.penalties },
+        awayScore: { ...match.awayScore, penalties: known.awayScore?.penalties },
         winnerCode: match.winnerCode ?? known.winnerCode ?? null
     };
+    if (!isAfterShootout || !hasPossibleShootout(merged)) return match;
+    // The kicks can still be in the score of the new answer.
+    return toFixtureScores(merged, goals || readGoals(merged, readDisplay(known)));
 };
 
 const mergeCupFixtureMatches = (existingMatches, incomingEvents, seasonStartYear) => {
@@ -85,7 +97,7 @@ const mergeCupFixtureMatches = (existingMatches, incomingEvents, seasonStartYear
 
     for (const match of asArray(incomingEvents)) {
         if (!match?.id || !isDomesticCupMatch(match) || !isMatchInSeason(match, seasonStartYear)) continue;
-        byId.set(String(match.id), keepKnownShootout(withDisplayedGoals(match), byId.get(String(match.id))));
+        byId.set(String(match.id), toCupFixture(match, byId.get(String(match.id))));
     }
 
     return sortMatchesChronologically(Array.from(byId.values()));

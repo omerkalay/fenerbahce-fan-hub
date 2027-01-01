@@ -8,8 +8,8 @@ const FINISH_SETTLE_MS = 10 * 60 * 1000;
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
-// SofaScore keeps a postponed or cancelled match in the list with its old date.
-const isStillScheduled = (match) => !/^(postponed|cancell?ed)$/i.test(String(match?.status?.type || ''));
+// SofaScore keeps a postponed, cancelled or abandoned match in the list with its old date.
+const isStillScheduled = (match) => !/^(postponed|cancell?ed|abandoned)$/i.test(String(match?.status?.type || ''));
 
 /** What a refresh starts from; the rest of `cache` is far larger and not needed. */
 const REFRESH_CACHE_KEYS = Object.freeze([
