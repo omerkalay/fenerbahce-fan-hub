@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 let deliver: (payload: unknown) => unknown = () => undefined;
 
@@ -13,6 +13,7 @@ vi.mock('firebase/messaging', () => ({
 }));
 
 import { onMessage } from 'firebase/messaging';
+import { requestNotificationPermission } from './useNotificationPermission';
 import { useForegroundMessaging } from './useForegroundMessaging';
 
 describe('useForegroundMessaging', () => {
@@ -35,5 +36,15 @@ describe('useForegroundMessaging', () => {
             body: '1-0',
             data: { url: 'https://omerkalay.com/fenerbahce-fan-hub/' },
         }));
+    });
+
+    it('starts listening once the fan allows notifications', async () => {
+        vi.mocked(onMessage).mockClear();
+        const notification = { permission: 'default', requestPermission: async () => { notification.permission = 'granted'; return 'granted'; } };
+        vi.stubGlobal('Notification', notification);
+        renderHook(() => useForegroundMessaging());
+        expect(onMessage).not.toHaveBeenCalled();
+        await act(async () => { await requestNotificationPermission(); });
+        await waitFor(() => expect(onMessage).toHaveBeenCalledTimes(1));
     });
 });

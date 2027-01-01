@@ -1,17 +1,19 @@
 import { useEffect } from 'react';
+import useNotificationPermission from './useNotificationPermission';
 
 export function useForegroundMessaging(enabled = true) {
+  // A fan who allows notifications while the site is open gets them right away.
+  const permission = useNotificationPermission();
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || permission !== 'granted') return;
+    let cancelled = false;
     let unsubscribe: (() => void) | undefined;
     const setupForegroundMessaging = async () => {
       try {
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
         const { getFirebaseMessaging } = await import('../firebase');
         const { onMessage } = await import('firebase/messaging');
         const messaging = await getFirebaseMessaging();
-        if (!messaging) return;
+        if (!messaging || cancelled) return;
 
         unsubscribe = onMessage(messaging, async (payload) => {
           console.log('📩 Foreground message:', payload);
@@ -38,6 +40,9 @@ export function useForegroundMessaging(enabled = true) {
     };
 
     setupForegroundMessaging();
-    return () => { if (unsubscribe) unsubscribe(); };
-  }, [enabled]);
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [enabled, permission]);
 }

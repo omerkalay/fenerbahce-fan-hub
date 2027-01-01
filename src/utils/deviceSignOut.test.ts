@@ -71,4 +71,21 @@ describe('stopDeviceNotifications', () => {
         expect(fetchMock).not.toHaveBeenCalled();
         expect(mockDiscard).not.toHaveBeenCalled();
     });
+
+    it('cuts the browser off from its push service when neither way worked', async () => {
+        const unsubscribe = vi.fn().mockResolvedValue(true);
+        Object.defineProperty(navigator, 'serviceWorker', {
+            configurable: true,
+            value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ unsubscribe }) } }) },
+        });
+        persistFcmToken('laptop');
+        await stopDeviceNotifications(user);
+        expect(unsubscribe).not.toHaveBeenCalled();
+        persistFcmToken('laptop');
+        fetchMock.mockRejectedValue(new TypeError('offline'));
+        mockDiscard.mockRejectedValue(new Error('offline'));
+        await stopDeviceNotifications(user);
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        expect(loadFcmToken()).toBeNull();
+    });
 });

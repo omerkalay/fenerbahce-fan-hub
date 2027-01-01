@@ -369,4 +369,28 @@ describe('useNotificationPreferences', () => {
 
         consoleSpy.mockRestore();
     });
+
+    it('keeps what the fan changed before the saved choices arrived', async () => {
+        let answer!: (value: unknown) => void;
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        const user = makeUser();
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        act(() => { result.current.openDraft(); });
+        const wasOn = result.current.currentDraftOptions.threeHours;
+        act(() => { result.current.toggleOption('threeHours'); });
+        await act(async () => { answer({ ok: true, status: 200, json: async () => ({ options: { generalNotifications: true, threeHours: wasOn, transfers: false } }) }); });
+        expect(result.current.hasActiveNotifications).toBe(true);
+        expect(result.current.currentDraftOptions).toMatchObject({ threeHours: !wasOn, generalNotifications: true, transfers: false });
+    });
+
+    it('leaves a new account on the defaults it can save', async () => {
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: false, status: 404 });
+        const user = makeUser();
+        const { result } = renderHook(() => useNotificationPreferences(user));
+        act(() => { result.current.openDraft(); });
+        const defaults = result.current.currentDraftOptions;
+        await act(async () => {});
+        expect(result.current.currentDraftOptions).toEqual(defaults);
+        expect(result.current.hasDraftChanges).toBe(true);
+    });
 });
