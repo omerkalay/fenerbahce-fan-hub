@@ -52,6 +52,20 @@ describe('XiPredictionPanel', () => {
         expect(await screen.findByText(/Sahadaki 11 tahmin olarak kayıtlı/)).toBeInTheDocument();
     });
 
+    it('can be updated when only places or the formation changed', async () => {
+        const open = { val: () => match(5 * 3_600_000) };
+        const { rerender } = render(<XiPredictionPanel players={players} slots={slots} formation="4-2-3-1" />);
+        act(() => listeners.get('cache/nextMatch')?.(open));
+        const saved = { formation: '4-2-3-1', players: players.map(({ id, name }, index) => ({ id, name, slot: slots[index] })) };
+        act(() => listeners.get('predictions/xi/matches/14000001/entries/fan')?.({ val: () => saved }));
+        expect(screen.getByRole('button', { name: 'Tahmin kaydedildi' })).toBeDisabled();
+        const swapped = ['GK', 'LB', 'CB1', 'CB2', 'RB', ...slots.slice(5)];
+        rerender(<XiPredictionPanel players={players} slots={swapped} formation="4-2-3-1" />);
+        expect(screen.getByRole('button', { name: 'Tahmini güncelle' })).toBeEnabled();
+        rerender(<XiPredictionPanel players={players} slots={slots} formation="4-3-3" />);
+        expect(screen.getByRole('button', { name: 'Tahmini güncelle' })).toBeEnabled();
+    });
+
     it('asks for the missing players and locks 75 minutes before kickoff', async () => {
         const { rerender } = render(<XiPredictionPanel players={players.slice(0, 9)} slots={slots} formation="4-2-3-1" />);
         act(() => listeners.get('cache/nextMatch')?.({ val: () => match(5 * 3_600_000) }));
