@@ -6,20 +6,32 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.70.1-blue)
+![Version](https://img.shields.io/badge/version-2.71.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.70.1
+## What's New in v2.71.0
 
-- **Clearer Home Screen** - Everything about the match sits right under the match card, with the reactions first while it is played and last night's results together the next morning (v2.70.1)
+- **Safer Cup Nights** - Missing, early or corrected answers about a cup match no longer give wrong points, and a corrected result corrects them
+- **Every Goal Told** - Goals scored close together each get their own notification, and a result notification that was refused is sent again
+- **Live From Kickoff** - The score starts by itself on every page, and a finished match moves to the played ones with its penalties
+- **Notification Settings** - They follow the permission of the browser, and signing out without a connection stops the notifications too
+- **Sent Notifications** - Administrators see every notification sent and who it reached
+- **Numbered Fans** - Fans without a name on their account each have a number of their own
+
+<details>
+<summary>Previous: v2.70.0 – v2.70.1</summary>
+
+- **Clearer Home Screen** - Everything about the match sits right under the match card, with the reactions first while it is played and last night's results together the next morning
 - **Opponents** - Our record against all 87 clubs met since 2016, each opening every match with its scorers
 - **Steadier Match Nights** - One wrong or late answer no longer ends a match, takes a goal back or settles predictions, and a missed result is counted the next morning
 - **Injury and Suspension List** - Player photos, with the reason and the state in one row
 - **Values First** - Market and squad values right under the name on player and club cards
 - **Lighter Site** - Smaller pictures and fonts, and the administrator's windows load only for administrators
+
+</details>
 
 <details>
 <summary>Previous: v2.69.0 – v2.69.2</summary>
@@ -34,18 +46,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.68.0</summary>
+<summary>Previous: v2.5.0 – v2.68.0</summary>
 
-- **Matches of the Week** - Every league match of the week in the standings window, the next three on the home screen
-- **Same Matches Last Season** - This season's league points beside the same matches of last season
-- **European Away Map** - The cities of the European away matches, each opening its matches
-- **Clearer Match Rows** - Crests beside the score in every list, and tidier match details with the fans' player of the match
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.67.0</summary>
-
+- **v2.68.0** - Matches of the week, last season's same matches, European away map
 - **v2.67.0** - The club's 120th year crest until the end of the season
 - **v2.66.0** - The year in review, coaches, match odds, points for the title
 - **v2.65.0** - UEFA club ranking, contracts, saved points, fixture difficulty
@@ -149,7 +152,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **İlk 11**: Review, build, publish or remove the starting eleven
 - **Oyuncular**: Injuries and doubts by hand; league cards and suspensions are counted automatically and can be corrected
 - **Taraftarlar**: Usage numbers, and the list of fans with their notifications, votes and predictions
-- Shares, fan polls and notifications start from the buttons on the home screen
+- Shares, fan polls and notifications start from the buttons on the home screen, and **Geçmiş bildirimler** lists what was sent and who got it
 
 ## Tech Stack
 
@@ -360,4 +363,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.70.1** | December 2026
+**v2.71.0** | January 2027
