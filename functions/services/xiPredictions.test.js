@@ -92,6 +92,20 @@ describe('scoreXiPredictions', () => {
         expect(await cleanupXiPredictions({ database, now: KICKOFF })).toBe(1);
     });
 
+    it('keeps an unscored lineup as long as its result is looked for, and the newest match on screen', async () => {
+        const day = 86400_000;
+        const kickoffAt = nextMatch.startTimestamp * 1000;
+        const starters = Array.from({ length: 11 }, (_, index) => ({ name: `Player ${index + 1}`, number: index + 1 }));
+        const database = createDatabase({ predictions: { xi: { latest: 'new', matches: {
+            new: { meta: { kickoffAt }, result: {} },
+            old: { meta: { kickoffAt: kickoffAt - 2 * day }, entries: { a: { name: 'A', players: [{ id: 1, name: 'Player 1', number: 1 }] } } }
+        } } } });
+        expect(await cleanupXiPredictions({ database, now: kickoffAt + 5 * day })).toBe(0);
+        await scoreXiPredictions({ matchId: 'old', starters, database, now: kickoffAt + 1 });
+        expect(database.data.predictions.xi.latest).toBe('new');
+        expect(database.data.predictions.xi.matches.old.result).toMatchObject({ predictions: 1 });
+    });
+
     it('needs a full lineup', () => {
         expect(fenerbahceStartersFromLineups({ home: { starters: [{ name: 'X' }] } }, 'home')).toBeNull();
     });
