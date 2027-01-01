@@ -117,7 +117,29 @@ describe('Dashboard lineups during the match', () => {
 });
 
 describe('Dashboard order', () => {
-    it.each(['countdown', 'in', 'post'] as const)('keeps club news below the sections of the match (%s)', (state) => {
+    const sections = () => screen.getAllByTestId('section').map((section) => section.textContent);
+    const CLUB_NEWS = ['FanPolls', 'Birthdays', 'NationalMatches', 'Transfers', 'NextMatchesPanel'];
+
+    it('keeps the opponent on top until kickoff, and brings both predictions up with the lineups', () => {
+        render(dashboard(1));
+        expect(sections()).toEqual([
+            'MatchReactions', 'OpponentAnalysis', 'ScorePrediction result', 'XiPredictionCard result', 'ManOfTheMatch',
+            'ScorePrediction next match', 'XiPredictionCard next match', ...CLUB_NEWS
+        ]);
+        const score = screen.getByText('ScorePrediction next match');
+        publish(1, true);
+        expect(sections()).toEqual([
+            'MatchReactions', 'OpponentAnalysis', 'XiPredictionCard next match', 'ScorePrediction next match',
+            'ScorePrediction result', 'XiPredictionCard result', 'ManOfTheMatch', ...CLUB_NEWS
+        ]);
+        // The same card moved, so a score being chosen is not lost.
+        expect(screen.getByText('ScorePrediction next match')).toBe(score);
+        const lineups = screen.getByRole('button', { name: /İlk 11’ler Açıklandı/ });
+        expect(screen.getByText('OpponentAnalysis').compareDocumentPosition(lineups) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(lineups.compareDocumentPosition(screen.getByText('XiPredictionCard next match')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each(['in', 'post'] as const)('keeps club news below the sections of the match (%s)', (state) => {
         render(dashboard(1, state));
         expect(screen.getAllByTestId('section').map((section) => section.textContent)).toEqual([
             'MatchReactions', 'ScorePrediction result', 'XiPredictionCard result', 'ManOfTheMatch',

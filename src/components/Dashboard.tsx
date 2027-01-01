@@ -252,6 +252,37 @@ const Dashboard: React.FC<DashboardProps> = ({
         </button>
     );
 
+    const opponentAnalysis = {
+        key: `opponent-${matchData.id}`,
+        section: !safeMode && (
+            <OpponentAnalysis
+                matchId={matchData.id}
+                venue={findVenue(matchData)}
+                isKnockout={isKnockoutMatch(matchData)}
+                kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
+            />
+        )
+    };
+    const lineups = { key: 'lineups', section: !areLineupsInMatchCentre && lineupCard };
+    const rivalScores = { key: 'rivals', section: <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} /> };
+    // How the last match ended for the fan.
+    const lastMatch = [
+        { key: 'score-result', section: !safeMode && <ScorePrediction matchData={null} /> },
+        { key: 'xi-result', section: !safeMode && <XiPredictionCard matchData={null} /> },
+        { key: 'motm', section: (!safeMode || motmPreview) && <ManOfTheMatch preview={safeMode ? motmPreview : undefined} /> }
+    ];
+    const scorePrediction = { key: 'score', section: !safeMode && <ScorePrediction matchData={matchData} showResult={false} /> };
+    const xiPrediction = { key: 'xi', section: !safeMode && <XiPredictionCard matchData={matchData} showResult={false} onOpenBuilder={onOpenBuilder} /> };
+    // Keyed, so a section that changes place keeps the score the fan is choosing in it.
+    const matchSections = areLineupsNew
+        // Until kickoff the opponent stays on top, and news of the lineups brings both predictions up with it.
+        ? lineupCard
+            ? [opponentAnalysis, lineups, xiPrediction, scorePrediction, rivalScores, ...lastMatch]
+            : [opponentAnalysis, rivalScores, ...lastMatch, scorePrediction, xiPrediction]
+        : liveMatchState === 'post'
+            ? [rivalScores, ...lastMatch, lineups, opponentAnalysis, scorePrediction, xiPrediction]
+            : [lineups, rivalScores, ...lastMatch, opponentAnalysis, scorePrediction, xiPrediction];
+
     return (
         <div className="pb-6">
             <DashboardMatchHero
@@ -290,52 +321,9 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             )}
 
-            {liveMatchState !== 'post' && !areLineupsInMatchCentre && lineupCard}
-
-            <RivalScores {...rivals} onOpenTable={() => openStandingsModal('superlig')} />
-
-            {/* How the last match ended for the fan, then everything about the next one. */}
-            {!safeMode && (
-                <div className="empty:hidden">
-                    <ScorePrediction matchData={null} />
-                </div>
-            )}
-
-            {!safeMode && (
-                <div className="empty:hidden">
-                    <XiPredictionCard matchData={null} />
-                </div>
-            )}
-
-            {(!safeMode || motmPreview) && (
-                <div className="empty:hidden">
-                    <ManOfTheMatch preview={safeMode ? motmPreview : undefined} />
-                </div>
-            )}
-
-            {liveMatchState === 'post' && lineupCard}
-
-            {!safeMode && (
-                <OpponentAnalysis
-                    key={matchData.id}
-                    matchId={matchData.id}
-                    venue={findVenue(matchData)}
-                    isKnockout={isKnockoutMatch(matchData)}
-                    kickoffMs={matchData.startTimestamp ? matchData.startTimestamp * 1000 : null}
-                />
-            )}
-
-            {!safeMode && (
-                <div className="empty:hidden">
-                    <ScorePrediction matchData={matchData} showResult={false} />
-                </div>
-            )}
-
-            {!safeMode && (
-                <div className="empty:hidden">
-                    <XiPredictionCard matchData={matchData} showResult={false} onOpenBuilder={onOpenBuilder} />
-                </div>
-            )}
+            {matchSections.map(({ key, section }) => (
+                <div key={key} className="empty:hidden">{section}</div>
+            ))}
 
             {/* Club news stays below everything about the match on the card. */}
             {!safeMode && <FanPolls />}
