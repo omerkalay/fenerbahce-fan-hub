@@ -73,6 +73,25 @@ describe('cup matches', () => {
         expect(entries.a.points).toBe(3);
     });
 
+    it('gives the points to the right side when Fenerbahçe plays away', async () => {
+        const away = { homeTeam: { id: 1, name: 'Rakip A' }, awayTeam: { id: 3052, name: 'Fenerbahçe' } };
+        const upcoming = { ...cupMatch({ type: 'notstarted' }), ...away };
+        const database = createDatabase({ cache: { nextMatch: upcoming } });
+        const save = (uid, fenerbahce, opponent) => savePrediction({
+            uid, name: uid, matchId: 14000001, fenerbahce, opponent, database, now: KICKOFF - 1000
+        });
+        await save('exact', 2, 0);
+        await save('winner', 1, 0);
+        await save('loser', 0, 2);
+
+        const finished = { ...cupMatch({ type: 'finished', code: 100 }, { display: 0, normaltime: 0 }, { display: 2, normaltime: 2 }), ...away };
+        expect(await scoreMissedCupPredictions({ matches: [finished], database })).toBe(1);
+        const { meta, result, entries } = database.data.predictions.matches['14000001'];
+        expect(meta).toMatchObject({ opponentName: 'Rakip A', fenerbahceIsHome: false });
+        expect(result).toMatchObject({ fenerbahce: 2, opponent: 0 });
+        expect([entries.exact.points, entries.winner.points, entries.loser.points]).toEqual([3, 1, 0]);
+    });
+
     it('waits while the match is open or the 90-minute score is unknown', async () => {
         const database = createDatabase(seed());
         const matches = [

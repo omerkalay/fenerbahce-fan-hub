@@ -70,6 +70,19 @@ describe('ScorePrediction', () => {
         expect(screen.getByRole('button', { name: /Tahmin kaydedildi/ })).toBeDisabled();
     });
 
+    it('saves the goals for the right side when Fenerbahçe plays away', async () => {
+        mockUser = { uid: 'fan-1', getIdToken: vi.fn().mockResolvedValue('token') } as unknown as User;
+        mockSubmit.mockResolvedValue({ fenerbahce: 2, opponent: 0, updatedAt: 1 });
+        const { homeTeam, awayTeam } = match();
+        render(<ScorePrediction matchData={match({ homeTeam: awayTeam, awayTeam: homeTeam })} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Fenerbahçe golünü artır' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tahmin et' }));
+
+        await waitFor(() => expect(mockSubmit).toHaveBeenCalledWith('14000001', 2, 0, 'token'));
+        expect(await screen.findByText(/Tahminin 0-2/)).toBeInTheDocument();
+    });
+
     it('does not submit for a signed-out fan', async () => {
         render(<ScorePrediction matchData={match()} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Tahmin et' }));
