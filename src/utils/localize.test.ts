@@ -35,6 +35,11 @@ describe('localizeTeamName', () => {
         expect(localizeTeamName('Caykur Rizespor')).toBe('Rizespor');
     });
 
+    it('has one name for Gaziantep', () => {
+        expect(localizeTeamName('Gaziantep FK')).toBe('Gaziantep');
+        expect(localizeTeamName('Gaziantepspor')).toBe('Gaziantepspor');
+    });
+
     it('is case insensitive', () => {
         expect(localizeTeamName('FENERBAHCE')).toBe('Fenerbahçe');
         expect(localizeTeamName('besiktas')).toBe('Beşiktaş');
