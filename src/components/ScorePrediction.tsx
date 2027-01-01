@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { get, onValue, ref } from 'firebase/database';
-import { CheckCircle, Minus, Plus, Target } from 'lucide-react';
+import { CheckCircle, Equal, Minus, Plus, Target } from 'lucide-react';
 import { database } from '../firebase';
 import { useAuth } from '../contexts/authContextDef';
 import { getSignInErrorMessage } from '../utils/authHelpers';
@@ -15,6 +15,7 @@ import {
 import { submitScorePrediction } from '../services/api';
 import GoogleSignInModal, { GoogleSignInButton } from './GoogleSignInModal';
 import PredictionHowTo from './PredictionHowTo';
+import TeamLogo from './TeamLogo';
 import type {
     MatchData,
     ScorePredictionDistribution,
@@ -79,47 +80,44 @@ const toDistribution = (value: unknown): ScorePredictionDistribution | null => {
 
 const percent = (count: number, total: number) => Math.round((count / total) * 100);
 
-const DistributionView = ({ distribution, opponentName, fenerbahceIsHome }: {
+const DistributionView = ({ distribution, opponentName, opponentId, fenerbahceIsHome }: {
     distribution: ScorePredictionDistribution;
     opponentName: string;
+    opponentId: number | null;
     fenerbahceIsHome: boolean;
 }) => {
     const { total } = distribution;
-    const parts = [
-        { key: 'fenerbahce', label: 'Fenerbahçe', count: distribution.fenerbahce, bar: 'bg-yellow-400', text: 'text-yellow-400' },
-        { key: 'draw', label: 'Beraberlik', count: distribution.draw, bar: 'bg-slate-400', text: 'text-slate-300' },
-        { key: 'opponent', label: opponentName, count: distribution.opponent, bar: 'bg-blue-400', text: 'text-blue-300' }
+    const mostWritten = distribution.topScores?.[0];
+    const row = 'flex items-center gap-3 border-t border-white/5 py-2.5';
+    const outcomes = [
+        {
+            key: 'fenerbahce', label: 'Fenerbahçe kazanır', count: distribution.fenerbahce, tone: 'text-yellow-400',
+            mark: <TeamLogo teamId={FENERBAHCE_ID} name="Fenerbahçe" wrapperClassName="h-6 w-6 shrink-0" />
+        },
+        {
+            key: 'draw', label: 'Berabere biter', count: distribution.draw, tone: 'text-slate-300',
+            mark: <span className="flex h-6 w-6 shrink-0 items-center justify-center text-slate-400"><Equal className="h-4 w-4" aria-hidden="true" /></span>
+        },
+        {
+            key: 'opponent', label: `${opponentName} kazanır`, count: distribution.opponent, tone: 'text-slate-300',
+            mark: <TeamLogo teamId={opponentId} name={opponentName} wrapperClassName="h-6 w-6 shrink-0" />
+        }
     ];
     return (
-        <div className="mb-3" aria-label="Tahmin dağılımı">
-            <p className="mb-2 text-xs font-semibold text-slate-300">Taraftar ne dedi?</p>
-            <div className="flex h-2.5 overflow-hidden rounded-full bg-white/5">
-                {parts.filter((part) => part.count > 0).map((part) => (
-                    <span key={part.key} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />
-                ))}
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                {parts.map((part) => (
-                    <div key={part.key} className="min-w-0">
-                        <p className={`text-sm font-bold tabular-nums ${part.text}`}>%{percent(part.count, total)}</p>
-                        <p className="truncate text-xs text-slate-400">{part.label}</p>
-                    </div>
-                ))}
-            </div>
-            {distribution.topScores && distribution.topScores.length > 0 && (
-                <div className="mt-3">
-                    <p className="mb-1.5 text-xs text-slate-400">En çok tahmin edilen skorlar</p>
-                    <div className="grid grid-cols-3 gap-2">
-                        {distribution.topScores.map((score, index) => (
-                            <div
-                                key={`${score.fenerbahce}-${score.opponent}`}
-                                className={`rounded-xl border px-2 py-1.5 text-center ${index === 0 ? 'border-white/10 bg-white/10' : 'border-white/5 bg-white/5'}`}
-                            >
-                                <p className="text-base font-bold tabular-nums text-white">{formatScore(score, fenerbahceIsHome)}</p>
-                                <p className="text-xs text-slate-400">{score.count} kişi</p>
-                            </div>
-                        ))}
-                    </div>
+        <div aria-label="Tahmin dağılımı">
+            <p className="mb-2 text-sm font-semibold text-white">Taraftar ne dedi?</p>
+            {outcomes.map(({ key, label, count, tone, mark }) => (
+                <div key={key} className={row}>
+                    {mark}
+                    <span className="min-w-0 flex-1 text-sm font-semibold text-white">{label}</span>
+                    <span className={`text-sm font-bold tabular-nums ${tone}`}>%{percent(count, total)}</span>
+                </div>
+            ))}
+            {mostWritten && (
+                <div className={row}>
+                    <span className="min-w-0 flex-1 text-sm text-slate-400">En çok yazılan skor</span>
+                    <span className="text-xs text-slate-400">{mostWritten.count} kişi</span>
+                    <span className="text-sm font-bold tabular-nums text-white">{formatScore(mostWritten, fenerbahceIsHome)}</span>
                 </div>
             )}
         </div>
@@ -318,6 +316,8 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
         ? localizeTeamName((fenerbahceIsHome ? matchData.awayTeam : matchData.homeTeam).name)
         : 'Rakip';
 
+    const opponentId = matchData ? (fenerbahceIsHome ? matchData.awayTeam : matchData.homeTeam).id : null;
+
     const handleSubmit = async () => {
         if (!matchId || isLocked || submitting || authLoading) return;
         if (!user) {
@@ -363,7 +363,7 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
                     </div>
                 </div>
                 <p className="mt-3 text-xs text-slate-400">
-                    {latestResult.predictions} tahmin · {latestResult.exact} tam skor · Tam skor 3, doğru sonuç 1 puan
+                    {latestResult.predictions} tahmin · {latestResult.exact} tam skor
                 </p>
             </CardShell>
         );
@@ -391,7 +391,7 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
     const currentCard = showCurrent && matchData ? (
         <CardShell subtitle={subtitle}>
             {isLocked && distribution && (
-                <DistributionView distribution={distribution} opponentName={opponentName} fenerbahceIsHome={fenerbahceIsHome} />
+                <DistributionView distribution={distribution} opponentName={opponentName} opponentId={opponentId} fenerbahceIsHome={fenerbahceIsHome} />
             )}
             {!isLocked && (
                 <>
@@ -414,7 +414,7 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
                 </>
             )}
             <p className={`text-xs text-slate-400 ${isLocked ? '' : 'mt-3'}`}>
-                {isLocked && distribution ? distribution.total : count} kişi tahmin etti · Tam skor 3, doğru sonuç 1 puan
+                {isLocked && distribution ? distribution.total : count} kişi tahmin etti
             </p>
             {!isLocked && showHowTo && (
                 <div className="mt-2 border-t border-white/5 pt-1">
