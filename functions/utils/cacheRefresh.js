@@ -1,5 +1,10 @@
 const { buildSeasonMeta, resolveSeasonState } = require('./seasonState');
 const { sortMatchesChronologically } = require('./cupFixtures');
+const { isSameMatch } = require('./matchIdentity');
+const { LATE_MATCH_LIMIT_MS } = require('./matchPhase');
+
+/** The result is still looked at for a few minutes after the whistle. */
+const FINISH_SETTLE_MS = 10 * 60 * 1000;
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
@@ -37,6 +42,17 @@ const createRefreshCache = ({
 const isStillToCome = (match, now) => Number(match?.startTimestamp) * 1000 > now;
 
 /**
+ * A match that has kicked off leaves SofaScore's list of coming matches, but the
+ * live score and its pushes follow `nextMatch` until the result has settled.
+ */
+const isStillPlayed = ({ nextMatch, lastFinishedMatch }, now) => {
+    const kickoffMs = Number(nextMatch?.startTimestamp) * 1000;
+    if (!(now >= kickoffMs && now < kickoffMs + LATE_MATCH_LIMIT_MS)) return false;
+    return !(lastFinishedMatch && isSameMatch(lastFinishedMatch, nextMatch)
+        && now - Number(lastFinishedMatch.finalizedAt) >= FINISH_SETTLE_MS);
+};
+
+/**
  * Takes over the fetched matches. An answer that is empty or partly broken and
  * lacks a match still to come cannot be trusted, so it throws and the last good
  * matches stay.
@@ -52,7 +68,8 @@ const applyMatchFetchSuccess = (cache, events, {
     if (isMissing && (listedIds.size === 0 || brokenCount > 0)) {
         throw new Error('A match still to come is missing from a broken answer');
     }
-    const normalizedEvents = sortMatchesChronologically(asArray(events)).filter(isStillScheduled);
+    const isPlaying = cache.nextMatch && !listedIds.has(String(cache.nextMatch.id)) && isStillPlayed(cache, now);
+    const normalizedEvents = sortMatchesChronologically([...(isPlaying ? [cache.nextMatch] : []), ...asArray(events)]).filter(isStillScheduled);
 
     return {
         ...cache,
