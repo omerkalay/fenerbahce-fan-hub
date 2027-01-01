@@ -110,6 +110,20 @@ describe('cacheRefresh', () => {
         expect(() => applyMatchFetchSuccess(initial, later, { brokenCount: 1, now: kickoff - 1 })).toThrow();
         expect(applyMatchFetchSuccess(initial, later, { now: kickoff - 1 }).nextMatch.id).toBe('later');
         expect(applyMatchFetchSuccess(initial, [oldMatch, ...later], { brokenCount: 1, now: kickoff - 1 }).nextMatch.id).toBe(oldMatch.id);
-        expect(applyMatchFetchSuccess(initial, [], { now: kickoff + 1 })).toMatchObject({ nextMatch: null, matchFetchStatus: 'ok' });
+        expect(applyMatchFetchSuccess(initial, [], { now: kickoff + 6 * 3600_000 })).toMatchObject({ nextMatch: null, matchFetchStatus: 'ok' });
+    });
+
+    it('keeps the match being played until its result has settled', () => {
+        const kickoff = 1_799_170_200_000;
+        const playing = { id: 1, startTimestamp: kickoff / 1000, homeTeam: { name: 'Trabzonspor' }, awayTeam: { name: 'Fenerbahçe' } };
+        const coming = [{ id: 2, startTimestamp: kickoff / 1000 + 8 * 86400 }];
+        const refresh = (minute, lastFinishedMatch = null) => applyMatchFetchSuccess(
+            { nextMatch: playing, lastFinishedMatch }, coming, { now: kickoff + minute * 60_000 }
+        );
+        expect(refresh(30)).toMatchObject({ nextMatch: { id: 1 }, next3Matches: [{ id: 1 }, { id: 2 }] });
+        const finished = { ...playing, startTimestamp: kickoff, finalizedAt: kickoff + 110 * 60_000 };
+        expect(refresh(112, finished).nextMatch.id).toBe(1);
+        expect(refresh(125, finished).nextMatch.id).toBe(2);
+        expect(refresh(301).nextMatch.id).toBe(2);
     });
 });

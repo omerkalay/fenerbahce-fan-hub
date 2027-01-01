@@ -77,6 +77,15 @@ describe('health alerts', () => {
         expect(messaging.sendEach).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps an admin on the list while the sign-in service is down', async () => {
+        const database = createDatabase({ ...brokenSofascore, notifications: { admin1: { fcmToken: 'admin-token' } } });
+        database.data.ops.healthAlerts = { recipients: { admin1: { registeredAt: 1 }, gone: { registeredAt: 1 } } };
+        const authService = { getUser: async (uid) => { throw Object.assign(new Error(), { code: uid === 'gone' ? 'auth/user-not-found' : 'app/network-timeout' }); } };
+        const result = await runHealthCheck({ database, messaging: createMessaging(), authService, now: NOW });
+        expect(result.delivery.sent).toBe(1);
+        expect(Object.keys(database.data.ops.healthAlerts.recipients)).toEqual(['admin1']);
+    });
+
     it('runs the scheduled check at most hourly', async () => {
         const database = createDatabase({ ops: { healthAlerts: { lastCheckAt: NOW - 10 * 60 * 1000 } } });
         const options = { database, messaging: createMessaging(), authService: createAuth({}) };

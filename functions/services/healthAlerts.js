@@ -32,7 +32,18 @@ const loadAdminRecipients = async (database, authService) => {
     const uids = Object.keys(snapshot.val() || {}).filter((uid) => RECIPIENT_ID_PATTERN.test(uid));
     const recipients = [];
     for (const uid of uids) {
-        const user = await authService.getUser(uid).catch(() => null);
+        let user = null;
+        try {
+            user = await authService.getUser(uid);
+        } catch (error) {
+            // Only a deleted account leaves the list; the sign-in service can be down for a moment,
+            // and then the alert still goes to the admin on record.
+            if (error?.code !== 'auth/user-not-found') {
+                console.error('Admin account check failed:', error?.code || 'unknown');
+                recipients.push(...listAccountRecipients(uid, (await database.ref(`notifications/${uid}`).once('value')).val()));
+                continue;
+            }
+        }
         if (!user || user.disabled || user.customClaims?.admin !== true) {
             await database.ref(`${ALERTS_ROOT}/recipients/${uid}`).remove();
             continue;
