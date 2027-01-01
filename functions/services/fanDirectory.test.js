@@ -11,7 +11,7 @@ const meta = (opponentName, fenerbahceIsHome, days) => ({ opponentName, fenerbah
 const data = {
     notifications: { a: { fcmToken: 'secret-token', generalNotifications: true, dailyCheck: true }, b: { generalNotifications: true } },
     cache: { nextMatch: { id: 200, startTimestamp: NOW / 1000 + 86400, homeTeam: { id: 1, name: 'Rakip A' }, awayTeam: { id: 3052, name: 'Fenerbahçe' } } },
-    match_polls: { 200: { users: { a: 'away', b: 'draw' } } },
+    match_polls: { 200: { users: { a: 'home', b: 'draw' } } },
     predictions: {
         matches: {
             200: { meta: meta('Rakip A', false, 1), entries: { a: { fenerbahce: 2, opponent: 1 } } },
@@ -67,6 +67,22 @@ describe('fan directory', () => {
         expect(find('score-100').groups).toEqual([{ label: '3-0', people: [{ id: 'b', note: '5 puan' }] }]);
         expect(find('xi-200').groups[0].label).toBe('Oyuncu Bir, Oyuncu İki');
         expect(find('motm-100').groups[0].label).toBe('Oyuncu Dokuz');
+    });
+
+    it.each([
+        ['home', { id: 3052, name: 'Fenerbahçe' }, { id: 1, name: 'Rakip A' }, ['Fenerbahçe', 'Beraberlik', 'Rakip A'], '2-1'],
+        ['away', { id: 1, name: 'Rakip A' }, { id: 3052, name: 'Fenerbahçe' }, ['Rakip A', 'Beraberlik', 'Fenerbahçe'], '1-2']
+    ])('reads a "home" vote as Fenerbahçe in %s matches', async (side, homeTeam, awayTeam, order, score) => {
+        const { questions } = await load({
+            cache: { nextMatch: { id: 200, startTimestamp: NOW / 1000 + 86400, homeTeam, awayTeam } },
+            match_polls: { 200: { users: { a: 'home', b: 'home', c: 'away' } } },
+            predictions: { matches: { 200: { meta: meta('Rakip A', side === 'home', 1), entries: { a: { fenerbahce: 2, opponent: 1 } } } } }
+        });
+        const { groups } = questions.find(({ id }) => id === 'winner-200');
+        expect(groups.map(({ label }) => label)).toEqual(order);
+        expect(Object.fromEntries(groups.map(({ label, people }) => [label, people.map(({ id }) => id)])))
+            .toEqual({ Fenerbahçe: ['a', 'b'], Beraberlik: [], 'Rakip A': ['c'] });
+        expect(questions.find(({ id }) => id === 'score-200').groups[0].label).toBe(score);
     });
 
     it('keeps older predictions apart from the matches that are still listed', async () => {

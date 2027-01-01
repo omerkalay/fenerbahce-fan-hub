@@ -12,7 +12,6 @@ const USER_PAGE_SIZE = 1000;
 /** Far above today's size; past it the list says that it is cut. */
 const MAX_USER_PAGES = 2;
 const MAX_HISTORY = 10;
-const WINNER_ORDER = ['home', 'draw', 'away'];
 const ROUND_LABELS = { summer: 'Eylül tahmini', winter: 'Şubat tahmini' };
 
 const isRecord = (value) => Boolean(value) && typeof value === 'object';
@@ -89,9 +88,14 @@ const buildFanPollQuestions = (polls) => listOf(polls?.items)
 /** Everything asked about one match, in the order the site asks it. */
 const buildMatchQuestions = (matchId, meta, { polls, scores, xi, motm }) => {
     const match = matchTitle(meta);
-    const sides = match.split(' - ');
     const base = { matchId, match, closesAt: null };
-    const winnerLabels = { home: sides[0], draw: 'Beraberlik', away: sides[1] };
+    // A "home" vote always means Fenerbahçe, wherever the match is played (src/components/Poll.tsx).
+    const winnerOptions = [
+        { key: 'home', label: 'Fenerbahçe' },
+        { key: 'draw', label: 'Beraberlik' },
+        { key: 'away', label: meta.opponentName || 'Rakip' }
+    ];
+    if (meta.fenerbahceIsHome === false) winnerOptions.reverse();
     const candidates = listOf(motm?.matches?.[matchId]?.ballot?.candidates);
     return [
         {
@@ -99,7 +103,7 @@ const buildMatchQuestions = (matchId, meta, { polls, scores, xi, motm }) => {
             id: `winner-${matchId}`,
             kind: 'winner',
             title: 'Maçı kim kazanır?',
-            groups: groupByOption(WINNER_ORDER.map((key) => ({ key, label: winnerLabels[key] })), polls?.[matchId]?.users)
+            groups: groupByOption(winnerOptions, polls?.[matchId]?.users)
         },
         {
             ...base,
