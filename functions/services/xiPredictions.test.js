@@ -45,8 +45,9 @@ const eleven = squad.slice(0, 11).map((player) => player.id);
 describe('saveXiPrediction', () => {
     it('saves eleven squad players and locks 75 minutes before kickoff', async () => {
         const database = createDatabase({ cache: { nextMatch, squad } });
-        const saved = await saveXiPrediction({ uid: 'fan', name: 'Fan', matchId: '14000001', playerIds: eleven, formation: '4-2-3-1', database, now: KICKOFF - 2 * 3_600_000 });
+        const saved = await saveXiPrediction({ uid: 'fan', name: 'Fan', matchId: '14000001', playerIds: eleven, formation: '4-1-2-1-2 Diamond', database, now: KICKOFF - 2 * 3_600_000 });
         expect(saved.status).toBe(200);
+        expect(saved.prediction.formation).toBe('4-1-2-1-2 Diamond');
         const match = database.data.predictions.xi.matches['14000001'];
         expect(match.count).toBe(1);
         expect(match.entries.fan.players).toHaveLength(11);
@@ -89,7 +90,7 @@ describe('scoreXiPredictions', () => {
         expect(xi.latest).toBe('14000001');
 
         // Two predictions are too few to publish who was picked.
-        const totals = { predictions: 2, starters: squad.slice(0, 11).map(({ id, name }) => ({ id, name })) };
+        const totals = { predictions: 2, starters: squad.slice(0, 11).map(({ id, name }) => ({ id, name })), scored: true };
         expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(totals);
         expect(await syncXiPicks({ database })).toBe(1);
         expect(database.data.cache.xiPicks[2026]['14000001']).toEqual(totals);
@@ -154,7 +155,7 @@ describe('refreshXiPicks', () => {
         database.data.cache.matchLineups = { 14000001: lineup(squad.slice(0, 11)) };
         await refreshXiPicks({ matchId: '14000001', database });
         expect(totalsOf(database)).toMatchObject({ predictions: 4 });
-        expect(totalsOf(database).picks).toBeUndefined();
+        expect(totalsOf(database).picks).toBeFalsy();
 
         database.data.predictions.xi.matches['14000001'].result = { predictions: 4 };
         delete database.data.cache.matchLineups;
@@ -163,6 +164,120 @@ describe('refreshXiPicks', () => {
 
         vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(await refreshXiPicks({ matchId: '1', database: { ref: () => { throw new Error('down'); } } })).toBe(false);
+    });
+});
+
+describe('totals while several things happen at once', () => {
+    const ID = '14000001';
+    const lineup = (from) => ({ lineups: { home: { teamName: 'Fenerbahçe', starters: squad.slice(from, from + 11).map(({ name, number }) => ({ name, jersey: String(number) })) } } });
+    const totalsOf = (database) => database.data.cache.xiPicks?.[2026]?.[ID];
+    const save = (database, uid, playerIds = eleven) => saveXiPrediction({ uid, name: 'Fan', matchId: ID, playerIds, database, now: KICKOFF - 2 * 3_600_000 });
+    const predict = async (fans) => {
+        const database = createDatabase({ cache: { nextMatch, squad } });
+        for (let fan = 0; fan < fans; fan += 1) await save(database, `fan${fan}`);
+        return database;
+    };
+    /** The same data, but the first use of `method` on a path waits until it is let go. */
+    const holdBack = (database, path, method) => {
+        let release;
+        const gate = new Promise((resolve) => { release = resolve; });
+        let arrived;
+        const reached = new Promise((resolve) => { arrived = resolve; });
+        let used = false;
+        const wrap = (ref) => ({
+            ...ref,
+            child: (child) => wrap(ref.child(child)),
+            [method]: async (...args) => {
+                // A read answers with what was there before the wait.
+                const early = method === 'once' ? await ref.once(...args).then((snapshot) => structuredClone(snapshot.val())) : null;
+                arrived();
+                await gate;
+                return method === 'once' ? { val: () => early } : ref[method](...args);
+            }
+        });
+        return {
+            release, reached,
+            slow: { data: database.data, ref: (wanted) => {
+                if (wanted !== path || used) return database.ref(wanted);
+                used = true;
+                return wrap(database.ref(wanted));
+            } }
+        };
+    };
+
+    it('takes the totals back when the lineup went while they were counted, and keeps a newer one', async () => {
+        const database = await predict(5);
+        database.data.cache.matchLineups = { [ID]: lineup(0) };
+        const publishing = holdBack(database, `cache/matchLineups/${ID}`, 'once');
+        const first = refreshXiPicks({ matchId: ID, database: publishing.slow });
+        await publishing.reached;
+        delete database.data.cache.matchLineups;
+        await refreshXiPicks({ matchId: ID, database });
+        publishing.release();
+        await first;
+        expect(totalsOf(database)).toBeUndefined();
+
+        const removing = holdBack(database, `cache/matchLineups/${ID}`, 'once');
+        const second = refreshXiPicks({ matchId: ID, database: removing.slow });
+        await removing.reached;
+        database.data.cache.matchLineups = { [ID]: lineup(1) };
+        await refreshXiPicks({ matchId: ID, database });
+        removing.release();
+        await second;
+        expect(totalsOf(database).starters[0].id).toBe(101);
+    });
+
+    it('leaves the scored eleven alone when an older update arrives late', async () => {
+        const database = await predict(5);
+        database.data.cache.matchLineups = { [ID]: lineup(0) };
+        const late = holdBack(database, 'cache/squad', 'once');
+        const update = refreshXiPicks({ matchId: ID, database: late.slow });
+        await late.reached;
+        await scoreXiPredictions({ matchId: ID, starters: lineup(1).lineups.home.starters, database, now: KICKOFF + 7_200_000 });
+        late.release();
+        await update;
+        expect(totalsOf(database)).toMatchObject({ scored: true });
+        expect(totalsOf(database).starters[0].id).toBe(101);
+    });
+
+    it('counts a prediction that was saved while the lineup came out, and a changed one', async () => {
+        const database = await predict(4);
+        const saving = holdBack(database, 'cache/squad', 'once');
+        const save5 = save(saving.slow, 'fan4');
+        await saving.reached;
+        database.data.cache.matchLineups = { [ID]: lineup(0) };
+        await refreshXiPicks({ matchId: ID, database });
+        expect(totalsOf(database)).toMatchObject({ predictions: 4 });
+        saving.release();
+        expect((await save5).status).toBe(200);
+        expect(totalsOf(database)).toMatchObject({ predictions: 5, picks: { 100: 5 } });
+
+        database.data.predictions.xi.matches[ID].entries.fan4.players[0].id = 113;
+        expect(await refreshXiPicks({ matchId: ID, database })).toBe(true);
+        expect(totalsOf(database).picks).toMatchObject({ 100: 4, 113: 1 });
+    });
+
+    it('names a starter who left the squad from the archive, never from a prediction', async () => {
+        const gone = { ...squad[0], number: 1 };
+        const publish = async (archive) => {
+            const database = await predict(1);
+            database.data.cache.squad = squad.slice(1);
+            if (archive) database.data.playerArchive = { [gone.id]: gone };
+            database.data.cache.matchLineups = { [ID]: lineup(0) };
+            await refreshXiPicks({ matchId: ID, database });
+            return totalsOf(database).starters[0].id;
+        };
+        expect(await publish(false)).toBeNull();
+        expect(await publish(true)).toBe(100);
+    });
+
+    it('gives points for exactly the players the card marks as starters', async () => {
+        const database = await predict(1);
+        database.data.cache.squad[0] = { id: 100, name: 'Başka Yazım', number: 77 };
+        const starters = lineup(0).lineups.home.starters;
+        await scoreXiPredictions({ matchId: ID, starters, database, now: KICKOFF + 7_200_000 });
+        const marked = totalsOf(database).starters.filter(({ id }) => eleven.includes(id)).length;
+        expect(database.data.predictions.xiHistory.fan0[ID].correct).toBe(marked);
     });
 });
 

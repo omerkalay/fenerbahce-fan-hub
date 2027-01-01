@@ -1041,14 +1041,21 @@ const handlePublish = async (req, res, claims, matchId, match, database = db, me
         await releaseLineupWriteLock(database, matchId, operationId);
     }
 
-    await refreshXiPicks({ matchId, database });
-    const settings = await getLineupSettings(database);
+    // Fans hear of the lineup first; the prediction totals must not hold that up.
+    const totals = refreshXiPicks({ matchId, database });
+    const [settings, current] = await Promise.all([
+        getLineupSettings(database),
+        database.ref(`cache/matchLineups/${matchId}`).once('value')
+    ]);
+    const sendAt = Date.now();
     const matchTime = Number(match.startTimestamp) * 1000;
-    const isBeforeKickoff = Number.isFinite(matchTime) && now < matchTime;
-    if (isBeforeKickoff) await addLineupFeedItem({ database, matchId, now });
-    const notification = settings.autoPushLineups && isBeforeKickoff
-        ? await sendStartingLineupPush({ database, messaging, matchId, now })
+    // Somebody may have taken the lineup back, or the match may have started, in the meantime.
+    const isNews = Boolean(current.val()) && Number.isFinite(matchTime) && sendAt < matchTime;
+    if (isNews) await addLineupFeedItem({ database, matchId, now: sendAt });
+    const notification = settings.autoPushLineups && isNews
+        ? await sendStartingLineupPush({ database, messaging, matchId, now: sendAt })
         : { sent: false, reason: 'disabled' };
+    await totals;
     return res.json({ success: true, published: payload, notification });
 };
 

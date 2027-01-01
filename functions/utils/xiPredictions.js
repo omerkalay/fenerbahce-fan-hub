@@ -24,8 +24,9 @@ const rateSamePlayer = (player, starter) => {
     const number = toNumber(player?.number);
     const hasSameNumber = number !== null && number === toNumber(starter?.jersey ?? starter?.number);
     if (names.length > 0 && others.length > 0) {
-        if (names.join(' ') === others.join(' ')) return 6;
-        if (hasAll(names, others) || hasAll(others, names)) return 5;
+        // Of two players with one surname, the shirt number tells who is meant.
+        if (names.join(' ') === others.join(' ')) return hasSameNumber ? 6.5 : 6;
+        if (hasAll(names, others) || hasAll(others, names)) return hasSameNumber ? 5.5 : 5;
         const surname = names.at(-1);
         if (names.length > 1 && others.length > 1 && surname.length >= 3 && surname === others.at(-1)) {
             if (hasSameNumber) return 4;
@@ -52,12 +53,10 @@ const identifyStarters = (starters, squad) => {
 const xiPointsFor = (correct) => correct
     + (correct === XI_SIZE ? PERFECT_BONUS : correct >= NEAR_PERFECT_MIN ? NEAR_PERFECT_BONUS : 0);
 
-/** `squad` tells whose number a starter wears when two players share it. */
-const scoreXiPrediction = (players, starters, squad = []) => {
-    const picked = new Map((Array.isArray(players) ? players : []).map((player) => [String(player?.id), player]));
-    const known = new Map([...squad.map((player) => [String(player?.id), player]), ...picked]);
-    const starterIds = new Set(identifyStarters(Array.isArray(starters) ? starters : [], [...known.values()]).map(({ id }) => String(id)));
-    const correct = [...picked.keys()].filter((id) => starterIds.has(id)).length;
+/** `starters` come from identifyStarters, once for the match, so points and the card always agree. */
+const scoreXiPrediction = (players, starters) => {
+    const picked = new Set((Array.isArray(players) ? players : []).map((player) => String(player?.id)));
+    const correct = starters.filter(({ id }) => id != null && picked.has(String(id))).length;
     return { correct, points: xiPointsFor(correct), perfect: correct === XI_SIZE };
 };
 

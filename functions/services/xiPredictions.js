@@ -2,6 +2,7 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { buildPredictionMeta } = require('./predictions');
 const { nameEntries } = require('./fanNumbers');
+const { PLAYER_ARCHIVE_ROOT, listFormerPlayers } = require('./playerArchive');
 const { countMatch, showLatestMatch, syncPublicStandings } = require('./standings');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
@@ -16,6 +17,8 @@ const {
 const XI_PICKS_ROOT = 'cache/xiPicks';
 /** With fewer predictions the totals would give away somebody's eleven. */
 const MIN_PUBLIC_PICKS = 5;
+/** The longest formation name is "4-1-2-1-2 Diamond". */
+const MAX_FORMATION_LENGTH = 24;
 const SLOT_PATTERN = /^[A-Z]{1,3}\d?$/;
 const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
 
@@ -27,33 +30,43 @@ const readSquad = async (database) => (
     Object.values((await database.ref('cache/squad').once('value')).val() || {}).filter(Boolean)
 );
 
-/**
- * Public totals of a match: how often each squad player was picked, and who
- * really starts once that is known. Entries stay private.
- */
-const buildXiPicksUpdate = (matchId, match, starters = null) => {
-    const seasonStartYear = match?.meta?.seasonStartYear ?? getSeasonStartYearForMs(match?.meta?.kickoffAt);
-    const entries = Object.values(match?.entries || {});
-    if (seasonStartYear == null || entries.length === 0) return {};
+const countPicks = (entries) => {
+    const all = Object.values(entries || {});
     const picks = {};
-    for (const entry of entries) {
+    for (const entry of all) {
         for (const player of Object.values(entry?.players || {})) {
             if (player?.id != null) picks[player.id] = (picks[player.id] || 0) + 1;
         }
     }
+    return { predictions: all.length, picks: all.length >= MIN_PUBLIC_PICKS ? picks : null };
+};
+
+/**
+ * Public totals of a match: how often each squad player was picked, and, when
+ * it is scored, who really started. Entries stay private.
+ */
+const buildXiPicksUpdate = (matchId, match, starters = null) => {
+    const seasonStartYear = match?.meta?.seasonStartYear ?? getSeasonStartYearForMs(match?.meta?.kickoffAt);
+    const { predictions, picks } = countPicks(match?.entries);
+    if (seasonStartYear == null || predictions === 0) return {};
     const path = buildXiPicksPath(matchId, seasonStartYear);
     return {
-        [`${path}/predictions`]: entries.length,
-        [`${path}/picks`]: entries.length >= MIN_PUBLIC_PICKS ? picks : null,
-        ...(starters ? { [`${path}/starters`]: starters } : {})
+        [`${path}/predictions`]: predictions,
+        [`${path}/picks`]: picks,
+        ...(starters ? { [`${path}/starters`]: starters, [`${path}/scored`]: true } : {})
     };
 };
 
-/** The starters as squad players. Somebody who left the squad is still known from the predictions. */
-const identifyMatchStarters = (starters, squad, entries) => {
-    const picked = Object.values(entries || {}).flatMap((entry) => Object.values(entry?.players || {}));
-    const known = new Map([...picked, ...squad].map((player) => [String(player?.id), player]));
-    return identifyStarters(starters.slice(0, XI_SIZE), [...known.values()]);
+/**
+ * The starters as squad players. Somebody who left the squad is known from the
+ * archive by name; never from the predictions, or the public list would tell
+ * that somebody picked them.
+ */
+const identifyMatchStarters = async (starters, database) => {
+    const squad = await readSquad(database);
+    const archive = (await database.ref(PLAYER_ARCHIVE_ROOT).once('value')).val();
+    const former = listFormerPlayers(archive, squad).map((player) => ({ ...player, number: null }));
+    return identifyStarters(starters.slice(0, XI_SIZE), [...squad, ...former]);
 };
 
 /** Publishes pick totals of scored matches whose entries are still stored. */
@@ -80,37 +93,47 @@ const publishedFenerbahceStarters = (published) => {
     return null;
 };
 
+const describeTotals = (totals) => totals && JSON.stringify([
+    totals.predictions,
+    Object.entries(totals.picks || {}).sort(([left], [right]) => left.localeCompare(right)),
+    Object.values(totals.starters || {}).map((starter) => [starter?.id ?? null, starter?.name])
+]);
+
+/** One look at the lineup and the predictions; true when the public totals had to change. */
+const publishXiPicks = async (matchId, database) => {
+    const read = async (path) => (await database.ref(path).once('value')).val();
+    const match = await read(`${XI_ROOT}/matches/${matchId}`);
+    if (!match?.entries || match.result) return false;
+    const seasonStartYear = match.meta?.seasonStartYear ?? getSeasonStartYearForMs(match.meta?.kickoffAt);
+    if (seasonStartYear == null) return false;
+    const path = buildXiPicksPath(matchId, seasonStartYear);
+    const [published, current] = await Promise.all([read(`cache/matchLineups/${matchId}`), read(path)]);
+    const starters = publishedFenerbahceStarters(published);
+    const next = starters
+        ? { ...countPicks(match.entries), starters: await identifyMatchStarters(starters, database) }
+        : null;
+    if (describeTotals(current) === describeTotals(next)) return false;
+    // Scoring has the last word, also over an update that was already on its way.
+    const outcome = await database.ref(path).transaction((stored) => (stored?.scored ? undefined : next));
+    return Boolean(outcome?.committed);
+};
+
+const MAX_PICKS_PASSES = 5;
+
 /**
  * Keeps the public totals in step with the published lineup, so fans see how
  * their eleven did before kickoff. Scoring writes the last word after the match.
- * Never throws: lineups and their push must not wait for this.
+ * Looks again after each change: a lineup that was replaced or taken back in
+ * the meantime must not stay behind. Never throws.
  */
 const refreshXiPicks = async ({ matchId, database = db }) => {
+    let changed = false;
     try {
-        const match = (await database.ref(`${XI_ROOT}/matches/${matchId}`).once('value')).val();
-        if (!match?.entries || match.result) return false;
-        const seasonStartYear = match.meta?.seasonStartYear ?? getSeasonStartYearForMs(match.meta?.kickoffAt);
-        if (seasonStartYear == null) return false;
-        const [published, current] = (await Promise.all([
-            `cache/matchLineups/${matchId}`,
-            buildXiPicksPath(matchId, seasonStartYear)
-        ].map((path) => database.ref(path).once('value')))).map((snapshot) => snapshot.val());
-        const starters = publishedFenerbahceStarters(published);
-        if (!starters) {
-            if (current) await database.ref(buildXiPicksPath(matchId, seasonStartYear)).set(null);
-            return Boolean(current);
-        }
-        const identified = identifyMatchStarters(starters, await readSquad(database), match.entries);
-        const describe = (list) => Object.values(list || {}).map((starter) => `${starter?.id ?? ''}/${starter?.name}`).join();
-        const isCurrent = current?.predictions === Object.keys(match.entries).length
-            && describe(current.starters) === describe(identified);
-        if (isCurrent) return false;
-        await database.ref().update(buildXiPicksUpdate(matchId, match, identified));
-        return true;
+        for (let pass = 0; pass < MAX_PICKS_PASSES && await publishXiPicks(matchId, database); pass += 1) changed = true;
     } catch (error) {
         console.error('İlk 11 totals could not be updated:', error?.code || error?.message || error);
-        return false;
     }
+    return changed;
 };
 
 /** Lineup predictions close 75 minutes before kickoff, or when the lineup is out. */
@@ -163,7 +186,7 @@ const saveXiPrediction = async ({ uid, name, matchId, playerIds, formation, slot
             number: player.number ?? null,
             ...(hasSlots ? { slot: slots[index] } : {})
         })),
-        formation: typeof formation === 'string' ? formation.slice(0, 16) : null,
+        formation: typeof formation === 'string' ? formation.slice(0, MAX_FORMATION_LENGTH) : null,
         name,
         updatedAt: now
     };
@@ -172,6 +195,9 @@ const saveXiPrediction = async ({ uid, name, matchId, playerIds, formation, slot
     if (!existing) {
         await matchRef.child('count').transaction((current) => (Number(current) || 0) + 1);
     }
+    // The lineup may have come out while this was being saved.
+    const publishedNow = (await database.ref(`cache/matchLineups/${meta.matchId}`).once('value')).val();
+    if (publishedFenerbahceStarters(publishedNow)) await refreshXiPicks({ matchId: meta.matchId, database });
     return { status: 200, prediction: { playerIds: ids, formation: entry.formation, updatedAt: now } };
 };
 
@@ -205,7 +231,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
         const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
         const entries = await nameEntries(snapshot.entries, { database });
-        const squad = await readSquad(database);
+        const identified = await identifyMatchStarters(starters, database);
         const tables = [
             ...(seasonStartYear != null ? [`xiLeaderboard/${seasonStartYear}`] : []),
             ...(monthKey ? [`xiMonthly/${monthKey}`] : [])
@@ -216,7 +242,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
 
         for (const [uid, entry] of Object.entries(entries)) {
             const players = Array.isArray(entry?.players) ? entry.players : Object.values(entry?.players || {});
-            const scored = scoreXiPrediction(players, starters, squad);
+            const scored = scoreXiPrediction(players, identified);
             correctTotal += scored.correct;
             if (scored.perfect) perfect += 1;
             updates[`${XI_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
@@ -247,9 +273,7 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
             scoredAt: now
         };
         updates[`${XI_ROOT}/matches/${matchId}/result`] = result;
-        Object.assign(updates, buildXiPicksUpdate(
-            matchId, snapshot, identifyMatchStarters(starters, squad, snapshot.entries)
-        ));
+        Object.assign(updates, buildXiPicksUpdate(matchId, snapshot, identified));
         await database.ref().update(updates);
         await syncPublicStandings({ tables, uids: Object.keys(entries), database });
         await showLatestMatch({ root: XI_ROOT, database });
