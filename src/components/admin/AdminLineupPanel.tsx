@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import type { AdminLineupDetail } from '../../services/admin';
 import type { AdminLineupSettings, FormationDraft, MatchData, PublishedMatchLineups } from '../../types';
 import { formatAdminTime } from '../../utils/adminTime';
+import { localizeTeamName } from '../../utils/localize';
 import FormationBuilder from '../FormationBuilder';
 import MatchLineups from '../MatchLineups';
 import PillSelect from '../PillSelect';
@@ -81,7 +82,7 @@ const AdminLineupPanel = ({
             <section className="page-section !border-t-0">
                 <PillSelect label="Maç" value={selectedMatchId} onChange={onSelectMatch}>
                     {matches.map((match) => (
-                        <option key={match.id} value={match.id} className="bg-[#040919] text-white">{match.homeTeam.name} - {match.awayTeam.name}</option>
+                        <option key={match.id} value={match.id} className="bg-[#040919] text-white">{localizeTeamName(match.homeTeam.name)} - {localizeTeamName(match.awayTeam.name)}</option>
                     ))}
                 </PillSelect>
                 <div className="mt-4 flex items-start justify-between gap-3">
