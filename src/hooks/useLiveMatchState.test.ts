@@ -197,4 +197,14 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.liveMatchState).toBe('idle');
   });
+
+  it('starts by itself at kickoff while Pano and its countdown are not open', async () => {
+    const future = { ...match, startTimestamp: match.startTimestamp + 40 * 24 * 3600 };
+    fetchMock.mockResolvedValue(response({ ...live, startTimestamp: future.startTimestamp }));
+    const { result } = renderHook(() => useLiveMatchState(null, future));
+    await act(async () => { await vi.advanceTimersByTimeAsync(39 * 24 * 3600_000); });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(24 * 3600_000); });
+    expect(result.current.liveMatchState).toBe('in');
+  });
 });

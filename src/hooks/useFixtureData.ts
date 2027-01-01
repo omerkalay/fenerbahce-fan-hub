@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFenerbahceFixtures } from '../services/api';
 import { useCooldown } from './useCooldown';
 import { useMatchSummary } from './useMatchSummary';
-import type { FixtureMatch, FixtureData } from '../types';
+import type { FixtureMatch, FixtureData, LiveMatchData } from '../types';
 import { getCurrentSeasonStartYear, getRecentSeasonOptions, isHistoricalSeason } from '../utils/seasons';
 
 import { localizeTeamName } from '../utils/localize';
@@ -14,6 +14,28 @@ import useRetryCount from './useRetryCount';
 const getMatchTimestamp = (match: FixtureMatch): number => {
     const value = new Date(match?.date).getTime();
     return Number.isFinite(value) ? value : 0;
+};
+
+/** ESPN and SofaScore give one match different ids, and Fenerbahçe never play twice in this time. */
+const SAME_MATCH_MS = 12 * 60 * 60 * 1000;
+
+export const isMatchAt = (match: FixtureMatch, kickoffMs: number): boolean => (
+    !match.status.completed && Math.abs(Date.parse(match.date) - kickoffMs) < SAME_MATCH_MS
+);
+
+/**
+ * The list is read once per visit, so the match being played takes its score from
+ * the home screen's card, and keeps the result after the whistle.
+ */
+export const withLiveScore = (match: FixtureMatch, live: LiveMatchData): FixtureMatch => {
+    const isOver = live.matchState === 'post';
+    return {
+        ...match,
+        status: { ...match.status, state: live.matchState ?? 'in', ...(isOver ? { completed: true } : {}) },
+        homeTeam: { ...match.homeTeam, score: live.homeTeam?.score ?? '0' },
+        awayTeam: { ...match.awayTeam, score: live.awayTeam?.score ?? '0' },
+        ...(isOver ? { shootout: live.shootout ? { home: live.shootout.home, away: live.shootout.away } : null } : {})
+    };
 };
 
 const readSavedFixtures = (seasonStartYear: number) => (
@@ -32,7 +54,7 @@ export const loadFixtureList = async (seasonStartYear: number, useSnapshot: bool
 
 // ─── Hook ────────────────────────────────────────────────
 
-export function useFixtureData() {
+export function useFixtureData(liveMatch: LiveMatchData | null = null, kickoffMs: number | null = null) {
     const { modes } = useDataSource();
     const retryCount = useRetryCount();
     const [fixtureData, setFixtureData] = useState<FixtureData | null>(() => readSavedFixtures(getCurrentSeasonStartYear()));
@@ -62,10 +84,16 @@ export function useFixtureData() {
     // The list already on screen stays there while the tab, coming back into view, refreshes it.
     const shownListRef = useRef<string | null>(null);
 
+    /** Only the last request for the season on screen may fill the list. */
+    const requestRef = useRef(0);
+
     // Initial data load
     useEffect(() => {
         let isMounted = true;
         const listKey = `${modes.fixtures}-${selectedSeasonStartYear}`;
+        requestRef.current += 1;
+        const request = requestRef.current;
+        setIsRefreshing(false);
 
         const loadFixtures = async () => {
             const saved = readSavedFixtures(selectedSeasonStartYear);
@@ -75,7 +103,7 @@ export function useFixtureData() {
             setWarning(null);
 
             const data = await loadFixtureList(selectedSeasonStartYear, modes.fixtures === 'cache', false);
-            if (!isMounted) return;
+            if (!isMounted || request !== requestRef.current) return;
 
             const failed = !data || Boolean(data.error);
             // A past season has no saved copy, so the list on screen stays when it can't be read again.
@@ -104,12 +132,16 @@ export function useFixtureData() {
         setError(null);
         setWarning(null);
         setIsRefreshing(true);
+        requestRef.current += 1;
+        const request = requestRef.current;
         const data = await loadFixtureList(selectedSeasonStartYear, modes.fixtures === 'cache', true);
+        if (request !== requestRef.current) return;
         if (!data || data.error) {
             setError('Fikstür verisi alınamadı. Lütfen tekrar dene.');
         }
         setWarning(data?.warning ?? null);
         setFixtureData(data);
+        setLoading(false);
         setIsRefreshing(false);
     };
 
@@ -117,7 +149,11 @@ export function useFixtureData() {
 
     // ─── Derived / filtered data ─────────────────────────
 
-    const matches = useMemo(() => fixtureData?.matches ?? [], [fixtureData]);
+    const matches = useMemo(() => {
+        const listed = fixtureData?.matches ?? [];
+        if (kickoffMs === null || (liveMatch?.matchState !== 'in' && liveMatch?.matchState !== 'post')) return listed;
+        return listed.map((match) => (isMatchAt(match, kickoffMs) ? withLiveScore(match, liveMatch) : match));
+    }, [fixtureData, kickoffMs, liveMatch]);
 
     const playedMatches = useMemo(
         () => matches
