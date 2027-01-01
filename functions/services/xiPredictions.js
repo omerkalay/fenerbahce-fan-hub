@@ -114,6 +114,9 @@ const saveXiPrediction = async ({ uid, name, matchId, playerIds, formation, data
     return { status: 200, prediction: { playerIds: ids, formation: entry.formation, updatedAt: now } };
 };
 
+/** A missed result is looked for during seven days (missedResults.js), and the cleanup runs after it. */
+const UNSCORED_KEEP_MS = 8 * 24 * 60 * 60 * 1000;
+
 const acquireScoringLock = async (lockRef, now) => {
     const outcome = await lockRef.transaction((current) => {
         if (current?.status === 'done') return undefined;
@@ -182,7 +185,10 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
             scoredAt: now
         };
         updates[`${XI_ROOT}/matches/${matchId}/result`] = result;
-        updates[`${XI_ROOT}/latest`] = String(matchId);
+        // A match scored late must not push a newer one off the screen.
+        const latest = (await database.ref(`${XI_ROOT}/latest`).once('value')).val();
+        const latestKickoff = latest && (await database.ref(`${XI_ROOT}/matches/${latest}/meta/kickoffAt`).once('value')).val();
+        if (!(Number(latestKickoff) > Number(meta.kickoffAt))) updates[`${XI_ROOT}/latest`] = String(matchId);
         Object.assign(updates, buildXiPicksUpdate(matchId, snapshot));
         await database.ref().update(updates);
         await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
@@ -207,7 +213,7 @@ const cleanupXiPredictions = async ({ keepMatchIds = [], database = db, now = Da
     const deletes = {};
     for (const [matchId, entry] of Object.entries(root.matches || {})) {
         if (keep.has(matchId)) continue;
-        if (entry?.result || Number(entry?.meta?.kickoffAt) < now - 3 * 24 * 60 * 60 * 1000) {
+        if (entry?.result || Number(entry?.meta?.kickoffAt) < now - UNSCORED_KEEP_MS) {
             deletes[`${XI_ROOT}/matches/${matchId}`] = null;
         }
     }
