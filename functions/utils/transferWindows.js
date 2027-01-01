@@ -9,7 +9,11 @@ const MAX_LENGTH_DAYS = 150;
 const SAME_WINDOW_DAYS = 45;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-const toTime = (day) => (DAY_PATTERN.test(day) ? Date.parse(`${day}T00:00:00Z`) : NaN);
+/** NaN for a day that is not on the calendar, such as 31 February. */
+const toTime = (day) => {
+    const time = DAY_PATTERN.test(day) ? Date.parse(`${day}T00:00:00Z`) : NaN;
+    return Number.isFinite(time) && new Date(time).toISOString().startsWith(day) ? time : NaN;
+};
 const daysBetween = (from, to) => (toTime(to) - toTime(from)) / DAY_MS;
 
 const isWindow = ({ opens, closes }) => {
@@ -58,11 +62,21 @@ const toText = (html) => String(html)
     .replace(/&([a-z]+);/gi, (entity, name) => ENTITIES[name] ?? entity)
     .replace(/\s+/g, ' ');
 
-/** The TFF's announcements of professional windows: `[{ seasonStartYear, id }]`. Amateur ones have another title. */
-const parseTffList = (html) => [...String(html).matchAll(/<a[^>]*ftxtID=(\d+)[^>]*>([^<]*)/gi)].flatMap(([, id, title]) => {
-    const year = toText(title).match(/^\s*(\d{4})\s*-\s*\d{4} (?:Futbol )?Sezonu Transfer ve Tescil Dönemleri/i)?.[1];
-    return year ? [{ seasonStartYear: Number(year), id }] : [];
-});
+/**
+ * The TFF's newest announcement of professional windows by season, such as
+ * `{ 2026: 50633 }`. Amateur ones have another title. Throws when the page is
+ * not the list of announcements.
+ */
+const parseTffList = (html) => {
+    const links = [...String(html).matchAll(/<a[^>]*ftxtID=(\d+)[^>]*>([^<]*)/gi)];
+    if (links.length === 0) throw new Error('TFF page lists no announcements');
+    const newest = {};
+    for (const [, id, title] of links) {
+        const year = toText(title).match(/^\s*(\d{4})\s*-\s*\d{4} (?:Futbol )?Sezonu Transfer ve Tescil Dönemleri/i)?.[1];
+        if (year) newest[year] = Math.max(newest[year] || 0, Number(id));
+    }
+    return newest;
+};
 
 const toDay = (day, month, year) => {
     const index = MONTHS.indexOf(month.toLocaleLowerCase('tr'));
@@ -81,20 +95,44 @@ const parseTffAnnouncement = (html, seasonStartYear) => {
     return windows;
 };
 
+const isSameWindow = (left, right) => Math.abs(daysBetween(left.closes, right.closes)) <= SAME_WINDOW_DAYS;
+
+/**
+ * Adds today's windows of a country to the saved ones. A window that is missing
+ * today stays as it was, because a half-filled page is no reason to forget it.
+ */
+const mergeWindows = (saved = [], current = []) => [
+    ...saved.filter((window) => !current.some((other) => isSameWindow(window, other) || (other.opens <= window.closes && window.opens <= other.closes))),
+    ...current
+].sort((left, right) => left.closes.localeCompare(right.closes));
+
 /**
  * Brings an announced season up to date with FIFA. FIFA has the later changes,
- * but also rough dates from before the announcement, so it only counts once it
- * has shown the same last day as the TFF.
+ * but also rough dates from before the announcement, so its first and its last
+ * day each count only once they have been the same as the TFF's.
  */
 const followFifa = (windows, fifaWindows = []) => windows.map((window) => {
-    const match = fifaWindows.find(({ closes }) => Math.abs(daysBetween(window.closes, closes)) <= SAME_WINDOW_DAYS);
+    const match = fifaWindows.find((other) => isSameWindow(window, other));
     if (!match) return window;
-    const agreed = Boolean(window.agreed) || match.closes === window.closes;
-    return agreed ? { ...window, agreed, latest: match } : window;
+    const agreed = {
+        opens: Boolean(window.agreed?.opens) || match.opens === window.opens,
+        closes: Boolean(window.agreed?.closes) || match.closes === window.closes
+    };
+    const latest = {
+        opens: agreed.opens ? match.opens : window.opens,
+        closes: agreed.closes ? match.closes : window.closes
+    };
+    return { ...window, agreed, latest };
 });
 
-const readOwnWindows = (seasons) => Object.values(seasons || {}).filter(Boolean)
-    .flatMap((windows) => windows.map(({ opens, closes, latest }) => latest || { opens, closes }))
+/** The windows of all announced seasons, or only those that FIFA has confirmed before. */
+const readOwnWindows = (seasons, onlyConfirmed = false) => Object.values(seasons)
+    .flatMap(({ windows }) => windows)
+    .filter(({ agreed }) => !onlyConfirmed || agreed?.closes)
+    .map(({ opens, closes, latest }) => latest || { opens, closes })
     .sort((left, right) => left.closes.localeCompare(right.closes));
 
-module.exports = { COUNTRIES, DAY_MS, OWN_COUNTRY, followFifa, parseFifaPage, parseTffAnnouncement, parseTffList, readOwnWindows };
+module.exports = {
+    COUNTRIES, DAY_MS, OWN_COUNTRY, followFifa, isSameWindow, mergeWindows,
+    parseFifaPage, parseTffAnnouncement, parseTffList, readOwnWindows
+};

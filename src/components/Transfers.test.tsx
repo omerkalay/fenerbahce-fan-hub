@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Transfer } from '../types';
@@ -65,19 +65,52 @@ it('draws the last answer with the page', () => {
     expect(screen.getByText('Gitti')).toBeInTheDocument();
 });
 
+const windows = {
+    TUR: [{ opens: '2027-01-01', closes: '2027-02-05' }],
+    ENG: [{ opens: '2027-01-01', closes: '2027-02-01' }],
+    USA: [{ opens: '2027-01-29', closes: '2027-03-25' }]
+};
+const openClosingDays = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Bütün transferleri aç' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Kapanış günleri' }));
+};
+/** The page was in the background when the day changed. */
+const comeBackOn = (date: string) => {
+    setDate(date);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+};
+
 it('lists when the other leagues close, also before the first transfer', async () => {
     setDate('2027-02-03');
     stored.value = { updatedAt: 1 };
-    stored.countries = {
-        TUR: [{ opens: '2027-01-01', closes: '2027-02-05' }],
-        ENG: [{ opens: '2027-01-01', closes: '2027-02-01' }],
-        USA: [{ opens: '2027-01-29', closes: '2027-03-25' }]
-    };
+    stored.countries = windows;
     render(<Transfers seasonState="active" place="home" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Bütün transferleri aç' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Kapanış günleri' }));
+    await openClosingDays();
     const sheet = within(screen.getByRole('dialog'));
     expect(sheet.getByText('2 gün kaldı')).toBeInTheDocument();
     expect(sheet.getByText('25 Mart')).toBeInTheDocument();
     expect(sheet.getByText('Kapandı').closest('li')).toHaveTextContent('İngiltere');
+});
+
+it('keeps the list in İstatistikler while another league is open, and moves on with the day', async () => {
+    setDate('2027-02-06');
+    stored.value = { updatedAt: 1 };
+    stored.countries = windows;
+    render(<Transfers seasonState="active" place="season" />);
+    await openClosingDays();
+    const sheet = within(screen.getByRole('dialog'));
+    expect(sheet.getByText('47 gün kaldı')).toBeInTheDocument();
+    comeBackOn('2027-03-25');
+    expect(sheet.getByText('Bugün kapanıyor')).toBeInTheDocument();
+});
+
+it('goes back to the first list when there is nothing left to close', async () => {
+    setDate('2027-03-25');
+    stored.countries = windows;
+    render(<Transfers seasonState="active" place="season" />);
+    await openClosingDays();
+    comeBackOn('2027-03-26');
+    expect(screen.queryByRole('button', { name: 'Kapanış günleri' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gelenler' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('dialog')).getByText('Mason Greenwood')).toBeInTheDocument();
 });
