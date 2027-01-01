@@ -71,6 +71,7 @@ describe('cup matches', () => {
         const { result, entries } = database.data.predictions.matches['14000001'];
         expect(result).toMatchObject({ fenerbahce: 1, opponent: 1, extraTimeScore: { fenerbahce: 2, opponent: 2 } });
         expect(entries.a.points).toBe(3);
+        expect(result.penalties).toEqual({ fenerbahce: 4, opponent: 3, won: true });
     });
 
     it('gives the points to the right side when Fenerbahçe plays away', async () => {
@@ -199,8 +200,82 @@ describe('scoreMatchPredictions', () => {
         await scoreMatchPredictions({ ...score, now: KICKOFF + 600_000 });
         const { leaderboard, monthly, standings } = database.data.predictions;
         expect(leaderboard[2026].exact).toMatchObject({ points: 7, played: 3 });
-        expect(standings.leaderboard[2026].exact.countedMatchIds).toEqual(['14000001']);
+        expect(standings.leaderboard[2026].exact.countedMatches.map(({ id }) => id)).toEqual(['14000001']);
         expect(JSON.stringify([leaderboard, monthly])).not.toMatch(/14000001|updatedAt/);
+    });
+
+    describe('when runs meet or stop halfway', () => {
+        const entries = { a: { fenerbahce: 2, opponent: 0, name: 'A' } };
+        const metaOf = (id, day) => ({ matchId: id, kickoffAt: KICKOFF + day * 86400_000, seasonStartYear: 2026 });
+        const score = (database, matchId, fenerbahce, extra) => scoreMatchPredictions({
+            matchId, regulationScore: { fenerbahce, opponent: 0 }, canCorrect: true, database, now: KICKOFF + 9 * 86400_000, ...extra
+        });
+        /** Holds the one big write of a run until the test lets it go. */
+        const holdUpdate = (database) => {
+            let release;
+            let reached;
+            const held = new Promise((resolve) => { reached = resolve; });
+            const gate = new Promise((resolve) => { release = resolve; });
+            const ref = database.ref;
+            database.ref = (path) => (path ? ref(path) : {
+                update: async (updates) => {
+                    database.ref = ref;
+                    reached();
+                    await gate;
+                    await ref().update(updates);
+                }
+            });
+            return { held, release };
+        };
+        const rowsOf = ({ data }) => [data.predictions.leaderboard[2026].a, data.predictions.monthly['2026-12'].a];
+
+        it('moves the points once when two runs correct the same result', async () => {
+            const database = createDatabase({ predictions: { matches: { x: { meta: metaOf('x', 0), entries } } } });
+            await score(database, 'x', 1);
+            await Promise.all([score(database, 'x', 2), score(database, 'x', 2)]);
+            await score(database, 'x', 2);
+            for (const row of rowsOf(database)) expect(row).toMatchObject({ points: 3, exact: 1, outcome: 0, played: 1 });
+        });
+
+        it('gives the points of the last result when it changed after a run cut short', async () => {
+            const database = createDatabase({ predictions: { matches: { x: { meta: metaOf('x', 0), entries } } } });
+            const ref = database.ref;
+            database.ref = (path) => (path ? ref(path) : { update: async () => { throw new Error('down'); } });
+            await expect(score(database, 'x', 1)).rejects.toThrow('down');
+            database.ref = ref;
+            await score(database, 'x', 2);
+            for (const row of rowsOf(database)) expect(row).toMatchObject({ points: 3, exact: 1, outcome: 0, played: 1, streak: 1 });
+            // The same with a correction that stops, after which the old result is back.
+            database.ref = (path) => (path ? ref(path) : { update: async () => { throw new Error('down'); } });
+            await expect(score(database, 'x', 1)).rejects.toThrow('down');
+            database.ref = ref;
+            const result = await score(database, 'x', 2);
+            expect(result.correctedAt).toBeUndefined();
+            for (const row of rowsOf(database)) expect(row).toMatchObject({ points: 3, exact: 1, played: 1 });
+        });
+
+        it('shows the newest table and match when two are scored or corrected at the same time', async () => {
+            const database = createDatabase({ predictions: { matches: {
+                old: { meta: metaOf('old', 0), entries }, new: { meta: metaOf('new', 3), entries }, last: { meta: metaOf('last', 5), entries }
+            } } });
+            let slow = holdUpdate(database);
+            let run = score(database, 'old', 2);
+            await slow.held;
+            await score(database, 'new', 1);
+            slow.release();
+            await run;
+            expect(database.data.predictions.latest).toBe('new');
+            for (const row of rowsOf(database)) expect(row).toMatchObject({ points: 4, played: 2, exact: 1, outcome: 1 });
+
+            slow = holdUpdate(database);
+            run = score(database, 'new', 2);
+            await slow.held;
+            await score(database, 'last', 2);
+            slow.release();
+            await run;
+            expect(database.data.predictions.latest).toBe('last');
+            for (const row of rowsOf(database)) expect(row).toMatchObject({ points: 9, played: 3, exact: 3, outcome: 0 });
+        });
     });
 
     it('waits while the 90-minute score is unknown', async () => {
@@ -213,7 +288,7 @@ describe('scoreMatchPredictions', () => {
         const database = createDatabase();
         const details = { name: 'Ali', scored: { points: 3, exact: true, correct: true }, now: KICKOFF };
         const first = addMatchScore(null, '1', applyScoreToStanding, details);
-        expect(first).toMatchObject({ points: 3, countedMatchIds: ['1'] });
+        expect(first).toMatchObject({ points: 3, countedMatches: [{ id: '1', points: 3 }] });
         await database.ref('row').set(first);
         const retry = await database.ref('row').transaction((current) => addMatchScore(current, 1, applyScoreToStanding, details));
         expect(retry.committed).toBe(false);
@@ -221,7 +296,6 @@ describe('scoreMatchPredictions', () => {
         expect(second.points).toBe(6);
         // The first match starts over after the second one was scored.
         expect(addMatchScore(second, '1', applyScoreToStanding, details)).toBeUndefined();
-        expect(addMatchScore({ points: 3, lastMatchId: '1' }, '1', applyScoreToStanding, details)).toBeUndefined();
     });
 
     it('keeps a private history, a monthly table, streaks and the distribution', async () => {

@@ -62,19 +62,31 @@ const applyScoreToStanding = (current, { name, scored, now }) => {
     };
 };
 
-/** A run that stopped halfway starts over long before this many later matches are scored. */
-const KEPT_MATCH_IDS = 5;
+/** A result is corrected, and a run cut short starts over, long before this many later matches are scored. */
+const KEPT_MATCHES = 5;
+
+/** What one match can add to a standing of either game. */
+const GAIN_KEYS = ['points', 'exact', 'outcome', 'correct', 'perfect'];
 
 /**
- * Adds a match to a standing only once, so a scoring run that stopped halfway
- * can start over without counting anyone twice, also after a later match.
+ * Counts a match in a standing once, however often it is called. What the match
+ * gave is kept with the row, so a result that changed since only moves the
+ * difference. Undefined when nothing changes.
  */
 const addMatchScore = (current, matchId, applyScore, details) => {
-    const id = String(matchId);
-    // Standings from before the list only know their last match.
-    const counted = Object.values(current?.countedMatchIds || (current?.lastMatchId ? [current.lastMatchId] : []));
-    if (counted.includes(id)) return undefined;
-    return { ...applyScore(current, details), countedMatchIds: [...counted, id].slice(-KEPT_MATCH_IDS) };
+    const alone = applyScore(null, details);
+    const entry = { id: String(matchId), ...Object.fromEntries(GAIN_KEYS.filter((key) => key in alone).map((key) => [key, alone[key]])) };
+    const counted = Object.values(current?.countedMatches || {});
+    const known = counted.find(({ id }) => id === entry.id);
+    if (!known) return { ...applyScore(current, details), countedMatches: [...counted, entry].slice(-KEPT_MATCHES) };
+    const changed = GAIN_KEYS.filter((key) => key in entry && entry[key] !== known[key]);
+    if (changed.length === 0) return undefined;
+    return {
+        ...current,
+        ...Object.fromEntries(changed.map((key) => [key, (Number(current[key]) || 0) - (Number(known[key]) || 0) + entry[key]])),
+        countedMatches: counted.map((match) => (match === known ? entry : match)),
+        updatedAt: details.now
+    };
 };
 
 /** Current and longest run of right results in the order the matches were played. */
@@ -93,18 +105,6 @@ const countStreaks = (rows) => [...rows]
 const withPlayedStreaks = (standing, rows) => (
     standing && rows.length === Number(standing.played) ? { ...standing, ...countStreaks(rows) } : standing
 );
-
-/** Swaps the points of a match that was counted with a score since corrected. */
-const replaceMatchScore = (current, { before, after, now }) => {
-    const swap = (key, count) => (Number(current[key]) || 0) - count(before) + count(after);
-    return {
-        ...current,
-        points: swap('points', (scored) => scored.points),
-        exact: swap('exact', (scored) => (scored.exact ? 1 : 0)),
-        outcome: swap('outcome', (scored) => (scored.outcome && !scored.exact ? 1 : 0)),
-        updatedAt: now
-    };
-};
 
 const TOP_SCORE_COUNT = 3;
 
@@ -141,7 +141,6 @@ module.exports = {
     MAX_PREDICTED_GOALS,
     PREDICTIONS_ROOT,
     PREDICTION_RESULT_VISIBLE_MS,
-    replaceMatchScore,
     withPlayedStreaks,
     getMonthKeyForMs,
     getSeasonStartYearForMs,
