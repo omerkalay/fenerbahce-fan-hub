@@ -239,6 +239,7 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
     const latestEntry = latestOwn && latestOwn.uid === uid ? latestOwn.entry : null;
     const draftKeyRef = useRef<string | null>(null);
     const draftUidRef = useRef(uid);
+    const draftMatchRef = useRef(matchId);
     const dirtyRef = useRef(false);
 
     useEffect(() => {
@@ -247,9 +248,11 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
             draftKeyRef.current = draftKey;
             dirtyRef.current = false;
             setEntry(null);
-            // Signing in keeps the score just chosen; another account never sees it.
-            if (draftUidRef.current && draftUidRef.current !== uid) setDraft(FIRST_DRAFT);
+            // Signing in keeps the score just chosen; another account or the next match never sees it.
+            const isOther = (before: string | null | undefined, after: string | null | undefined) => Boolean(before) && before !== after;
+            if (isOther(draftUidRef.current, uid) || isOther(draftMatchRef.current, matchId)) setDraft(FIRST_DRAFT);
             draftUidRef.current = uid;
+            draftMatchRef.current = matchId;
         }
         setError(null);
         if (!matchId || !predictable || !uid) {

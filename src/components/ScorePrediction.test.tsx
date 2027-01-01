@@ -208,6 +208,7 @@ describe('ScorePrediction', () => {
         // The next match starts clean.
         rerender(page('visible', match({ id: 14000002 })));
         expect(await screen.findByRole('button', { name: 'Tahmin et' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Fenerbahçe golünü azalt' }).nextElementSibling).toHaveTextContent('1');
     });
 
     it('has nothing to update once the saved score is picked again', async () => {
