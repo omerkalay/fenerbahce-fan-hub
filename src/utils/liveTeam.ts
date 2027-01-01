@@ -31,11 +31,22 @@ export const describeLiveClock = ({ shootout, statusDetail, displayClock }: Pick
 
 const FENERBAHCE_ID = 3052;
 const SUPER_CUP_ID = 505;
-const DOMESTIC_CUP_IDS = new Set([96, SUPER_CUP_ID]);
+const TURKEY_CUP_ID = 96;
+
+/** The id or, where SofaScore leaves it out, the name; the same rules as functions/utils/cupFixtures.js. */
+const isTournament = (match: MatchData | null | undefined, id: number, name: RegExp): boolean => {
+    const tournament: { name?: string; id?: number } | undefined = match?.tournament?.uniqueTournament ?? match?.tournament;
+    const plainName = String(tournament?.name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').toLowerCase();
+    return Number(tournament?.id) === id || name.test(plainName);
+};
+
+export const isSuperCup = (match: MatchData | null | undefined): boolean => (
+    isTournament(match, SUPER_CUP_ID, /\b(tff super kupa|turkish super cup)\b/)
+);
 
 /** Türkiye Kupası and Süper Kupa, whose live score can stay away for a while and come back. */
 export const isDomesticCup = (match: MatchData | null | undefined): boolean => (
-    DOMESTIC_CUP_IDS.has(Number(match?.tournament?.uniqueTournament?.id))
+    isSuperCup(match) || isTournament(match, TURKEY_CUP_ID, /\b(turkiye kupasi|turkish cup|turkey cup)\b/)
 );
 
 /** A match that goes on after a draw, or can. League and group rounds only have a number, knockout rounds a name. */
@@ -43,7 +54,6 @@ export const isKnockoutMatch = (match: MatchData): boolean => Boolean(match.roun
 
 /** Where Fenerbahçe play; Süper Kupa and every cup final are on neutral ground. */
 export const findVenue = (match: MatchData): MatchVenue => {
-    const isSuperCup = Number(match.tournament?.uniqueTournament?.id) === SUPER_CUP_ID;
-    if (isSuperCup || match.roundInfo?.name === 'Final') return 'neutral';
+    if (isSuperCup(match) || match.roundInfo?.name === 'Final') return 'neutral';
     return match.homeTeam.id === FENERBAHCE_ID ? 'home' : 'away';
 };

@@ -7,12 +7,12 @@ import type {
     Team,
 } from '../../types';
 import { localizeCompetitionName, localizeTeamName } from '../../utils/localize';
+import { isSuperCup } from '../../utils/liveTeam';
 import { isDateInSeason } from '../../utils/seasons';
 import { BACKEND_URL } from './base';
 
 export const TURKEY_CUP_COVERAGE_START_YEAR = 2026;
 const FENERBAHCE_SOFASCORE_TEAM_ID = 3052;
-const SUPER_CUP_TOURNAMENT_ID = 505;
 
 const asScore = (score: MatchData['homeScore']): string | null => {
     const value = score?.display ?? score?.current;
@@ -111,7 +111,7 @@ export const normalizeCupFixtureMatch = (match: MatchData): FixtureMatch | null 
         summaryAvailable: false,
         date: new Date(startTimestamp * 1000).toISOString(),
         timeValid: match.timeValid !== false,
-        ...(Number(match.tournament?.uniqueTournament?.id) === SUPER_CUP_TOURNAMENT_ID
+        ...(isSuperCup(match)
             ? { competitionName: 'Süper Kupa', competitionKey: 'super-kupa', competitionGroup: null, competitionLabel: 'Süper Kupa' }
             : { competitionName: 'Türkiye Kupası', competitionKey: 'turkiye-kupasi', competitionGroup: 'cup' as const, competitionLabel: 'Türkiye Kupası' }),
         roundLabel,

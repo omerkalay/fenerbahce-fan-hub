@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchData } from '../types';
-import { describeLiveClock, findVenue, isKnockoutMatch } from './liveTeam';
+import { describeLiveClock, findVenue, isDomesticCup, isKnockoutMatch } from './liveTeam';
 
 describe('describeLiveClock', () => {
     it.each([
@@ -30,5 +30,12 @@ describe('findVenue', () => {
     it('tells a knockout round from a league round, which only has a number', () => {
         expect(isKnockoutMatch(match(3051, 505, 'Semifinals'))).toBe(true);
         expect(isKnockoutMatch({ ...match(3052, 52), roundInfo: { round: 17 } })).toBe(false);
+    });
+
+    it('knows the domestic cups by name where SofaScore sends no id', () => {
+        const named = (name: string) => ({ homeTeam: { id: 3052 }, tournament: { name } }) as MatchData;
+        expect(['Türkiye Kupası', 'Turkish Cup, Group A', 'TFF Süper Kupa'].map((name) => isDomesticCup(named(name)))).toEqual([true, true, true]);
+        expect(isDomesticCup(named('Trendyol Süper Lig'))).toBe(false);
+        expect(findVenue(named('Turkish Super Cup'))).toBe('neutral');
     });
 });
