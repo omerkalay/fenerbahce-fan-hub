@@ -2,7 +2,7 @@ const { db } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
 const { buildPredictionMeta } = require('./predictions');
 const { nameEntries } = require('./fanNumbers');
-const { countMatch } = require('./standings');
+const { countMatch, showLatestMatch, syncPublicStandings } = require('./standings');
 const { getMonthKeyForMs, getSeasonStartYearForMs } = require('../utils/scorePredictions');
 const {
     XI_LOCK_BEFORE_KICKOFF_MS,
@@ -206,6 +206,10 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
         const entries = await nameEntries(snapshot.entries, { database });
         const squad = await readSquad(database);
+        const tables = [
+            ...(seasonStartYear != null ? [`xiLeaderboard/${seasonStartYear}`] : []),
+            ...(monthKey ? [`xiMonthly/${monthKey}`] : [])
+        ];
         const updates = {};
         let perfect = 0;
         let correctTotal = 0;
@@ -226,10 +230,6 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
                 seasonStartYear: seasonStartYear ?? null
             };
             const name = entry?.name;
-            const tables = [
-                ...(seasonStartYear != null ? [`xiLeaderboard/${seasonStartYear}`] : []),
-                ...(monthKey ? [`xiMonthly/${monthKey}`] : [])
-            ];
             for (const table of tables) {
                 Object.assign(updates, await countMatch({
                     table, uid, matchId, applyScore: applyXiScoreToStanding, details: { name, scored, now }, database
@@ -247,14 +247,12 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
             scoredAt: now
         };
         updates[`${XI_ROOT}/matches/${matchId}/result`] = result;
-        // A match scored late must not push a newer one off the screen.
-        const latest = (await database.ref(`${XI_ROOT}/latest`).once('value')).val();
-        const latestKickoff = latest && (await database.ref(`${XI_ROOT}/matches/${latest}/meta/kickoffAt`).once('value')).val();
-        if (!(Number(latestKickoff) > Number(meta.kickoffAt))) updates[`${XI_ROOT}/latest`] = String(matchId);
         Object.assign(updates, buildXiPicksUpdate(
             matchId, snapshot, identifyMatchStarters(starters, squad, snapshot.entries)
         ));
         await database.ref().update(updates);
+        await syncPublicStandings({ tables, uids: Object.keys(entries), database });
+        await showLatestMatch({ root: XI_ROOT, database });
         await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
         return result;
     } catch (error) {

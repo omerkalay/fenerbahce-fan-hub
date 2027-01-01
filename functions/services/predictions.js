@@ -8,13 +8,12 @@ const {
     buildPredictionDistribution,
     getMonthKeyForMs,
     getSeasonStartYearForMs,
-    replaceMatchScore,
     scorePrediction,
     toGoals,
     withPlayedStreaks
 } = require('../utils/scorePredictions');
 const { nameEntries } = require('./fanNumbers');
-const { buildStandingUpdates, countMatch, readStanding } = require('./standings');
+const { countMatch, showLatestMatch, syncPublicStandings } = require('./standings');
 const { fetchMatchDetail, fetchMatchIncidents } = require('./sofascore');
 
 /** SofaScore's status of a match that a shootout ended. */
@@ -102,9 +101,10 @@ const savePrediction = async ({ uid, name, matchId, fenerbahce, opponent, databa
     return { status: 200, prediction: { fenerbahce: fbGoals, opponent: oppGoals, updatedAt: now } };
 };
 
-const acquireScoringLock = async (lockRef, now) => {
+/** One run at a time; a match that is done is only opened again to correct its result. */
+const acquireScoringLock = async (lockRef, now, isCorrection) => {
     const outcome = await lockRef.transaction((current) => {
-        if (current?.status === 'done') return undefined;
+        if (current?.status === 'done' && !isCorrection) return undefined;
         if (current?.status === 'running' && now - Number(current.startedAt || 0) < SCORING_LOCK_TTL_MS) return undefined;
         return { status: 'running', startedAt: now };
     });
@@ -115,30 +115,65 @@ const acquireScoringLock = async (lockRef, now) => {
 const listPlayed = (history, matchId, row, isSamePeriod) => Object.values({ ...history, [matchId]: row })
     .filter((entry) => Number.isInteger(entry?.fenerbahce) && isSamePeriod(entry));
 
+/** What the fans were told about a match; the kicks can become known later without changing who won. */
+const describeScore = (result) => JSON.stringify([
+    result.fenerbahce, result.opponent, result.extraTimeScore?.fenerbahce, result.extraTimeScore?.opponent
+]);
+const describeKicks = ({ penalties }) => JSON.stringify([penalties?.won, penalties?.fenerbahce, penalties?.opponent]);
+
+/** An answer that lost the shootout, or only its kicks, does not take them back. */
+const keepKnownPenalties = (penalties, known, isSameScore) => {
+    if (!known || !isSameScore) return penalties;
+    if (!penalties) return known;
+    return Number.isInteger(penalties.fenerbahce) || penalties.won !== known.won ? penalties : known;
+};
+
 /**
  * Scores every prediction of a finished match once and adds the points to
  * the season leaderboard. Points follow the score after 90 minutes plus
  * stoppage time; `extraTimeScore` and `penalties` only tell how the match ended.
+ * With `canCorrect` a result scored minutes ago is put right when the answers
+ * have changed since. Every step can run twice without moving a point twice.
  */
 const scoreMatchPredictions = async ({
-    matchId, regulationScore, extraTimeScore = null, penalties = null, database = db, now = Date.now()
+    matchId, regulationScore, extraTimeScore = null, penalties = null, canCorrect = false, database = db, now = Date.now()
 }) => {
-    if (matchId == null || !regulationScore || toGoals(regulationScore.fenerbahce) == null || toGoals(regulationScore.opponent) == null) {
-        return null;
-    }
-    const matchRef = database.ref(`${PREDICTIONS_ROOT}/matches/${String(matchId)}`);
-    const snapshot = (await matchRef.once('value')).val();
-    if (!snapshot?.meta || snapshot.result) return null;
+    const actual = { fenerbahce: toGoals(regulationScore?.fenerbahce), opponent: toGoals(regulationScore?.opponent) };
+    if (matchId == null || actual.fenerbahce == null || actual.opponent == null) return null;
+    const matchPath = `${PREDICTIONS_ROOT}/matches/${String(matchId)}`;
+    const matchRef = database.ref(matchPath);
+    const before = (await matchRef.once('value')).val();
+    if (!before?.meta || (before.result && !canCorrect)) return null;
+
+    const extraTime = toExtraTime(extraTimeScore);
+    /** The stored match next to the new answer: whether it says something new, and something else. */
+    const compare = (match) => {
+        const known = match.result || null;
+        const isSameScore = Boolean(known) && describeScore(known) === describeScore({ ...actual, ...extraTime });
+        const ending = { ...extraTime };
+        const shownPenalties = keepKnownPenalties(penalties, known?.penalties, isSameScore);
+        if (shownPenalties) ending.penalties = shownPenalties;
+        const isOtherWinner = Boolean(known?.penalties && shownPenalties) && known.penalties.won !== shownPenalties.won;
+        return {
+            known,
+            ending,
+            // A correction that was cut short has to end, also when the old result is back.
+            isNew: !isSameScore || describeKicks(known) !== describeKicks(ending) || match.scoring?.status !== 'done',
+            isCorrection: Boolean(known) && (!isSameScore || isOtherWinner)
+        };
+    };
+    if (!compare(before).isNew) return null;
 
     const lockRef = matchRef.child('scoring');
-    if (!(await acquireScoringLock(lockRef, now))) return null;
+    if (!(await acquireScoringLock(lockRef, now, Boolean(before.result)))) return null;
 
     try {
-        const actual = { fenerbahce: toGoals(regulationScore.fenerbahce), opponent: toGoals(regulationScore.opponent) };
-        const extraTime = toExtraTime(extraTimeScore);
+        // Read again, because another run can have ended while this one waited for its turn.
+        const snapshot = (await matchRef.once('value')).val();
+        const { known, ending, isCorrection } = compare(snapshot);
         const meta = snapshot.meta;
-        const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
-        const monthKey = getMonthKeyForMs(meta.kickoffAt);
+        const seasonStartYear = known?.seasonStartYear ?? meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
+        const periods = listPeriods({ seasonStartYear, monthKey: getMonthKeyForMs(meta.kickoffAt) });
         const entries = await nameEntries(snapshot.entries, { database });
         const updates = {};
         let exact = 0;
@@ -149,7 +184,7 @@ const scoreMatchPredictions = async ({
             if (scored.exact) exact += 1;
             if (scored.outcome) outcome += 1;
             const name = entry?.name;
-            updates[`${PREDICTIONS_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
+            updates[`${matchPath}/entries/${uid}/points`] = scored.points;
             const row = {
                 fenerbahce: toGoals(entry?.fenerbahce),
                 opponent: toGoals(entry?.opponent),
@@ -165,105 +200,43 @@ const scoreMatchPredictions = async ({
             };
             updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
             const history = (await database.ref(`${PREDICTIONS_ROOT}/history/${uid}`).once('value')).val() || {};
-            const isLate = Object.values(history).some((played) => Number(played?.kickoffAt) > Number(meta.kickoffAt));
-            for (const { table, isSamePeriod } of listPeriods({ seasonStartYear, monthKey })) {
+            for (const { table, isSamePeriod } of periods) {
                 Object.assign(updates, await countMatch({
                     table, uid, matchId, applyScore: applyScoreToStanding, details: { name, scored, now }, database,
-                    adjust: (added) => (isLate ? withPlayedStreaks(added, listPlayed(history, matchId, row, isSamePeriod)) : added)
+                    adjust: (added) => withPlayedStreaks(added, listPlayed(history, matchId, row, isSamePeriod))
                 }));
             }
         }
 
         if (!snapshot.distribution) {
-            updates[`${PREDICTIONS_ROOT}/matches/${matchId}/distribution`] = {
-                ...buildPredictionDistribution(entries),
-                createdAt: now
-            };
+            updates[`${matchPath}/distribution`] = { ...buildPredictionDistribution(entries), createdAt: now };
         }
-
         const result = {
             fenerbahce: actual.fenerbahce,
             opponent: actual.opponent,
-            ...extraTime,
-            ...(penalties ? { penalties } : {}),
+            ...ending,
             predictions: Object.keys(entries).length,
             exact,
             outcome,
             seasonStartYear,
-            scoredAt: now
+            scoredAt: known?.scoredAt ?? now,
+            ...(isCorrection ? { correctedAt: now } : known?.correctedAt ? { correctedAt: known.correctedAt } : {})
         };
-        updates[`${PREDICTIONS_ROOT}/matches/${matchId}/result`] = result;
-        // A match scored late must not push a newer one off the screen.
-        const latest = (await database.ref(`${PREDICTIONS_ROOT}/latest`).once('value')).val();
-        const latestKickoff = latest && (await database.ref(`${PREDICTIONS_ROOT}/matches/${latest}/meta/kickoffAt`).once('value')).val();
-        if (!(Number(latestKickoff) > Number(meta.kickoffAt))) updates[`${PREDICTIONS_ROOT}/latest`] = String(matchId);
+        updates[`${matchPath}/result`] = result;
+        if (isCorrection) {
+            // The fans were told the wrong score, so they hear the right one.
+            updates[`${matchPath}/resultPushedAt`] = null;
+            updates[`${matchPath}/resultPushWaiting`] = null;
+        }
         await database.ref().update(updates);
+        await syncPublicStandings({ tables: periods.map(({ table }) => table), uids: Object.keys(entries), database });
+        await showLatestMatch({ root: PREDICTIONS_ROOT, database });
         await lockRef.set({ status: 'done', startedAt: now, finishedAt: Date.now() });
         return result;
     } catch (error) {
         await lockRef.set({ status: 'failed', startedAt: now, errorCode: error?.code || 'unknown' });
         throw error;
     }
-};
-
-/**
- * Puts a result right that was scored minutes ago and that SofaScore has
- * corrected since. Everything is written in one update, so a run cut short
- * changes nothing and a repeated one cannot move the points twice.
- */
-const correctMatchPredictions = async ({
-    matchId, regulationScore, extraTimeScore = null, penalties = null, database = db, now = Date.now()
-}) => {
-    const matchPath = `${PREDICTIONS_ROOT}/matches/${matchId}`;
-    const read = async (path) => (await database.ref(path).once('value')).val();
-    const snapshot = await read(matchPath);
-    const known = snapshot?.result;
-    const actual = { fenerbahce: toGoals(regulationScore?.fenerbahce), opponent: toGoals(regulationScore?.opponent) };
-    if (!known || actual.fenerbahce == null || actual.opponent == null) return null;
-    const ending = { ...toExtraTime(extraTimeScore), ...(penalties ? { penalties } : {}) };
-    const describe = (result) => JSON.stringify([
-        result.fenerbahce, result.opponent, result.extraTimeScore?.fenerbahce, result.extraTimeScore?.opponent
-    ]);
-    if (describe(known) === describe({ ...actual, ...ending })) return null;
-
-    const { meta } = snapshot;
-    const periods = { seasonStartYear: known.seasonStartYear, monthKey: getMonthKeyForMs(meta.kickoffAt) };
-    const updates = {};
-    let exact = 0;
-    let outcome = 0;
-    for (const [uid, entry] of Object.entries(snapshot.entries || {})) {
-        const before = scorePrediction(entry, known);
-        const after = scorePrediction(entry, actual);
-        if (after.exact) exact += 1;
-        if (after.outcome) outcome += 1;
-        updates[`${matchPath}/entries/${uid}/points`] = after.points;
-        const history = await read(`${PREDICTIONS_ROOT}/history/${uid}`) || {};
-        const { extraTimeScore: _old, ...played } = history[matchId] || {};
-        const row = {
-            ...played,
-            actualFenerbahce: actual.fenerbahce,
-            actualOpponent: actual.opponent,
-            ...toExtraTime(extraTimeScore),
-            points: after.points,
-            exact: after.exact
-        };
-        updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
-        for (const { table, isSamePeriod } of listPeriods(periods)) {
-            const standing = await readStanding({ table, uid, database });
-            if (!standing) continue;
-            Object.assign(updates, buildStandingUpdates(table, uid, withPlayedStreaks(
-                replaceMatchScore(standing, { before, after, now }), listPlayed(history, matchId, row, isSamePeriod)
-            )));
-        }
-    }
-    const { extraTimeScore: _extraTime, penalties: _penalties, ...rest } = known;
-    const result = { ...rest, ...actual, ...ending, exact, outcome, correctedAt: now };
-    updates[`${matchPath}/result`] = result;
-    // The fans were told the wrong score, so they hear the right one.
-    updates[`${matchPath}/resultPushedAt`] = null;
-    updates[`${matchPath}/resultPushWaiting`] = null;
-    await database.ref().update(updates);
-    return result;
 };
 
 /**
@@ -291,7 +264,7 @@ const scoreCupPredictions = async ({
     const fromOurSide = ({ home, away }) => (Number(match.homeTeam?.id) === FENERBAHCE_ID
         ? { fenerbahce: home, opponent: away }
         : { fenerbahce: away, opponent: home });
-    const ending = {
+    return scoreMatchPredictions({
         matchId: match.id,
         regulationScore: fromOurSide(regulation),
         extraTimeScore: regulation === score ? null : fromOurSide(score),
@@ -300,10 +273,10 @@ const scoreCupPredictions = async ({
             winner: Number(event?.status?.code) === AFTER_SHOOTOUT && winner
                 ? fromOurSide({ home: winner === 'home', away: winner === 'away' }) : null
         }),
+        canCorrect: true,
         database,
         now
-    };
-    return await scoreMatchPredictions(ending) || await correctMatchPredictions(ending);
+    });
 };
 
 /**
@@ -323,8 +296,9 @@ const scoreMissedCupPredictions = async ({
             (await database.ref(`${matchPath}/${key}`).once('value')).val()
         )));
         if (!meta || known) continue;
-        const score = readCupDetail(match)?.score;
-        let result = await scoreCupPredictions({ match, event: match, score, database, now });
+        const readEnd = ({ score, shootout, winner }) => ({ score, shootout, winner });
+        const listed = readCupDetail(match);
+        let result = listed && await scoreCupPredictions({ match, event: match, ...readEnd(listed), database, now });
         if (!result && now - Number(meta.kickoffAt) < RESULT_SEARCH_MS) {
             const ask = (request) => request(match.id).catch((error) => {
                 console.error(`Result of cup match ${match.id} could not be read:`, error?.message || error);
@@ -333,7 +307,7 @@ const scoreMissedCupPredictions = async ({
             const event = await ask(fetchDetail);
             const detail = readCupDetail(event);
             if (detail?.matchState === 'post') {
-                result = await scoreCupPredictions({ match, event, incidents: await ask(fetchIncidents), score: detail.score, database, now });
+                result = await scoreCupPredictions({ match, event, incidents: await ask(fetchIncidents), ...readEnd(detail), database, now });
             }
         }
         if (result) scored += 1;
