@@ -104,5 +104,8 @@ describe('withoutRunningMatches', () => {
         expect(Object.fromEntries(table.map((entry) => [entry.team.id, [entry.points, entry.matches]])))
             .toEqual({ 436: [3, 1], 432: [3, 1], 9: [0, 2] });
         expect(withoutRunningMatches(early, season, NOW)).toBe(early);
+        // The first match of the season, with three points taken off by the league.
+        const first = withoutRunningMatches([{ ...row('9', 1, 0, 1), wins: 1 }, row('432', 2, 0, 1)], [running], NOW);
+        expect(first.map((entry) => [entry.team.id, entry.points, entry.matches])).toEqual([['9', -3, 0], ['432', 0, 0]]);
     });
 });

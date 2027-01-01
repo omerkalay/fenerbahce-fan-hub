@@ -19,22 +19,32 @@ const getMatchTimestamp = (match: FixtureMatch): number => {
 /** ESPN and SofaScore give one match different ids, and Fenerbahçe never play twice in this time. */
 const SAME_MATCH_MS = 12 * 60 * 60 * 1000;
 
+const isPlayedAt = (match: FixtureMatch, kickoffMs: number): boolean => (
+    Math.abs(Date.parse(match.date) - kickoffMs) < SAME_MATCH_MS
+);
+
 export const isMatchAt = (match: FixtureMatch, kickoffMs: number): boolean => (
-    !match.status.completed && Math.abs(Date.parse(match.date) - kickoffMs) < SAME_MATCH_MS
+    !match.status.completed && isPlayedAt(match, kickoffMs)
 );
 
 /**
  * The list is read once per visit, so the match being played takes its score from
- * the home screen's card, and keeps the result after the whistle.
+ * the home screen's card, and keeps the result after the whistle. A result that is
+ * corrected after the list was read comes from there too.
  */
 export const withLiveScore = (match: FixtureMatch, live: LiveMatchData): FixtureMatch => {
     const isOver = live.matchState === 'post';
+    const score = { home: live.homeTeam?.score ?? '0', away: live.awayTeam?.score ?? '0' };
+    // The card can end a shootout without its kicks, which the list may know.
+    const isSameResult = match.status.completed
+        && String(match.homeTeam.score) === String(score.home) && String(match.awayTeam.score) === String(score.away);
+    const shootout = live.shootout ? { home: live.shootout.home, away: live.shootout.away } : isSameResult ? match.shootout ?? null : null;
     return {
         ...match,
         status: { ...match.status, state: live.matchState ?? 'in', ...(isOver ? { completed: true } : {}) },
-        homeTeam: { ...match.homeTeam, score: live.homeTeam?.score ?? '0' },
-        awayTeam: { ...match.awayTeam, score: live.awayTeam?.score ?? '0' },
-        ...(isOver ? { shootout: live.shootout ? { home: live.shootout.home, away: live.shootout.away } : null } : {})
+        homeTeam: { ...match.homeTeam, score: score.home },
+        awayTeam: { ...match.awayTeam, score: score.away },
+        ...(isOver ? { shootout } : {})
     };
 };
 
@@ -152,7 +162,8 @@ export function useFixtureData(liveMatch: LiveMatchData | null = null, kickoffMs
     const matches = useMemo(() => {
         const listed = fixtureData?.matches ?? [];
         if (kickoffMs === null || (liveMatch?.matchState !== 'in' && liveMatch?.matchState !== 'post')) return listed;
-        return listed.map((match) => (isMatchAt(match, kickoffMs) ? withLiveScore(match, liveMatch) : match));
+        const isShown = liveMatch.matchState === 'post' ? isPlayedAt : isMatchAt;
+        return listed.map((match) => (isShown(match, kickoffMs) ? withLiveScore(match, liveMatch) : match));
     }, [fixtureData, kickoffMs, liveMatch]);
 
     const playedMatches = useMemo(

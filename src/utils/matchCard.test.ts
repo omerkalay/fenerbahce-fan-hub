@@ -84,6 +84,8 @@ describe('match card', () => {
         const goal = (clock: string) => ({ events: [{ player: 'Anderson Talisca', team: '1', clock, isGoal: true }] });
         expect(grade({ shootout: { home: 3, away: 5 } })).toBeNull();
         expect(grade(goal("104'"))).toBeNull();
+        // Its minute can still turn out to be in extra time.
+        expect(grade(goal(''))).toBeNull();
         expect(grade(goal("104'"), 3)).toEqual({ score: '2-2', result: 'Tam skor' });
         expect(grade(goal("90'+4'"))).toEqual({ score: '2-2', result: 'Tutmadı' });
     });

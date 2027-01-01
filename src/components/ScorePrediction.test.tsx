@@ -19,6 +19,7 @@ vi.mock('firebase/database', () => ({
     ref: (_database: unknown, path: string) => path,
     onValue: (path: string, callback: (snapshot: { val: () => unknown; exists: () => boolean }) => void) => {
         listeners.set(path, callback);
+        if (stored.has(path)) callback({ val: () => stored.get(path), exists: () => true });
         return vi.fn();
     },
     get: async (path: string) => ({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) })
@@ -114,6 +115,22 @@ describe('ScorePrediction', () => {
         expect(screen.getByText('Kasımpaşa - Fenerbahçe')).toBeInTheDocument();
         expect(screen.getByText('1-3', { selector: 'p:nth-child(2) span' })).toBeInTheDocument();
         expect(screen.getByText(/40 tahmin · 4 tam skor/)).toBeInTheDocument();
+    });
+
+    it('follows a result that is corrected after the whistle', async () => {
+        mockUser = { uid: 'fan-1' } as User;
+        const root = 'predictions/matches/77';
+        stored.set(`${root}/meta`, { kickoffAt: Date.now() - 2 * 60 * 60 * 1000, opponentName: 'Trabzonspor', fenerbahceIsHome: false });
+        stored.set(`${root}/result`, { fenerbahce: 1, opponent: 0, predictions: 2, exact: 0 });
+        stored.set(`${root}/entries/fan-1`, { fenerbahce: 2, opponent: 0, points: 1 });
+        render(<ScorePrediction matchData={match()} />);
+        publish('predictions/latest', '77');
+        expect(await screen.findByText('+1 puan')).toBeInTheDocument();
+
+        publish(`${root}/result`, { fenerbahce: 2, opponent: 0, predictions: 2, exact: 1 });
+        publish(`${root}/entries/fan-1`, { fenerbahce: 2, opponent: 0, points: 3 });
+        expect(screen.getByText('+3 puan')).toBeInTheDocument();
+        expect(screen.getByText('0-2', { selector: 'p:nth-child(2) span' })).toBeInTheDocument();
     });
 
     it('shows how fans predicted once the match kicks off', async () => {

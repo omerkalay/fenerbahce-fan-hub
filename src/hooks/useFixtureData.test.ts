@@ -94,6 +94,23 @@ describe('useFixtureData summary requests', () => {
         expect(result.current.lists.played[0]).toMatchObject({ shootout: { home: 3, away: 5 }, awayTeam: { score: '1' } });
     });
 
+    it('takes a corrected shootout for a match that was read as finished', async () => {
+        const date = '2027-01-05T17:30:00Z';
+        const finished = {
+            id: 'sofa', date, status: { state: 'post', completed: true }, shootout: { home: 3, away: 4 },
+            homeTeam: { name: 'A', score: '1' }, awayTeam: { name: 'Fenerbahçe', score: '1' }
+        } as unknown as FixtureMatch;
+        vi.mocked(fetchFenerbahceFixtures).mockResolvedValue({ source: 'espn', seasonStartYear: 2026, season: null, team: null, matches: [finished] });
+        const live = (shootout: LiveMatchData['shootout']) => ({
+            matchState: 'post', homeTeam: { name: 'A', score: '1' }, awayTeam: { name: 'Fenerbahçe', score: '1' }, shootout
+        }) as LiveMatchData;
+        const { result, rerender } = renderHook(({ shootout }) => useFixtureData(live(shootout), Date.parse(date)), { initialProps: { shootout: null as LiveMatchData['shootout'] } });
+        await act(async () => {});
+        expect(result.current.lists.played[0].shootout).toEqual({ home: 3, away: 4 });
+        rerender({ shootout: { home: 4, away: 3 } });
+        expect(result.current.lists.played[0].shootout).toEqual({ home: 4, away: 3 });
+    });
+
     it('drops a refresh that answers after another season was picked', async () => {
         const list = (year: number, id: string) => ({ source: 'espn' as const, seasonStartYear: year, season: null, team: null, matches: [fixture(id)] });
         const { result } = renderHook(() => useFixtureData());

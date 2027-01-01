@@ -102,9 +102,12 @@ const pickPlayer = ({ match, winner, findPhoto }: MatchCardSource): MatchCardPla
         : describe(winnerName, 'Maçın Oyuncusu');
 };
 
-/** A goal after the 90th minute or a shootout: this score is then not the one the predictions are about. */
-const wentToExtraTime = ({ shootout, events }: LiveMatchData): boolean => (
-    Boolean(shootout) || (events ?? []).some((event) => event.isGoal && Number.parseInt(event.clock ?? '', 10) > 90)
+/**
+ * Whether the score can be another one than after 90 minutes, which the
+ * predictions are about: a shootout, a late goal, or one whose minute is unknown.
+ */
+const canDifferFromRegulation = ({ shootout, events }: LiveMatchData): boolean => (
+    Boolean(shootout) || (events ?? []).some((event) => event.isGoal && !(Number.parseInt(event.clock ?? '', 10) <= 90))
 );
 
 const describePrediction = ({ match, prediction }: MatchCardSource): MatchCardPrediction | null => {
@@ -114,7 +117,7 @@ const describePrediction = ({ match, prediction }: MatchCardSource): MatchCardPr
     const away = Number(match.awayTeam?.score);
     if (!Number.isInteger(home) || !Number.isInteger(away)) return null;
     // The awarded points follow the 90-minute score, so after extra time the card waits for them.
-    if (prediction.points == null && wentToExtraTime(match)) return null;
+    if (prediction.points == null && canDifferFromRegulation(match)) return null;
     const points = prediction.points ?? predictionPoints(prediction, { fenerbahce: isHome ? home : away, opponent: isHome ? away : home });
     return {
         score: isHome ? `${prediction.fenerbahce}-${prediction.opponent}` : `${prediction.opponent}-${prediction.fenerbahce}`,
