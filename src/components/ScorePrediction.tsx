@@ -208,18 +208,19 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
             return;
         }
         let active = true;
-        Promise.all([
-            get(ref(database, `predictions/matches/${latestId}/meta`)),
-            get(ref(database, `predictions/matches/${latestId}/result`))
-        ])
-            .then(([metaSnapshot, resultSnapshot]) => {
-                if (!active) return;
-                setLatestMeta(metaSnapshot.val() as ScorePredictionMeta | null);
-                setLatestResult(resultSnapshot.val() as ScorePredictionResult | null);
+        setLatestResult(null);
+        get(ref(database, `predictions/matches/${latestId}/meta`))
+            .then((snapshot) => {
+                if (active) setLatestMeta(snapshot.val() as ScorePredictionMeta | null);
             })
             .catch((loadError) => console.error('Latest prediction result could not be loaded:', loadError));
+        // A result can still be corrected in the minutes after the whistle.
+        const stop = onValue(ref(database, `predictions/matches/${latestId}/result`), (snapshot) => {
+            setLatestResult(snapshot.val() as ScorePredictionResult | null);
+        }, (loadError) => console.error('Latest prediction result could not be loaded:', loadError));
         return () => {
             active = false;
+            stop();
         };
     }, [latestId]);
 
@@ -228,15 +229,9 @@ const ScorePrediction = ({ matchData, showResult = true, showHowTo = true }: Sco
             setLatestOwn(null);
             return;
         }
-        let active = true;
-        get(ref(database, `predictions/matches/${latestId}/entries/${user.uid}`))
-            .then((snapshot) => {
-                if (active) setLatestOwn({ uid: user.uid, entry: toEntry(snapshot.val()) });
-            })
-            .catch((loadError) => console.error('Own prediction lookup failed:', loadError));
-        return () => {
-            active = false;
-        };
+        return onValue(ref(database, `predictions/matches/${latestId}/entries/${user.uid}`), (snapshot) => {
+            setLatestOwn({ uid: user.uid, entry: toEntry(snapshot.val()) });
+        }, (loadError) => console.error('Own prediction lookup failed:', loadError));
     }, [latestId, user]);
 
     // Coming back to the page reads the saved score again; a score not saved yet stays.

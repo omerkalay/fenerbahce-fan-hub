@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { describePlace, isRecentMatch, pickRivalMatches, type PlaceText } from '../utils/liveTable';
+import { describePlace, pickRivalMatches, type PlaceText } from '../utils/liveTable';
 import type { LiveLeagueMatch, LiveStandings } from '../types';
 import { useLiveTable, useTodaysMatches } from './useLiveTable';
 import { useStandings } from './useStandings';
@@ -16,7 +16,7 @@ export interface RivalScoresState {
 
 export const useRivalScores = (seasonStartYear: number, enabled = true): RivalScoresState => {
     const today = useTodaysMatches('tur.1', enabled);
-    const { rows } = useStandings('superlig', seasonStartYear, today.some((match) => isRecentMatch(match)));
+    const { rows } = useStandings('superlig', seasonStartYear, today.some((match) => match.state !== 'pre'));
     const { table, standings } = useLiveTable('tur.1', seasonStartYear, today, rows);
 
     return useMemo(() => ({

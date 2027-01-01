@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { announceNewStandings } from '../utils/savedData';
 import { fetchLeagueFixtures, fetchTodaysLeagueMatches } from '../services/api';
-import { buildLiveTable, getLiveScores, getNextPollDelay, isRecentMatch, type LiveTable } from '../utils/liveTable';
+import { buildLiveTable, getLiveScores, getNextPollDelay, isBehind, isRecentMatch, type LiveTable } from '../utils/liveTable';
 import type { LeagueMatch, LiveLeagueMatch, LiveStandings, StandingsRow } from '../types';
 
 const RETRY_MS = 60_000;
@@ -44,7 +44,10 @@ export const useTodaysMatches = (slug: string, enabled: boolean): LiveLeagueMatc
     return useMemo(() => (enabled && state.slug === slug ? state.matches : []), [enabled, slug, state]);
 };
 
-/** The league table with today's scores in it; null when no match is on or has just ended. */
+/**
+ * The league table with today's scores in it; null when no match is on or has just ended.
+ * The rows stay a little longer, until the official table has those matches too.
+ */
 export const useLiveTable = (
     slug: string,
     seasonStartYear: number,
@@ -79,14 +82,14 @@ export const useLiveTable = (
     }, [active, key, seasonStartYear, slug]);
 
     return useMemo(() => {
-        const table = active && season?.key === key ? buildLiveTable(officialRows, season.matches, today) : null;
+        const table = season?.key === key ? buildLiveTable(officialRows, season.matches, today) : null;
         return {
-            table,
-            standings: table && {
+            table: active ? table : null,
+            standings: table && (active || isBehind(officialRows, table.now)) ? {
                 rows: table.now,
                 live: today.some((match) => match.state === 'live'),
                 scores: getLiveScores(today)
-            }
+            } : null
         };
     }, [active, key, officialRows, season, today]);
 };

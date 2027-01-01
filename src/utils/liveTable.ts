@@ -57,8 +57,14 @@ const buildTable = (rows: StandingsRow[], played: LeagueMatch[]): ProjectedRow[]
 export const withoutRunningMatches = (rows: StandingsRow[], season: LeagueMatch[], now = Date.now()): StandingsRow[] => {
     const isRunning = season.some((match) => !match.completed && !match.postponed && Date.parse(match.date) <= now);
     const finished = season.filter((match) => match.completed);
-    if (!isRunning || finished.length === 0) return rows;
+    if (!isRunning) return rows;
     return buildTable(rows, finished).map(({ previousRank: _previousRank, addedPoints: _addedPoints, ...row }) => row);
+};
+
+/** Whether the official rows still lack matches that the counted table has. */
+export const isBehind = (official: StandingsRow[], counted: StandingsRow[]): boolean => {
+    const countMatches = (rows: StandingsRow[]) => rows.reduce((total, row) => total + row.matches, 0);
+    return countMatches(official) < countMatches(counted);
 };
 
 export interface LiveTable {
