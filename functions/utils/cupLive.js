@@ -26,6 +26,8 @@ const wentToExtraTime = (code) => EXTRA_TIME_CODES.has(Number(code));
 
 const toCount = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? Number(value) : null);
 
+const AFTER_SHOOTOUT = 120;
+
 /** The shootout has begun or is over. */
 const SHOOTOUT_SCORE_CODES = new Set([50, 120]);
 
@@ -34,14 +36,25 @@ const LEVEL_CODES = new Set([32, 34, 50, 120]);
 
 const isLevel = (score) => Boolean(score) && score.home === score.away;
 
+const isLowerScore = (score, known) => Boolean(known) && (score.home < known.home || score.away < known.away);
+
 const isSameScore = (left, right) => Boolean(left && right) && left.home === right.home && left.away === right.away;
+
+/** The penalties of both teams. Zeros without a shootout are only empty fields. */
+const readKicks = (event) => {
+    const [home, away] = [toCount(event?.homeScore?.penalties), toCount(event?.awayScore?.penalties)];
+    if (home === null || away === null) return null;
+    return home + away > 0 || SHOOTOUT_SCORE_CODES.has(Number(event.status?.code)) ? { home, away } : null;
+};
 
 /**
  * Goals without the kicks of a shootout, which `current` may include and
  * `display` leaves out. `known` is the score the match had before; no goal can
  * follow once the shootout has begun. Null when the answer does not tell.
  */
-const readGoals = ({ homeScore, awayScore }, code = 0, known = null) => {
+const readGoals = (event, known = null) => {
+    const { homeScore, awayScore } = event;
+    const code = Number(event.status?.code) || 0;
     const both = (read) => {
         const [home, away] = [read(homeScore), read(awayScore)];
         return home === null || away === null ? null : { home, away };
@@ -49,7 +62,7 @@ const readGoals = ({ homeScore, awayScore }, code = 0, known = null) => {
     const shown = both((score) => toCount(score?.display));
     if (shown) return shown;
     const current = both((score) => toCount(score?.current));
-    const kicks = both((score) => toCount(score?.penalties));
+    const kicks = readKicks(event);
     if (!kicks && !SHOOTOUT_SCORE_CODES.has(code)) return current;
     if (!current || !kicks) return known;
     const goals = { home: current.home - kicks.home, away: current.away - kicks.away };
@@ -66,6 +79,20 @@ const winnerOfShootout = ({ home, away }) => (home === away ? null : home > away
 const isShootoutResult = (shootout, winner) => {
     const leader = shootout && winnerOfShootout(shootout);
     return Boolean(leader) && (!winner || leader === winner);
+};
+
+const nameWinner = (event) => ({ 1: 'home', 2: 'away' }[Number(event?.winnerCode)] || null);
+
+/**
+ * The goals of a match that penalties ended, when the answer shows that the
+ * score before them lacked a goal. Null otherwise.
+ */
+const readLateGoals = (event, known, needsWinner) => {
+    const kicks = readKicks(event);
+    if (Number(event.status.code) !== AFTER_SHOOTOUT || !isShootoutResult(kicks, nameWinner(event))) return null;
+    const goals = readGoals(event, known);
+    if (!goals || isLowerScore(goals, known) || (needsWinner && !isLevel(goals))) return null;
+    return isSameScore(goals, { home: known.home + kicks.home, away: known.away + kicks.away }) ? null : goals;
 };
 
 /** pre, in, post, or off for a match that will not be played to its end today. */
@@ -90,7 +117,8 @@ const getCupClock = ({ code, periodStartedAt }, now) => {
 
 /**
  * The match as the answer describes it. `known` is its score so far, which
- * stays as it is once `isPlayOver`, whatever the shootout does to the numbers.
+ * stays as it is once `isPlayOver`, whatever the shootout does to the numbers,
+ * unless the finished match clearly has more goals.
  * `needsWinner` marks a single match for a cup: a shootout there proves that the
  * score is level, so an older answer without the last equaliser is not believed.
  */
@@ -100,21 +128,25 @@ const readCupDetail = (event, known = null, isPlayOver = false, needsWinner = fa
     const code = Number(event.status.code) || 0;
     const mustBeLevel = needsWinner && LEVEL_CODES.has(code);
     const before = mustBeLevel && !isLevel(known) ? null : known;
-    const answered = isPlayOver && before && SHOOTOUT_SCORE_CODES.has(code) ? before : readGoals(event, code, before);
+    const answered = isPlayOver && before && SHOOTOUT_SCORE_CODES.has(code)
+        ? readLateGoals(event, before, needsWinner) || before
+        : readGoals(event, before);
     const goals = mustBeLevel && !isLevel(answered) ? before : answered;
     if ((matchState === 'in' || matchState === 'post') && !goals) return null;
-    const kicks = { home: toCount(event.homeScore?.penalties), away: toCount(event.awayScore?.penalties) };
-    const winner = { 1: 'home', 2: 'away' }[Number(event.winnerCode)] || null;
-    const hasKicks = kicks.home !== null && kicks.away !== null
-        && (code !== 120 || isShootoutResult(kicks, winner));
+    const kicks = readKicks(event);
+    const winner = nameWinner(event);
+    // A finished shootout has a winner; until the answer shows one, its numbers are an older copy.
+    const isWrongShootout = matchState === 'post' && kicks !== null && !isShootoutResult(kicks, winner);
     return {
         matchState,
         code,
         periodStartedAt: (Number(event.time?.currentPeriodStartTimestamp) || 0) * 1000,
         score: goals || { home: 0, away: 0 },
         redCards: (toCount(event.homeRedCards) ?? 0) + (toCount(event.awayRedCards) ?? 0),
-        shootout: hasKicks ? kicks : null,
-        winner
+        shootout: isWrongShootout ? null : kicks,
+        isWrongShootout,
+        // Kicks that name the other team leave open who won.
+        winner: isWrongShootout && !isLevel(kicks) ? null : winner
     };
 };
 
@@ -165,14 +197,37 @@ const readCupIncidents = (answer) => {
     };
 };
 
-/** Writes the goals into `display`, where the fixture list and the site look for them. */
-const withDisplayedGoals = (match, goals = readGoals(match, Number(match?.status?.code))) => (
-    goals ? {
-        ...match,
-        homeScore: { ...match.homeScore, display: goals.home },
-        awayScore: { ...match.awayScore, display: goals.away }
-    } : match
-);
+/**
+ * The score once the shootout has begun. The list of goals can hold a last
+ * equaliser that the score still lacks; it only counts when no goal is missing in it.
+ */
+const addListedGoals = (score, answer, needsWinner) => {
+    const goals = listGoals(listIncidents(answer));
+    const last = goals.at(-1)?.incident;
+    const listed = { home: toCount(last?.homeScore), away: toCount(last?.awayScore) };
+    if (listed.home === null || listed.away === null || goals.length !== listed.home + listed.away) return score;
+    return isLowerScore(listed, score) || (needsWinner && !isLevel(listed)) ? score : listed;
+};
+
+/** Whether the penalties in a fixture can be how this match ended. */
+const hasPossibleShootout = (match) => isShootoutResult(readKicks(match), nameWinner(match));
+
+/**
+ * A match as the fixture list and the site read it: the goals in `display`, and
+ * no penalties in a finished match that cannot have ended with them.
+ */
+const toFixtureScores = (match, goals = readGoals(match)) => {
+    const isOver = getCupMatchState(match?.status) === 'post';
+    const convert = (score, side) => {
+        const { penalties, ...rest } = score || {};
+        return {
+            ...rest,
+            ...(penalties != null && (!isOver || hasPossibleShootout(match)) ? { penalties } : {}),
+            ...(goals ? { display: goals[side] } : {})
+        };
+    };
+    return { ...match, homeScore: convert(match.homeScore, 'home'), awayScore: convert(match.awayScore, 'away') };
+};
 
 /** The kicks of the shootout, and the score they add up to when SofaScore does not send it. */
 const readCupShootout = (score, answer) => {
@@ -191,7 +246,8 @@ const getCupRegulationScore = ({ event = null, incidents = null, score, needsWin
     const goals = listGoals(listIncidents(incidents));
     const isLate = ({ incident }) => minuteOf(incident) > 90;
     const hasExtraTime = wentToExtraTime(event?.status?.code)
-        || [event?.homeScore, event?.awayScore].some((side) => toCount(side?.extra1) !== null || toCount(side?.penalties) !== null)
+        || readKicks(event) !== null
+        || [event?.homeScore, event?.awayScore].some((side) => toCount(side?.extra1) !== null)
         || goals.some(isLate)
         || readSofascoreKicks(listIncidents(incidents)).length > 0;
     if (!hasExtraTime) return score;
@@ -268,6 +324,6 @@ const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || 
 const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
 
 module.exports = {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, getCupRegulationScore, isShootoutResult, readCupDetail,
-    readCupIncidents, readCupShootout, wentToExtraTime, withDisplayedGoals
+    AFTER_SHOOTOUT, HALFTIME, addListedGoals, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, getCupRegulationScore,
+    hasPossibleShootout, isLowerScore, isShootoutResult, readCupDetail, readCupIncidents, readCupShootout, readGoals, toFixtureScores, wentToExtraTime
 };

@@ -75,6 +75,12 @@ const finalVerdict = (snapshot, score) => {
     return '';
 };
 
+/** Who won the shootout and how, null without one. */
+const readShootoutEnd = ({ shootout, endedOnPenalties, winner }) => {
+    if (shootout) return { winner: shootout.home > shootout.away ? 'home' : 'away', kicks: `${shootout.home}-${shootout.away}` };
+    return endedOnPenalties && winner ? { winner, kicks: '' } : null;
+};
+
 /**
  * Compares the stored live state of a match with the latest ESPN snapshot and
  * returns the alerts to send: goals, goals taken back (VAR), red cards,
@@ -165,10 +171,16 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
     }
     phases.halftime = Boolean(phases.halftime || phase.halftime);
 
+    // An answer that lost the kicks does not take back who won.
+    const shootoutEnd = (phase.fulltime && readShootoutEnd(snapshot)) || previous.shootoutEnd || null;
+    const isOtherWinner = Boolean(previous.shootoutEnd) && shootoutEnd.winner !== previous.shootoutEnd.winner;
+    const isOtherShootout = shootoutEnd?.winner !== previous.shootoutEnd?.winner || shootoutEnd?.kicks !== previous.shootoutEnd?.kicks;
     if (phase.fulltime && !phases.fulltime) {
         phases.fulltime = true;
         alerts.push({ kind: 'fulltime', title: '🏁 Maç sonu', body: `${line}${finalVerdict(snapshot, score)}` });
-    } else if (phase.fulltime && (score.home !== prevScore.home || score.away !== prevScore.away)) {
+    } else if (phase.fulltime && isOtherWinner) {
+        alerts.push({ kind: 'fulltime', title: '🏁 Maç sonu', body: `Sonuç düzeltildi. ${line}${finalVerdict(snapshot, score)}` });
+    } else if (phase.fulltime && (score.home !== prevScore.home || score.away !== prevScore.away || isOtherShootout)) {
         // The goal push tells the news; only the final score in the "Bildirimler" list is put right.
         alerts.push({ kind: 'fulltime', title: '🏁 Maç sonu', body: `${line}${finalVerdict(snapshot, score)}`, isListOnly: true });
     }
@@ -177,9 +189,9 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
     const phasesChanged = ['kickoff', 'halftime', 'fulltime'].some((key) => Boolean(phases[key]) !== Boolean(previous.phases?.[key]));
     const redsChanged = !previous.reds || reds.home !== prevReds.home || reds.away !== prevReds.away;
     return {
-        changed: scoreChanged || phasesChanged || redsChanged,
+        changed: scoreChanged || phasesChanged || redsChanged || isOtherShootout,
         alerts,
-        state: { ...previous, score, reds, phases, updatedAt: now }
+        state: { ...previous, score, reds, phases, ...(shootoutEnd ? { shootoutEnd } : {}), updatedAt: now }
     };
 };
 
