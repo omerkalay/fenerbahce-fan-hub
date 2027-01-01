@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { BACKEND_URL } from '../services/api';
 import { normalizeOptions, acquireFcmToken } from '../utils/notificationHelpers';
+import { takeSettingsTurn } from '../utils/settingsTurn';
 import useNotificationPermission from './useNotificationPermission';
 import { loadFcmToken, loadSavedOptionsRaw, persistFcmToken } from '../utils/notificationStorage';
+
+/** Without these no push can arrive, whatever was registered here before. */
+const canReceivePushes = () => 'serviceWorker' in navigator && 'PushManager' in window;
 
 /**
  * Syncs the FCM token with the backend when active notifications exist
@@ -27,15 +31,23 @@ const useNotificationTokenSync = (
         const abortController = new AbortController();
 
         const syncToken = async () => {
-            const storedToken = loadFcmToken();
+            let storedToken = loadFcmToken();
             let currentToken: string | null = null;
+            let turn: ReturnType<typeof takeSettingsTurn> | null = null;
             try {
                 if (permission !== 'granted') return;
-                if (!('serviceWorker' in navigator)) throw new Error('No service worker in this browser');
+                if (!canReceivePushes()) throw new Error('No push support in this browser');
 
                 currentToken = await acquireFcmToken();
                 if (abortController.signal.aborted) return;
                 if (!currentToken) throw new Error('No token from Firebase Messaging');
+                if (currentToken === storedToken) return;
+
+                // The fan may be saving right now; that registers this device too.
+                turn = takeSettingsTurn();
+                await turn.ready;
+                if (abortController.signal.aborted) return;
+                storedToken = loadFcmToken();
                 if (currentToken === storedToken) return;
 
                 const savedOptions = loadSavedOptionsRaw();
@@ -72,7 +84,9 @@ const useNotificationTokenSync = (
                 if ((err as Error).name === 'AbortError') return;
                 console.error('FCM token sync error:', err);
                 // A device on record stays so while its token cannot be read.
-                if (!abortController.signal.aborted && (currentToken || !storedToken)) setFailure({ storedToken });
+                if (!abortController.signal.aborted && (currentToken || !storedToken || !canReceivePushes())) setFailure({ storedToken });
+            } finally {
+                turn?.done();
             }
         };
 

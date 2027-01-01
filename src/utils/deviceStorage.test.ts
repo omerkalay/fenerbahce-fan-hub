@@ -12,4 +12,25 @@ describe('deviceStorage', () => {
         deviceStorage.removeItem('a');
         expect(deviceStorage.getItem('a')).toBeNull();
     });
+
+    it('goes by what was written last when only writing fails', () => {
+        const stored = new Map([['b', 'old']]);
+        let isFull = true;
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => stored.get(key) ?? null,
+            setItem: (key: string, value: string) => {
+                if (isFull) throw new DOMException('full', 'QuotaExceededError');
+                stored.set(key, value);
+            },
+            removeItem: (key: string) => stored.delete(key)
+        });
+        expect(deviceStorage.getItem('b')).toBe('old');
+        deviceStorage.setItem('b', 'new');
+        expect(deviceStorage.getItem('b')).toBe('new');
+        isFull = false;
+        deviceStorage.setItem('b', 'newer');
+        expect([deviceStorage.getItem('b'), stored.get('b')]).toEqual(['newer', 'newer']);
+        deviceStorage.removeItem('b');
+        expect(deviceStorage.getItem('b')).toBeNull();
+    });
 });

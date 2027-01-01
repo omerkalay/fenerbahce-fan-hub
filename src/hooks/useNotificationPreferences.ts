@@ -21,6 +21,7 @@ import {
 } from '../utils/notificationStorage';
 import useNotificationPermission, { requestNotificationPermission } from './useNotificationPermission';
 import useNotificationTokenSync from './useNotificationTokenSync';
+import { atMost, takeSettingsTurn } from '../utils/settingsTurn';
 import { showSiteNotice } from '../utils/siteNotice';
 
 export interface NotificationPreferencesState {
@@ -196,6 +197,8 @@ const useNotificationPreferences = (
         const isDisablingAll = count === 0;
         const previousToken = loadFcmToken();
         let token = previousToken;
+        // Taken before the permission question, whose answer starts the silent registration.
+        const turn = takeSettingsTurn();
 
         try {
             if (!isDisablingAll) {
@@ -226,6 +229,7 @@ const useNotificationPreferences = (
             if (user && (token || isDisablingAll)) {
                 const oldFcmToken = previousToken && previousToken !== token ? previousToken : undefined;
                 const idToken = await user.getIdToken();
+                await atMost(turn.ready);
                 const response = await fetch(`${BACKEND_URL}/reminder`, {
                     method: 'POST',
                     headers: {
@@ -273,6 +277,7 @@ const useNotificationPreferences = (
             showSiteNotice('Kaydedilemedi. İnternetini kontrol edip tekrar dene.');
             return false;
         } finally {
+            turn.done();
             setIsSaving(false);
         }
     };
