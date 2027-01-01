@@ -1,3 +1,5 @@
+const { toTokens } = require('./playerNameMatch');
+
 const XI_ROOT = 'predictions/xi';
 const XI_SIZE = 11;
 const XI_LOCK_BEFORE_KICKOFF_MS = 75 * 60 * 1000;
@@ -5,58 +7,58 @@ const NEAR_PERFECT_MIN = 9;
 const NEAR_PERFECT_BONUS = 2;
 const PERFECT_BONUS = 5;
 
-const normalizeName = (value) => String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ı/g, 'i')
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** The last word of a name, when it is long enough to identify a surname. */
-const surnameOf = (value) => {
-    const tokens = normalizeName(value).split(' ').filter(Boolean);
-    const last = tokens[tokens.length - 1];
-    return tokens.length > 1 && last && last.length >= 3 ? last : null;
-};
-
 const toNumber = (value) => {
     const number = Number.parseInt(String(value ?? ''), 10);
     return Number.isInteger(number) && number > 0 ? number : null;
 };
 
+const hasAll = (names, others) => others.every((name) => names.includes(name));
+
 /**
- * Whether a predicted squad player is the same person as a starter from the
- * official lineup. SofaScore and ESPN spell names differently, so the shirt
- * number decides when both have one, else the full name or a shared surname.
+ * How surely a squad player and an official starter are one person, 0 for not
+ * at all. SofaScore and ESPN spell names differently, and two squad players
+ * can carry one shirt number, so the number alone is the weakest sign.
  */
-const isSamePlayer = (player, starter) => {
-    const playerNumber = toNumber(player?.number);
-    const starterNumber = toNumber(starter?.jersey ?? starter?.number);
-    if (playerNumber && starterNumber && playerNumber === starterNumber) return true;
-    const playerName = normalizeName(player?.name);
-    const starterName = normalizeName(starter?.name);
-    if (!playerName || !starterName) return false;
-    if (playerName === starterName) return true;
-    const playerSurname = surnameOf(player.name);
-    return Boolean(playerSurname && playerSurname === surnameOf(starter.name));
+const rateSamePlayer = (player, starter) => {
+    const [names, others] = [toTokens(player?.name), toTokens(starter?.name)];
+    const number = toNumber(player?.number);
+    const hasSameNumber = number !== null && number === toNumber(starter?.jersey ?? starter?.number);
+    if (names.length > 0 && others.length > 0) {
+        if (names.join(' ') === others.join(' ')) return 6;
+        if (hasAll(names, others) || hasAll(others, names)) return 5;
+        const surname = names.at(-1);
+        if (names.length > 1 && others.length > 1 && surname.length >= 3 && surname === others.at(-1)) {
+            if (hasSameNumber) return 4;
+            return names[0][0] === others[0][0] ? 3 : 2;
+        }
+    }
+    return hasSameNumber ? 1 : 0;
+};
+
+/** Ids of the squad players behind the official starters; the surest pairs are made first. */
+const findStarterIds = (starters, squad) => {
+    const pairs = starters
+        .flatMap((starter) => squad.map((player) => ({ starter, player, rating: rateSamePlayer(player, starter) })))
+        .filter(({ rating }) => rating > 0)
+        .sort((left, right) => right.rating - left.rating);
+    const found = new Map();
+    for (const { starter, player } of pairs) {
+        const id = String(player.id);
+        if (!found.has(id) && ![...found.values()].includes(starter)) found.set(id, starter);
+    }
+    return new Set(found.keys());
 };
 
 /** Correct starters earn a point each; 9 or 10 add 2 and all 11 add 5. */
 const xiPointsFor = (correct) => correct
     + (correct === XI_SIZE ? PERFECT_BONUS : correct >= NEAR_PERFECT_MIN ? NEAR_PERFECT_BONUS : 0);
 
-const scoreXiPrediction = (players, starters) => {
-    const remaining = [...(Array.isArray(starters) ? starters : [])];
-    let correct = 0;
-    for (const player of Array.isArray(players) ? players : []) {
-        const index = remaining.findIndex((starter) => isSamePlayer(player, starter));
-        if (index >= 0) {
-            correct += 1;
-            remaining.splice(index, 1);
-        }
-    }
+/** `squad` tells whose number a starter wears when two players share it. */
+const scoreXiPrediction = (players, starters, squad = []) => {
+    const picked = new Map((Array.isArray(players) ? players : []).map((player) => [String(player?.id), player]));
+    const known = new Map([...squad.map((player) => [String(player?.id), player]), ...picked]);
+    const starterIds = findStarterIds(Array.isArray(starters) ? starters : [], [...known.values()]);
+    const correct = [...picked.keys()].filter((id) => starterIds.has(id)).length;
     return { correct, points: xiPointsFor(correct), perfect: correct === XI_SIZE };
 };
 
@@ -76,7 +78,6 @@ module.exports = {
     XI_ROOT,
     XI_SIZE,
     applyXiScoreToStanding,
-    isSamePlayer,
     scoreXiPrediction,
     xiPointsFor
 };
