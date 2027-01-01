@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { useRankingPhotos } from '../hooks/useRankingPhotos';
 import { useTransfers } from '../hooks/useTransfers';
+import { useTransferWindows } from '../hooks/useTransferWindows';
 import { fetchPlayerDirectory } from '../services/api';
 import type { Player, SeasonState, Transfer, TransferWindow } from '../types';
 import { localizeTeamName } from '../utils/localize';
@@ -9,8 +10,10 @@ import { localizePlayerName } from '../utils/playerDisplay';
 import { describePosition } from '../utils/playerPosition';
 import { formatSeasonLabel } from '../utils/seasons';
 import { describePeriod, findOpenPeriod, getTransferSeason, listSeasonTransfers } from '../utils/transfers';
+import { listClosingDays } from '../utils/transferWindows';
 import { buildEspnTeamLogoUrl } from '../utils/uefaTeamCrest';
 import BottomSheet from './BottomSheet';
+import ClosingDayList from './ClosingDayList';
 import PlayerButton from './player/PlayerButton';
 import SectionTabs from './SectionTabs';
 import TeamLogo from './TeamLogo';
@@ -18,7 +21,9 @@ import PlayerAvatar from './statistics/PlayerAvatar';
 
 const TITLE = 'Transferler';
 const SHOWN_ON_PAGE = 3;
-const TABS: Array<{ id: Transfer['kind']; label: string }> = [{ id: 'in', label: 'Gelenler' }, { id: 'out', label: 'Gidenler' }];
+type Tab = Transfer['kind'] | 'closing';
+const TABS: Array<{ id: Tab; label: string }> = [{ id: 'in', label: 'Gelenler' }, { id: 'out', label: 'Gidenler' }];
+const CLOSING_TAB: { id: Tab; label: string } = { id: 'closing', label: 'Kapanış günleri' };
 const WINDOWS: Array<{ id: TransferWindow; label: string }> = [{ id: 'winter', label: 'Ara transfer' }, { id: 'summer', label: 'Yaz' }];
 
 const TransferRow = ({ transfer, photo, lead }: { transfer: Transfer; photo?: string | null; lead: string | null }) => {
@@ -54,13 +59,14 @@ interface TransfersProps {
 /** Who joined and who left. On the home screen while a transfer window is open, in İstatistikler afterwards. */
 const Transfers = ({ seasonState, place }: TransfersProps) => {
     const { moves, readAt: now } = useTransfers();
+    const countries = useTransferWindows();
     const findPhoto = useRankingPhotos();
     const [directory, setDirectory] = useState<Player[]>([]);
     const [open, setOpen] = useState(false);
-    const [tab, setTab] = useState<Transfer['kind']>('in');
+    const [tab, setTab] = useState<Tab>('in');
     const areaRef = useRef<HTMLDivElement>(null);
 
-    const period = findOpenPeriod(now, seasonState);
+    const period = findOpenPeriod(now, seasonState, countries);
     const seasonStartYear = period?.seasonStartYear ?? getTransferSeason(now);
     const transfers = listSeasonTransfers(moves, seasonStartYear);
     const current = period ? transfers.filter((transfer) => transfer.window === period.window) : transfers;
@@ -84,16 +90,18 @@ const Transfers = ({ seasonState, place }: TransfersProps) => {
     const count = (kind: Transfer['kind']) => transfers.filter((transfer) => transfer.kind === kind).length;
     const totals = `${count('in')} gelen, ${count('out')} giden`;
     const rows = current.slice(0, SHOWN_ON_PAGE);
-    const canOpen = transfers.length > 0;
+    const closingDays = listClosingDays(countries, now);
+    const canOpen = transfers.length > 0 || closingDays !== null;
 
     const heading = (
         <span>
             <span role="heading" aria-level={3} className="block text-base font-bold text-white">{TITLE}</span>
-            <span className="block text-xs text-slate-400">{isHome && period ? describePeriod(period) : `${formatSeasonLabel(seasonStartYear)}, ${totals}`}</span>
+            <span className="block text-xs text-slate-400">{isHome && period ? describePeriod(period, now, countries) : `${formatSeasonLabel(seasonStartYear)}, ${totals}`}</span>
         </span>
     );
 
-    const renderList = (kind: Transfer['kind']) => {
+    const renderTab = (kind: Tab) => {
+        if (kind === 'closing') return closingDays && <ClosingDayList days={closingDays} />;
         const listed = transfers.filter((transfer) => transfer.kind === kind);
         const groups = WINDOWS.map(({ id, label }) => ({ label, items: listed.filter((transfer) => transfer.window === id) }))
             .filter(({ items }) => items.length > 0);
@@ -145,7 +153,7 @@ const Transfers = ({ seasonState, place }: TransfersProps) => {
             {open && (
                 <BottomSheet title={TITLE} subtitle={`${formatSeasonLabel(seasonStartYear)}, ${totals}`} onClose={() => setOpen(false)}>
                     <div ref={areaRef} className="px-5 pt-1">
-                        <SectionTabs areaRef={areaRef} label="Transfer listesi" tabs={TABS} value={tab} onChange={setTab} renderTab={renderList} />
+                        <SectionTabs areaRef={areaRef} label="Transfer listesi" tabs={closingDays ? [...TABS, CLOSING_TAB] : TABS} value={tab} onChange={setTab} renderTab={renderTab} />
                     </div>
                 </BottomSheet>
             )}

@@ -42,6 +42,7 @@ const REFRESH_PARTS = Object.freeze({
     playerRoles: { label: 'Oyuncu mevkileri' },
     birthdays: { label: 'Doğum günleri' },
     transfers: { label: 'Transferler' },
+    transferWindows: { label: 'Transfer kapanış günleri' },
     nationalMatches: { label: 'Milli maçlar' },
     images: { label: 'Fotoğraflar' },
     opponentPhotos: { label: 'Rakip fotoğrafları' },

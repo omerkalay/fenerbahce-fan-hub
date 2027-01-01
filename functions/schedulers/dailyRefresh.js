@@ -46,6 +46,7 @@ const { syncCupPlayerMatches } = require('../services/cupPlayerMatches');
 const { refreshNationalMatches } = require('../services/nationalMatches');
 const { refreshPlayerRoles } = require('../services/playerRoles');
 const { refreshTransfers } = require('../services/transfers');
+const { refreshTransferWindows } = require('../services/transferWindows');
 const { refreshRankPredictions } = require('../services/rankPredictions');
 const { cleanupXiPredictions, syncXiPicks } = require('../services/xiPredictions');
 
@@ -318,6 +319,13 @@ const runDailyDataRefresh = async (_event) => {
         } catch (error) {
             failedParts.transfers = error;
             console.error(`❌ Transfer refresh failed: ${error.message}`);
+        }
+        try {
+            const countries = await refreshTransferWindows({ now });
+            console.log(`🗓️ Transfer windows: ${Object.keys(countries).length} countries`);
+        } catch (error) {
+            failedParts.transferWindows = error;
+            console.error(`❌ Transfer window refresh failed: ${error.message}`);
         }
         try {
             const listed = await refreshNationalMatches({ squad: cache.squad });

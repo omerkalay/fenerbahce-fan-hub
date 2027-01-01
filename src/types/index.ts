@@ -1216,6 +1216,15 @@ export interface FormerPlayers {
 
 export type TransferWindow = 'winter' | 'summer';
 
+/** First and last day of a transfer window, such as "2027-02-05". */
+export interface WindowDates {
+  opens: string;
+  closes: string;
+}
+
+/** Transfer windows by FIFA's country code. */
+export type TransferCountries = Record<string, WindowDates[]>;
+
 /** A player who joined or left. */
 export interface Transfer {
   kind: 'in' | 'out';
