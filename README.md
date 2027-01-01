@@ -6,13 +6,21 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 
 **Live Site:** https://omerkalay.com/fenerbahce-fan-hub/
 
-![Version](https://img.shields.io/badge/version-2.71.1-blue)
+![Version](https://img.shields.io/badge/version-2.72.0-blue)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![React](https://img.shields.io/badge/React-19.2.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_+_Cloud_Functions-orange)
 
-## What's New in v2.71.1
+## What's New in v2.72.0
+
+- **Predicted Eleven** - Once the lineup is out, the card shows how many starters a fan got right, with faces; a tap puts the eleven on the pitch with how many fans picked each player
+- **Score Predictions** - What fans predicted in plain rows with club crests
+- **Home Screen** - Opponent analysis stays on top until kickoff, and both predictions come right under the lineups
+- **Closing Days** - When transfer windows close in Türkiye and 12 other countries, kept up to date by itself
+
+<details>
+<summary>Previous: v2.71.0 – v2.71.1</summary>
 
 - **Private Predictions** - The public tables no longer hold which matches a fan predicted (v2.71.1)
 - **Safer Cup Nights** - Missing, early or corrected answers about a cup match no longer give wrong points, and a corrected result corrects them
@@ -21,6 +29,8 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 - **Notification Settings** - They follow the permission of the browser, and signing out without a connection stops the notifications too
 - **Sent Notifications** - Administrators see every notification sent and who it reached
 - **Numbered Fans** - Fans without a name on their account each have a number of their own
+
+</details>
 
 <details>
 <summary>Previous: v2.70.0 – v2.70.1</summary>
@@ -35,20 +45,9 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 </details>
 
 <details>
-<summary>Previous: v2.69.0 – v2.69.2</summary>
+<summary>Previous: v2.5.0 – v2.69.2</summary>
 
-- **Larger Text** - A bigger text size for the whole site, in the appearance settings
-- **Smoother Swipes** - Pages glide on at the finger's speed and can be caught on the way
-- **Squad Builder** - Swap two placed players, undo clearing, and players find their places when the formation changes
-- **Match Leaders** - One player per side in every row; a tap opens everyone level with them
-- **Safer Cup Nights** - A cup match ends only after a second matching answer, and prediction points are counted once
-- **Steady Windows** - Windows from the bottom open solid, no longer close by a stray swipe or tap, and never stay half moved
-
-</details>
-
-<details>
-<summary>Previous: v2.5.0 – v2.68.0</summary>
-
+- **v2.69.0** - Larger text, smoother swipes, steadier windows, match leaders
 - **v2.68.0** - Matches of the week, last season's same matches, European away map
 - **v2.67.0** - The club's 120th year crest until the end of the season
 - **v2.66.0** - The year in review, coaches, match odds, points for the title
@@ -171,6 +170,7 @@ Fan app for Fenerbahçe SK supporters: live matches, statistics, a prediction le
 | ESPN (no key) | League and European fixtures, live scores, lineups, events, standings and statistics |
 | SofaScore (RapidAPI key) | Match schedule, Turkish cups including their live score, squad, ratings, photos and market values |
 | Wikidata (no key) | Players who wore both shirts, new coaches, cities of European away matches, and ids for player photos |
+| FIFA and TFF (no key) | Opening and closing days of the transfer windows |
 
 ## Architecture
 
@@ -182,7 +182,7 @@ GitHub Pages (React PWA)
    └── Cloud Functions /api   cached data, images and every write
           │
           ├── Realtime Database
-          └── ESPN, SofaScore, Wikidata, Firebase Cloud Messaging
+          └── ESPN, SofaScore, Wikidata, FIFA, TFF, Firebase Cloud Messaging
 ```
 
 - Browsers never write to the database. Votes, predictions, reactions and settings go through the API, which checks the Google sign-in.
@@ -355,7 +355,7 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 ## Credits
 
-- **Data**: ESPN, SofaScore (RapidAPI), Wikidata
+- **Data**: ESPN, SofaScore (RapidAPI), Wikidata, FIFA, TFF
 - **Design Inspiration**: Modern sports apps
 - **Icons**: Lucide React
 - **Team**: Fenerbahçe SK
@@ -364,4 +364,4 @@ This is an unofficial fan project, not affiliated with or endorsed by Fenerbahç
 
 Made with passion for Fenerbahçe fans
 
-**v2.71.1** | January 2027
+**v2.72.0** | January 2027
