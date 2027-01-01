@@ -180,6 +180,53 @@ describe('useLiveMatchState request lifecycle', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('asks again soon when the first request after waking up fails', async () => {
+    fetchMock.mockResolvedValueOnce(response(live));
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    const { result } = renderHook(() => useLiveMatchState(null, match));
+    await act(async () => {});
+    visibility.mockReturnValue('hidden');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(20 * 60_000); });
+    fetchMock.mockRejectedValueOnce(new TypeError('Load failed')).mockRejectedValueOnce(new TypeError('Load failed'));
+    visibility.mockReturnValue('visible');
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // Only once: a server in trouble is not asked every few seconds.
+    await act(async () => { await vi.advanceTimersByTimeAsync(29_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    fetchMock.mockResolvedValueOnce(response({ ...live, homeTeam: { name: 'Fenerbahçe', score: '3' } }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    expect(result.current.liveMatchData?.homeTeam?.score).toBe('3');
+    expect(result.current.liveMatchError).toBeNull();
+  });
+
+  it('gives up a request that was frozen with the phone', async () => {
+    fetchMock.mockResolvedValueOnce(response(live));
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    const { result } = renderHook(() => useLiveMatchState(null, match));
+    await act(async () => {});
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      init!.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    visibility.mockReturnValue('hidden');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    // The phone sleeps: the clock goes on, the timers do not.
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    fetchMock.mockResolvedValueOnce(response({ ...live, awayTeam: { name: 'Lyon', score: '2' } }));
+    visibility.mockReturnValue('visible');
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.current.liveMatchData?.awayTeam?.score).toBe('2');
+    expect(result.current.liveMatchError).toBeNull();
+    fetchMock.mockResolvedValue(response(live));
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it('starts polling when the countdown ends and rejects another fixture payload', async () => {
     const future = { ...match, startTimestamp: match.startTimestamp + 3600 };
     fetchMock.mockResolvedValue(response({ ...live, awayTeam: { name: 'Konyaspor' } }));
