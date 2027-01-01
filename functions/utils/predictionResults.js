@@ -48,10 +48,16 @@ const buildResultPush = ({ prediction, result, meta, place }) => {
     const detail = !exact ? `Sen ${scoreText(prediction)} demiştin.`
         : place ? `Tahmin Ligi'nde ${place}. sıradasın.` : '';
     // This push replaces the full-time one, so it also says how extra time ended.
+    const { penalties } = result;
+    const shootout = !penalties ? ''
+        : Number.isInteger(penalties.fenerbahce)
+            ? `, penaltılar ${scoreText(penalties)}${penalties.won ? ', kazandık! 💛💙' : '.'}`
+            : penalties.won ? ', penaltılarla kazandık! 💛💙' : ', maç penaltılarla bitti.';
     const length = result.extraTimeScore
-        ? ` 90 dakika sonucu, uzatma sonunda ${scoreText(result.extraTimeScore)}.`
-        : '';
-    return { title, body: `${teams[0]} ${scoreText(result)} ${teams[1]}.${length} ${detail}`.trim() };
+        ? ` 90 dakika sonucu, uzatma sonunda ${scoreText(result.extraTimeScore)}${shootout || '.'}`
+        : shootout && ` Maç sonu${shootout}`;
+    const correction = result.correctedAt ? 'Skor düzeltildi. ' : '';
+    return { title, body: `${correction}${teams[0]} ${scoreText(result)} ${teams[1]}.${length} ${detail}`.trim() };
 };
 
 module.exports = { buildResultPush, rankOverallTable };

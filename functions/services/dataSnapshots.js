@@ -160,7 +160,9 @@ const normalizeCupMatch = (match) => {
         fbTeam,
         opponentTeam,
         resultCode,
-        resultLabel
+        resultLabel,
+        shootout: completed && match.homeScore?.penalties != null && match.awayScore?.penalties != null
+            ? { home: match.homeScore.penalties, away: match.awayScore.penalties } : null
     };
 };
 

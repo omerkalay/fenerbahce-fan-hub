@@ -229,6 +229,31 @@ describe('scoreMatchPredictions', () => {
         expect(matches['14000001'].distribution).toMatchObject({ total: 3, fenerbahce: 2, draw: 1, opponent: 0 });
     });
 
+    it('counts streaks in the order the matches were played', async () => {
+        const database = createDatabase({ predictions: { matches: {} } });
+        const play = async (day, goals) => {
+            database.data.predictions.matches[day] = {
+                meta: { matchId: String(day), kickoffAt: KICKOFF + day * 86400_000, seasonStartYear: 2026 },
+                entries: { a: { fenerbahce: 1, opponent: 0, name: 'A' } }
+            };
+            await scoreMatchPredictions({ matchId: day, regulationScore: { fenerbahce: goals, opponent: 0 }, database, now: KICKOFF + 9 * 86400_000 });
+        };
+        await play(1, 1);
+        await play(3, 1);
+        await play(4, 1);
+        await play(2, 0);
+        expect(database.data.predictions.leaderboard[2026].a).toMatchObject({ points: 9, played: 4, streak: 2, bestStreak: 2 });
+        expect(database.data.predictions.monthly['2026-12'].a).toMatchObject({ played: 4, streak: 2, bestStreak: 2 });
+    });
+
+    it('counts a fan once who saves from two devices at the same moment, and takes no empty score', async () => {
+        const database = createDatabase({ cache: { nextMatch } });
+        const save = (fenerbahce) => savePrediction({ uid: 'u', name: 'U', matchId: '14000001', fenerbahce, opponent: 0, database, now: KICKOFF - 1 });
+        await Promise.all([save(1), save(2)]);
+        expect(database.data.predictions.matches['14000001'].count).toBe(1);
+        for (const empty of [undefined, null, '', ' ']) expect((await save(empty)).status).toBe(400);
+    });
+
     it('keeps the latest scored and upcoming matches during cleanup', async () => {
         const database = createDatabase({
             predictions: {

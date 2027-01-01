@@ -21,6 +21,23 @@ const scoreLine = (snapshot, score) => (
     `${snapshot.homeName} ${score.home}-${score.away} ${snapshot.awayName}`
 );
 
+/**
+ * The goals since the last look, in order and each with the score it made. Null
+ * when the list does not fit the score or the new goals are not its last ones.
+ */
+const listNewGoals = (snapshot, previous, score) => {
+    const running = { home: 0, away: 0 };
+    const goals = (Array.isArray(snapshot.events) ? snapshot.events : []).filter((event) => event?.isGoal).map((goal) => {
+        const side = String(goal.team || '') === String(snapshot.homeId || '') ? 'home' : 'away';
+        running[side] += 1;
+        return { goal, side, score: { ...running }, isNew: running[side] > previous[side] };
+    });
+    if (running.home !== score.home || running.away !== score.away) return null;
+    const first = goals.findIndex(({ isNew }) => isNew);
+    const added = first < 0 ? [] : goals.slice(first);
+    return added.every(({ isNew }) => isNew) ? added : null;
+};
+
 /** The newest goal of a team. Null while the list is behind the score, or it would name the scorer of an older goal. */
 const lastGoalFor = (events, teamId, goalCount) => {
     const goals = (Array.isArray(events) ? events : [])
@@ -99,17 +116,24 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
         }
     }
 
+    const announceGoal = (side, goal, goalLine) => {
+        const teamName = side === 'home' ? snapshot.homeName : snapshot.awayName;
+        const scorer = describeScorer(goal);
+        alerts.push({
+            kind: 'goal',
+            side,
+            title: isFenerbahceName(teamName) ? '⚽ GOOOL! Fenerbahçe' : `⚽ Gol: ${teamName}`,
+            body: scorer ? `${goalLine} · ${scorer}` : goalLine
+        });
+    };
+    // Cup matches are only looked at every few minutes, so several goals can come at once.
+    const newGoals = listNewGoals(snapshot, prevScore, score);
+    for (const goal of newGoals || []) announceGoal(goal.side, goal.goal, scoreLine(snapshot, goal.score));
     for (const side of ['home', 'away']) {
         const teamName = side === 'home' ? snapshot.homeName : snapshot.awayName;
         const teamId = side === 'home' ? snapshot.homeId : snapshot.awayId;
         if (score[side] > prevScore[side]) {
-            const scorer = describeScorer(lastGoalFor(snapshot.events, teamId, score[side]));
-            alerts.push({
-                kind: 'goal',
-                side,
-                title: isFenerbahceName(teamName) ? '⚽ GOOOL! Fenerbahçe' : `⚽ Gol: ${teamName}`,
-                body: scorer ? `${line} · ${scorer}` : line
-            });
+            if (!newGoals) announceGoal(side, lastGoalFor(snapshot.events, teamId, score[side]), line);
         } else if (score[side] < prevScore[side]) {
             alerts.push({
                 kind: 'disallowed',
@@ -144,6 +168,9 @@ const planLiveAlerts = ({ previous, snapshot, now }) => {
     if (phase.fulltime && !phases.fulltime) {
         phases.fulltime = true;
         alerts.push({ kind: 'fulltime', title: '🏁 Maç sonu', body: `${line}${finalVerdict(snapshot, score)}` });
+    } else if (phase.fulltime && (score.home !== prevScore.home || score.away !== prevScore.away)) {
+        // The goal push tells the news; only the final score in the "Bildirimler" list is put right.
+        alerts.push({ kind: 'fulltime', title: '🏁 Maç sonu', body: `${line}${finalVerdict(snapshot, score)}`, isListOnly: true });
     }
 
     const scoreChanged = score.home !== prevScore.home || score.away !== prevScore.away;

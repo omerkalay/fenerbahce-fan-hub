@@ -2,13 +2,14 @@ const { db } = require('../config');
 const { buildFinalMatchCachePlan } = require('../utils/finalMatchCache');
 const {
     HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupRegulationScore, getCupStatusDetail,
-    getCupTeam, readCupDetail, readCupIncidents, readCupShootout, wentToExtraTime, withDisplayedGoals
+    getCupTeam, isShootoutResult, readCupDetail, readCupIncidents, readCupShootout, wentToExtraTime, withDisplayedGoals
 } = require('../utils/cupLive');
 const { getSeasonStartYearForTimestamp, isSuperCupMatch } = require('../utils/cupFixtures');
 const { CUP_MATCH_REQUESTS, hasSpareQuota } = require('../utils/requestQuota');
 const { isShootoutOver } = require('../utils/shootout');
+const { EARLIEST_FINISH_MS } = require('../utils/liveClaims');
 const { LIVE_ALERTS_ROOT, publishLiveAlerts } = require('./liveAlerts');
-const { publishMatchPredictor } = require('./matchPredictor');
+const { publishMatchPredictor, withdrawMatchPredictor } = require('./matchPredictor');
 const { publishPredictionResults } = require('./predictionResults');
 const { scoreCupPredictions } = require('./predictions');
 const { fetchMatchDetail, fetchMatchIncidents, flushSofascoreHealth, getLatestQuota } = require('./sofascore');
@@ -52,7 +53,10 @@ const isWorthSaving = (quota) => quota?.remaining != null && quota?.resetSeconds
 const readClaim = (detail, state) => {
     if (!detail) return null;
     const score = `${detail.score.home}-${detail.score.away}`;
-    if (detail.matchState === 'post') return `post ${detail.code} ${score}`;
+    if (detail.matchState === 'post') {
+        const { shootout, winner } = detail;
+        return ['post', detail.code, score, ...(shootout ? [`${shootout.home}-${shootout.away}`] : []), ...(winner ? [winner] : [])].join(' ');
+    }
     if (detail.matchState !== 'in') return null;
     if (state.matchState === 'post') return 'resumed';
     return isLowerScore(detail.score, state.score) ? score : null;
@@ -68,7 +72,7 @@ const isBelow = (quota, reserve, now) => {
 };
 
 /** Writes the result into the fixture list right away instead of the next morning. */
-const saveFixtureResult = async (database, match, event, score) => {
+const saveFixtureResult = async (database, match, event, score, shootout = null) => {
     const path = `cache/cupFixtures/${getSeasonStartYearForTimestamp(match.startTimestamp)}/matches`;
     const [index] = Object.entries(await read(database, path) || {})
         .find(([, fixture]) => String(fixture?.id) === String(match.id)) || [];
@@ -76,15 +80,17 @@ const saveFixtureResult = async (database, match, event, score) => {
     const { homeScore, awayScore } = withDisplayedGoals(event, score);
     await database.ref(`${path}/${index}`).update({
         status: event.status,
-        homeScore,
-        awayScore,
-        winnerCode: event.winnerCode ?? null
+        // The kicks can come from the list of incidents alone.
+        homeScore: { ...homeScore, ...(shootout ? { penalties: shootout.home } : {}) },
+        awayScore: { ...awayScore, ...(shootout ? { penalties: shootout.away } : {}) },
+        winnerCode: event.winnerCode ?? (shootout ? (shootout.home > shootout.away ? 1 : 2) : null)
     });
 };
 
 /** Puts the points of the score predictions into the tables, tells the fans and shows the best predictor. */
-const settleCupPredictions = async ({ match, event, incidents, score, database, now }) => {
-    await scoreCupPredictions({ match, event, incidents, score, database, now });
+const settleCupPredictions = async ({ match, event, incidents, score, shootout, winner, database, now }) => {
+    const result = await scoreCupPredictions({ match, event, incidents, score, shootout, winner, database, now });
+    if (result?.correctedAt) await withdrawMatchPredictor({ matchId: match.id, database });
     await publishPredictionResults({ matchId: match.id, database, now });
     await publishMatchPredictor({ matchId: match.id, database, now });
 };
@@ -175,12 +181,21 @@ const updateCupLiveMatch = async ({
     const storeHealth = () => saveHealth(database)
         .catch((error) => console.error('SofaScore health update failed:', error?.code || 'unknown'));
     const event = await ask(fetchDetail);
-    const detail = readCupDetail(event, state.score, Boolean(state.isPlayOver));
+    // The Süper Kupa always has a winner on the night.
+    const needsWinner = isSuperCupMatch(match);
+    const detail = readCupDetail(event, state.score, Boolean(state.isPlayOver), needsWinner);
     const claim = readClaim(detail, state);
     const isLevelFinish = detail?.matchState === 'post' && detail.code !== AFTER_SHOOTOUT && !detail.shootout
         && detail.score.home === detail.score.away;
-    // The Süper Kupa always has a winner, so a level finish there is only the break before extra time.
-    if (claim && (state.claim !== claim || (isLevelFinish && isSuperCupMatch(match)))) {
+    // No match is over this soon, however often SofaScore says so.
+    const isTooEarly = detail?.matchState === 'post' && now < Number(match.startTimestamp) * 1000 + EARLIEST_FINISH_MS;
+    if (isTooEarly) {
+        await storeHealth();
+        await stateRef.set({ ...state, requests, silentRuns: 0, nextAt: now + pollMs });
+        return 'cup-confirming';
+    }
+    // A level finish is then only the break before extra time.
+    if (claim && (state.claim !== claim || (isLevelFinish && needsWinner))) {
         const doubts = (Number(state.doubts) || 0) + 1;
         const waitMs = doubts > MAX_DOUBTS ? SILENT_POLL_MS : isLevelFinish ? pollMs : MINUTE_MS;
         await storeHealth();
@@ -213,7 +228,8 @@ const updateCupLiveMatch = async ({
     }
     const hasIncidents = Array.isArray(incidents?.incidents);
     let shootout = hasIncidents ? readCupShootout(current.shootout, incidents) : current.shootout;
-    if (current.matchState === 'post' && current.code === AFTER_SHOOTOUT && !current.shootout && !isShootoutOver(shootout?.kicks)) {
+    if (current.matchState === 'post' && current.code === AFTER_SHOOTOUT && !current.shootout
+        && !(isShootoutOver(shootout?.kicks) && isShootoutResult(shootout, current.winner))) {
         // Kicks are missing from the list, so counting them could name the wrong winner.
         const shootoutMisses = (Number(state.shootoutMisses) || 0) + 1;
         if (shootoutMisses < MAX_MISSES) {
@@ -288,7 +304,7 @@ const updateCupLiveMatch = async ({
         shootout,
         endedOnPenalties: current.code === AFTER_SHOOTOUT,
         winner: current.winner || null,
-        isPredictionPending: current.matchState === 'post' && !getCupRegulationScore({ event, incidents, score: current.score }),
+        isPredictionPending: current.matchState === 'post' && !getCupRegulationScore({ event, incidents, score: current.score, needsWinner }),
         // Otherwise the push would name the scorer of the goal before.
         events: isComplete ? events : events.filter((event) => !event.isGoal)
     });
@@ -298,10 +314,10 @@ const updateCupLiveMatch = async ({
         await database.ref('cache/lastFinishedMatch').set(plan.finalPayload);
         await liveRef.set(plan.livePayload);
         if (event) {
-            await saveFixtureResult(database, match, event, current.score)
+            await saveFixtureResult(database, match, event, current.score, shootout)
                 .catch((error) => console.error('Cup fixture result failed:', error?.message || error));
         }
-        await settlePredictions({ match, event, incidents, score: current.score, database, now })
+        await settlePredictions({ match, event, incidents, score: current.score, shootout, winner: current.winner || null, database, now })
             .catch((error) => console.error('Cup prediction scoring failed:', error?.message || error));
         // One more look: the last goal's scorer can come after the whistle.
         nextState.done = state.matchState === 'post';

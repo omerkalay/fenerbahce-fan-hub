@@ -26,7 +26,7 @@ const { shouldPollLineups } = require('../utils/lineupAutomation');
 const { observeEspnLineups, mergePublishedWithLiveLineups } = require('../services/lineupPublishing');
 const { PRIMARY_REGION } = require('../regions');
 const { fetchFenerbahceRatings } = require('../services/sofascore');
-const { publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
+const { describePenalties, publishPredictionDistribution, scoreMatchPredictions } = require('../services/predictions');
 const { publishPredictionResults } = require('../services/predictionResults');
 const { publishLiveAlerts } = require('../services/liveAlerts');
 const { fenerbahceStartersFromLineups, scoreXiPredictions } = require('../services/xiPredictions');
@@ -590,6 +590,15 @@ const runUpdateLiveMatch = async (_event) => {
             lastUpdated: now
         };
 
+        // Predictions are about 90 minutes plus stoppage time, so extra time does not count.
+        const regulation = matchState === 'post' ? getRegulationScore({
+            status: fenerbahceMatch.status,
+            home: homeTeam,
+            away: awayTeam,
+            summaryCompetitors,
+            details: rawDetails
+        }) : null;
+
         try {
             await publishLiveAlerts({
                 matchId: nextMatch.id,
@@ -606,6 +615,8 @@ const runUpdateLiveMatch = async (_event) => {
                     homeScore: liveData.homeTeam.score,
                     awayScore: liveData.awayTeam.score,
                     shootout,
+                    // Then the fans who predicted get the full-time push like everybody else.
+                    isPredictionPending: matchState === 'post' && !regulation,
                     events
                 },
                 now
@@ -645,14 +656,6 @@ const runUpdateLiveMatch = async (_event) => {
 
             if (lineupSide) {
                 const finalScore = finalScoreOf(liveData, lineupSide);
-                // Predictions are about 90 minutes plus stoppage time, so extra time does not count.
-                const regulation = getRegulationScore({
-                    status: fenerbahceMatch.status,
-                    home: homeTeam,
-                    away: awayTeam,
-                    summaryCompetitors,
-                    details: rawDetails
-                });
                 if (!regulation) console.error('90-minute score is not known yet; predictions wait for the next minute');
                 try {
                     await scoreMatchPredictions({
@@ -662,6 +665,12 @@ const runUpdateLiveMatch = async (_event) => {
                             opponent: regulation[lineupSide === 'home' ? 'away' : 'home']
                         },
                         extraTimeScore: wentToExtraTime(fenerbahceMatch.status) ? finalScore : null,
+                        penalties: describePenalties({
+                            shootout: shootout && {
+                                fenerbahce: shootout[lineupSide],
+                                opponent: shootout[lineupSide === 'home' ? 'away' : 'home']
+                            }
+                        }),
                         now
                     });
                 } catch (predictionError) {

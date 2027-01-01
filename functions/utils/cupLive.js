@@ -29,6 +29,11 @@ const toCount = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? Number(va
 /** The shootout has begun or is over. */
 const SHOOTOUT_SCORE_CODES = new Set([50, 120]);
 
+/** Breaks and a shootout that only follow a level score in a match played for a winner on the night. */
+const LEVEL_CODES = new Set([32, 34, 50, 120]);
+
+const isLevel = (score) => Boolean(score) && score.home === score.away;
+
 const isSameScore = (left, right) => Boolean(left && right) && left.home === right.home && left.away === right.away;
 
 /**
@@ -55,6 +60,14 @@ const readGoals = ({ homeScore, awayScore }, code = 0, known = null) => {
     return options.length === 1 ? options[0] : null;
 };
 
+const winnerOfShootout = ({ home, away }) => (home === away ? null : home > away ? 'home' : 'away');
+
+/** Whether a finished shootout can have this score: never level, and won by the named winner. */
+const isShootoutResult = (shootout, winner) => {
+    const leader = shootout && winnerOfShootout(shootout);
+    return Boolean(leader) && (!winner || leader === winner);
+};
+
 /** pre, in, post, or off for a match that will not be played to its end today. */
 const getCupMatchState = (status) => {
     const type = String(status?.type || '').toLowerCase();
@@ -78,28 +91,41 @@ const getCupClock = ({ code, periodStartedAt }, now) => {
 /**
  * The match as the answer describes it. `known` is its score so far, which
  * stays as it is once `isPlayOver`, whatever the shootout does to the numbers.
+ * `needsWinner` marks a single match for a cup: a shootout there proves that the
+ * score is level, so an older answer without the last equaliser is not believed.
  */
-const readCupDetail = (event, known = null, isPlayOver = false) => {
+const readCupDetail = (event, known = null, isPlayOver = false, needsWinner = false) => {
     const matchState = getCupMatchState(event?.status);
     if (!matchState) return null;
     const code = Number(event.status.code) || 0;
-    const goals = isPlayOver && known && SHOOTOUT_SCORE_CODES.has(code) ? known : readGoals(event, code, known);
+    const mustBeLevel = needsWinner && LEVEL_CODES.has(code);
+    const before = mustBeLevel && !isLevel(known) ? null : known;
+    const answered = isPlayOver && before && SHOOTOUT_SCORE_CODES.has(code) ? before : readGoals(event, code, before);
+    const goals = mustBeLevel && !isLevel(answered) ? before : answered;
     if ((matchState === 'in' || matchState === 'post') && !goals) return null;
     const kicks = { home: toCount(event.homeScore?.penalties), away: toCount(event.awayScore?.penalties) };
+    const winner = { 1: 'home', 2: 'away' }[Number(event.winnerCode)] || null;
+    const hasKicks = kicks.home !== null && kicks.away !== null
+        && (code !== 120 || isShootoutResult(kicks, winner));
     return {
         matchState,
         code,
         periodStartedAt: (Number(event.time?.currentPeriodStartTimestamp) || 0) * 1000,
         score: goals || { home: 0, away: 0 },
         redCards: (toCount(event.homeRedCards) ?? 0) + (toCount(event.awayRedCards) ?? 0),
-        shootout: kicks.home !== null && kicks.away !== null ? kicks : null,
-        winner: { 1: 'home', 2: 'away' }[Number(event.winnerCode)] || null
+        shootout: hasKicks ? kicks : null,
+        winner
     };
 };
 
 const listIncidents = (answer) => (Array.isArray(answer?.incidents) ? answer.incidents : []);
 const minuteOf = (incident) => Number(incident?.time) || 0;
-const orderOf = (incident) => minuteOf(incident) * 100 + (Number(incident?.addedTime) || 0);
+/** SofaScore writes 999 where there is no added time. */
+const addedOf = (incident) => {
+    const added = Number(incident?.addedTime);
+    return added > 0 && added < 100 ? added : 0;
+};
+const orderOf = (incident) => minuteOf(incident) * 100 + addedOf(incident);
 
 /** Goals from the first to the last, each with the side that it counts for. */
 const listGoals = (incidents) => {
@@ -158,9 +184,10 @@ const readCupShootout = (score, answer) => {
 
 /**
  * The score after 90 minutes plus stoppage time of a finished match, for the
- * predictions. Null while the answers cannot tell.
+ * predictions. Null while the answers cannot tell. A match with `needsWinner`
+ * only goes to extra time when it is level after 90 minutes.
  */
-const getCupRegulationScore = ({ event = null, incidents = null, score }) => {
+const getCupRegulationScore = ({ event = null, incidents = null, score, needsWinner = false }) => {
     const goals = listGoals(listIncidents(incidents));
     const isLate = ({ incident }) => minuteOf(incident) > 90;
     const hasExtraTime = wentToExtraTime(event?.status?.code)
@@ -169,16 +196,18 @@ const getCupRegulationScore = ({ event = null, incidents = null, score }) => {
         || readSofascoreKicks(listIncidents(incidents)).length > 0;
     if (!hasExtraTime) return score;
     const normal = { home: toCount(event?.homeScore?.normaltime), away: toCount(event?.awayScore?.normaltime) };
-    if (normal.home !== null && normal.away !== null && normal.home <= score.home && normal.away <= score.away) return normal;
-    if (goals.length !== score.home + score.away) return null;
+    if (normal.home !== null && normal.away !== null && normal.home <= score.home && normal.away <= score.away
+        && (!needsWinner || isLevel(normal))) return normal;
+    // A goal without its minute could belong to either part of the match.
+    if (goals.length !== score.home + score.away || goals.some(({ incident }) => minuteOf(incident) <= 0)) return null;
     const count = (side) => goals.filter((goal) => goal.side === side && !isLate(goal)).length;
-    return { home: count('home'), away: count('away') };
+    const counted = { home: count('home'), away: count('away') };
+    return needsWinner && !isLevel(counted) ? null : counted;
 };
 
 const formatMinute = (incident) => {
-    const added = Number(incident.addedTime);
-    // SofaScore writes 999 where there is no added time.
-    return `${minuteOf(incident)}'${added > 0 && added < 100 ? `+${added}'` : ''}`;
+    const added = addedOf(incident);
+    return `${minuteOf(incident)}'${added > 0 ? `+${added}'` : ''}`;
 };
 
 /** Goals, cards and substitutions in the shape of the ESPN events. */
@@ -189,8 +218,10 @@ const buildCupEvents = (answer, teamIds) => {
         clock: formatMinute(incident), team: teamIds[side], player: nameOf(incident.player), type: '',
         isGoal: false, isPenalty: false, isOwnGoal: false, isYellowCard: false, isRedCard: false, isSubstitution: false
     });
+    // The running score knows the order of the goals better than their minutes, which can be missing.
+    let lastGoal = 0;
     const goals = listGoals(incidents).map(({ incident, side }) => ({
-        order: orderOf(incident),
+        order: (lastGoal = Math.max(lastGoal, orderOf(incident))),
         event: {
             ...base(incident, side),
             type: 'Goal',
@@ -235,6 +266,6 @@ const getCupStatusDetail = (code) => (PERIODS[code] || BREAKS[code])?.detail || 
 const getCupPeriod = (code) => (PERIODS[code] || BREAKS[code])?.period || 0;
 
 module.exports = {
-    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, getCupRegulationScore, readCupDetail,
+    HALFTIME, buildCupEvents, getCupClock, getCupPeriod, getCupStatusDetail, getCupTeam, getCupRegulationScore, isShootoutResult, readCupDetail,
     readCupIncidents, readCupShootout, wentToExtraTime, withDisplayedGoals
 };
