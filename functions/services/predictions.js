@@ -1,6 +1,6 @@
 const { db, FENERBAHCE_ID } = require('../config');
 const { getEspnLeaguesForMatch } = require('../constants/espnCompetitions');
-const { isDomesticCupMatch, isMatchCompleted } = require('../utils/cupFixtures');
+const { isDomesticCupMatch, isMatchCompleted, isSuperCupMatch } = require('../utils/cupFixtures');
 const { getCupRegulationScore, readCupDetail } = require('../utils/cupLive');
 const {
     PREDICTIONS_ROOT,
@@ -9,17 +9,43 @@ const {
     buildPredictionDistribution,
     getMonthKeyForMs,
     getSeasonStartYearForMs,
+    replaceMatchScore,
     scorePrediction,
-    toGoals
+    toGoals,
+    withPlayedStreaks
 } = require('../utils/scorePredictions');
 const { nameEntries } = require('./fanNumbers');
 const { fetchMatchDetail, fetchMatchIncidents } = require('./sofascore');
 
+/** SofaScore's status of a match that a shootout ended. */
+const AFTER_SHOOTOUT = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A match without a result is asked for this long and kept a while longer. */
 const RESULT_SEARCH_MS = 7 * DAY_MS;
 const UNSCORED_KEEP_MS = 30 * DAY_MS;
 const SCORING_LOCK_TTL_MS = 5 * 60 * 1000;
+
+const toExtraTime = (score) => (score
+    ? { extraTimeScore: { fenerbahce: toGoals(score.fenerbahce), opponent: toGoals(score.opponent) } }
+    : {});
+
+/** How a shootout ended; the kicks can be unknown while the winner is not. Null without a shootout. */
+const describePenalties = ({ shootout = null, winner = null }) => {
+    if (shootout) return { fenerbahce: shootout.fenerbahce, opponent: shootout.opponent, won: shootout.fenerbahce > shootout.opponent };
+    return winner ? { won: winner.fenerbahce } : null;
+};
+
+/** The tables a match counts in, and which of a fan's matches belong to each. */
+const listPeriods = ({ uid, seasonStartYear, monthKey }) => [
+    ...(seasonStartYear != null ? [{
+        path: `${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`,
+        isSamePeriod: (row) => row.seasonStartYear === seasonStartYear
+    }] : []),
+    ...(monthKey ? [{
+        path: `${PREDICTIONS_ROOT}/monthly/${monthKey}/${uid}`,
+        isSamePeriod: (row) => getMonthKeyForMs(row.kickoffAt) === monthKey
+    }] : [])
+];
 
 const isPredictableMatch = (match) => getEspnLeaguesForMatch(match).length > 0 || isDomesticCupMatch(match);
 
@@ -61,10 +87,13 @@ const savePrediction = async ({ uid, name, matchId, fenerbahce, opponent, databa
 
     const matchRef = database.ref(`${PREDICTIONS_ROOT}/matches/${meta.matchId}`);
     const entryRef = matchRef.child(`entries/${uid}`);
-    const existing = (await entryRef.once('value')).val();
     const entry = { fenerbahce: fbGoals, opponent: oppGoals, name, updatedAt: now };
-
-    await entryRef.set(entry);
+    // Two devices of one fan can save at the same moment; only the first one counts.
+    let existing = null;
+    await entryRef.transaction((current) => {
+        existing = current;
+        return entry;
+    });
     await matchRef.child('meta').set(meta);
     if (!existing) {
         await matchRef.child('count').transaction((current) => (Number(current) || 0) + 1);
@@ -82,13 +111,18 @@ const acquireScoringLock = async (lockRef, now) => {
     return Boolean(outcome?.committed);
 };
 
+/** A fan's scored matches of one season or month, with one of them as it is now. */
+const listPlayed = (history, matchId, row, isSamePeriod) => Object.values({ ...history, [matchId]: row })
+    .filter((entry) => Number.isInteger(entry?.fenerbahce) && isSamePeriod(entry));
+
 /**
  * Scores every prediction of a finished match once and adds the points to
  * the season leaderboard. Points follow the score after 90 minutes plus
- * stoppage time; `extraTimeScore` is only kept to show how the match ended.
+ * stoppage time; `extraTimeScore` and `penalties` only tell how the match ended.
  */
-const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore = null, database = db, now = Date.now() }) => {
-    // A missing score must stop here, because toGoals reads an empty value as 0.
+const scoreMatchPredictions = async ({
+    matchId, regulationScore, extraTimeScore = null, penalties = null, database = db, now = Date.now()
+}) => {
     if (matchId == null || !regulationScore || toGoals(regulationScore.fenerbahce) == null || toGoals(regulationScore.opponent) == null) {
         return null;
     }
@@ -101,9 +135,7 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
 
     try {
         const actual = { fenerbahce: toGoals(regulationScore.fenerbahce), opponent: toGoals(regulationScore.opponent) };
-        const extraTime = extraTimeScore
-            ? { extraTimeScore: { fenerbahce: toGoals(extraTimeScore.fenerbahce), opponent: toGoals(extraTimeScore.opponent) } }
-            : {};
+        const extraTime = toExtraTime(extraTimeScore);
         const meta = snapshot.meta;
         const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
@@ -118,7 +150,7 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
             if (scored.outcome) outcome += 1;
             const name = entry?.name;
             updates[`${PREDICTIONS_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
-            updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = {
+            const row = {
                 fenerbahce: toGoals(entry?.fenerbahce),
                 opponent: toGoals(entry?.opponent),
                 actualFenerbahce: actual.fenerbahce,
@@ -131,13 +163,14 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
                 kickoffAt: Number(meta.kickoffAt) || null,
                 seasonStartYear: seasonStartYear ?? null
             };
-            if (seasonStartYear != null) {
-                await database.ref(`${PREDICTIONS_ROOT}/leaderboard/${seasonStartYear}/${uid}`)
-                    .transaction((current) => addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now }));
-            }
-            if (monthKey) {
-                await database.ref(`${PREDICTIONS_ROOT}/monthly/${monthKey}/${uid}`)
-                    .transaction((current) => addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now }));
+            updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
+            const history = (await database.ref(`${PREDICTIONS_ROOT}/history/${uid}`).once('value')).val() || {};
+            const isLate = Object.values(history).some((played) => Number(played?.kickoffAt) > Number(meta.kickoffAt));
+            for (const { path, isSamePeriod } of listPeriods({ uid, seasonStartYear, monthKey })) {
+                await database.ref(path).transaction((current) => {
+                    const added = addMatchScore(current, matchId, applyScoreToStanding, { name, scored, now });
+                    return added && isLate ? withPlayedStreaks(added, listPlayed(history, matchId, row, isSamePeriod)) : added;
+                });
             }
         }
 
@@ -152,6 +185,7 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
             fenerbahce: actual.fenerbahce,
             opponent: actual.opponent,
             ...extraTime,
+            ...(penalties ? { penalties } : {}),
             predictions: Object.keys(entries).length,
             exact,
             outcome,
@@ -173,6 +207,66 @@ const scoreMatchPredictions = async ({ matchId, regulationScore, extraTimeScore 
 };
 
 /**
+ * Puts a result right that was scored minutes ago and that SofaScore has
+ * corrected since. Everything is written in one update, so a run cut short
+ * changes nothing and a repeated one cannot move the points twice.
+ */
+const correctMatchPredictions = async ({
+    matchId, regulationScore, extraTimeScore = null, penalties = null, database = db, now = Date.now()
+}) => {
+    const matchPath = `${PREDICTIONS_ROOT}/matches/${matchId}`;
+    const read = async (path) => (await database.ref(path).once('value')).val();
+    const snapshot = await read(matchPath);
+    const known = snapshot?.result;
+    const actual = { fenerbahce: toGoals(regulationScore?.fenerbahce), opponent: toGoals(regulationScore?.opponent) };
+    if (!known || actual.fenerbahce == null || actual.opponent == null) return null;
+    const ending = { ...toExtraTime(extraTimeScore), ...(penalties ? { penalties } : {}) };
+    const describe = (result) => JSON.stringify([
+        result.fenerbahce, result.opponent, result.extraTimeScore?.fenerbahce, result.extraTimeScore?.opponent
+    ]);
+    if (describe(known) === describe({ ...actual, ...ending })) return null;
+
+    const { meta } = snapshot;
+    const periods = { seasonStartYear: known.seasonStartYear, monthKey: getMonthKeyForMs(meta.kickoffAt) };
+    const updates = {};
+    let exact = 0;
+    let outcome = 0;
+    for (const [uid, entry] of Object.entries(snapshot.entries || {})) {
+        const before = scorePrediction(entry, known);
+        const after = scorePrediction(entry, actual);
+        if (after.exact) exact += 1;
+        if (after.outcome) outcome += 1;
+        updates[`${matchPath}/entries/${uid}/points`] = after.points;
+        const history = await read(`${PREDICTIONS_ROOT}/history/${uid}`) || {};
+        const { extraTimeScore: _old, ...played } = history[matchId] || {};
+        const row = {
+            ...played,
+            actualFenerbahce: actual.fenerbahce,
+            actualOpponent: actual.opponent,
+            ...toExtraTime(extraTimeScore),
+            points: after.points,
+            exact: after.exact
+        };
+        updates[`${PREDICTIONS_ROOT}/history/${uid}/${matchId}`] = row;
+        for (const { path, isSamePeriod } of listPeriods({ uid, ...periods })) {
+            const standing = await read(path);
+            if (!standing) continue;
+            updates[path] = withPlayedStreaks(
+                replaceMatchScore(standing, { before, after, now }), listPlayed(history, matchId, row, isSamePeriod)
+            );
+        }
+    }
+    const { extraTimeScore: _extraTime, penalties: _penalties, ...rest } = known;
+    const result = { ...rest, ...actual, ...ending, exact, outcome, correctedAt: now };
+    updates[`${matchPath}/result`] = result;
+    // The fans were told the wrong score, so they hear the right one.
+    updates[`${matchPath}/resultPushedAt`] = null;
+    updates[`${matchPath}/resultPushWaiting`] = null;
+    await database.ref().update(updates);
+    return result;
+};
+
+/**
  * Publishes how fans predicted a match once predictions lock at kickoff.
  * Entries stay private; only the totals and the most picked scores are public.
  */
@@ -188,20 +282,28 @@ const publishPredictionDistribution = async ({ matchId, database = db, now = Dat
     return distribution;
 };
 
-/** Scores a finished Türkiye Kupası or Süper Kupa match from SofaScore's answers. */
-const scoreCupPredictions = async ({ match, event = null, incidents = null, score, database = db, now = Date.now() }) => {
-    const regulation = score && getCupRegulationScore({ event, incidents, score });
+/** Scores a finished Türkiye Kupası or Süper Kupa match from SofaScore's answers, or corrects what it scored before. */
+const scoreCupPredictions = async ({
+    match, event = null, incidents = null, score, shootout = null, winner = null, database = db, now = Date.now()
+}) => {
+    const regulation = score && getCupRegulationScore({ event, incidents, score, needsWinner: isSuperCupMatch(match) });
     if (!regulation) return null;
     const fromOurSide = ({ home, away }) => (Number(match.homeTeam?.id) === FENERBAHCE_ID
         ? { fenerbahce: home, opponent: away }
         : { fenerbahce: away, opponent: home });
-    return scoreMatchPredictions({
+    const ending = {
         matchId: match.id,
         regulationScore: fromOurSide(regulation),
         extraTimeScore: regulation === score ? null : fromOurSide(score),
+        penalties: describePenalties({
+            shootout: shootout && fromOurSide(shootout),
+            winner: Number(event?.status?.code) === AFTER_SHOOTOUT && winner
+                ? fromOurSide({ home: winner === 'home', away: winner === 'away' }) : null
+        }),
         database,
         now
-    });
+    };
+    return await scoreMatchPredictions(ending) || await correctMatchPredictions(ending);
 };
 
 /**
@@ -261,6 +363,7 @@ const cleanupPredictions = async ({ keepMatchIds = [], database = db, now = Date
 
 module.exports = {
     buildPredictionMeta,
+    describePenalties,
     cleanupPredictions,
     isPredictableMatch,
     publishPredictionDistribution,

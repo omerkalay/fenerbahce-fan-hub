@@ -7,7 +7,9 @@ const MAX_PREDICTED_GOALS = 20;
 const PREDICTION_RESULT_VISIBLE_MS = 24 * 60 * 60 * 1000;
 
 const toGoals = (value) => {
-    const goals = typeof value === 'number' ? value : Number(String(value ?? '').trim());
+    const text = String(value ?? '').trim();
+    // An empty value is no score, and Number would read it as 0.
+    const goals = text === '' ? NaN : Number(text);
     return Number.isInteger(goals) && goals >= 0 && goals <= MAX_PREDICTED_GOALS ? goals : null;
 };
 
@@ -44,7 +46,7 @@ const getMonthKeyForMs = (timestamp) => {
 
 /**
  * Adds one scored prediction to a standing. The streak counts consecutive
- * matches with the right result; matches are scored in kickoff order.
+ * matches with the right result; withPlayedStreaks puts one scored late in its place.
  */
 const applyScoreToStanding = (current, { name, scored, now }) => {
     const streak = scored.outcome ? (Number(current?.streak) || 0) + 1 : 0;
@@ -73,6 +75,35 @@ const addMatchScore = (current, matchId, applyScore, details) => {
     const counted = Object.values(current?.countedMatchIds || (current?.lastMatchId ? [current.lastMatchId] : []));
     if (counted.includes(id)) return undefined;
     return { ...applyScore(current, details), countedMatchIds: [...counted, id].slice(-KEPT_MATCH_IDS) };
+};
+
+/** Current and longest run of right results in the order the matches were played. */
+const countStreaks = (rows) => [...rows]
+    .sort((left, right) => left.kickoffAt - right.kickoffAt)
+    .reduce(({ streak, bestStreak }, { points }) => {
+        const next = Number(points) > 0 ? streak + 1 : 0;
+        return { streak: next, bestStreak: Math.max(bestStreak, next) };
+    }, { streak: 0, bestStreak: 0 });
+
+/**
+ * A standing counts streaks as the matches are scored. `rows` are the fan's
+ * matches of its period; when they hold every one that was counted, they tell
+ * the streaks also after a match scored late or corrected.
+ */
+const withPlayedStreaks = (standing, rows) => (
+    standing && rows.length === Number(standing.played) ? { ...standing, ...countStreaks(rows) } : standing
+);
+
+/** Swaps the points of a match that was counted with a score since corrected. */
+const replaceMatchScore = (current, { before, after, now }) => {
+    const swap = (key, count) => (Number(current[key]) || 0) - count(before) + count(after);
+    return {
+        ...current,
+        points: swap('points', (scored) => scored.points),
+        exact: swap('exact', (scored) => (scored.exact ? 1 : 0)),
+        outcome: swap('outcome', (scored) => (scored.outcome && !scored.exact ? 1 : 0)),
+        updatedAt: now
+    };
 };
 
 const TOP_SCORE_COUNT = 3;
@@ -110,6 +141,8 @@ module.exports = {
     MAX_PREDICTED_GOALS,
     PREDICTIONS_ROOT,
     PREDICTION_RESULT_VISIBLE_MS,
+    replaceMatchScore,
+    withPlayedStreaks,
     getMonthKeyForMs,
     getSeasonStartYearForMs,
     scorePrediction,

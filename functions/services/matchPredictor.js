@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const { db } = require('../config');
 const { APP_URL } = require('../constants/site');
 const { nameEntries } = require('./fanNumbers');
-const { addFeedItem } = require('./notificationFeed');
+const { addFeedItem, buildFeedRemoval } = require('./notificationFeed');
 const { SHARES_ROOT, SHARE_TTL_MS, PREDICTOR_SHARE_KIND } = require('./shares');
 const { EXACT_SCORE_POINTS, PREDICTIONS_ROOT, toGoals } = require('../utils/scorePredictions');
 const { XI_ROOT } = require('../utils/xiPredictions');
@@ -109,4 +109,14 @@ const publishMatchPredictor = async ({ matchId, finalScore, force = false, datab
     return share;
 };
 
-module.exports = { buildPredictorShareId, pickMatchPredictors, publishMatchPredictor };
+/** Takes back the card of a match whose score was corrected, so it can be made anew. */
+const withdrawMatchPredictor = async ({ matchId, database = db }) => {
+    const id = buildPredictorShareId(matchId);
+    await database.ref().update({
+        [`${SHARES_ROOT}/items/${id}`]: null,
+        [`${PREDICTIONS_ROOT}/predictorCards/${matchId}`]: null,
+        ...buildFeedRemoval(`share-${id}`)
+    });
+};
+
+module.exports = { buildPredictorShareId, pickMatchPredictors, publishMatchPredictor, withdrawMatchPredictor };

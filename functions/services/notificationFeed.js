@@ -14,7 +14,8 @@ const isFeedItemCurrent = (item, now) => Boolean(item)
 
 /**
  * Adds one row to the "Bildirimler" list behind the bell. An id
- * is added once, so callers may repeat it. Never throws: the list must not
+ * is added once, so callers may repeat it; only a final score that was corrected
+ * replaces its text. Never throws: the list must not
  * hold back the push or the publishing it belongs to.
  */
 const addFeedItem = async (item, { database = db, now = Date.now() } = {}) => {
@@ -22,7 +23,11 @@ const addFeedItem = async (item, { database = db, now = Date.now() } = {}) => {
     try {
         await database.ref(isMember ? MEMBER_FEED_PATH : FEED_PATH).transaction((current) => {
             const items = current || {};
-            if (items[item.id]) return undefined;
+            const known = items[item.id];
+            if (known) {
+                return item.kind === 'fulltime' && known.body !== item.body
+                    ? { ...items, [item.id]: { ...known, body: item.body } } : undefined;
+            }
             const kept = [...Object.values(items), { ...item, at: now }]
                 .filter((entry) => isFeedItemCurrent(entry, now) && MEMBER_KINDS.has(entry.kind) === isMember)
                 .sort((left, right) => right.at - left.at)
