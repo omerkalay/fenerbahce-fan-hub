@@ -308,7 +308,11 @@ export const fetchAdminOverview = () => adminRequest<AdminOverview>('overview');
 export const fetchAdminUsage = () => adminRequest<AdminUsage>('usage');
 export const fetchAdminFans = () => adminRequest<AdminFanDirectory>('fans');
 export const fetchAdminPushHistory = () => adminRequest<{ pushes: AdminPush[] }>('notifications/history');
-export const fetchAdminLineup = (matchId: number | string) => adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
+/** Firebase drops empty lists, so a draft saved without players comes back without the list. */
+export const fetchAdminLineup = async (matchId: number | string): Promise<AdminLineupDetail> => {
+    const detail = await adminRequest<AdminLineupDetail>(`lineups/${matchId}`);
+    return detail.draft ? { ...detail, draft: { ...detail.draft, players: detail.draft.players || [] } } : detail;
+};
 export const fetchAdminPlayerStatus = () => adminRequest<AdminPlayerStatusState>('player-status');
 
 export const saveAdminPlayerStatusDraft = (baseRevision: number, entries: AdminPlayerStatusEntry[], hiddenAuto: string[] = []) => (
