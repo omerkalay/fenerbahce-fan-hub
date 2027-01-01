@@ -158,7 +158,7 @@ describe('AdminPanel notices', () => {
         render(<AdminPanel visible matches={matches} onClose={vi.fn()} />);
 
         expect(await screen.findByText('Maç bilgileri')).toBeInTheDocument();
-        expect(screen.getByText('Sürüm 2.70.1')).toBeInTheDocument();
+        expect(screen.getByText(`Sürüm ${__APP_VERSION__}`)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Fikstür kaydını yenile' }));
 
         await waitFor(() => expect(mocks.refreshAdminDataCache).toHaveBeenCalledWith('fixtures', 2026));
