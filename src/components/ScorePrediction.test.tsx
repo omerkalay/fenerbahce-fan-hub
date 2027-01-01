@@ -24,6 +24,7 @@ vi.mock('firebase/database', () => ({
     get: async (path: string) => ({ val: () => stored.get(path) ?? null, exists: () => stored.has(path) })
 }));
 vi.mock('../services/api', () => ({
+    BACKEND_URL: 'https://api.test',
     submitScorePrediction: (...args: unknown[]) => mockSubmit(...args)
 }));
 
