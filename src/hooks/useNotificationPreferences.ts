@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { User } from 'firebase/auth';
 import { BACKEND_URL } from '../services/api';
 import type { NotificationOptions } from '../types';
@@ -19,6 +19,7 @@ import {
     persistFcmToken,
     clearFcmToken
 } from '../utils/notificationStorage';
+import useNotificationPermission, { requestNotificationPermission } from './useNotificationPermission';
 import useNotificationTokenSync from './useNotificationTokenSync';
 import { showSiteNotice } from '../utils/siteNotice';
 
@@ -39,6 +40,16 @@ export interface NotificationPreferencesState {
     saveNotifications: () => Promise<boolean>;
 }
 
+type OptionKey = keyof NotificationOptions;
+
+/** The choices a fan has already changed, on top of what the server has for the account. */
+const mergeDraft = (draft: NotificationOptions, start: NotificationOptions, saved: NotificationOptions): NotificationOptions => ({
+    ...saved,
+    ...Object.fromEntries((Object.keys(draft) as OptionKey[])
+        .filter((key) => draft[key] !== start[key])
+        .map((key) => [key, draft[key]]))
+});
+
 const useNotificationPreferences = (
     user: User | null,
     enabled = true,
@@ -50,7 +61,13 @@ const useNotificationPreferences = (
 
     const [loadedUid, setLoadedUid] = useState<string | null>(null);
     const [loadAttempt, setLoadAttempt] = useState(0);
+    /** What the open draft started from. */
+    const draftStartRef = useRef<NotificationOptions>(selectedOptions);
     const serverLoaded = Boolean(user && loadedUid === user.uid);
+
+    // Choices of one fan never carry over to the next account.
+    const uid = user?.uid;
+    useEffect(() => { setDraftOptions(null); }, [uid]);
 
     // Load server preferences when user changes
     useEffect(() => {
@@ -58,9 +75,15 @@ const useNotificationPreferences = (
 
         const abortController = new AbortController();
 
+        /** The settings can be open before the answer is in; what the fan chose there stays. */
+        const keepDraft = (saved: NotificationOptions) => {
+            const start = draftStartRef.current;
+            draftStartRef.current = saved;
+            setDraftOptions((draft) => draft && mergeDraft(draft, start, saved));
+        };
+
         const clearLocalState = () => {
             setSelectedOptions(createEmptyOptions());
-            setDraftOptions(null);
             setHasActiveNotifications(false);
             clearNotificationStorage();
         };
@@ -84,6 +107,7 @@ const useNotificationPreferences = (
                 if (response.status === 404) {
                     if (abortController.signal.aborted) return;
                     clearLocalState();
+                    keepDraft(createDefaultOptions());
                     setLoadedUid(user.uid);
                     return;
                 }
@@ -101,7 +125,7 @@ const useNotificationPreferences = (
                 const enabledCount = countEnabledOptions(serverOptions);
 
                 setSelectedOptions(serverOptions);
-                setDraftOptions(null);
+                keepDraft(enabledCount > 0 ? serverOptions : createDefaultOptions());
                 setHasActiveNotifications(enabledCount > 0);
                 persistOptions(serverOptions, enabledCount > 0);
 
@@ -123,12 +147,14 @@ const useNotificationPreferences = (
     // Sync the token only after the saved choices are known, never from an older local copy.
     const syncFailure = useNotificationTokenSync(hasActiveNotifications, user, enabled && serverLoaded);
 
-    // Read on every render: the browser does not tell when the permission changes, and saving again records a new token.
-    const isUnregistered = Boolean(syncFailure) && loadFcmToken() === syncFailure?.storedToken;
-    const isDeviceOff = hasActiveNotifications && serverLoaded && 'Notification' in window
-        && (Notification.permission !== 'granted' || isUnregistered);
+    const permission = useNotificationPermission();
+    // The token is read on every render, because saving again records a new one.
+    const storedToken = loadFcmToken();
+    const isUnregistered = Boolean(syncFailure) && storedToken === syncFailure?.storedToken;
+    const isDeviceOff = hasActiveNotifications && serverLoaded && (permission !== 'granted' || isUnregistered);
 
     const toggleOption = (optionId: keyof NotificationOptions) => {
+        if (!draftOptions) draftStartRef.current = selectedOptions;
         setDraftOptions((previous) => {
             const base = previous ?? selectedOptions;
             return {
@@ -141,7 +167,9 @@ const useNotificationPreferences = (
     const openDraft = () => {
         // A fan without any active notification starts from the defaults;
         // anyone else sees exactly what they saved.
-        setDraftOptions(hasActiveNotifications ? { ...selectedOptions } : createDefaultOptions());
+        const start = hasActiveNotifications ? { ...selectedOptions } : createDefaultOptions();
+        draftStartRef.current = start;
+        setDraftOptions(start);
     };
 
     const closeDraft = () => {
@@ -177,7 +205,7 @@ const useNotificationPreferences = (
                         return false;
                     }
 
-                    const permission = await Notification.requestPermission();
+                    const permission = await requestNotificationPermission();
                     if (permission !== 'granted') {
                         showSiteNotice('Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin.');
                         return false;

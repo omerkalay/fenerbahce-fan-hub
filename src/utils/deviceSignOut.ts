@@ -19,6 +19,17 @@ const removeFromAccount = async (user: User, fcmToken: string): Promise<void> =>
     if (!response.ok) throw new Error(`Backend error: ${response.status}`);
 };
 
+const withinTime = (work: Promise<void>): Promise<unknown> => (
+    Promise.race([work, new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT_MS))])
+);
+
+/** Cuts this browser off from its push service, which needs no answer from our server or Firebase. */
+const dropPushSubscription = async (): Promise<void> => {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    await subscription?.unsubscribe();
+};
+
 /**
  * Stops the account's notifications on this device before signing out. Needs the
  * still signed-in user; never throws and never holds the sign-out for long.
@@ -29,14 +40,22 @@ export const stopDeviceNotifications = async (user: User | null): Promise<void> 
     if (!user || (!fcmToken && !hasPushPermission)) return;
 
     // Discarding the token stops the pushes even when the server call fails.
+    let isStopped = false;
+    const stop = async (work: Promise<void>) => {
+        await work;
+        isStopped = true;
+    };
     const work = Promise.allSettled([
-        fcmToken ? removeFromAccount(user, fcmToken) : undefined,
-        hasPushPermission ? discardFcmToken() : undefined
+        fcmToken ? stop(removeFromAccount(user, fcmToken)) : undefined,
+        hasPushPermission ? stop(discardFcmToken()) : undefined
     ]).then((results) => {
         for (const result of results) {
             if (result.status === 'rejected') console.error('Device notification cleanup failed:', result.reason);
         }
     });
-    await Promise.race([work, new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT_MS))]);
+    await withinTime(work);
+    // Without a connection the server still counts this device to the account, and
+    // the next fan on it would see those pushes.
+    if (!isStopped) await withinTime(dropPushSubscription().catch((error) => console.error('Push subscription stays:', error)));
     clearFcmToken();
 };

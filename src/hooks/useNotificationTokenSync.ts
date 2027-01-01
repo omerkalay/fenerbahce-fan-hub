@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { BACKEND_URL } from '../services/api';
 import { normalizeOptions, acquireFcmToken } from '../utils/notificationHelpers';
+import useNotificationPermission from './useNotificationPermission';
 import { loadFcmToken, loadSavedOptionsRaw, persistFcmToken } from '../utils/notificationStorage';
 
 /**
  * Syncs the FCM token with the backend when active notifications exist
  * and the locally-stored token differs from the current browser token.
- * Returns the token on record when this device could not be registered.
+ * Returns the token on record when this device could not be registered, and
+ * renders again once it is.
  */
 const useNotificationTokenSync = (
     hasActiveNotifications: boolean,
@@ -15,6 +17,8 @@ const useNotificationTokenSync = (
     enabled = true,
 ): { storedToken: string | null } | null => {
     const [failure, setFailure] = useState<{ storedToken: string | null } | null>(null);
+    const [, setSavedToken] = useState<string | null>(null);
+    const permission = useNotificationPermission();
 
     useEffect(() => {
         setFailure(null);
@@ -26,8 +30,8 @@ const useNotificationTokenSync = (
             const storedToken = loadFcmToken();
             let currentToken: string | null = null;
             try {
-                if (!('Notification' in window) || Notification.permission !== 'granted') return;
-                if (!('serviceWorker' in navigator)) return;
+                if (permission !== 'granted') return;
+                if (!('serviceWorker' in navigator)) throw new Error('No service worker in this browser');
 
                 currentToken = await acquireFcmToken();
                 if (abortController.signal.aborted) return;
@@ -63,6 +67,7 @@ const useNotificationTokenSync = (
                 // Final guard before persisting locally
                 if (abortController.signal.aborted) return;
                 persistFcmToken(currentToken);
+                setSavedToken(currentToken);
             } catch (err) {
                 if ((err as Error).name === 'AbortError') return;
                 console.error('FCM token sync error:', err);
@@ -74,7 +79,7 @@ const useNotificationTokenSync = (
         syncToken();
 
         return () => { abortController.abort(); };
-    }, [enabled, hasActiveNotifications, user]);
+    }, [enabled, hasActiveNotifications, permission, user]);
 
     return failure;
 };

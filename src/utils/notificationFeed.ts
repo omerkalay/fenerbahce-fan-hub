@@ -1,3 +1,5 @@
+import { deviceStorage } from './deviceStorage';
+
 export type FeedKind = 'goal' | 'disallowed' | 'fulltime' | 'lineup' | 'motm' | 'poll' | 'share'
     | 'predictor' | 'prediction' | 'matchday' | 'announcement' | 'redcard' | 'rival' | 'squad' | 'transfer' | 'nationalGoal';
 
@@ -34,16 +36,12 @@ export const listFeedItems = (value: unknown, now: number): FeedItem[] => (
 
 /** When this device last read the list, in server time; null before the first visit. */
 export const loadFeedSeenAt = (): number | null => {
-    const stored = localStorage.getItem(SEEN_AT_KEY);
+    const stored = deviceStorage.getItem(SEEN_AT_KEY);
     return stored === null ? null : Number(stored) || 0;
 };
 
 export const persistFeedSeenAt = (seenAt: number): void => {
-    try {
-        localStorage.setItem(SEEN_AT_KEY, String(seenAt));
-    } catch {
-        // Without storage the rows only stay read until the page closes.
-    }
+    deviceStorage.setItem(SEEN_AT_KEY, String(seenAt));
 };
 
 export const formatFeedAge = (at: number, now: number): string => {

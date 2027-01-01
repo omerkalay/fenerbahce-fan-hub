@@ -8,6 +8,7 @@ import {
     signOut as firebaseSignOut,
     type User,
 } from 'firebase/auth';
+import { deviceStorage } from '../utils/deviceStorage';
 import { stopDeviceNotifications } from '../utils/deviceSignOut';
 import { forgetOwnPollVotes } from '../utils/ownPollVotes';
 import { AuthContext } from './authContextDef';
@@ -48,17 +49,17 @@ export const AuthProvider = ({ children, enabled = true }: { children: ReactNode
 
     const markRedirectPending = useCallback(() => {
         if (typeof window === 'undefined') return;
-        localStorage.setItem(REDIRECT_PENDING_KEY, String(Date.now()));
+        deviceStorage.setItem(REDIRECT_PENDING_KEY, String(Date.now()));
     }, []);
 
     const clearRedirectPending = useCallback(() => {
         if (typeof window === 'undefined') return;
-        localStorage.removeItem(REDIRECT_PENDING_KEY);
+        deviceStorage.removeItem(REDIRECT_PENDING_KEY);
     }, []);
 
     const hasRedirectPending = useCallback(() => {
         if (typeof window === 'undefined') return false;
-        const pendingValue = localStorage.getItem(REDIRECT_PENDING_KEY);
+        const pendingValue = deviceStorage.getItem(REDIRECT_PENDING_KEY);
         if (!pendingValue) return false;
 
         const pendingTimestamp = Number(pendingValue);
@@ -67,7 +68,7 @@ export const AuthProvider = ({ children, enabled = true }: { children: ReactNode
         }
 
         if ((Date.now() - pendingTimestamp) > REDIRECT_PENDING_TTL_MS) {
-            localStorage.removeItem(REDIRECT_PENDING_KEY);
+            deviceStorage.removeItem(REDIRECT_PENDING_KEY);
             return false;
         }
 
