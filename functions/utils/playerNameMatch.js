@@ -61,4 +61,4 @@ const findUniquePlayer = (name, players) => {
     return null;
 };
 
-module.exports = { findUniquePlayer };
+module.exports = { findUniquePlayer, toTokens };

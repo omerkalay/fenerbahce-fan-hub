@@ -140,13 +140,14 @@ const scoreXiPredictions = async ({ matchId, starters, database = db, now = Date
         const seasonStartYear = meta.seasonStartYear ?? getSeasonStartYearForMs(meta.kickoffAt);
         const monthKey = getMonthKeyForMs(meta.kickoffAt);
         const entries = snapshot.entries && typeof snapshot.entries === 'object' ? snapshot.entries : {};
+        const squad = Object.values((await database.ref('cache/squad').once('value')).val() || {}).filter(Boolean);
         const updates = {};
         let perfect = 0;
         let correctTotal = 0;
 
         for (const [uid, entry] of Object.entries(entries)) {
             const players = Array.isArray(entry?.players) ? entry.players : Object.values(entry?.players || {});
-            const scored = scoreXiPrediction(players, starters);
+            const scored = scoreXiPrediction(players, starters, squad);
             correctTotal += scored.correct;
             if (scored.perfect) perfect += 1;
             updates[`${XI_ROOT}/matches/${matchId}/entries/${uid}/points`] = scored.points;
