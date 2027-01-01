@@ -24,7 +24,7 @@ const TEAM_NAME_REPLACEMENTS: Array<[RegExp, string]> = [
     [/\bEskisehirspor\b/gi, 'Eskişehirspor'],
     [/\bBursaspor\b/gi, 'Bursaspor'],
     [/\bAntep\b/gi, 'Antep'],
-    [/\bGaziantep\b/gi, 'Gaziantep'],
+    [/\bGaziantep(?: FK)?\b/gi, 'Gaziantep'],
     [/\bBodrum\b/gi, 'Bodrum'],
     [/\bBodrumspor\b/gi, 'Bodrumspor'],
     [/\bEyupspor\b/gi, 'Eyüpspor'],
