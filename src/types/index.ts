@@ -11,6 +11,7 @@ export interface Team {
 // ─── SofaScore / Backend cached data ─────────────────────
 
 export interface Tournament {
+  id?: number;
   name: string;
   slug?: string;
   qualificationOrPreliminary?: boolean;

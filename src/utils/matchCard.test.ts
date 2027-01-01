@@ -76,4 +76,15 @@ describe('match card', () => {
         expect(findPredictionByKickoff(history, kickoffAt + 9 * 24 * 60 * 60 * 1000)).toBeNull();
         expect(findPredictionByKickoff(null, kickoffAt)).toBeNull();
     });
+
+    it('waits for the awarded points after extra time', () => {
+        const grade = (changes: object, points?: number) => buildMatchCard(source({
+            match: { ...match, ...changes } as typeof match, prediction: { fenerbahce: 2, opponent: 2, points }
+        })).prediction;
+        const goal = (clock: string) => ({ events: [{ player: 'Anderson Talisca', team: '1', clock, isGoal: true }] });
+        expect(grade({ shootout: { home: 3, away: 5 } })).toBeNull();
+        expect(grade(goal("104'"))).toBeNull();
+        expect(grade(goal("104'"), 3)).toEqual({ score: '2-2', result: 'Tam skor' });
+        expect(grade(goal("90'+4'"))).toEqual({ score: '2-2', result: 'Tutmadı' });
+    });
 });
