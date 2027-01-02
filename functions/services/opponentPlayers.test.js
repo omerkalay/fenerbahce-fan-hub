@@ -114,6 +114,12 @@ describe('refreshOpponentPlayers', () => {
         expect(Object.keys(database.root.opponentPlayers['997'].players)).toEqual(['1', '3']);
     });
 
+    it('asks for the last eleven first, whatever the spelling', async () => {
+        loadSquad.mockResolvedValue([{ id: 1, name: 'Okay Yokuşlu' }, { id: 2, name: 'Batista Mendy' }, { id: 3, name: 'Aral Şimşir' }, { id: 4, name: 'Chibuike Nwaiwu' }]);
+        await run({ starterNames: ['Chibuike Nwaiwu', 'Aral Simsir', 'Ali Habesoglu'] });
+        expect(storePhoto.mock.calls.map(([, id]) => id)).toEqual([4, 3, 1, 2]);
+    });
+
     it('makes no request without spare quota', async () => {
         expect(await run({ readQuota: () => quota(60) })).toBeNull();
         expect(loadSquad).not.toHaveBeenCalled();

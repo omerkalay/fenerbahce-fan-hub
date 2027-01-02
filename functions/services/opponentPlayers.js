@@ -1,6 +1,7 @@
 const { db, FENERBAHCE_ID, sleep } = require('../config');
 const { ensureStoredImage } = require('./imageCache');
 const { fetchSquad, getLatestQuota } = require('./sofascore');
+const { findUniquePlayer } = require('../utils/playerNameMatch');
 const { hasSpareQuota } = require('../utils/requestQuota');
 
 const OPPONENT_PLAYERS_ROOT = 'opponentPlayers';
@@ -9,6 +10,12 @@ const PHOTO_STATE_PATH = 'rankingPhotos';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH_WINDOW_MS = 4 * DAY_MS;
 const PHOTO_DELAY_MS = 250;
+
+/** The same players with those of the last eleven first. */
+const putStartersFirst = (players, starterNames) => {
+    const starters = starterNames.map((name) => findUniquePlayer(name, players)).filter(Boolean);
+    return [...new Set([...starters, ...players])];
+};
 
 /**
  * Stores the next opponent's photos in the last days before the match. Every
@@ -19,6 +26,8 @@ const PHOTO_DELAY_MS = 250;
 const refreshOpponentPlayers = async ({
     nextMatch,
     espnTeamId,
+    /** ESPN names of the opponent's last eleven; their photos come first when the quota is short. */
+    starterNames = [],
     database = db,
     loadSquad = fetchSquad,
     storePhoto = ensureStoredImage,
@@ -58,7 +67,7 @@ const refreshOpponentPlayers = async ({
         await onSquad({ teamId: espnTeamId, teamName: opponent.name, squad });
     }
 
-    for (const player of Object.values(players)) {
+    for (const player of putStartersFirst(Object.values(players), starterNames)) {
         if (player.hasPhoto) continue;
         try {
             if (!await storePhoto('player', player.id, { canFetch, now })) continue;

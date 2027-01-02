@@ -215,10 +215,12 @@ const runDailyDataRefresh = async (_event) => {
             console.error(`❌ Former player refresh failed: ${error.message}`);
         }
         let opponentEspnId = null;
+        let opponentStarters = [];
         try {
             const analysis = await refreshOpponentAnalysis({ nextMatch: cache.nextMatch, now });
             console.log(analysis ? '✅ Opponent analysis cached' : 'ℹ️ No opponent analysis for the next match');
             opponentEspnId = analysis?.opponent?.id || null;
+            opponentStarters = (analysis?.lastLineup?.starters || []).map(({ name }) => name);
             const shared = await refreshSharedPlayers({ analysis, squad: cache.squad, now });
             console.log(`👕 Players of both clubs: ${shared}`);
         } catch (error) {
@@ -390,6 +392,7 @@ const runDailyDataRefresh = async (_event) => {
             const photos = await refreshOpponentPlayers({
                 nextMatch: cache.nextMatch,
                 espnTeamId: opponentEspnId,
+                starterNames: opponentStarters,
                 onSquad: (club) => saveSquadValue({ ...club, now }),
                 matches,
                 deadline,
